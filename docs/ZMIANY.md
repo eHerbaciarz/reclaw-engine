@@ -43,6 +43,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Trzęsienie ekranu we wszystkich miejscach z oryginału (beczka, dynamit, napis bossa); świst wiatru Red Taila tylko póki wieje | 26f7945 |
 | [ ] | Napis „Defeat …”: uderzenie i głos naraz w chwili lądowania napisu, bez drugiego napisu po nim | ed118db |
 | [ ] | Katherine: bicz albo kopniak z bliska (50 px), po 5 pkt, dźwięki bicza i docinki jak w CLAW.EXE | 62c49fe |
+| [ ] | Obrażenia bossów jak w CLAW.EXE: Le Rauxe 5 (i mniejszy zasięg cięcia), Omar 30, macki Aquatisa 5, bomby Gabriela 5 | 0df5141 |
 | [ ] | Poziom 13: tło w drugiej połowie poziomu | 5788fe3 |
 
 ## Menu i interfejs [wspólne]
