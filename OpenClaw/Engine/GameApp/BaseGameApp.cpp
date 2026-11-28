@@ -1593,6 +1593,9 @@ void BaseGameApp::SetViewZoom(int percent) {
     // (the menus draw at scale 1 and put this scale back after each frame;
     // the level's camera takes the new size at once)
     m_GameOptions.scale = s_ViewBaseScale * ViewZoom() / 100.0;
+    // (+ / - on PC change it during play, with no menu frame to set it)
+    if (!m_pRenderTarget)
+      SDL_RenderSetScale(m_pRenderer, (float)m_GameOptions.scale, (float)m_GameOptions.scale);
     if (HumanView *pView = GetHumanView()) {
       if (shared_ptr<CameraNode> pCamera = pView->GetCamera()) {
         pCamera->SetScale((float)m_GameOptions.scale, (float)m_GameOptions.scale);

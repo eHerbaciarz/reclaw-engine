@@ -239,6 +239,22 @@ bool ActorController::VOnKeyDown(SDL_Keycode key)
     if (key == SDLK_F5) { SaveStateManager::Get()->RequestSave(); return true; }
     if (key == SDLK_F8) { SaveStateManager::Get()->RequestLoad(); return true; }
     if (key == SDLK_F6) { SaveStateManager::Get()->SetRewindHeld(true); return true; }
+#if defined(RECLAW_VIEW_ZOOM_KEYS)
+    // + / - as in CLAW.EXE (its play area): + shows more of the level, - less
+    // (the view zoom of Options > Graphics: 100, 90, 80, 70 %)
+    if (BaseGameApp::ViewZoomSupported())
+    {
+        const bool plus = key == SDLK_PLUS || key == SDLK_KP_PLUS || key == SDLK_EQUALS;
+        const bool minus = key == SDLK_MINUS || key == SDLK_KP_MINUS;
+        if (plus || minus)
+        {
+            const int zoom = BaseGameApp::ViewZoom();
+            const int next = plus ? std::max(70, zoom - 10) : std::min(100, zoom + 10);
+            if (next != zoom) g_pApp->SetViewZoom(next);
+            return true;
+        }
+    }
+#endif
     // Lift / throw powder kegs
     if (key == SDLK_z) { LiftButton(m_pControlledObject->VGetProperties()->GetActorId(), true); return true; }
 

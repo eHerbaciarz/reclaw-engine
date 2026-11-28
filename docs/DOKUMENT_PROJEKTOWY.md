@@ -13,7 +13,7 @@ CLAW.EXE się różnią, ReClaw idzie za kodem; dokument rozstrzyga tylko tam, g
 | Bossowie nie do podniesienia | – (Le Rauxe ma w projekcie animację „podniesiony”, ale CLAW.EXE kasuje mu tę flagę) | bossów nie da się podnieść |
 | Balansowanie na krawędzi | „Pre-fall/teeter forward … nie dzieje się na kołkach/windach” | jest; na windach, kołkach i innych obiektach wyłączone (jak w CLAW.EXE: tylko na kafelkach) |
 | Przełącznik pierwszego planu | opcja „front layer on/off” | Opcje → Grafika → Pierwszy plan |
-| Obszar gry +/− | klawisze + i −, opcja w menu | tylko Switch / Vita („Widok”) |
+| Obszar gry +/− | klawisze + i −, opcja w menu | PC: klawisze + i − oraz „Widok” w menu (28.11); Switch / Vita / 3DS / PS3: „Widok” |
 | Kocimiętka | biegnie szybciej, skacze wyżej, bije mocniej | tak (300 px/s, skok 195, obrażenia ×2) |
 | Klejnoty | bossowie poz. 2, 4, 6, 8, 10, 12; Red Tail 2 klejnoty; Omar ostatni | lot klejnotu do celu |
 

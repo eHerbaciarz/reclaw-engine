@@ -691,7 +691,7 @@
             </GeneratedEvent>
         </KeyboardEvent>
         <MenuItem>
-            <!-- ReClaw (3DS, PS3, Switch, Vita): how much of the level is seen; each
+            <!-- ReClaw (PC, 3DS, PS3, Switch, Vita): how much of the level is seen; each
                  press goes to the next one (100, 90, 80, 70 % of the zoom) -->
             <Name>VIEW_ZOOM_100_BUTTON</Name>
             <GameFontText en="VIEW: NORMAL">WIDOK: NORMALNY</GameFontText>
@@ -727,7 +727,7 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw (3DS, PS3, Switch, Vita): how much of the level is seen; each
+            <!-- ReClaw (PC, 3DS, PS3, Switch, Vita): how much of the level is seen; each
                  press goes to the next one (100, 90, 80, 70 % of the zoom) -->
             <Name>VIEW_ZOOM_90_BUTTON</Name>
             <GameFontText en="VIEW: WIDE">WIDOK: SZEROKI</GameFontText>
@@ -763,7 +763,7 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw (3DS, PS3, Switch, Vita): how much of the level is seen; each
+            <!-- ReClaw (PC, 3DS, PS3, Switch, Vita): how much of the level is seen; each
                  press goes to the next one (100, 90, 80, 70 % of the zoom) -->
             <Name>VIEW_ZOOM_80_BUTTON</Name>
             <GameFontText en="VIEW: WIDER">WIDOK: SZERSZY</GameFontText>
@@ -799,7 +799,7 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw (3DS, PS3, Switch, Vita): how much of the level is seen; each
+            <!-- ReClaw (PC, 3DS, PS3, Switch, Vita): how much of the level is seen; each
                  press goes to the next one (100, 90, 80, 70 % of the zoom) -->
             <Name>VIEW_ZOOM_70_BUTTON</Name>
             <GameFontText en="VIEW: WIDEST">WIDOK: NAJSZERSZY</GameFontText>
