@@ -1514,7 +1514,9 @@ void HumanView::FinishedLevelDelegate(IEventDataPtr pEventData)
 void HumanView::BossFightStartedDelegate(IEventDataPtr pEventData)
 {
     if (!g_pApp->GetGameLogic() || !g_pApp->GetGameLogic()->GetCurrentLevelData()) return;
-    BossTitle::Start(g_pApp->GetGameLogic()->GetCurrentLevelData()->GetLevelNumber());
+    // (no second title: the boss stager has just shown the level's own
+    // LEVEL_BOSSNAME picture, as CLAW.EXE does - BossTitle stays unused)
+    (void)0;
 }
 
 void HumanView::ActorEnteredBossAreaDelegate(IEventDataPtr pEventData)

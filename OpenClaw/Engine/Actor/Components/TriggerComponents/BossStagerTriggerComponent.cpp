@@ -142,7 +142,8 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
         {
             // Spawn the popup
             Point winSize = g_pApp->GetWindowSizeScaled();
-            Point popupPosition = m_pCamera->GetPosition() + Point(winSize.x / 2, -200);
+            // CLAW.EXE 0x4913d0 (state 8000): from 220 px above the screen, with SDPT1
+            Point popupPosition = m_pCamera->GetPosition() + Point(winSize.x / 2, -220);
             AnimationDef dummy;
 
             StrongActorPtr pPopup = ActorTemplates::CreateActor_StaticImage(
@@ -163,7 +164,8 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
     else if (m_State == BossStagerState_MovingPopupDown)
     {
         Point winSize = g_pApp->GetWindowSizeScaled();
-        double destinationPositionY = m_pCamera->GetPosition().y + 250;
+        // (state 8001: down at 200 px/s to a third of the screen's height)
+        double destinationPositionY = m_pCamera->GetPosition().y + winSize.y / 3;
 
         double positionIncrement = (double)m_PopupTitleSpeed * ((double)msDiff / 1000.0);
         Point newPos = m_pPopupTitleActor->GetPositionComponent()->GetPosition();
@@ -173,14 +175,16 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
         {
             newPos.y = destinationPositionY;
 
-            // CLAW.EXE 0x4915ac (BossStager): the title lands with 0.75 s of shake
+            // CLAW.EXE 0x4915ac: the title lands with 0.75 s of shake, the thud
+            // (SDPT2) and the "Defeat ..." voice at once, and stays 1.5 s
             CameraNode::Shake(750);
-            std::string popupSound = "/GAME/SOUNDS/SDPT2.WAV";
-            m_CurrentDelay = Util::GetSoundDurationMs(popupSound);
-            SoundInfo sound(popupSound);
-            IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(sound)));
+            SoundInfo thud("/GAME/SOUNDS/SDPT2.WAV");
+            IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(thud)));
+            SoundInfo voice(m_PopupTitleSound);
+            IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(voice)));
+            m_CurrentDelay = 1500;
 
-            m_State = BossStagerState_PlayingPopupSound1;
+            m_State = BossStagerState_PlayingPopupSound2;
         }
 
         IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Move_Actor(m_pPopupTitleActor->GetGUID(), newPos)));
