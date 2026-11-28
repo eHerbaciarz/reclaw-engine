@@ -53,16 +53,15 @@ Pomysły i poprawki odłożone na później – do decyzji MK.
 
 ## Rozgrywka
 
-- **Rzucanie beczką** działa, ale fizyka lotu nie jest poprawna (zgłoszone
-  przez MK 30.10) – do porównania z oryginałem (tor, siła, odbicia).
-  Animacje noszenia beczki są tymczasowe.
+- (28.11) Rzut beczką jest już zrobiony według CLAW.EXE (27.11, db08b6c): trzymanie
+  przycisku do 3 s, 200 + 3·siła px/s w przód i 600 + 2·siła px/s w górę,
+  grawitacja 2000 px/s², wybuch przy uderzeniu; animacje lift / lift2 / liftwalk /
+  throw / ducklift z oryginału. Zgłoszenie z 30.10 było sprzed tej zmiany –
+  do sprawdzenia w porównaniu z oryginałem (`docs/FIZYKA_ORYGINALU.md`).
 
 ## Wcześniej odłożone
 
-- Bossowie: Le Rauxe (2), Katherine (4), Wolvington (6) – własne zachowanie;
-  Aquatis (12), Red Tail (13) – pełna walka; Omar (14) – brak; kameleony.
-  `boss_survey.txt` jest (28.10); przydadzą się filmy z walk.
-- Poziom 14: Omar, kameleony, tygrysy, lawa (dane z `level_survey.txt`). Poziom 10: checkpointy poprawione 28.10.
+- Bossowie i poziom 14 (Omar, kameleony, tygrysy, lawa): zrobione według CLAW.EXE (27–28.11).
 - Wersja przeglądarkowa (Emscripten) – zbudować i sprawdzić przed PR-ami do claw-web.
 - Ikony portów: gotowe (31.10) – ikona Herbaciarza (pazur na mapie), `platform/icon/reclaw-icon.png`, `scripts/make_platform_icons.py`.
 - 3DS: obracający się baner w menu HOME – własna animacja (scripts/make_3ds_banner.py), do sprawdzenia na konsoli.
