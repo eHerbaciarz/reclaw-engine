@@ -53,7 +53,8 @@
                 <AttackFxImageSet>NONE</AttackFxImageSet>
                 <AttackSpawnPositionOffset x="-50" y="0" />
                 <AttackAreaSize width="110" height="60" />
-                <Damage>15</Damage>
+                <!-- CLAW.EXE (0x4659e0): Omar's damage is 30 -->
+                <Damage>30</Damage>
                 <AgroSensorFixture>
                     <FixtureType>EnemyAIMeleeSensor</FixtureType>
                     <CollisionShape>Rectangle</CollisionShape>

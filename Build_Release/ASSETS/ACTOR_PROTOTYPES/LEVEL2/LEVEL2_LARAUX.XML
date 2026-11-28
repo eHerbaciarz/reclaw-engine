@@ -61,9 +61,10 @@
                 <AttackAnimFrameIdx>3</AttackAnimFrameIdx>
                 <AttackType>0</AttackType>
                 <AttackFxImageSet>NONE</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-30" y="0" />
-                <AttackAreaSize width="130" height="50" />
-                <Damage>10</Damage>
+                <!-- CLAW.EXE (0x480cb0): sword rect (-117,-4)..(-30,21), damage 5 -->
+                <AttackSpawnPositionOffset x="-73" y="8" />
+                <AttackAreaSize width="87" height="25" />
+                <Damage>5</Damage>
                 <AgroSensorFixture>
                     <FixtureType>EnemyAIMeleeSensor</FixtureType>
                     <CollisionShape>Rectangle</CollisionShape>

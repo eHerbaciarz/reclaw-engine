@@ -8,7 +8,8 @@
 		<AnimationPath>/LEVEL8/ANIS/GABRIELBOMB/FALL.ANI</AnimationPath>
 	</AnimationComponent>
 	<ProjectileAIComponent>
-		<Damage>15</Damage>
+		<!-- CLAW.EXE (0x447330): 5 when nothing else sets it (Gabriel does not) -->
+		<Damage>5</Damage>
 		<ProjectileType>DamageType_Explosion</ProjectileType>
 		<!-- CAN BE MODIFIED IN CODE -->
 		<ProjectileSpeed x="0.00000" y="0.000000" /> 
