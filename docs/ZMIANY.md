@@ -58,6 +58,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Spokojny komunikat o braku CLAW.REZ | 0fb977b |
 | [ ] | Klawisze czytane po scancode; log w save\reclaw.log | 9591c2f |
 | [ ] | Ostry obraz na ekranach ze skalowaniem (np. 150%) | 323d916 |
+| [ ] | Obszar gry: klawisze + i − (więcej / mniej poziomu) i „Widok” w Opcje > Grafika | 20e7f92 |
 | [ ] | libwap: IO.h → WapIO.h – **bez tego claw-main nie buduje się na Windows** (main.bat / main-test.bat nie mają paczki) | 2741c1b |
 
 ## PS2 i Dreamcast [PS2/DC]
