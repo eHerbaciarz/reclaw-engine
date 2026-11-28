@@ -1,4 +1,5 @@
 #include "BossStagerTriggerComponent.h"
+#include "../../../Scene/SceneNodes.h"
 #include "../ControllableComponent.h"
 #include "../FollowableComponent.h"
 #include "../PositionComponent.h"
@@ -172,6 +173,8 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
         {
             newPos.y = destinationPositionY;
 
+            // CLAW.EXE 0x4915ac (BossStager): the title lands with 0.75 s of shake
+            CameraNode::Shake(750);
             std::string popupSound = "/GAME/SOUNDS/SDPT2.WAV";
             m_CurrentDelay = Util::GetSoundDurationMs(popupSound);
             SoundInfo sound(popupSound);

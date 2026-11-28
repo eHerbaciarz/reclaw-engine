@@ -70,6 +70,14 @@ private:
     void ThrowKnives();
     void UpdateWindAndSpikes(uint32 msDiff);
     void UpdateWindDebris(uint32 msDiff);
+    // LEVEL_REDTAIL_WINDWHISTLING (0x4877c0 / 0x487740): looped while the wind
+    // blows, rising from 25 to 80 % in 1 s, fading out in 0.75 s when it stops
+    void StartWindSound();
+    void StopWindSound();
+    void UpdateWindSound(uint32 msDiff);
+    int m_WindChannel = -1;
+    int m_WindSoundMs = 0;
+    int m_WindFadeMs = -1;   // >= 0 while fading out
 
     // CLAW.EXE's arena (0x529854..0x529860): the beach below y 1920
     int m_LevelY = 1920;

@@ -1,4 +1,5 @@
 #include "ExplodeableComponent.h"
+#include "../../Scene/SceneNodes.h"
 #include "../../GameApp/BaseGameApp.h"
 #include "../../GameApp/BaseGameLogic.h"
 #include "../../GameApp/HapticFeedback.h"
@@ -73,6 +74,8 @@ void ExplodeableComponent::VOnHealthBelowZero(DamageType damageType, int sourceA
 
     // Haptic feedback for explosion
     HapticFeedback::Trigger(HapticPreset::Explosion);
+    // CLAW.EXE 0x471680: an exploding powder keg shakes the screen for 0.5 s
+    CameraNode::Shake(500);
 
     ActorTemplates::CreateAreaDamage(
         pPositionComponent->GetPosition(),

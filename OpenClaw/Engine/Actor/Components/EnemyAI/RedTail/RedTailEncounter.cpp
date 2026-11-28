@@ -18,6 +18,8 @@
 #include "../../../ActorTemplates.h"
 #include "../../../../Util/Util.h"
 #include <cmath>
+#include "../../../../Audio/Audio.h"
+#include "../../../../Resource/Loaders/WavLoader.h"
 
 const char* RedTailAIStateComponent::g_Name = "RedTailAIStateComponent";
 
@@ -327,7 +329,59 @@ void RedTailAIStateComponent::Wind(int depth)
     m_WindLeftMs = m_WindTime;
     static const char* kWindTaunts[2] = { "01040012.WAV", "01040020.WAV" };
     Util::PlaySimpleSound(std::string(RT_SOUND_DIR) + kWindTaunts[Util::GetRandomNumber(0, 1)]);
+    StartWindSound();
+}
+
+void RedTailAIStateComponent::StartWindSound()
+{
+    StopWindSound();
+#ifdef __EMSCRIPTEN__
     Util::PlaySimpleSound(std::string(RT_SOUND_DIR) + "WINDWHISTLING.WAV");
+#else
+    m_WindChannel = Mix_GroupAvailable(1);
+    if (m_WindChannel == -1) return;
+    shared_ptr<Mix_Chunk> pSound = WavResourceLoader::LoadAndReturnSound((std::string(RT_SOUND_DIR) + "WINDWHISTLING.WAV").c_str());
+    if (!pSound) { m_WindChannel = -1; return; }
+    int chunkVolume = (int)(g_pApp->GetAudio()->GetSoundVolume() / 100.0f * MIX_MAX_VOLUME);
+#if defined(__PSL1GHT__) || defined(__3DS__)
+    chunkVolume = (int)(chunkVolume * 0.5f + 0.5f);   // the mixer's headroom (SDL2MixerSystem)
+#endif
+    Mix_VolumeChunk(pSound.get(), chunkVolume);
+    Mix_Volume(m_WindChannel, MIX_MAX_VOLUME * 25 / 100);
+    m_WindChannel = Mix_PlayChannel(m_WindChannel, pSound.get(), -1);
+    m_WindSoundMs = 0;
+    m_WindFadeMs = -1;
+#endif
+}
+
+void RedTailAIStateComponent::UpdateWindSound(uint32 msDiff)
+{
+    if (m_WindChannel == -1) return;
+    m_WindSoundMs = std::min(1000, m_WindSoundMs + (int)msDiff);
+    const int volume = 25 + 55 * m_WindSoundMs / 1000;   // percent
+    if (m_WindLeftMs > 0 && m_WindFadeMs < 0)
+    {
+        Mix_Volume(m_WindChannel, MIX_MAX_VOLUME * volume / 100);
+        return;
+    }
+    // the wind has died down: 0.75 s to silence
+    if (m_WindFadeMs < 0) m_WindFadeMs = 0;
+    m_WindFadeMs += (int)msDiff;
+    if (m_WindFadeMs >= 750)
+    {
+        StopWindSound();
+        return;
+    }
+    Mix_Volume(m_WindChannel, MIX_MAX_VOLUME * volume * (750 - m_WindFadeMs) / 750 / 100);
+}
+
+void RedTailAIStateComponent::StopWindSound()
+{
+    if (m_WindChannel == -1) return;
+    Mix_HaltChannel(m_WindChannel);
+    Mix_Volume(m_WindChannel, MIX_MAX_VOLUME);   // the channel is shared with the ambient sounds
+    m_WindChannel = -1;
+    m_WindFadeMs = -1;
 }
 
 void RedTailAIStateComponent::ThrowKnives()
@@ -362,6 +416,7 @@ void RedTailAIStateComponent::UpdateWindAndSpikes(uint32 msDiff)
     if (!pClaw) return;
     const Point claw = pClaw->GetPositionComponent()->GetPosition();
     // RedTailWind (0x487830): Claw on the beach is blown left at 300 px/s
+    UpdateWindSound(msDiff);
     if (m_WindLeftMs > 0)
     {
         m_WindLeftMs -= msDiff;
@@ -649,6 +704,7 @@ void RedTailAIStateComponent::VOnBossFightStarted()
     m_HitCount = 0;
     m_bEscape = false;
     m_WindLeftMs = 0;
+    StopWindSound();
     m_DecideCooldown = 500;
     m_AttackCooldown = 0;
     m_pEnemyAIComponent->EnterBestState(true);
@@ -666,6 +722,7 @@ void RedTailAIStateComponent::VOnBossFightEnded(bool isBossDead)
     }
     m_WindDebris.clear();
     m_WindLeftMs = 0;
+    StopWindSound();
     if (isBossDead)
     {
         SoundInfo soundInfo(SOUND_GAME_AMULET_RISE);
