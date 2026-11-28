@@ -38,7 +38,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Omar: walka jak w CLAW.EXE (pierścień przy lawie, druga faza na górze); Omar w treningu bossów | 456f254, 5788fe3, b6439d1 |
 | [ ] | Poziom 11: lasery | 6b387c1 |
 | [ ] | Poziom 12: spadające stalaktyty, trzęsienie ekranu (strefy i trzęsienie u Aquatisa), znaki „Sign” nie są tworzone | c748d07, 8959255, ab45c33 |
-| [ ] | Własne poziomy: flaga końca poziomu (GAME_CHECKEDFLAG), kafle 902/910/912; dźwięki, których poziom nie ma (poziomy 3, 12, 13), grają pliki pożyczone z innych poziomów – **inaczej niż oryginał, który tam milczy** (szczegóły w DO_PRZETESTOWANIA) | 6f7d6b1, NEXT |
+| [ ] | Własne poziomy: flaga końca poziomu (GAME_CHECKEDFLAG), kafle 902/910/912; dźwięki, których poziom nie ma (poziomy 3, 12, 13), grają pliki pożyczone z innych poziomów – **inaczej niż oryginał, który tam milczy** (szczegóły w DO_PRZETESTOWANIA) | 6f7d6b1, 4c5b0c6 |
 | [ ] | Poziom 13: tło w drugiej połowie poziomu | 5788fe3 |
 
 ## Menu i interfejs [wspólne]
