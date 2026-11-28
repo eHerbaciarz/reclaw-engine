@@ -53,22 +53,53 @@
             <Animation>walk</Animation>
         </WalkAction>
     </PatrolEnemyAIStateComponent>
+    <!-- CLAW.EXE 0x455740 / 0x4562b0: 5 points; within 50 px half the time a
+         kick (strike2, STAB2/STAB3), otherwise the whip (strike1, WHIP1 and a
+         taunt) that reaches (-175,-22)..(-13,9) -->
     <MeleeAttackAIStateComponent>
         <StatePriority>20</StatePriority>
+        <PickOneAttack>true</PickOneAttack>
         <Attacks>
             <AttackAction>
                 <Animation>strike1</Animation>
                 <AttackAnimFrameIdx>6</AttackAnimFrameIdx>
                 <AttackType>0</AttackType>
                 <AttackFxImageSet>NONE</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-100" y="0" />
-                <AttackAreaSize width="200" height="50" />
-                <Damage>10</Damage>
+                <AttackSpawnPositionOffset x="-94" y="-6" />
+                <AttackAreaSize width="162" height="31" />
+                <Damage>5</Damage>
+                <Sound>/LEVEL4/SOUNDS/KATHERINE/WHIP1.WAV</Sound>
+                <Speech>/LEVEL4/SOUNDS/KATHERINE/00470000.WAV</Speech>
+                <Speech>/LEVEL4/SOUNDS/KATHERINE/00470003.WAV</Speech>
                 <AgroSensorFixture>
                     <FixtureType>EnemyAIMeleeSensor</FixtureType>
                     <CollisionShape>Rectangle</CollisionShape>
                     <IsSensor>true</IsSensor>
-                    <Size width="400" height="50" />
+                    <Size width="350" height="50" />
+                    <Offset x="0" y="0" />
+                    <CollisionFlag>4</CollisionFlag>
+                    <CollisionMask>2</CollisionMask>
+                    <Friction>0.000000</Friction>
+                    <Density>0.000000</Density>
+                    <Restitution>0</Restitution>
+                </AgroSensorFixture>
+            </AttackAction>
+            <AttackAction>
+                <Animation>strike2</Animation>
+                <AttackAnimFrameIdx>3</AttackAnimFrameIdx>
+                <AttackType>0</AttackType>
+                <AttackFxImageSet>NONE</AttackFxImageSet>
+                <AttackSpawnPositionOffset x="-94" y="-6" />
+                <AttackAreaSize width="162" height="31" />
+                <Damage>5</Damage>
+                <MaxDistance>50</MaxDistance>
+                <Sound>/LEVEL4/SOUNDS/STAB2.WAV</Sound>
+                <Sound>/LEVEL4/SOUNDS/STAB3.WAV</Sound>
+                <AgroSensorFixture>
+                    <FixtureType>EnemyAIMeleeSensor</FixtureType>
+                    <CollisionShape>Rectangle</CollisionShape>
+                    <IsSensor>true</IsSensor>
+                    <Size width="100" height="50" />
                     <Offset x="0" y="0" />
                     <CollisionFlag>4</CollisionFlag>
                     <CollisionMask>2</CollisionMask>

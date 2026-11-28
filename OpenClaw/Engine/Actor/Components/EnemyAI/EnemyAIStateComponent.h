@@ -442,6 +442,9 @@ private:
     int m_AttackSpeechSoundPlayChance;
 
     int m_CurrentAttackActionIdx;
+    // One attack per swing, picked at random among those whose MaxDistance the
+    // target is within (instead of all of them in a row)
+    bool m_PickOneAttack = false;
 
 protected:
     AttackActionList m_AttackActions;

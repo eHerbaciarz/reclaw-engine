@@ -86,6 +86,16 @@ static shared_ptr<EnemyAttackAction> XmlToEnemyAttackActionPtr(TiXmlElement* pEl
 
     pAttackAction->agroSensorFixture = ActorTemplates::XmlToActorFixtureDef(pElem->FirstChildElement("AgroSensorFixture"));
 
+    ParseValueFromXmlElem(&pAttackAction->maxDistance, pElem->FirstChildElement("MaxDistance"));
+    for (TiXmlElement* p = pElem->FirstChildElement("Sound"); p; p = p->NextSiblingElement("Sound"))
+    {
+        if (p->GetText()) pAttackAction->sounds.push_back(p->GetText());
+    }
+    for (TiXmlElement* p = pElem->FirstChildElement("Speech"); p; p = p->NextSiblingElement("Speech"))
+    {
+        if (p->GetText()) pAttackAction->speeches.push_back(p->GetText());
+    }
+
     return pAttackAction;
 }
 
@@ -1089,6 +1099,7 @@ bool BaseAttackAIStateComponent::VDelegateInit(TiXmlElement* pData)
     }
 
     ParseValueFromXmlElem(&m_AttackDelay, pData->FirstChildElement("AttackDelay"));
+    ParseValueFromXmlElem(&m_PickOneAttack, pData->FirstChildElement("PickOneAttack"));
 
     if (TiXmlElement* pElem = pData->FirstChildElement("AttackSpeech"))
     {
@@ -1163,9 +1174,32 @@ void BaseAttackAIStateComponent::VExecuteAttack()
 
     srand((long)this + time(NULL));
 
-    // TODO: Pick randomly melee action ?
+    if (m_PickOneAttack && !m_AttackActions.empty())
+    {
+        std::vector<int> candidates;
+        for (int i = 0; i < (int)m_AttackActions.size(); ++i)
+        {
+            const uint32 maxD = m_AttackActions[i]->maxDistance;
+            if (maxD == 0 || fabs(closestEnemyOffset.x) <= maxD) candidates.push_back(i);
+        }
+        m_CurrentAttackActionIdx = candidates.empty() ? 0 : candidates[Util::GetRandomNumber(0, (int)candidates.size() - 1)];
+    }
+    if (m_CurrentAttackActionIdx >= (int)m_AttackActions.size())
+    {
+        return;
+    }
 
-    m_pAnimationComponent->SetAnimation(m_AttackActions[m_CurrentAttackActionIdx]->animation);
+    const shared_ptr<EnemyAttackAction>& pChosen = m_AttackActions[m_CurrentAttackActionIdx];
+    if (!pChosen->sounds.empty())
+    {
+        Util::PlaySimpleSound(pChosen->sounds[Util::GetRandomNumber(0, (int)pChosen->sounds.size() - 1)]);
+    }
+    if (!pChosen->speeches.empty())
+    {
+        Util::PlaySimpleSound(pChosen->speeches[Util::GetRandomNumber(0, (int)pChosen->speeches.size() - 1)]);
+    }
+
+    m_pAnimationComponent->SetAnimation(pChosen->animation);
 }
 
 void BaseAttackAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
@@ -1227,7 +1261,8 @@ void BaseAttackAIStateComponent::VOnAnimationFrameChanged(
 
         VOnAttackFrame(pAttack, dir, offset);
 
-        m_CurrentAttackActionIdx++;
+        // (one attack per swing: the animation's end finishes the state)
+        m_CurrentAttackActionIdx = m_PickOneAttack ? (int)m_AttackActions.size() : m_CurrentAttackActionIdx + 1;
     }
 }
 
