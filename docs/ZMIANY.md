@@ -46,6 +46,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Tryby bossów: między poziomami czarny ekran zamiast mignięcia menu głównego (bez jego muzyki) | 73b14f7 |
 | [ ] | Opcje > Grafika: przednia warstwa wł./wył.; wygładzanie na PC | 8ca3c9e |
 | [ ] | Filmy, mapa tytułowa i ekran startowy bez podwójnego powiększenia | 20ff627 |
 | [ ] | Wybór własnych poziomów: komunikat o pustym folderze w języku gracza, prawdziwa ścieżka | 67206af |
