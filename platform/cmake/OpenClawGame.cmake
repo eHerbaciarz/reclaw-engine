@@ -58,7 +58,7 @@ function(openclaw_add_game target)
 endfunction()
 
 # Remastered movies: movies/movie_XX.mpg (MPEG-1, pl_mpeg) always; movie_XX.mp4
-# (H.264 + AAC) when RECLAW_FFMPEG points to a static FFmpeg made by
+# (H.264 + AAC) and movie_XX.avi (Xvid + MP3) when RECLAW_FFMPEG points to a static FFmpeg made by
 # scripts/build_ffmpeg_min.sh (or the environment variable RECLAW_FFMPEG).
 set(RECLAW_FFMPEG "$ENV{RECLAW_FFMPEG}" CACHE PATH "prefix of a minimal static FFmpeg (optional)")
 function(openclaw_link_ffmpeg target)
@@ -67,7 +67,11 @@ function(openclaw_link_ffmpeg target)
         target_include_directories(${target} PRIVATE "${RECLAW_FFMPEG}/include")
         target_link_libraries(${target} PRIVATE
             "${RECLAW_FFMPEG}/lib/libavformat.a" "${RECLAW_FFMPEG}/lib/libavcodec.a" "${RECLAW_FFMPEG}/lib/libavutil.a")
-        message(STATUS "Remastered movies: .mp4 (FFmpeg in ${RECLAW_FFMPEG}) and .mpg")
+        if (WIN32)
+            target_link_libraries(${target} PRIVATE bcrypt)   # (libavutil's random seed)
+        endif()
+        target_link_libraries(${target} PRIVATE m)
+        message(STATUS "Remastered movies: .mp4 / .avi (FFmpeg in ${RECLAW_FFMPEG}) and .mpg")
     else()
         message(STATUS "Remastered movies: .mpg only (no RECLAW_FFMPEG)")
     endif()

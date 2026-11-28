@@ -39,7 +39,15 @@ jobs:
           (apt-get update && apt-get install -y --no-install-recommends zip) || true
 
       - name: Build
-        run: make -C platform/switch -j"$(nproc)"
+        run: |
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh switch /tmp/ffmpeg-switch > /tmp/ffmpeg-switch.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-switch; echo "FFmpeg (switch): built"
+          else
+            echo "::warning::FFmpeg (switch) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-switch.log; tail -n 40 /tmp/ffmpeg-src/build-switch/ffbuild/config.log 2>/dev/null || true
+          fi
+          make -C platform/switch -j"$(nproc)"
 
       - name: Package
         run: |

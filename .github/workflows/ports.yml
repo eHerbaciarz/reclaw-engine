@@ -35,6 +35,13 @@ jobs:
             libsdl2-ttf-dev libsdl2-gfx-dev zlib1g-dev zip
       - name: Build
         run: |
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh linux /tmp/ffmpeg-linux > /tmp/ffmpeg-linux.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-linux; echo "FFmpeg (linux): built"
+          else
+            echo "::warning::FFmpeg (linux) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-linux.log; tail -n 40 /tmp/ffmpeg-src/build-linux/ffbuild/config.log 2>/dev/null || true
+          fi
           cmake -S platform/linux -B build-linux -DCMAKE_BUILD_TYPE=Release
           cmake --build build-linux -j"$(nproc)"
       - name: Package
@@ -59,6 +66,13 @@ jobs:
           pkg-config --cflags sdl2 SDL2_mixer || true
           echo '#include <SDL2/SDL_thread.h>' | c++ -x c++ -E -H $(pkg-config --cflags sdl2) -I"$(pkg-config --variable=includedir sdl2)" - 2>&1 >/dev/null | head -5 || true
           grep -n "CreateThreadWithStackSize" "$(pkg-config --variable=includedir sdl2)/SDL2/SDL_thread.h" | head -5 || true
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh macos /tmp/ffmpeg-macos > /tmp/ffmpeg-macos.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-macos; echo "FFmpeg (macos): built"
+          else
+            echo "::warning::FFmpeg (macos) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-macos.log; tail -n 40 /tmp/ffmpeg-src/build-macos/ffbuild/config.log 2>/dev/null || true
+          fi
           cmake -S platform/linux -B build-macos -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
           cmake --build build-macos -j"$(sysctl -n hw.ncpu)"
       - name: Package
@@ -86,6 +100,13 @@ jobs:
           echo "PS2DEV=$PS2DEV PS2SDK=$PS2SDK"
           TC=$(find "$PS2SDK" "$PS2DEV" -name ps2dev.cmake 2>/dev/null | head -1)
           echo "toolchain: $TC"
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh ps2 /tmp/ffmpeg-ps2 > /tmp/ffmpeg-ps2.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-ps2; echo "FFmpeg (ps2): built"
+          else
+            echo "::warning::FFmpeg (ps2) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-ps2.log; tail -n 40 /tmp/ffmpeg-src/build-ps2/ffbuild/config.log 2>/dev/null || true
+          fi
           cmake -S platform/ps2 -B build-ps2 -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           cmake --build build-ps2 -j"$(nproc)"
       - name: Package
@@ -173,6 +194,13 @@ jobs:
             make -C "$KOS_PORTS/libGL" install || true
           fi
           find "$KOS_PORTS" "$KOS_BASE/addons" -path "*GL/glkos.h" 2>/dev/null | head -3
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh dreamcast /tmp/ffmpeg-dreamcast > /tmp/ffmpeg-dreamcast.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-dreamcast; echo "FFmpeg (dreamcast): built"
+          else
+            echo "::warning::FFmpeg (dreamcast) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-dreamcast.log; tail -n 40 /tmp/ffmpeg-src/build-dreamcast/ffbuild/config.log 2>/dev/null || true
+          fi
           TC="$KOS_BASE/utils/cmake/kallistios.toolchain.cmake"
           cmake -S platform/dreamcast -B build-dc -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX=/tmp/dc-install -DRECLAW_DC_SDL=/tmp/sdl2-dc
@@ -239,13 +267,20 @@ jobs:
         with:
           msystem: MINGW64
           install: >-
-            zip
+            zip make git diffutils
             mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
             mingw-w64-x86_64-pkgconf mingw-w64-x86_64-ntldd
             mingw-w64-x86_64-SDL2 mingw-w64-x86_64-SDL2_image mingw-w64-x86_64-SDL2_mixer
             mingw-w64-x86_64-SDL2_ttf mingw-w64-x86_64-SDL2_gfx mingw-w64-x86_64-zlib
       - name: Build
         run: |
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh msys2 /tmp/ffmpeg-msys2 > /tmp/ffmpeg-msys2.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-msys2; echo "FFmpeg (msys2): built"
+          else
+            echo "::warning::FFmpeg (msys2) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-msys2.log; tail -n 40 /tmp/ffmpeg-src/build-msys2/ffbuild/config.log 2>/dev/null || true
+          fi
           cmake -S platform/linux -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINGW_PREFIX=/mingw64
           cmake --build build-win
       - name: Package
@@ -284,6 +319,13 @@ jobs:
           platform/deps/fetch.sh
       - name: Build
         run: |
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh vita /tmp/ffmpeg-vita > /tmp/ffmpeg-vita.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-vita; echo "FFmpeg (vita): built"
+          else
+            echo "::warning::FFmpeg (vita) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-vita.log; tail -n 40 /tmp/ffmpeg-src/build-vita/ffbuild/config.log 2>/dev/null || true
+          fi
           cmake -S platform/vita -B build-vita -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-vita -j"$(nproc)"
       - uses: actions/upload-artifact@v4
@@ -305,6 +347,13 @@ jobs:
           platform/deps/fetch.sh
       - name: Build
         run: |
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh 3ds /tmp/ffmpeg-3ds > /tmp/ffmpeg-3ds.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-3ds; echo "FFmpeg (3ds): built"
+          else
+            echo "::warning::FFmpeg (3ds) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-3ds.log; tail -n 40 /tmp/ffmpeg-src/build-3ds/ffbuild/config.log 2>/dev/null || true
+          fi
           cmake -S platform/3ds -B build-3ds -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/3DS.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-3ds -j"$(nproc)"
       - name: Package
@@ -335,6 +384,13 @@ jobs:
           platform/deps/fetch.sh wiiu
       - name: Build
         run: |
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh wiiu /tmp/ffmpeg-wiiu > /tmp/ffmpeg-wiiu.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-wiiu; echo "FFmpeg (wiiu): built"
+          else
+            echo "::warning::FFmpeg (wiiu) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-wiiu.log; tail -n 40 /tmp/ffmpeg-src/build-wiiu/ffbuild/config.log 2>/dev/null || true
+          fi
           cmake -S platform/wiiu -B build-wiiu -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/WiiU.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-wiiu -j"$(nproc)"
       - name: Package
@@ -398,6 +454,13 @@ jobs:
       - name: Build
         run: |
           export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$PATH"
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh ps3 /tmp/ffmpeg-ps3 > /tmp/ffmpeg-ps3.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-ps3; echo "FFmpeg (ps3): built"
+          else
+            echo "::warning::FFmpeg (ps3) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-ps3.log; tail -n 40 /tmp/ffmpeg-src/build-ps3/ffbuild/config.log 2>/dev/null || true
+          fi
           cmake -S platform/ps3 -B build-ps3 -DCMAKE_TOOLCHAIN_FILE=$GITHUB_WORKSPACE/platform/ps3/ps3.toolchain.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-ps3 -j"$(nproc)"
       - name: Package
@@ -437,6 +500,13 @@ jobs:
       - name: Build
         run: |
           source /opt/pacbrew/ps4/openorbis/ps4vars.sh
+          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          if bash scripts/build_ffmpeg_min.sh ps4 /tmp/ffmpeg-ps4 > /tmp/ffmpeg-ps4.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-ps4; echo "FFmpeg (ps4): built"
+          else
+            echo "::warning::FFmpeg (ps4) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-ps4.log; tail -n 40 /tmp/ffmpeg-src/build-ps4/ffbuild/config.log 2>/dev/null || true
+          fi
           openorbis-cmake -S platform/ps4 -B build-ps4 -DCMAKE_BUILD_TYPE=Release
           cmake --build build-ps4 -j"$(nproc)"
       - name: Package

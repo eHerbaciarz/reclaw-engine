@@ -2,8 +2,7 @@
 #include "../../Util/StartupTrace.h"
 #include "MoviePlayer.h"
 
-// PS2 (for now): no movies - too slow to decode there (10-16 FPS)
-#if !defined(__EMSCRIPTEN__) && !defined(RECLAW_PS2)
+#if !defined(__EMSCRIPTEN__)
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_mixer.h>
@@ -487,9 +486,10 @@ namespace
     }
 
     //---------------------------------------------------------------- remastered movies
-    // <ReClaw folder>/movies/movie_XX.mp4 (H.264 + AAC, builds with FFmpeg)
-    // or movie_XX.mpg (MPEG-1 + MP2, everywhere) replace movie XX of CLAW.FEC.
-    // Guidelines: docs/FILMY.md. Not on Vita / 3DS (Platform::SupportsRemasteredMovies).
+    // <ReClaw folder>/movies/movie_XX.mp4 (H.264 + AAC) or movie_XX.avi (Xvid +
+    // MP3, as Crazy Hook plays them) - both builds with FFmpeg - or
+    // movie_XX.mpg (MPEG-1 + MP2, everywhere) replace movie XX of CLAW.FEC.
+    // Guidelines: docs/FILMY.md. (isMp4: played by FFmpeg)
     std::string RemasterPath(int index, bool* isMp4)
     {
         if (!Platform::SupportsRemasteredMovies()) return "";
@@ -498,9 +498,12 @@ namespace
         char name[32];
         if (RemasterMovies::HasFfmpeg())
         {
-            snprintf(name, sizeof(name), "movie_%02d.mp4", index);
-            std::string p = FindChild(dir, name);
-            if (!p.empty() && IsFile(p)) { *isMp4 = true; return p; }
+            for (const char* ext : { "mp4", "avi" })
+            {
+                snprintf(name, sizeof(name), "movie_%02d.%s", index, ext);
+                std::string p = FindChild(dir, name);
+                if (!p.empty() && IsFile(p)) { *isMp4 = true; return p; }
+            }
         }
         snprintf(name, sizeof(name), "movie_%02d.mpg", index);
         std::string p = FindChild(dir, name);

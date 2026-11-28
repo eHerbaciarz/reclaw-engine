@@ -791,11 +791,9 @@ namespace Platform
 
     bool SupportsRemasteredMovies()
     {
-#if defined(__vita__) || defined(__3DS__)
-        return false;
-#else
+        // (every console for now: MK tests which formats each one manages,
+        // the too heavy ones get blocked afterwards)
         return true;
-#endif
     }
 
     bool SupportsSaveStates()

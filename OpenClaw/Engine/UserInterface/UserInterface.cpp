@@ -980,11 +980,6 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
         ParseValueFromXmlElem(&pageName, pMenuPageElem->FirstChildElement("PageName"));
         assert(!pageName.empty());
         MenuPage pageType = StringToMenuPageEnum(pageName);
-#if defined(RECLAW_PS2)
-        // PS2: no movies (for now), so no "replay movies" page
-        if (pageName == "MenuPage_ReplayMovies") continue;
-#endif
-
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
         if (pageType != m_DefaultMenuPage)
         {
@@ -2500,9 +2495,6 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
 
     ParseValueFromXmlElem(&m_bVisible, pElem->FirstChildElement("IsVisible"));
     if (pElem->FirstChildElement("NoAutoLayout")) m_bAutoLayout = false;
-#if defined(RECLAW_PS2)
-    if (m_Name == "REPLAY_MOVIES_BUTTON") m_bVisible = false;   // (no movies on the PS2 for now)
-#endif
 
     // (an item drawn in the game's letters below does not need its pictures)
     bool usesGameFont = false;
