@@ -42,6 +42,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Szczury z armatami chodzą i strzelają jak w oryginale; wrogowie bez ściany w pobliżu znów patrolują (błąd granicy patrolu) | 3d56e2d |
 | [ ] | Trzęsienie ekranu we wszystkich miejscach z oryginału (beczka, dynamit, napis bossa); świst wiatru Red Taila tylko póki wieje | 26f7945 |
 | [ ] | Napis „Defeat …”: uderzenie i głos naraz w chwili lądowania napisu, bez drugiego napisu po nim | ed118db |
+| [ ] | Katherine: bicz albo kopniak z bliska (50 px), po 5 pkt, dźwięki bicza i docinki jak w CLAW.EXE | 62c49fe |
 | [ ] | Poziom 13: tło w drugiej połowie poziomu | 5788fe3 |
 
 ## Menu i interfejs [wspólne]
