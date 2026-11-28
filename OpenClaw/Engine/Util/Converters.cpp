@@ -77,20 +77,6 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
             continue;
         }
 
-        // Sounds a level does not have: level 3 TRIGGER_BIRDCALL2 and TRIGGER_1013,
-        // level 12 TRIGGER_1005 and TRIGGER_1044, level 13 TRIGGER_BIRDSCALL5 (misspelt,
-        // the file is BIRDCALL5). CLAW.EXE's level load (0x46d120) registers only the
-        // current level's, Claw's and the game's sounds, so these objects stay silent
-        // there; ReClaw used to borrow the files from other levels.
-        {
-            const std::string sound = wwdObject->sound;
-            if ((levelNumber == 3 && (sound == "LEVEL_TRIGGER_BIRDCALL2" || sound == "LEVEL_TRIGGER_1013")) ||
-                (levelNumber == 12 && (sound == "LEVEL_TRIGGER_1005" || sound == "LEVEL_TRIGGER_1044")) ||
-                (levelNumber == 13 && sound == "LEVEL_TRIGGER_BIRDSCALL5"))
-            {
-                continue;
-            }
-        }
 
         // Here should be any objects that cant for some reason by created in that function
         if (logic.find("StackedCrates") != std::string::npos)

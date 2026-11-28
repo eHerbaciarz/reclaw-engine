@@ -328,6 +328,13 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             {
                 //soundVolume = (int)((float)soundVolume / 1.5f);
             }
+            // Level 13: the map names LEVEL_TRIGGER_BIRDSCALL5 (misspelt), the file is
+            // TRIGGER/BIRDCALL5. CLAW.EXE finds no such sound and stays silent; ReClaw
+            // plays the level's own file (MK's choice, 28.11)
+            if (levelNumber == 13 && sound == "LEVEL_TRIGGER_BIRDSCALL5")
+            {
+                sound = "/LEVEL13/SOUNDS/TRIGGER/BIRDCALL5.WAV";
+            }
 
             SAFE_DELETE(pActorElem);
             return ActorTemplates::CreateXmlData_GlobalAmbientSoundActor(
@@ -433,6 +440,31 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
                 enterCount = 1;
             }
 
+
+            // Sounds the level does not have. CLAW.EXE's level load (0x46d120) knows only
+            // the current level's, Claw's and the game's sounds, so in the original these
+            // triggers are silent; ReClaw borrows the same files from other levels (MK's
+            // choice, 28.11 - the files are byte for byte those other levels play):
+            //   level 3  TRIGGER/BIRDCALL2 -> the level's AMBIENT/BIRDCALL2
+            //   level 3  TRIGGER/1013      -> level 10's (also in levels 12, 13)
+            //   level 12 TRIGGER/1044      -> level 11's
+            //   level 12 TRIGGER/1005      -> level 11's (also in levels 3, 13)
+            if ((levelNumber == 3) && (sound == "LEVEL_TRIGGER_BIRDCALL2"))
+            {
+                sound = "LEVEL_AMBIENT_BIRDCALL2";
+            }
+            if ((levelNumber == 3) && (sound == "LEVEL_TRIGGER_1013"))
+            {
+                sound = "/LEVEL10/SOUNDS/TRIGGER/1013.WAV";
+            }
+            if (levelNumber == 12 && sound == "LEVEL_TRIGGER_1044")
+            {
+                sound = "/LEVEL11/SOUNDS/TRIGGER/1044.WAV";
+            }
+            else if (levelNumber == 12 && sound == "LEVEL_TRIGGER_1005")
+            {
+                sound = "/LEVEL11/SOUNDS/TRIGGER/1005.WAV";
+            }
 
             SAFE_DELETE(pActorElem);
             return ActorTemplates::CreateXmlData_SoundTriggerActor(sound, logic, Point(wwdObject->x, wwdObject->y), predefinedPosition, enterCount);

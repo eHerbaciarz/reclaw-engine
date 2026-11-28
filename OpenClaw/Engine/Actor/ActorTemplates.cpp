@@ -596,6 +596,11 @@ namespace ActorTemplates
 
     std::string GetSoundPathFromClawPath(const std::string& sound)
     {
+        // already a path (a sound borrowed from another level)
+        if (!sound.empty() && sound[0] == '/')
+        {
+            return sound;
+        }
         if (sound.find("_") == std::string::npos)
         {
             LOG_WARNING("Cannot convert sound: " + sound);
