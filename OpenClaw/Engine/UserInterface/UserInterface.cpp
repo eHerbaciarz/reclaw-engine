@@ -35,6 +35,7 @@
 #include "../Audio/Audio.h"
 
 #include <cctype>
+#include "../BossModes/BossModes.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -742,6 +743,15 @@ void ScreenElementMenu::VOnRender(uint32 msDiff)
 {
     // Menu DOES NOT use renderer scaling
     SDL_RenderSetScale(m_pRenderer, 1.0f, 1.0f);
+
+    // Boss modes: on the way to the next boss level only a black screen
+    if (BossModes::MenuHidden())
+    {
+        SDL_SetRenderDrawColor(m_pRenderer, 0, 0, 0, 255);
+        SDL_RenderClear(m_pRenderer);
+        SDL_RenderSetScale(m_pRenderer, (float)g_pApp->GetGameConfig()->scale, (float)g_pApp->GetGameConfig()->scale);
+        return;
+    }
 
     assert(m_pBackground != nullptr);
     assert(m_pBackground->GetTexture() != NULL);

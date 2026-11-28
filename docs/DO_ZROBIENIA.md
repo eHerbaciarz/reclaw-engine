@@ -2,22 +2,6 @@
 
 Pomysły i poprawki odłożone na później – do decyzji MK.
 
-## Tryby bossów
-
-- **Mignięcie menu między bossami.** W „Paruj i kontruj” (następny boss)
-  i w treningu („Walcz ponownie”, „Wybierz innego bossa”) zmiana poziomu idzie
-  przez menu główne (`EventData_Enter_Menu` → menu → `BossModes::OnMenu()` →
-  ładowanie poziomu), bo bezpośrednie przejście poziom → poziom nie jest
-  w silniku sprawdzone (`VResetLevel` przetwarza zdarzenia w środku obsługi
-  zdarzenia, `UnloadLevel` ma `assert`, że nie wolno go wołać w trakcie).
-  Skutek: na moment widać menu główne (i może ruszyć jego muzyka), zanim
-  pojawi się ekran ładowania.
-  Propozycja: zostawić tę samą drogę, ale gdy czeka następny boss
-  (`g_PendingLevel` / `g_PendingList`), nie budować i nie rysować menu
-  ani nie puszczać jego muzyki – na tę klatkę czarny ekran, potem od razu
-  ekran ładowania. Kilka linijek w `BaseGameLogic::VChangeState(GameState_Menu)`
-  i `HumanView::EnterMenuDelegate`.
-
 ## Słabsze konsole (PS Vita, 3DS)
 
 - **Zremasterowane filmy** – odtwarzacz `movies/movie_XX.mp4` / `.mpg`

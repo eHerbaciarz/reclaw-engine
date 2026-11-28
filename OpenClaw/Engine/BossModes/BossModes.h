@@ -69,6 +69,11 @@ namespace BossModes
     // Every step while the main menu is shown: starts the next boss level,
     // reopens the boss list or ends the mode.
     void OnMenu();
+    // Between two boss levels (next boss, fight again, the boss list) the main
+    // menu is not drawn (black) and its music does not start; shown again when
+    // the next level is loaded, the list opens, or after 3 s at the latest.
+    bool MenuHidden();
+    void ShowMenu();
     // The Captain picked up the boss's gem: no score screen in boss modes.
     // Returns true when handled.
     bool OnLevelEndPickup();

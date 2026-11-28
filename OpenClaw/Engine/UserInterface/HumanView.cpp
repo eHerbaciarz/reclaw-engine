@@ -779,7 +779,8 @@ bool HumanView::EnterMenu(TiXmlElement* pMenuData)
         // The menu object is created once and reused. Initialize (which starts the
         // background music) only runs on first creation, so restart the menu music
         // explicitly when returning to the menu from gameplay.
-        m_pMenu->PlayBackgroundMusic();
+        // (not between two boss-mode levels: the next one loads at once)
+        if (!BossModes::MenuHidden()) m_pMenu->PlayBackgroundMusic();
         // (items shown after the cheat code entered in a level)
         m_pMenu->RefreshActivePageVisibility();
     }
@@ -1973,6 +1974,12 @@ void HumanView::BossModesDelegate(IEventDataPtr pEventData)
     int level = pCast->GetLevel();
     if (level <= 0)
     {
+        // the boss list (drawn by itself) over the menu, with the menu's music
+        if (BossModes::MenuHidden())
+        {
+            BossModes::ShowMenu();
+            if (m_pMenu) m_pMenu->PlayBackgroundMusic();
+        }
         STARTUP_TRACE("boss modes: list");
         level = BossModes::RunMenu(g_pApp->GetRenderer());
         STARTUP_TRACE(("boss modes: chosen level " + ToStr(level)).c_str());

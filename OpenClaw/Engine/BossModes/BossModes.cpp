@@ -136,8 +136,12 @@ namespace
         if (auto p = ClawComponent<ClawControllableComponent>()) p->SetFrozen(frozen);
     }
 
+    // (SDL_GetTicks when the hidden menu shows again anyway; 0 = shown)
+    uint32_t g_HideMenuUntil = 0;
+
     void BackToMenu()
     {
+        g_HideMenuUntil = (g_PendingLevel > 0 || g_PendingList) ? std::max<uint32_t>(1, SDL_GetTicks() + 3000) : 0;
         g_Phase = Phase::Leaving;
         IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Enter_Menu()));
     }
@@ -459,8 +463,21 @@ namespace BossModes
         }
     }
 
+    bool MenuHidden()
+    {
+        if (g_HideMenuUntil == 0) return false;
+        if ((int32_t)(SDL_GetTicks() - g_HideMenuUntil) >= 0) g_HideMenuUntil = 0;
+        return g_HideMenuUntil != 0;
+    }
+
+    void ShowMenu()
+    {
+        g_HideMenuUntil = 0;
+    }
+
     void OnLevelLoaded(BaseGameLogic* pLogic, uint32_t clawId, Point& spawnPosition)
     {
+        g_HideMenuUntil = 0;
         if (!IsActive() || !pLogic) return;
         g_Phase = Phase::Approach;
         g_FightMs = 0;
