@@ -328,13 +328,6 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             {
                 //soundVolume = (int)((float)soundVolume / 1.5f);
             }
-            if (levelNumber == 13)
-            {
-                if (sound == "LEVEL_TRIGGER_BIRDSCALL5")
-                {
-                    sound = "/LEVEL13/SOUNDS/TRIGGER/BIRDCALL5.WAV";
-                }
-            }
 
             SAFE_DELETE(pActorElem);
             return ActorTemplates::CreateXmlData_GlobalAmbientSoundActor(
@@ -440,25 +433,6 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
                 enterCount = 1;
             }
 
-            if ((levelNumber == 3) && (sound == "LEVEL_TRIGGER_BIRDCALL2"))
-            {
-                sound = "LEVEL_AMBIENT_BIRDCALL2";
-            }
-            if ((levelNumber == 3) && (sound == "LEVEL_TRIGGER_1013"))
-            {
-                sound = "/LEVEL10/SOUNDS/TRIGGER/1013.WAV";
-            }
-            if ((levelNumber == 12))
-            {
-                if (sound == "LEVEL_TRIGGER_1044")
-                {
-                    sound = "/LEVEL11/SOUNDS/TRIGGER/1044.WAV";
-                } 
-                else if (sound == "LEVEL_TRIGGER_1005")
-                {
-                    sound = "/LEVEL11/SOUNDS/TRIGGER/1005.WAV";
-                }
-            }
 
             SAFE_DELETE(pActorElem);
             return ActorTemplates::CreateXmlData_SoundTriggerActor(sound, logic, Point(wwdObject->x, wwdObject->y), predefinedPosition, enterCount);
@@ -924,6 +898,27 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             {
                 paramMap["PowerupDuration"] = ToStr(wwdObject->smarts);
             }
+        }
+
+        // Custom levels end on a checked flag (EndOfLevelPowerup with GAME_CHECKEDFLAG):
+        // CLAW.EXE takes any picture for the end-of-level pickup, so it is the map
+        // piece's pickup drawn with the level's own picture
+        if (logic == "EndOfLevelPowerup" && imageSet == "GAME_CHECKEDFLAG")
+        {
+            TiXmlElement* pFlagElem = ActorTemplates::CreateXmlData_PickupActor(PickupType_Mappiece, Point(wwdObject->x, wwdObject->y), true, paramMap);
+            if (pFlagElem)
+            {
+                pFlagElem->SetAttribute("Type", "GAME_CHECKEDFLAG");
+                if (TiXmlElement* pRender = pFlagElem->FirstChildElement("ActorRenderComponent"))
+                {
+                    if (TiXmlElement* pPath = pRender->FirstChildElement("ImagePath"))
+                    {
+                        pPath->Clear();
+                        pPath->LinkEndChild(new TiXmlText("/GAME/IMAGES/CHECKEDFLAG/*.PID"));
+                    }
+                }
+            }
+            return pFlagElem;
         }
 
         PickupType pickupType = ActorTemplates::StringToEnum_ImageSetToPickupType(wwdObject->imageSet);
