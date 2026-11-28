@@ -88,6 +88,7 @@ więc warto je sprawdzić także na PC/Switchu.
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Plansze-skróty do bossów (boss-levels.bat): ten sam start przed bossem w oryginale (Load Custom Level) i w ReClaw (Własne poziomy) | 48fe85b |
 | [ ] | Test Switcha w Ryujinxie (pobranie, uruchomienie bez praw administratora, logi) | 1912a03, 4829e8b, 7f3c235, 6ad1194, c830da8 |
 | [ ] | Porównanie z oryginałem jednym kliknięciem | 40a1a3e, b8385d0, 2b2d66e, 71dea9f, 538658f |
 | [ ] | Gałąź claw-ps2 i test w PCSX2 | 70005d5, 61b1972, 9f445bf, 5515b9d |
