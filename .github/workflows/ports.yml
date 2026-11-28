@@ -153,9 +153,9 @@ jobs:
     steps:
       - name: Host packages
         run: |
-          if command -v apt-get >/dev/null; then apt-get update && apt-get install -y --no-install-recommends git cmake make zip python3 ca-certificates; \
-          elif command -v apk >/dev/null; then apk add --no-cache bash git cmake make zip python3; \
-          elif command -v dnf >/dev/null; then dnf install -y git cmake make zip python3 libpng-devel libjpeg-turbo-devel; fi
+          if command -v apt-get >/dev/null; then apt-get update && apt-get install -y --no-install-recommends git cmake make zip python3 ca-certificates diffutils; \
+          elif command -v apk >/dev/null; then apk add --no-cache bash git cmake make zip python3 diffutils; \
+          elif command -v dnf >/dev/null; then dnf install -y git cmake make zip python3 diffutils libpng-devel libjpeg-turbo-devel; fi
           cmake --version
       - uses: actions/checkout@v4
       - name: Sources of SDL2 (Dreamcast port) and its add-ons

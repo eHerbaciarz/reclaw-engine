@@ -17,7 +17,13 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$SRC/build-$PLATFORM"
 rm -rf "$BUILD"; mkdir -p "$BUILD"; cd "$BUILD"
 
-COMMON=(--prefix="$PREFIX" --enable-static --disable-shared --enable-pic
+# PIC only where there are shared objects or PIE (the consoles' loaders
+# reject PIC relocations, e.g. Wii U RPX: "Unsupported relocation type 18")
+case "$PLATFORM" in vita|3ds|wiiu|ps2|dreamcast) PIC=--disable-pic ;; *) PIC=--enable-pic ;; esac
+# newlib targets: uint32_t is unsigned long there, GCC 14 makes the
+# resulting pointer mismatches errors
+NEWLIB_CF="-Wno-incompatible-pointer-types -Wno-int-conversion"
+COMMON=(--prefix="$PREFIX" --enable-static --disable-shared $PIC
     --disable-programs --disable-doc --disable-debug --disable-avdevice --disable-swscale
     --disable-swresample --disable-postproc --disable-avfilter --disable-network
     --disable-everything --enable-protocol=file --enable-demuxer=mov --enable-demuxer=avi
@@ -31,7 +37,7 @@ HL="$REPO/platform/handheld-linux"
 
 case "$PLATFORM" in
   linux)
-    ../configure "${COMMON[@]}" --enable-pthreads ;;
+    ../configure "${COMMON[@]}" --enable-pthreads --disable-x86asm ;;
   macos)
     ../configure "${COMMON[@]}" --enable-pthreads --disable-x86asm ;;
   msys2)
@@ -76,34 +82,35 @@ case "$PLATFORM" in
     export PATH="$VITASDK/bin:$PATH"
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=arm --cpu=cortex-a9 \
         --cross-prefix=arm-vita-eabi- --disable-pthreads --enable-neon --disable-runtime-cpudetect \
-        --extra-cflags="-D__vita__ -mfpu=neon -mfloat-abi=hard" ;;
+        --extra-cflags="-D__vita__ -mfpu=neon -mfloat-abi=hard $NEWLIB_CF" ;;
   3ds)
     : "${DEVKITPRO:?set DEVKITPRO}"
     export PATH="$DEVKITPRO/devkitARM/bin:$PATH"
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=arm --cpu=mpcore \
         --cross-prefix=arm-none-eabi- --disable-pthreads --disable-asm --disable-runtime-cpudetect \
-        --extra-cflags="-D__3DS__ -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -I$DEVKITPRO/libctru/include" \
-        --extra-ldflags="-specs=3dsx.specs -L$DEVKITPRO/libctru/lib" ;;
+        --extra-cflags="-D__3DS__ -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -I$DEVKITPRO/libctru/include $NEWLIB_CF" \
+        --extra-ldflags="-specs=3dsx.specs -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft -L$DEVKITPRO/libctru/lib" \
+        --extra-libs="-lctru" ;;
   wiiu)
     : "${DEVKITPRO:?set DEVKITPRO}"
     export PATH="$DEVKITPRO/devkitPPC/bin:$PATH"
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=ppc --cpu=750 \
         --cross-prefix=powerpc-eabi- --disable-pthreads --disable-asm --disable-altivec --disable-runtime-cpudetect \
-        --extra-cflags="-D__WIIU__ -mcpu=750 -meabi -mhard-float -I$DEVKITPRO/wut/include" ;;
+        --extra-cflags="-D__WIIU__ -mcpu=750 -meabi -mhard-float -I$DEVKITPRO/wut/include $NEWLIB_CF" ;;
   ps2)
     # EE (MIPS R5900): plain C, no MIPS extensions; single-precision FPU only
     : "${PS2SDK:?set PS2SDK}"
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=mips --cpu=generic \
         --cross-prefix=mips64r5900el-ps2-elf- --disable-pthreads --disable-asm --disable-runtime-cpudetect \
         --disable-mipsfpu --disable-mips32r2 --disable-mipsdsp --disable-mipsdspr2 --disable-msa --disable-mmi \
-        --extra-cflags="-D_EE -G0 -I$PS2SDK/ee/include -I$PS2SDK/common/include" ;;
+        --extra-cflags="-D_EE -G0 -I$PS2SDK/ee/include -I$PS2SDK/common/include $NEWLIB_CF" ;;
   dreamcast)
     # KallistiOS (SH-4): its compiler wrappers carry the flags
     : "${KOS_BASE:?source environ.sh}"
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=sh4 \
         --cc=kos-cc --ar=kos-ar --ranlib=kos-ranlib --nm=sh-elf-nm --strip=sh-elf-strip \
         --disable-pthreads --disable-asm --disable-runtime-cpudetect \
-        --extra-cflags="-D_arch_dreamcast" ;;
+        --extra-cflags="-D_arch_dreamcast $NEWLIB_CF" ;;
   *) echo "unknown platform $PLATFORM"; exit 1 ;;
 esac
 # zig's glibc and the OpenOrbis headers have no <sys/sysctl.h> although configure finds sysctl()
