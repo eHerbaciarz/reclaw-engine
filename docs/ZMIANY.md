@@ -46,6 +46,13 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Obrażenia bossów jak w CLAW.EXE: Le Rauxe 5 (i mniejszy zasięg cięcia), Omar 30, macki Aquatisa 5, bomby Gabriela 5 | 0df5141 |
 | [ ] | Poziom 13: tło w drugiej połowie poziomu | 5788fe3 |
 
+## Filmy [wspólne]
+
+| Status | Zmiana | Commity |
+|---|---|---|
+| [ ] | Zremasterowane filmy na każdej platformie: `movies/movie_XX.mp4` (H.264+AAC), `.avi` (Xvid+MP3, jak w Crazy Hooku), `.mpg` (MPEG-1); FFmpeg w buildach CI (atomowe operacje dla FFmpeg na PS2); na PS2 znów filmy i strona „Odtwórz film” – zbyt ciężkie formaty zablokujemy po testach | 258cca7, 3209276, NEXT |
+| [ ] | PS4: naprawione budowanie (Minimap.cpp, biblioteki Vorbis) | 3209276, NEXT |
+
 ## Menu i interfejs [wspólne]
 
 | Status | Zmiana | Commity |

@@ -7,9 +7,10 @@ w PortMasterze `ports/reclaw/movies/`).
 Kolejność szukania dla filmu nr XX (numeracja jak na stronie „Odtwórz film”,
 `00`–`09`):
 
-1. `movies/movie_XX.mp4` – H.264 + AAC (tylko wersje z FFmpeg, tabela niżej),
-2. `movies/movie_XX.mpg` – MPEG-1 + MP2 (każda wersja poza Vitą i 3DS),
-3. oryginał z `CLAW.FEC`.
+1. `movies/movie_XX.mp4` – H.264 + AAC (wersje z FFmpeg, tabela niżej),
+2. `movies/movie_XX.avi` – Xvid (MPEG-4 ASP) + MP3, jak odtwarza Crazy Hook (wersje z FFmpeg),
+3. `movies/movie_XX.mpg` – MPEG-1 + MP2 (każda wersja),
+4. oryginał z `CLAW.FEC`.
 
 Napisy jak dla oryginałów: `lang/<język>/subtitles/movies/movie_XX.srt`,
 albo obok filmu: `movies/movie_XX_<język>.srt` (np. `movie_01_pl.srt`) lub
@@ -35,6 +36,24 @@ ffmpeg -i wejscie.mov -vf "scale=960:720:flags=lanczos,fps=30,setsar=1" \
   -c:a aac -b:a 160k -ar 44100 -ac 2 -movflags +faststart movie_01.mp4
 ```
 
+## Format .avi (Xvid + MP3)
+
+| | |
+|---|---|
+| Kontener | AVI |
+| Wideo | MPEG-4 Part 2 (Xvid / DivX), yuv420p, bez QPEL i GMC |
+| Rozdzielczość | 640×480 albo 960×720 (4:3); 16:9 najwyżej 1280×720 |
+| Klatki | najwyżej 30 fps |
+| Bitrate | ok. 2–3 Mb/s |
+| GOP | klatka kluczowa co 30, najwyżej 2 klatki B |
+| Dźwięk | MP3, stereo, 44,1 kHz, 128–192 kb/s |
+
+```
+ffmpeg -i wejscie.mov -vf "scale=640:480:flags=lanczos,fps=30,setsar=1" \
+  -c:v libxvid -q:v 4 -g 30 -bf 2 -pix_fmt yuv420p -vtag XVID \
+  -c:a libmp3lame -b:a 160k -ar 44100 -ac 2 movie_01.avi
+```
+
 ## Format .mpg (MPEG-1 + MP2)
 
 | | |
@@ -57,24 +76,26 @@ Długość filmu jak w oryginale (co do klatki), żeby pasowały napisy.
 
 ## Które wersje co odtwarzają
 
-| Wersja | .mp4 | .mpg | uwagi |
+Na czas testów każda wersja zbudowana z FFmpeg próbuje wszystkich trzech
+formatów. Te, które okażą się za ciężkie dla danej konsoli, zostaną
+zablokowane po testach. Czy build ma FFmpeg, widać w logu CI („FFmpeg (…):
+built”). Ile trwa dekodowanie, widać w `reclaw.log` („Remastered movie: …”).
+
+| Wersja | .mp4 / .avi | .mpg | uwagi |
 |---|---|---|---|
-| Switch | tak | tak | |
-| PS4 | tak | tak | |
-| Steam Deck | tak | tak | |
+| Switch, PS4, Steam Deck, PC | tak | tak | |
 | PortMaster (aarch64) | tak | tak | słabsze układy (RK3326) – do sprawdzenia |
-| PS3 | tak (eksperymentalnie) | tak | H.264 dekoduje jeden rdzeń PPU – .mpg bywa lżejsze; czasy w reclaw.log („Remastered movie: …”) |
-| Wii U | – | tak | |
-| Linux / Windows / Android | – (na razie) | tak | FFmpeg do dodania przy budowaniu |
-| PS Vita, 3DS | – | – | tylko oryginały z CLAW.FEC |
+| PS3 | tak (test) | tak | jeden rdzeń PPU |
+| Wii U, PS Vita, 3DS | tak (test) | tak (test) | |
+| PS2, Dreamcast | tak (test) | tak (test) | mało pamięci – raczej .mpg / .avi w 320×240 |
 
 Gdy konsola nie nadąża, gra opuszcza klatki obrazu (dźwięk gra dalej),
 a w `save/reclaw.log` pojawia się ostrzeżenie „Remastered movie played late”.
 
-## Budowanie z obsługą .mp4
+## Budowanie z obsługą .mp4 / .avi
 
 `scripts/build_ffmpeg_min.sh <platforma> <prefix>` buduje minimalne FFmpeg
-(tylko demuxer MP4 i dekodery H.264 / AAC; LGPL). Potem:
+(tylko demuxery MP4 / AVI i dekodery H.264, AAC, MPEG-4, MP3; LGPL). Potem:
 - CMake: `-DRECLAW_FFMPEG=<prefix>` (albo zmienna środowiskowa `RECLAW_FFMPEG`),
 - Switch: `make RECLAW_FFMPEG=<prefix>`.
 Bez tego wersja odtwarza tylko `.mpg`.

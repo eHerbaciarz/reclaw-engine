@@ -54,6 +54,22 @@ __attribute__((weak)) uint32_t __atomic_sub_fetch_4(volatile void* p, uint32_t v
     return __atomic_fetch_add_4(p, (uint32_t)0 - val, model) - val;
 }
 
+/* fetch_or / and / xor (FFmpeg's h264 decoder uses atomic_fetch_or) */
+#define RECLAW_ATOMIC_BITOP(name, op) \
+    __attribute__((weak)) uint32_t __atomic_fetch_##name##_4(volatile void* p, uint32_t val, int model) \
+    { \
+        (void)model; \
+        const int s = reclaw_lock(); \
+        volatile uint32_t* v = (volatile uint32_t*)p; \
+        uint32_t old = *v; \
+        *v = old op val; \
+        reclaw_unlock(s); \
+        return old; \
+    }
+RECLAW_ATOMIC_BITOP(or, |)
+RECLAW_ATOMIC_BITOP(and, &)
+RECLAW_ATOMIC_BITOP(xor, ^)
+
 __attribute__((weak)) uint32_t __atomic_exchange_4(volatile void* p, uint32_t val, int model)
 {
     (void)model;

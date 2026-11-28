@@ -99,6 +99,8 @@ function(openclaw_link_sdl target)
         # The PS4 toolchain links with ld.lld directly: only -L / -l are valid.
         list(FILTER ldflags INCLUDE REGEX "^-[Ll]")
         list(FILTER ldflags EXCLUDE REGEX "^-lpthread$|^-lm$")
+        # PacBrew's SDL2_mixer.pc no longer lists vorbisfile (music_ogg.c needs ov_*)
+        list(APPEND ldflags -lvorbisfile -lvorbis -logg)
     endif()
     target_link_libraries(${target} PRIVATE ${ldflags})
 endfunction()
