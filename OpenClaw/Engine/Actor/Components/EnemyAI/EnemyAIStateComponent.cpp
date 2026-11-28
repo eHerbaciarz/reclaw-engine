@@ -609,14 +609,16 @@ void PatrolEnemyAIStateComponent::CalculatePatrolBorders()
         LOG_WARNING("Did not find raycastResultLeft intersection for actor: " + m_pOwner->GetName() +
             " with position: " + m_pOwner->GetPositionComponent()->GetPosition().ToString());
         // Dummy large value, should be sufficient
-        raycastResultLeft.deltaX = center.x - 10000;
+        // (deltaX is relative to the actor: it was center.x - 10000, which put the
+        // border far right of a rat beyond x 10000 and below 0 for one before it)
+        raycastResultLeft.deltaX = -10000;
     }
     if (!raycastResultRight.foundIntersection)
     {
         LOG_WARNING("Did not find raycastResultRight intersection for actor: " + m_pOwner->GetName() +
             " with position: " + m_pOwner->GetPositionComponent()->GetPosition().ToString());
         // Dummy large value, should be sufficient
-        raycastResultRight.deltaX = center.x + 10000;
+        raycastResultRight.deltaX = 10000;
     }
 
     double patrolLeftBorder = 0.0;
@@ -641,6 +643,9 @@ void PatrolEnemyAIStateComponent::CalculatePatrolBorders()
     {
         patrolRightBorder = center.x + rightDelta;
     }
+
+    // (no wall and no hole within 10000 px: not past the level's left edge)
+    if (patrolLeftBorder < 1.0) patrolLeftBorder = 1.0;
 
     if (m_LeftPatrolBorder == 0 || m_LeftPatrolBorder < (int)patrolLeftBorder)
     {

@@ -94,21 +94,66 @@ void PunkRatAIStateComponent::VPostInit()
     {
         m_ProjectileSpawnOffset.x *= -1.0;
     }
+
+    const double startX = m_pOwner->GetPositionComponent()->GetX();
+    m_MinX = startX - 30.0;
+    m_MaxX = startX + 15.0;
+}
+
+void PunkRatAIStateComponent::StartWalking(int dir)
+{
+    m_RatPhase = RatPhase_Walk;
+    m_WalkDir = dir;
+    m_pAnimationComponent->SetAnimation("walk");
+    const Point vel = g_pApp->GetGameLogic()->VGetGamePhysics()->VGetVelocity(m_pOwner->GetGUID());
+    g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(dir * 60.0 / 75.0, vel.y));
+}
+
+void PunkRatAIStateComponent::StartStrike()
+{
+    m_RatPhase = RatPhase_Strike;
+    const Point vel = g_pApp->GetGameLogic()->VGetGamePhysics()->VGetVelocity(m_pOwner->GetGUID());
+    g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, vel.y));
+    m_pAnimationComponent->SetAnimation(m_RatFireAnim);
+}
+
+void PunkRatAIStateComponent::VUpdate(uint32 msDiff)
+{
+    if (!m_IsActive || m_RatPhase != RatPhase_Walk)
+    {
+        return;
+    }
+
+    // 0x4768b0 / 0x4767e0: at x+15 a mirrored rat strikes, otherwise it turns;
+    // at x-30 an unmirrored one strikes, otherwise it turns
+    const double x = m_pOwner->GetPositionComponent()->GetX();
+    if (m_WalkDir > 0 && x >= m_MaxX)
+    {
+        if (m_bIsMirrored) StartStrike(); else StartWalking(-1);
+    }
+    else if (m_WalkDir < 0 && x <= m_MinX)
+    {
+        if (!m_bIsMirrored) StartStrike(); else StartWalking(1);
+    }
+    else
+    {
+        const Point vel = g_pApp->GetGameLogic()->VGetGamePhysics()->VGetVelocity(m_pOwner->GetGUID());
+        g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(m_WalkDir * 60.0 / 75.0, vel.y));
+    }
 }
 
 void PunkRatAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
 {
-    Point zeroSpeed(0, 0);
-    g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), zeroSpeed);
-
-    m_pAnimationComponent->SetAnimation(m_RatFireAnim);
-
+    // 0x476000: it starts walking right
     m_IsActive = true;
+    StartWalking(1);
 }
 
 void PunkRatAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextState)
 {
     m_IsActive = false;
+    const Point vel = g_pApp->GetGameLogic()->VGetGamePhysics()->VGetVelocity(m_pOwner->GetGUID());
+    g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, vel.y));
 }
 
 bool PunkRatAIStateComponent::VCanEnter()
@@ -154,14 +199,15 @@ void PunkRatAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
 {
     if (pAnimation->GetOwnerComponent() == m_pAnimationComponent)
     {
-        if (pAnimation->GetName() == m_RatFireAnim)
+        if (pAnimation->GetName() == m_RatFireAnim && m_RatPhase == RatPhase_Strike)
         {
+            m_RatPhase = RatPhase_Recoil;
             m_pAnimationComponent->SetAnimation(m_RatRecoilAnim);
         }
-        else if (pAnimation->GetName() == m_RatRecoilAnim)
+        else if (pAnimation->GetName() == m_RatRecoilAnim && m_RatPhase == RatPhase_Recoil)
         {
-            m_pAnimationComponent->SetAnimation(m_RatFireAnim);
-            m_pAnimationComponent->SetDelay(Util::GetRandomNumber(300, 1000));
+            // 0x476a30: after the recoil it walks off again, away from the end it fired at
+            StartWalking(m_bIsMirrored ? -1 : 1);
         }
     }
     else // Cannon
