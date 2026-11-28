@@ -151,6 +151,14 @@ if ((Test-Path $rezSrc) -and (Get-Item $rezSrc).Length -gt 1000000) {
 $atrapa = Join-Path $dataPl "CLAW.REZ"
 if ((Test-Path $atrapa) -and (Get-Item $atrapa).Length -lt 1000000) { Remove-Item $atrapa -Force }
 
+# wlasne poziomy oryginalu (CUSTOM, m.in. plansze-skroty z boss-levels.bat) - ten sam folder dla ReClaw
+$customSrc = Get-ChildItem $Oryginal -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -ieq 'custom' } | Select-Object -First 1
+$customDst = Join-Path $dataPl "Custom"
+if ($customSrc -and -not (Test-Path $customDst)) {
+    cmd /c "mklink /J `"$customDst`" `"$($customSrc.FullName)`"" | Out-Null
+    Write-Host "Wlasne poziomy oryginalu podpiete jako data\pl\Custom."
+}
+
 # --- 4. Uruchomienie -----------------------------------------------------------
 if (-not $Porownanie) {
     Krok "Uruchamiam ReClaw ($Galaz)"

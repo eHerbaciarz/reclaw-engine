@@ -17,6 +17,16 @@ Windows (paczka z GitHub Actions; raz: winget install --id GitHub.cli i gh auth 
          (ponownie: usuń save\.zapis-skopiowany w danym buildzie)
   Oryginał i dane gry: builds\crazyhook-windows (program .exe, CLAW.REZ albo folder Assets)
 
+Bossowie - szybki test oryginał vs ReClaw
+  boss-levels.bat     raz (i po zmianie danych gry): z CLAW.REZ/Assets w builds\crazyhook-windows
+                      robi własne poziomy CUSTOM\BOSS_02_LERAUXE.WWD ... BOSS_14_OMAR.WWD -
+                      cała plansza bez zmian, tylko Claw startuje tam, gdzie stawia go
+                      teleport do bossa. Potrzebny Python 3.
+  Oryginał:           Single Player -> Load Custom Level -> "Boss: ..."
+  ReClaw:             Własne poziomy -> "Boss: ..." (main*.bat / Comparision-*.bat podpinają
+                      ten sam folder CUSTOM jako data\pl\Custom)
+  Pliki powstają z Twoich danych gry - nie udostępniaj ich.
+
 Konsole (build testowy z release na GitHubie)
   switch-test.bat     claw-switch    -> Ryujinx,  logi: logs\claw-switch\
   ps2-test.bat         claw-ps2       -> PCSX2,    logi: logs\claw-ps2\
