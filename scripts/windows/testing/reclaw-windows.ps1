@@ -67,12 +67,28 @@ if (-not $BezPobierania) {
         cmd /c "gh auth login --hostname github.com --git-protocol https --web"
         if ($LASTEXITCODE -ne 0) { throw "Logowanie do GitHuba nie powiodlo sie." }
     }
-    $json = cmd /c "gh api `"repos/$Repo/actions/artifacts?name=reclaw-windows-x86_64&per_page=50`" 2>nul"
+    # przebiegi buildu tej galezi (od najnowszego); paczka z pierwszego, ktory ja ma
+    # (lista wszystkich artefaktow repo konczyla sie na 50 - bez starszych galezi)
+    $json = cmd /c "gh api `"repos/$Repo/actions/workflows/ports.yml/runs?branch=$Galaz&per_page=15`" 2>nul"
     if ($LASTEXITCODE -ne 0) { throw "gh api nie zadzialalo - czy jestes zalogowany (gh auth login)?" }
-    $art = ($json | ConvertFrom-Json).artifacts |
-        Where-Object { -not $_.expired -and $_.workflow_run.head_branch -eq $Galaz } |
-        Sort-Object created_at -Descending | Select-Object -First 1
-    if (-not $art) { throw "Nie znalazlem paczki Windows dla galezi $Galaz." }
+    $runs = @(($json | ConvertFrom-Json).workflow_runs | Where-Object { $_.status -eq "completed" })
+    $art = $null; $bezPaczki = @()
+    foreach ($run in $runs) {
+        $aj = cmd /c "gh api `"repos/$Repo/actions/runs/$($run.id)/artifacts?per_page=50`" 2>nul"
+        if ($LASTEXITCODE -ne 0) { continue }
+        $art = ($aj | ConvertFrom-Json).artifacts |
+            Where-Object { $_.name -eq "reclaw-windows-x86_64" -and -not $_.expired } | Select-Object -First 1
+        if ($art) { break }
+        $bezPaczki += "$($run.head_sha.Substring(0,7)) ($($run.created_at), $($run.conclusion))"
+    }
+    if ($art -and $bezPaczki.Count -gt 0) {
+        Write-Host "Nowsze buildy $Galaz bez paczki Windows (nie zbudowala sie): $($bezPaczki -join ', ')" -ForegroundColor Yellow
+        Write-Host "Biore starsza paczke." -ForegroundColor Yellow
+    }
+    if (-not $art) {
+        if ($runs.Count -eq 0) { throw "Galaz $Galaz nie ma jeszcze zadnego buildu w GitHub Actions." }
+        throw "Zaden build galezi $Galaz nie ma paczki Windows - Windows sie nie zbudowal: $($bezPaczki -join ', ')"
+    }
 
     $znacznik = Join-Path $ReClawDir "wersja.txt"
     $obecna = if (Test-Path $znacznik) { (Get-Content $znacznik -Raw).Trim() } else { "" }
