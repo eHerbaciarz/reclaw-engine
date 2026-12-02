@@ -753,6 +753,7 @@ void ClawControllableComponent::DropKeg()
 // Interface for subclasses
 void ClawControllableComponent::VOnStartFalling()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (m_State == ClawState_JumpShooting ||
         m_State == ClawState_JumpAttacking)
     {
@@ -765,6 +766,7 @@ void ClawControllableComponent::VOnStartFalling()
 
 void ClawControllableComponent::VOnLandOnGround(float fromHeight)
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (fromHeight > g_pApp->GetGlobalOptions()->clawMinFallHeight)
     {
         // High fall — Claw crouches on landing. Strong feedback.
@@ -789,6 +791,7 @@ void ClawControllableComponent::VOnLandOnGround(float fromHeight)
 
 void ClawControllableComponent::VOnStartJumping()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (m_State == ClawState_JumpShooting ||
         m_State == ClawState_JumpAttacking ||
         m_bFrozen)
@@ -817,6 +820,7 @@ bool ClawControllableComponent::VOnDirectionChange(Direction direction)
 
 void ClawControllableComponent::VOnStopMoving()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (m_State == ClawState_Shooting ||
         m_State == ClawState_Idle ||
         IsDucking())
@@ -888,6 +892,7 @@ bool ClawControllableComponent::ShouldTeeter(Direction& outGapDir)
 
 void ClawControllableComponent::VOnRun()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (m_State == ClawState_Shooting ||
         m_pClawAnimationComponent->GetCurrentAnimationName() == "land")
     {
@@ -901,6 +906,7 @@ void ClawControllableComponent::VOnRun()
 
 void ClawControllableComponent::VOnClimb(bool bIsClimbingUp, bool bIsOnTopEdge)
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     // TODO: Decide whether to keep it
     static bool useAlternativeClimbAnim = true;
     m_bLastClimbUp = bIsClimbingUp;
@@ -1728,6 +1734,7 @@ bool ClawControllableComponent::IsDucking()
 
 void ClawControllableComponent::OnDuck()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (m_CarriedKegId != 0)
     {
         return;
@@ -1741,6 +1748,7 @@ void ClawControllableComponent::OnDuck()
 
 void ClawControllableComponent::OnStand()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     m_State = ClawState_Standing;
     SetCurrentPhysicsState();
 }
@@ -1753,6 +1761,7 @@ bool ClawControllableComponent::IsClimbing()
 
 void ClawControllableComponent::VOnAttachedToRope()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     SetClawAnimation("swing");
     m_pPhysicsComponent->SetGravityScale(0.0f);
 
@@ -1763,6 +1772,7 @@ void ClawControllableComponent::VOnAttachedToRope()
 
 void ClawControllableComponent::VDetachFromRope()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     m_State = ClawState_Jumping;
     m_pPhysicsComponent->RestoreGravityScale();
 
