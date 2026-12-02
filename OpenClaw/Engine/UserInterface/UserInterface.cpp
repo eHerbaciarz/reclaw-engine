@@ -1,3 +1,4 @@
+#include "../PortFeatures.h"
 #include "KeyScancode.h"
 #include "../GameApp/Difficulty.h"
 #include "../Util/StartupTrace.h"
@@ -2453,12 +2454,16 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         {
 #ifdef __EMSCRIPTEN__
             m_bVisible = (bool)EM_ASM_INT({ return document.fullscreenElement ? 1 : 0; });
+#elif defined(RECLAW_DESKTOP_FULLSCREEN)
+            m_bVisible = g_pApp->IsFullscreen();
 #endif
         }
         else if (conditionTypeStr == "FullscreenOff")
         {
 #ifdef __EMSCRIPTEN__
             m_bVisible = (bool)EM_ASM_INT({ return document.fullscreenElement ? 0 : 1; });
+#elif defined(RECLAW_DESKTOP_FULLSCREEN)
+            m_bVisible = !g_pApp->IsFullscreen();
 #else
             m_bVisible = true;
 #endif
@@ -3010,6 +3015,8 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
             if (iOS) return 0;
             return document.fullscreenElement ? 1 : 0;
         });
+#elif defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = g_pApp->IsFullscreen();
 #endif
     }
     else if (m_VisibilityConditionType == "FullscreenOff")
@@ -3021,6 +3028,8 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
             if (iOS) return 0;
             return document.fullscreenElement ? 0 : 1;
         });
+#elif defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = !g_pApp->IsFullscreen();
 #else
         m_bVisible = true;
 #endif

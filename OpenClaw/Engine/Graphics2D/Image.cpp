@@ -16,11 +16,13 @@ namespace
 {
     // The pictures made from the game's images (their sampling follows
     // Image::SetSmooth).
-    std::set<SDL_Texture*>& SmoothTextures() { static std::set<SDL_Texture*> s; return s; }
+    // (never freed: pictures kept in statics are destroyed at exit after
+    // this set would be, and still take their texture out of it)
+    std::set<SDL_Texture*>& SmoothTextures() { static auto* s = new std::set<SDL_Texture*>; return *s; }
     bool g_Smooth = false;
     // The filterable pictures' file and palette (Image::FilterableImages)
     struct FilterSource { std::string path; WapPal* palette; };
-    std::map<Image*, FilterSource>& FilterSources() { static std::map<Image*, FilterSource> s; return s; }
+    std::map<Image*, FilterSource>& FilterSources() { static auto* s = new std::map<Image*, FilterSource>; return *s; }
     void AddSmoothTexture(SDL_Texture* t)
     {
 #if !defined(RECLAW_GPU)

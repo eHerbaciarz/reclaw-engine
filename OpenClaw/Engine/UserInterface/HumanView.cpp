@@ -1,3 +1,4 @@
+#include "../PortFeatures.h"
 #include "KeyScancode.h"
 #include "TitleScroll.h"
 #include <map>
@@ -2339,6 +2340,8 @@ void HumanView::ToggleFullscreenDelegate(IEventDataPtr pEventData)
 {
 #ifdef __EMSCRIPTEN__
     EM_ASM({ window.toggleFullscreen(); });
+#elif defined(RECLAW_DESKTOP_FULLSCREEN)
+    g_pApp->SetFullscreen(!g_pApp->IsFullscreen());
 #endif
 }
 

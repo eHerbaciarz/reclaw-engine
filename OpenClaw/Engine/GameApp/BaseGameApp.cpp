@@ -1526,7 +1526,56 @@ void BaseGameApp::SetSmooth(bool on) {
 #endif
 #if defined(RECLAW_SDL_SMOOTH)
   Image::SetSmooth(on);
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // the fullscreen picture's fitting into the screen follows it too
+  if (m_pRenderTarget)
+    SDL_SetTextureScaleMode(m_pRenderTarget, on ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+#endif
   LOG_WARNING(std::string("Pictures ") + (on ? "smoothed" : "sharp"));
+#endif
+}
+
+bool BaseGameApp::IsFullscreen() {
+  if (!m_pWindow) return false;
+  return (SDL_GetWindowFlags(m_pWindow) &
+          (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP)) != 0;
+}
+
+// PC fullscreen: the window takes the desktop's size and the game keeps
+// drawing at the size it had in the window, into a picture (render target)
+// that PresentFrame fits into the screen (black bars where the aspect
+// ratio differs) and GetMouseState maps the mouse back through. So the
+// level, its scale and the view zoom stay exactly as in the window. The
+// picture is made the first time; back in the window it is copied 1:1.
+void BaseGameApp::SetFullscreen(bool on) {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  if (!m_pWindow || !m_pRenderer) return;
+  if (on && !m_pRenderTarget) {
+    int w = 0, h = 0;
+    SDL_GetRendererOutputSize(m_pRenderer, &w, &h);
+    SDL_Texture *target = w > 0 && h > 0
+        ? SDL_CreateTexture(m_pRenderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, w, h)
+        : nullptr;
+    float sx = 1.0f, sy = 1.0f;
+    SDL_RenderGetScale(m_pRenderer, &sx, &sy);
+    if (target && SDL_SetRenderTarget(m_pRenderer, target) == 0) {
+      SDL_SetTextureScaleMode(target, Smooth() ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+      SDL_RenderSetScale(m_pRenderer, sx, sy);   // (a new target starts at 1)
+      m_pRenderTarget = target;
+      m_GameOptions.renderWidth = w;
+      m_GameOptions.renderHeight = h;
+      LOG_WARNING("Fullscreen: the game keeps drawing at " + ToStr(w) + "x" + ToStr(h));
+    } else {
+      LOG_WARNING("Fullscreen: no render target (" + std::string(SDL_GetError()) + ")");
+      if (target) SDL_DestroyTexture(target);
+      return;
+    }
+  }
+  SDL_SetWindowFullscreen(m_pWindow, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+  PortSettings::SetInt("fullscreen", on ? 1 : 0);
+  LOG_WARNING(std::string("Fullscreen ") + (on ? "on" : "off"));
+#else
+  (void)on;
 #endif
 }
 
@@ -1971,6 +2020,13 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
                      (float)gameOptions.scale);
 #if defined(RECLAW_GPU) || defined(RECLAW_SDL_SMOOTH)
   if (SmoothSupported()) SetSmooth(Smooth());
+#endif
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // Options > Graphics > fullscreen, as left last time (not when the
+  // config's own fullscreen or RECLAW_WINDOW decide)
+  if (!getenv("RECLAW_WINDOW") && !gameOptions.isFullscreen && !gameOptions.isFullscreenDesktop &&
+      PortSettings::GetInt("fullscreen", 0) != 0)
+    SetFullscreen(true);
 #endif
   Image::SetFilter(Filter());
 

@@ -40,4 +40,6 @@
 #define RECLAW_SDL_SMOOTH_DEFAULT_OFF 1
 #define RECLAW_SDL_VIEW_ZOOM 1
 #define RECLAW_VIEW_ZOOM_KEYS 1
+// Options > Graphics > fullscreen on / off (the browser has its own)
+#define RECLAW_DESKTOP_FULLSCREEN 1
 #endif

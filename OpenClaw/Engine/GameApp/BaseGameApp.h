@@ -393,6 +393,10 @@ public:
   static int Filter();
   static void SetFilter(int kind);
   void SetSmooth(bool on);
+  // PC: Options > Graphics > fullscreen (the desktop's size, the game's
+  // picture fitted into it); remembered in port_settings.txt
+  bool IsFullscreen();
+  void SetFullscreen(bool on);
   const GlobalOptions *GetGlobalOptions() const { return &m_GlobalOptions; }
   const ControlOptions *GetControlOptions() const { return &m_ControlOptions; }
   const DebugOptions *GetDebugOptions() const { return &m_DebugOptions; }
