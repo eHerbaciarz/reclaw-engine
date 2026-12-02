@@ -767,6 +767,27 @@ namespace
             g_Glyphs[0x00B7] = Combine(mdot, dotTop, 4, ddy);
         }
 
+        // Slashes (folder paths): the I, slanted (each row moved sideways);
+        // zero: the O (the menu letters have no digits).
+        if (Has('I'))
+        {
+            Glyph i = Crop(g_Glyphs['I']);
+            const int top = TopRow(i), bottom = kAbove;
+            const int lean = std::max(1, (bottom - top) * 2 / 5);
+            for (int back = 0; back < 2; ++back)
+            {
+                Glyph g = blank(i.w + lean + 2);
+                for (int y = 0; y < H; ++y)
+                {
+                    int t = std::min(std::max(y - top, 0), bottom - top);
+                    int dx = back ? t * lean / std::max(1, bottom - top) : (bottom - top - t) * lean / std::max(1, bottom - top);
+                    for (int x = 0; x < i.w; ++x) g.px[(size_t)y * g.w + x + dx + 1] = i.px[(size_t)y * i.w + x];
+                }
+                g_Glyphs[back ? '\\' : '/'] = g;
+            }
+        }
+        if (Has('O') && !Has('0')) g_Glyphs['0'] = g_Glyphs['O'];
+
         // Underline: one column from the middle of the original one.
         const Pic& u = g_Pics[kUnderlineSource];
         g_Underline.w = 1;
@@ -1163,6 +1184,10 @@ namespace GameFont
         if (gpuScales) SDL_SetTextureScaleMode(texture, SDL_ScaleModeLinear);
 #endif
         std::shared_ptr<Image> image(new Image(texture));
+#if defined(RECLAW_SDL_SMOOTH)
+        // menu letters: smoothed like the menu's PCX pictures ("POWROT")
+        image->FollowSmoothing();
+#endif
 #if defined(__PSL1GHT__) || defined(__3DS__)
         if (rescale) image->SetLogicalSize(p.w, p.h);
 #endif

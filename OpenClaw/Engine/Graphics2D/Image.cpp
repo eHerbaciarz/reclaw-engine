@@ -740,6 +740,11 @@ bool Image::Initialize(WapPid* pid, SDL_Renderer* renderer, bool filterable)
     return true;
 }
 
+void Image::FollowSmoothing()
+{
+    AddSmoothTexture(m_pTexture);
+}
+
 bool Image::Initialize(SDL_Texture* pTexture)
 {
     if (pTexture == NULL)
