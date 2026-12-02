@@ -65,6 +65,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Komenda konsoli `konamicode` | 6241caa |
 | [ ] | Błąd przy budowaniu pozycji menu: złapany i zapisany w logu z nazwą pozycji | 340446e, 9975e29 |
 | [ ] | Konsola: `konamicode` (i każda komenda) działa za pierwszym razem – znak ` / ~ z otwarcia konsoli nie trafia już do wpisywanego tekstu | 17010e8 |
+| [ ] | Konsola: ciemne, półprzezroczyste tło zamiast czerwonego wzoru | 3807df3 |
 
 ## Windows / macOS [PC]
 
