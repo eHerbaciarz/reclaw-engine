@@ -3091,6 +3091,8 @@ void BaseGameApp::RegisterTouchRecognizers(ITouchHandler &touchHandler) {
 }
 
 std::shared_ptr<ResourceCache> BaseGameApp::GetResourceCache() const {
+  // (the memory report in the startup trace asks before InitializeResources)
+  if (!m_pResourceMgr) return nullptr;
   return m_pResourceMgr->VGetResourceCacheFromName(ORIGINAL_RESOURCE);
 }
 

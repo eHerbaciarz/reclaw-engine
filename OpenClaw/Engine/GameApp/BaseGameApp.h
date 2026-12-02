@@ -413,7 +413,7 @@ protected:
   virtual bool VPerformStartupTests();
 
   BaseGameLogic *m_pGame;
-  IResourceMgr *m_pResourceMgr;
+  IResourceMgr *m_pResourceMgr = nullptr;
   EventMgr *m_pEventMgr;
   TTF_Font *m_pConsoleFont;
   Audio *m_pAudio;
