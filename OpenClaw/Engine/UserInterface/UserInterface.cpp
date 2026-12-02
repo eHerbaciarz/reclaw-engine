@@ -2577,10 +2577,12 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
                 ParseValueFromXmlElem(&scale, pElem->FirstChildElement("GameFontScale"));
                 GameFont::Pixels px;
                 if (!GameFont::RenderPixels(text, l.second, underline, px)) continue;
-                if (scale != 100) px = GameFont::WithShadow(GameFont::Scale(px, scale), 2, 2, 200);
-                else
+                // the shadow only for Font: Shaded (Classic is the game's letters
+                // as they are - smaller items too, e.g. POZIOM TRUDNOŚCI)
+                if (scale != 100) px = GameFont::Scale(px, scale);
                 {
-                    GameFont::Pixels shaded = GameFont::WithShadow(px, 3, 3, 210);
+                    const int d = scale != 100 ? 2 : 3;
+                    GameFont::Pixels shaded = GameFont::WithShadow(px, d, d, scale != 100 ? 200 : 210);
                     if (shared_ptr<Image> pShaded = GameFont::ToImage(shaded))
                         m_ShadedImages[l.first] = pShaded;   // Font: Shaded
                 }

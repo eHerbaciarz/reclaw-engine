@@ -171,8 +171,9 @@ namespace
         if (s.empty() || !GameFont::Covers(s)) return t;
         GameFont::Pixels px;
         if (!GameFont::RenderPixels(s, look, -1, px)) return t;
-        if (percent != 100) px = GameFont::WithShadow(GameFont::Scale(px, percent), 2, 2, 200);
-        else if (MenuFont::IsShaded()) px = GameFont::WithShadow(px, 3, 3, 210);
+        if (percent != 100) px = GameFont::Scale(px, percent);
+        if (MenuFont::IsShaded())   // (Classic: no shadow, at any size)
+            px = percent != 100 ? GameFont::WithShadow(px, 2, 2, 200) : GameFont::WithShadow(px, 3, 3, 210);
         t.img = GameFont::ToImage(px);
         if (!t.img || !t.img->GetTexture()) return Text();
         t.tex = t.img->GetTexture();
