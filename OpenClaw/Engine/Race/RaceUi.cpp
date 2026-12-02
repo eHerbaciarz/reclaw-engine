@@ -158,6 +158,10 @@ namespace
         TTF_Font* small = nullptr;
         int outline = 1;
         shared_ptr<Image> background;
+        // the list in the menu's letters only when every item has them all
+        // (no Q / X in the Polish menus): never some lines in one font and
+        // some in the other
+        bool itemsInGameFont = true;
 
         bool Begin(SDL_Renderer* renderer)
         {
@@ -185,6 +189,18 @@ namespace
             if (background && background->GetTexture())
             {
                 SDL_Rect bg = v.Map(0, 0, kScreenW, kScreenH);
+                if (background->GetWidth() > 700 && background->GetHeight() > 0)
+                {
+                    // ReClaw's widescreen menu background (ASSETS): the
+                    // screen's full height, centred, like the main menu
+                    int outW = 0, outH = 0;
+                    SDL_GetRendererOutputSize(r, &outW, &outH);
+                    const double s = outH / (double)background->GetHeight();
+                    bg.w = (int)(background->GetWidth() * s);
+                    bg.h = outH;
+                    bg.x = (outW - bg.w) / 2;
+                    bg.y = 0;
+                }
                 SDL_RenderCopy(r, background->GetTexture(), NULL, &bg);
             }
         }
@@ -208,7 +224,7 @@ namespace
                 if (texts.size() > 64) { for (auto& kv : texts) FreeText(kv.second); texts.clear(); }
                 // the title and the items in the menu's letters, notes in the plain font
                 Text made;
-                if (font == title || font == item)
+                if (font == title || (font == item && itemsInGameFont))
                 {
                     const bool selected = fill.r == kGoldLight.r && fill.g == kGoldLight.g && fill.b == kGoldLight.b;
                     made = MakeGameText(s, selected ? GameFont::Look::Active : GameFont::Look::Normal, font == title ? 100 : 80);
@@ -253,6 +269,14 @@ namespace RaceUi
             SDL_SetRenderTarget(pRenderer, pPrevTarget);
             SDL_RenderSetScale(pRenderer, prevScaleX, prevScaleY);
             return -1;
+        }
+
+        for (const std::string& it : screen.items)
+        {
+            std::string t;
+            for (char ch : it) if (ch != '!') t += ch;
+            while (!t.empty() && t.back() == ' ') t.pop_back();
+            if (!t.empty() && !GameFont::Covers(t)) { c.itemsInGameFont = false; break; }
         }
 
         int result = -2;
