@@ -79,7 +79,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Ostry obraz na ekranach ze skalowaniem (np. 150%) | 323d916 |
 | [ ] | Obszar gry: klawisze + i − (więcej / mniej poziomu) i „Widok” w Opcje > Grafika | 20e7f92 |
 | [ ] | Wygładzanie działa też w menu (tła i przyciski PCX/PNG) | e868154 |
-| [ ] | Opcje > Grafika > Pełny ekran wł./wył. działa (zapamiętany); bez awarii przy wyjściu z gry po wygładzaniu menu | 7d212ad |
+| [ ] | Opcje > Grafika > Pełny ekran wł./wył. działa (zapamiętany); bez awarii przy wyjściu z gry po wygładzaniu menu | 7d212ad, bddc120 |
 | [x] | libwap: IO.h → WapIO.h (kompilacja na Windows) – **w claw-main-test** (9976b6c) | 2741c1b |
 
 ## PS2 i Dreamcast [PS2/DC]
