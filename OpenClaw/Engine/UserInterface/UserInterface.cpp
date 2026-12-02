@@ -2488,7 +2488,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr.compare(0, 18, "LanguageAvailable:") == 0 ||
                  conditionTypeStr.compare(0, 5, "Cheat") == 0 || conditionTypeStr == "SpecialModeUnlocked" ||
-                 conditionTypeStr == "FrontOn" || conditionTypeStr == "FrontOff")
+                 conditionTypeStr == "FrontOn" || conditionTypeStr == "FrontOff" ||
+                 conditionTypeStr == "PcFullscreenOn" || conditionTypeStr == "PcFullscreenOff")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -2940,6 +2941,16 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     else if (m_VisibilityConditionType == "FontReclaw" || m_VisibilityConditionType == "FontClassic")
     {
         m_bVisible = MenuFont::IsReclaw() == (m_VisibilityConditionType == "FontReclaw");
+    }
+    else if (m_VisibilityConditionType == "PcFullscreenOn" || m_VisibilityConditionType == "PcFullscreenOff")
+    {
+        // Options > Graphics > fullscreen: PC only (consoles are always
+        // fullscreen, the browser has the Display page)
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = g_pApp->IsFullscreen() == (m_VisibilityConditionType == "PcFullscreenOn");
+#else
+        m_bVisible = false;
+#endif
     }
     else if (m_VisibilityConditionType == "FrontOn" || m_VisibilityConditionType == "FrontOff")
     {
