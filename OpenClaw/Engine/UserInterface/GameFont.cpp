@@ -951,6 +951,53 @@ namespace
         }
         return out;
     }
+
+    // Selected item: a light glow around the letters, then the letters a
+    // bit brighter (px: W x H RGBA, the letters on a transparent ground).
+    void ActiveLook(std::vector<uint32_t>& px, int W, int H)
+    {
+        std::vector<uint8_t> a((size_t)W * H), glow((size_t)W * H, 0);
+        for (size_t i = 0; i < px.size(); ++i) a[i] = (uint8_t)(px[i] >> 24);
+        for (int y = 0; y < H; ++y)
+            for (int x = 0; x < W; ++x)
+            {
+                int m = 0;
+                for (int dy = -2; dy <= 2; ++dy)
+                    for (int dx = -2; dx <= 2; ++dx)
+                    {
+                        int xx = x + dx, yy = y + dy;
+                        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+                        int v = a[(size_t)yy * W + xx];
+                        if (dx * dx + dy * dy > 5) v = v / 2;
+                        m = std::max(m, v);
+                    }
+                glow[(size_t)y * W + x] = (uint8_t)m;
+            }
+        std::vector<uint32_t> out((size_t)W * H, 0);
+        for (size_t i = 0; i < px.size(); ++i)
+        {
+            uint32_t g = glow[i] * 85 / 100;
+            uint32_t halo = (g << 24) | (0xD8u << 16) | (0xF4u << 8) | 0xFFu;   // RGBA little end: R=FF G=F4 B=D8
+            uint32_t c = px[i];
+            if (c >> 24)
+            {
+                uint32_t r = std::min<uint32_t>(255, (c & 0xFF) * 115 / 100 + 30);
+                uint32_t gg = std::min<uint32_t>(255, ((c >> 8) & 0xFF) * 115 / 100 + 30);
+                uint32_t b = std::min<uint32_t>(255, ((c >> 16) & 0xFF) * 115 / 100 + 25);
+                c = (c & 0xFF000000u) | (b << 16) | (gg << 8) | r;
+            }
+            out[i] = Blend(halo, c);
+        }
+        px.swap(out);
+    }
+
+    bool LoadPcx(const std::string& path, Pic& pic)
+    {
+        if (!g_pApp || !g_pApp->GetResourceMgr()) return false;
+        Resource res(path);
+        shared_ptr<ResourceHandle> h = g_pApp->GetResourceMgr()->VGetHandle(&res);
+        return h && h->GetDataBuffer() && DecodePcx(h->GetDataBuffer(), h->GetSize(), pic);
+    }
 }
 
 namespace GameFont
@@ -1051,40 +1098,7 @@ namespace GameFont
         }
         else if (look == Look::Active)
         {
-            // Light glow around the letters, then the letters a bit brighter.
-            std::vector<uint8_t> a((size_t)W * H), glow((size_t)W * H, 0);
-            for (size_t i = 0; i < px.size(); ++i) a[i] = (uint8_t)(px[i] >> 24);
-            for (int y = 0; y < H; ++y)
-                for (int x = 0; x < W; ++x)
-                {
-                    int m = 0;
-                    for (int dy = -2; dy <= 2; ++dy)
-                        for (int dx = -2; dx <= 2; ++dx)
-                        {
-                            int xx = x + dx, yy = y + dy;
-                            if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-                            int v = a[(size_t)yy * W + xx];
-                            if (dx * dx + dy * dy > 5) v = v / 2;
-                            m = std::max(m, v);
-                        }
-                    glow[(size_t)y * W + x] = (uint8_t)m;
-                }
-            std::vector<uint32_t> out((size_t)W * H, 0);
-            for (size_t i = 0; i < px.size(); ++i)
-            {
-                uint32_t g = glow[i] * 85 / 100;
-                uint32_t halo = (g << 24) | (0xD8u << 16) | (0xF4u << 8) | 0xFFu;   // RGBA little end: R=FF G=F4 B=D8
-                uint32_t c = px[i];
-                if (c >> 24)
-                {
-                    uint32_t r = std::min<uint32_t>(255, (c & 0xFF) * 115 / 100 + 30);
-                    uint32_t gg = std::min<uint32_t>(255, ((c >> 8) & 0xFF) * 115 / 100 + 30);
-                    uint32_t b = std::min<uint32_t>(255, ((c >> 16) & 0xFF) * 115 / 100 + 25);
-                    c = (c & 0xFF000000u) | (b << 16) | (gg << 8) | r;
-                }
-                out[i] = Blend(halo, c);
-            }
-            px.swap(out);
+            ActiveLook(px, W, H);
         }
 
         out.w = W;
@@ -1288,6 +1302,24 @@ namespace GameFont
             }
         Paste(out, p, 0, 0);
         return out;
+    }
+
+    std::shared_ptr<Image> ActivePicture(const std::string& inactivePath, const std::string& activePath)
+    {
+        Pic in, act;
+        if (!LoadPcx(inactivePath, in) || !LoadPcx(activePath, act)) return nullptr;
+        if (in.w > act.w || in.h > act.h) return nullptr;
+        // the normal picture's letters, where they are in the selected one
+        // (the same size in the game's menus; otherwise centred)
+        const int ox = (act.w - in.w) / 2, oy = (act.h - in.h) / 2;
+        Pixels p;
+        p.w = act.w; p.h = act.h;
+        p.px.assign((size_t)p.w * p.h, 0);
+        for (int y = 0; y < in.h; ++y)
+            for (int x = 0; x < in.w; ++x)
+                p.px[(size_t)(y + oy) * p.w + x + ox] = in.px[(size_t)y * in.w + x];
+        ActiveLook(p.px, p.w, p.h);
+        return ToImage(p);
     }
 }
 

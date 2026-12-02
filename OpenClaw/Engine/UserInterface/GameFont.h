@@ -60,6 +60,12 @@ namespace GameFont
     // in the original menu pictures (for small texts, where the letters'
     // own shadow shrinks away). The picture grows by dx, dy.
     Pixels WithShadow(const Pixels& p, int dx, int dy, int alpha);
+
+    // The selected look of one of the game's own menu pictures, made from its
+    // normal picture the way the letters above are (a light glow instead of
+    // the release's red rim), so all selected items look alike. Paths of
+    // the two .PCX files; nullptr when they cannot be read.
+    std::shared_ptr<Image> ActivePicture(const std::string& inactivePath, const std::string& activePath);
 }
 
 // Options > Graphics > Font: "Classic" (the game's own menu pictures and the

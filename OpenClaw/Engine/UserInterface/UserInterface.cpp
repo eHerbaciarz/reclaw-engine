@@ -166,7 +166,7 @@ static shared_ptr<Image> TryLoadPcxImageFromXmlElement(TiXmlElement* pElem)
     return PcxResourceLoader::LoadAndReturnImage(imagePath.c_str(), true, Image::ColorKeyFromTopLeft());
 }
 
-static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem)
+static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem, std::string* pResolvedPath = nullptr)
 {
     if (pElem == NULL)
     {
@@ -244,6 +244,7 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem)
     }
     LOWMEM_TRACE(pImage ? "menu:       picture ok" : "menu:       picture MISSING");
 
+    if (pResolvedPath) *pResolvedPath = imagePath;
     return pImage;
 }
 
@@ -2538,12 +2539,25 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         {
             m_Images.insert(std::make_pair(MenuItemState_Disabled, pImage));
         }
-        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("InactiveImage")))
+        std::string inactivePath, activePath;
+        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("InactiveImage"), &inactivePath))
         {
             m_Images.insert(std::make_pair(MenuItemState_Inactive, pImage));
         }
-        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("ActiveImage")))
+        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("ActiveImage"), &activePath))
         {
+            // The release's selected pictures have a red rim; made from the
+            // normal picture instead, with the same light glow as the items
+            // drawn in the game's letters (one look in the whole menu)
+            auto isPcx = [](const std::string& p) { return p.size() > 4 && p.compare(p.size() - 4, 4, ".pcx") == 0; };
+            if (isPcx(inactivePath) && isPcx(activePath) && inactivePath != activePath)
+            {
+                if (shared_ptr<Image> pGlow = GameFont::ActivePicture(inactivePath, activePath))
+                {
+                    pGlow->SetOffset(pImage->GetOffsetX(), pImage->GetOffsetY());
+                    pImage = pGlow;
+                }
+            }
             m_Images.insert(std::make_pair(MenuItemState_Active, pImage));
         }
     }
