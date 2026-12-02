@@ -713,13 +713,17 @@ set_velocity:
                 m_OrigJumpLastHeight = m_HeightInAir;
                 m_OrigJumpFrames = 0;
                 m_MaxJumpHeight = (int)(250 * m_OrigJumpRate) + 4;
+                if (g_pApp->GetGameCheats()->clawInfiniteJump) m_MaxJumpHeight = 100000;
             }
             if (m_OrigJump)
             {
-                if (ySpeed < 0 && m_OrigJumpHoldMs < 250)
+                // cheat "unlimited jump": he keeps rising while it is held
+                const bool unlimited = g_pApp->GetGameCheats()->clawInfiniteJump;
+                if (ySpeed < 0 && (unlimited || m_OrigJumpHoldMs < 250))
                 {
                     m_OrigJumpHoldMs = std::min(250, m_OrigJumpHoldMs + (int)msDiff);
                     m_OrigJumpTarget = std::max(m_OrigJumpTarget, m_OrigJumpHoldMs * m_OrigJumpRate);
+                    if (unlimited) m_OrigJumpTarget = std::max(m_OrigJumpTarget, (float)m_HeightInAir + 60.0f);
                 }
                 const float left = m_OrigJumpTarget - m_HeightInAir;
                 // a ceiling stops the rise: the height did not grow last step
