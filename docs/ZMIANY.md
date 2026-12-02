@@ -45,6 +45,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Katherine: bicz albo kopniak z bliska (50 px), po 5 pkt, dźwięki bicza i docinki jak w CLAW.EXE | 62c49fe |
 | [ ] | Obrażenia bossów jak w CLAW.EXE: Le Rauxe 5 (i mniejszy zasięg cięcia), Omar 30, macki Aquatisa 5, bomby Gabriela 5 | 0df5141 |
 | [ ] | Poziom 13: tło w drugiej połowie poziomu | 5788fe3 |
+| [ ] | Bieganie jak przed zmianą „ruch jak w oryginale”: 337 px/s (z kocimiętką 412), bez rozpędu, w powietrzu tak samo | 0538994 |
 
 ## Filmy [wspólne]
 
@@ -63,6 +64,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Wybór własnych poziomów: komunikat o pustym folderze w języku gracza, prawdziwa ścieżka | 67206af |
 | [ ] | Komenda konsoli `konamicode` | 6241caa |
 | [ ] | Błąd przy budowaniu pozycji menu: złapany i zapisany w logu z nazwą pozycji | 340446e, 9975e29 |
+| [ ] | Konsola: `konamicode` (i każda komenda) działa za pierwszym razem – znak ` / ~ z otwarcia konsoli nie trafia już do wpisywanego tekstu | 17010e8 |
 
 ## Windows / macOS [PC]
 
@@ -74,6 +76,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Ostry obraz na ekranach ze skalowaniem (np. 150%) | 323d916 |
 | [ ] | Obszar gry: klawisze + i − (więcej / mniej poziomu) i „Widok” w Opcje > Grafika | 20e7f92 |
 | [ ] | Wygładzanie działa też w menu (tła i przyciski PCX/PNG) | e868154 |
+| [ ] | Opcje > Grafika > Pełny ekran wł./wył. działa (zapamiętany); bez awarii przy wyjściu z gry po wygładzaniu menu | 7d212ad |
 | [x] | libwap: IO.h → WapIO.h (kompilacja na Windows) – **w claw-main-test** (9976b6c) | 2741c1b |
 
 ## PS2 i Dreamcast [PS2/DC]
