@@ -3143,7 +3143,7 @@
         <MenuItem>
             <!-- ReClaw: menu font - Classic (the game's letters), Shaded (with a shadow), ReClaw -->
             <Name>FONT_CLASSIC_BUTTON</Name>
-            <GameFontText en="FONT: CLASSIC">CZCIONKA: KLASYCZNA</GameFontText>
+            <GameFontText en="FONT: CLASSIC">FONT: KLASYCZNY</GameFontText>
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>
@@ -3179,7 +3179,7 @@
         <MenuItem>
             <!-- ReClaw: menu font - Classic (the game's letters), Shaded (with a shadow), ReClaw -->
             <Name>FONT_SHADED_BUTTON</Name>
-            <GameFontText en="FONT: SHADED">CZCIONKA: CIENIOWANA</GameFontText>
+            <GameFontText en="FONT: SHADED">FONT: CIENIOWANY</GameFontText>
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>
@@ -3215,7 +3215,7 @@
         <MenuItem>
             <!-- ReClaw: menu font - Classic (the game's letters), Shaded (with a shadow), ReClaw -->
             <Name>FONT_RECLAW_BUTTON</Name>
-            <GameFontText en="FONT: RECLAW">CZCIONKA: RECLAW</GameFontText>
+            <GameFontText en="FONT: RECLAW">FONT: RECLAW</GameFontText>
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>

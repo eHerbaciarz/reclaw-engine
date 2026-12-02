@@ -2176,11 +2176,15 @@ void ScreenElementMenuItem::VOnRender(uint32 msDiff)
         greyed = true;
     }
     shared_ptr<Image> pCurrImage = greyed ? m_Images[MenuItemState_Inactive] : m_Images[m_State];
+    bool shadowPass = false;
     if (MenuFont::IsShaded())
     {
         // Font: Shaded - the game's letters with a shadow (made beside them)
         auto it = m_ShadedImages.find(greyed ? MenuItemState_Inactive : m_State);
         if (it != m_ShadedImages.end() && it->second) pCurrImage = it->second;
+        // the release's own pictures (STEROWANIE, POWROT...): the shadow is
+        // the same picture in black, drawn first, 3 px down and right
+        else shadowPass = !m_bTextFallback;
     }
     if (pCurrImage == nullptr)
     {
@@ -2199,6 +2203,18 @@ void ScreenElementMenuItem::VOnRender(uint32 msDiff)
     renderRect.w = (int)(pCurrImage->GetWidth() * g_MenuScale.x);
     renderRect.h = (int)(pCurrImage->GetHeight() * g_MenuScale.y);
 
+    if (shadowPass && pCurrImage->GetTexture())
+    {
+        SDL_Texture* t = pCurrImage->GetTexture();
+        SDL_Rect shadow = renderRect;
+        shadow.x += (int)(3 * g_MenuScale.x + 0.5);
+        shadow.y += (int)(3 * g_MenuScale.y + 0.5);
+        SDL_SetTextureColorMod(t, 0, 0, 0);
+        SDL_SetTextureAlphaMod(t, 210);
+        SDL_RenderCopy(m_pRenderer, t, NULL, &shadow);
+        SDL_SetTextureColorMod(t, 255, 255, 255);
+        SDL_SetTextureAlphaMod(t, 255);
+    }
     if (greyed)
     {
         SDL_SetTextureColorMod(pCurrImage->GetTexture(), 95, 95, 95);
