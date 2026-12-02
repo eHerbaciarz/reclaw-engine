@@ -33,7 +33,8 @@ namespace
     };
 
     const uint32_t kNoTime = 0xffffffff;
-    const int kAfterWinMs = 3000;
+    const int kAfterGemMs = 1000;      // gem picked -> results
+    const int kGemFallbackMs = 60000;  // no gem picked up in a minute -> results anyway
     const int kAfterLossMs = 2500;
     const int kPracticeRetryShownMs = 2000;
     const int kRushRegen = 20;
@@ -58,6 +59,7 @@ namespace
     bool g_PendingList = false;         // reopen the boss list once in the menu
     uint32_t g_FightMs = 0;
     int g_PhaseMs = 0;
+    bool g_GemPicked = false;
     int g_Attempts = 0;                 // practice
     int g_RetryShownMs = 0;             // practice: "try again" message
     uint32_t g_LastPracticeMs = kNoTime;
@@ -256,6 +258,7 @@ namespace
             {
                 g_Phase = Phase::Won;
                 g_PhaseMs = 0;
+                g_GemPicked = false;
                 if (g_Mode == BossModes::Mode::Practice) g_LastPracticeMs = g_FightMs;
                 else g_RushTimes.push_back(g_FightMs);
                 LOG_WARNING("Boss modes: boss defeated in " + FormatTime(g_FightMs));
@@ -528,8 +531,13 @@ namespace BossModes
                 g_FightMs += msDiff;
                 break;
             case Phase::Won:
+                // The fight ends only when the Captain picks up the gem the
+                // boss dropped (OnLevelEndPickup); the timer stopped already
+                // when the boss went down. kGemFallbackMs only guards against
+                // a gem lost out of reach.
                 g_PhaseMs += (int)msDiff;
-                if (g_PhaseMs < kAfterWinMs) break;
+                if (!g_GemPicked && g_PhaseMs < kGemFallbackMs) break;
+                if (g_GemPicked && g_PhaseMs < kAfterGemMs) break;
                 if (g_Mode == Mode::Practice)
                 {
                     PracticeResult();
@@ -582,7 +590,11 @@ namespace BossModes
     bool OnLevelEndPickup()
     {
         if (!IsActive()) return false;
-        if (g_Phase == Phase::Won) g_PhaseMs = kAfterWinMs;
+        if (g_Phase == Phase::Won && !g_GemPicked)
+        {
+            g_GemPicked = true;
+            g_PhaseMs = 0;
+        }
         return true;
     }
 
@@ -618,6 +630,7 @@ namespace BossModes
         {
             big = Lang::Tr("Pokonany!", "Defeated!");
             small = FormatTime(g_Mode == Mode::Practice ? g_LastPracticeMs : g_RushTimes.back());
+            if (!g_GemPicked) small += Lang::Tr(" - zbierz klejnot!", " - grab the gem!");
         }
         else if (g_Phase == Phase::Lost)
         {
