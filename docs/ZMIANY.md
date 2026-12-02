@@ -67,6 +67,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Konsola: `konamicode` (i każda komenda) działa za pierwszym razem – znak ` / ~ z otwarcia konsoli nie trafia już do wpisywanego tekstu | 17010e8 |
 | [ ] | Konsola: ciemne, półprzezroczyste tło zamiast czerwonego wzoru | 3807df3 |
 | [ ] | Switch (i inne buildy ze śledzeniem startu): gra nie wywala się zaraz po starcie („begin InitializeFont”) | d74512a |
+| [ ] | PS2 / Dreamcast bez FFmpeg (filmy tylko .mpg): na PS2 brakowało pamięci i po wczytywaniu był czarny ekran | 5fbc710 |
 
 ## Windows / macOS [PC]
 
