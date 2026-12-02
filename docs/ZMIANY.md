@@ -73,6 +73,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Kursor-miecz także na liście bossów („Skrzyżuj szpady ponownie”) i w „Wczytaj poziom” | 552cd1c |
 | [ ] | Tryby bossów: stoper staje, gdy boss pada, a walka kończy się dopiero po złapaniu klejnotu („zbierz klejnot!”) | 7d687c7 |
 | [ ] | Napis „Pokonaj <boss>” literami z gry, gdy CLAW.REZ nie ma obrazka BOSSNAME dla poziomu | 7d687c7 |
+| [ ] | Obiekty mają głębokość (Z) z poziomu jak w CLAW.EXE: na poz. 14 liny i kruszące się kołki przed lawospadami (nie za nimi); skarby za Kapitanem | ee71985 |
+| [ ] | Śmierć w lawie: Kapitan nie „wstaje” niewidzialny z zerowym zdrowiem – ginie i odradza się (albo koniec gry) | b2b0728 |
 | [ ] | Switch (i inne buildy ze śledzeniem startu): gra nie wywala się zaraz po starcie („begin InitializeFont”) | d74512a |
 | [ ] | PS2 / Dreamcast bez FFmpeg (filmy tylko .mpg): na PS2 brakowało pamięci i po wczytywaniu był czarny ekran | 5fbc710 |
 
