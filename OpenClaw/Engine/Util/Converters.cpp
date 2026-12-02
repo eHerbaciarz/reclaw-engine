@@ -200,6 +200,24 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
         {
             if (TiXmlElement* pActorElem = WwdObjectToXml(&actorProperties, imagesRootPath, levelNumber))
             {
+                // CLAW.EXE: every logic keeps the Z the level gives an object
+                // and uses its own default only for Z = 0. Some prototypes
+                // here had a fixed Z (crumbling pegs 1000 = behind the L14
+                // lava falls, which are also 1000).
+                // (enemies and bosses keep their own Z for now - not checked
+                // against CLAW.EXE yet)
+                if (actorProperties.z != 0 && !pActorElem->FirstChildElement("EnemyAIComponent"))
+                {
+                    TiXmlElement* pRender = pActorElem->FirstChildElement("ActorRenderComponent");
+                    TiXmlElement* pZ = pRender ? pRender->FirstChildElement("ZCoord") : NULL;
+                    if (pZ && pZ->GetText() && std::atoi(pZ->GetText()) != actorProperties.z)
+                    {
+                        if (getenv("RECLAW_ZTRACE"))
+                            LOG_WARNING(std::string("Z ") + actorProperties.logic + " " + pZ->GetText() + " -> " + ToStr(actorProperties.z));
+                        pZ->Clear();
+                        pZ->LinkEndChild(new TiXmlText(ToStr(actorProperties.z).c_str()));
+                    }
+                }
                 root->LinkEndChild(pActorElem);
             }
             else
