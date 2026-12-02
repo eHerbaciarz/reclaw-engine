@@ -441,6 +441,8 @@ bool Console::OnEvent(SDL_Event& event)
         {
             eventEaten = true;
             _isActive = true;
+            _skipOpeningText = true;
+            _openedAt = event.key.timestamp;
         }
         return eventEaten;
     }
@@ -450,6 +452,10 @@ bool Console::OnEvent(SDL_Event& event)
     std::string originalCommand = _currentCommandText;
     bool doneAutocomplete = false;
 
+    if (event.type == SDL_KEYDOWN && ReclawEventScancode(event.key.keysym) != SDL_SCANCODE_GRAVE)
+    {
+        _skipOpeningText = false;    // another key first: its text is real
+    }
     if (event.type == SDL_KEYDOWN)
     {
         // Backspace - delete 1 character if possible
@@ -502,6 +508,13 @@ bool Console::OnEvent(SDL_Event& event)
     }
     else if (event.type == SDL_TEXTINPUT)
     {
+        // the ` / ~ of the key that opened the console (typed konamicode
+        // used to arrive as "`konamicode" and fail the first time)
+        if (_skipOpeningText)
+        {
+            _skipOpeningText = false;
+            if (event.text.timestamp - _openedAt < 250) return true;
+        }
         _currentCommandText += event.text.text;
         _currentCommandText.erase(std::remove(_currentCommandText.begin(), _currentCommandText.end(), ';'), _currentCommandText.end());
     }
