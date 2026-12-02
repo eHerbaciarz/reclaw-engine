@@ -100,13 +100,10 @@ jobs:
           echo "PS2DEV=$PS2DEV PS2SDK=$PS2SDK"
           TC=$(find "$PS2SDK" "$PS2DEV" -name ps2dev.cmake 2>/dev/null | head -1)
           echo "toolchain: $TC"
-          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
-          if bash scripts/build_ffmpeg_min.sh ps2 /tmp/ffmpeg-ps2 > /tmp/ffmpeg-ps2.log 2>&1; then
-            export RECLAW_FFMPEG=/tmp/ffmpeg-ps2; echo "FFmpeg (ps2): built"
-          else
-            echo "::warning::FFmpeg (ps2) not built - this build plays .mpg movies only"
-            tail -n 40 /tmp/ffmpeg-ps2.log; tail -n 40 /tmp/ffmpeg-src/build-ps2/ffbuild/config.log 2>/dev/null || true
-          fi
+          # No FFmpeg here (.mpg movies only): its transform tables alone are
+          # ~16 MB of .bss (ff_tx_tab_* up to 2^21 points), which left the PS2
+          # 6 MB of heap - out of memory before the menu (2.12). Dreamcast has
+          # 16 MB in all.
           cmake -S platform/ps2 -B build-ps2 -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           cmake --build build-ps2 -j"$(nproc)"
       - name: Package
@@ -194,13 +191,10 @@ jobs:
             make -C "$KOS_PORTS/libGL" install || true
           fi
           find "$KOS_PORTS" "$KOS_BASE/addons" -path "*GL/glkos.h" 2>/dev/null | head -3
-          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
-          if bash scripts/build_ffmpeg_min.sh dreamcast /tmp/ffmpeg-dreamcast > /tmp/ffmpeg-dreamcast.log 2>&1; then
-            export RECLAW_FFMPEG=/tmp/ffmpeg-dreamcast; echo "FFmpeg (dreamcast): built"
-          else
-            echo "::warning::FFmpeg (dreamcast) not built - this build plays .mpg movies only"
-            tail -n 40 /tmp/ffmpeg-dreamcast.log; tail -n 40 /tmp/ffmpeg-src/build-dreamcast/ffbuild/config.log 2>/dev/null || true
-          fi
+          # No FFmpeg here (.mpg movies only): its transform tables alone are
+          # ~16 MB of .bss (ff_tx_tab_* up to 2^21 points), which left the PS2
+          # 6 MB of heap - out of memory before the menu (2.12). Dreamcast has
+          # 16 MB in all.
           TC="$KOS_BASE/utils/cmake/kallistios.toolchain.cmake"
           cmake -S platform/dreamcast -B build-dc -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX=/tmp/dc-install -DRECLAW_DC_SDL=/tmp/sdl2-dc

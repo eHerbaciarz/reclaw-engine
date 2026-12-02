@@ -87,7 +87,7 @@ built”). Ile trwa dekodowanie, widać w `reclaw.log` („Remastered movie: …
 | PortMaster (aarch64) | tak | tak | słabsze układy (RK3326) – do sprawdzenia |
 | PS3 | tak (test) | tak | jeden rdzeń PPU |
 | Wii U, PS Vita, 3DS | tak (test) | tak (test) | |
-| PS2, Dreamcast | tak (test) | tak (test) | mało pamięci – raczej .mpg / .avi w 320×240 |
+| PS2, Dreamcast | nie | tak (test) | bez FFmpeg (2.12): same jego tablice zajmowały ~16 MB pamięci i PS2 nie dochodziło do menu; .mpg najlepiej w 320×240 |
 
 Gdy konsola nie nadąża, gra opuszcza klatki obrazu (dźwięk gra dalej),
 a w `save/reclaw.log` pojawia się ostrzeżenie „Remastered movie played late”.
