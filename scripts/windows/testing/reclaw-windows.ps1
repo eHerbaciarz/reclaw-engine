@@ -72,6 +72,12 @@ if (-not $BezPobierania) {
     $json = cmd /c "gh api `"repos/$Repo/actions/workflows/ports.yml/runs?branch=$Galaz&per_page=15`" 2>nul"
     if ($LASTEXITCODE -ne 0) { throw "gh api nie zadzialalo - czy jestes zalogowany (gh auth login)?" }
     $runs = @(($json | ConvertFrom-Json).workflow_runs | Where-Object { $_.status -eq "completed" })
+    # nowszy build jeszcze trwa (albo czeka w kolejce): paczka bedzie dopiero po nim
+    $wToku = @(($json | ConvertFrom-Json).workflow_runs | Where-Object { $_.status -ne "completed" })
+    if ($wToku.Count -gt 0) {
+        $w = $wToku[0]
+        Write-Host "Uwaga: build $($w.head_sha.Substring(0,7)) ($($w.created_at)) jeszcze trwa - nowsze zmiany beda w paczce dopiero po nim (zwykle 15-25 min). Teraz biore ostatnia gotowa." -ForegroundColor Yellow
+    }
     $art = $null; $bezPaczki = @()
     foreach ($run in $runs) {
         $aj = cmd /c "gh api `"repos/$Repo/actions/runs/$($run.id)/artifacts?per_page=50`" 2>nul"
