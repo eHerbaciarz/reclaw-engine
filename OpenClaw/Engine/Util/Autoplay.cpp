@@ -30,6 +30,7 @@
 #include "../UserInterface/HumanView.h"
 #include "../UserInterface/Console.h"
 #include "../UserInterface/CustomLevels.h"
+#include "../BossModes/BossModes.h"
 #include <strings.h>
 #include "../Events/EventMgr.h"
 #include "../Events/Events.h"
@@ -157,6 +158,14 @@ namespace
             int n = 1, cp = 0;
             sscanf(rest.c_str(), "%d %d", &n, &cp);
             IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_LoadGame(n, cp == 0, cp)));
+        }
+        else if (!strcmp(cmd, "boss"))
+        {
+            // boss N: boss practice (Skrzyżuj szpady) against level N's boss
+            int n = 2;
+            sscanf(rest.c_str(), "%d", &n);
+            BossModes::StartPractice(n);
+            IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_Boss_Modes(n)));
         }
         else if (!strcmp(cmd, "custom"))
         {

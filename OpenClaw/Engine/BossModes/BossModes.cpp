@@ -432,6 +432,13 @@ namespace BossModes
         }
     }
 
+    void StartPractice(int level)
+    {
+        Begin(Mode::Practice);
+        g_Level = level;
+        g_Attempts = 0;
+    }
+
     bool IsActive() { return g_Mode != Mode::None; }
     Mode GetMode() { return g_Mode; }
 

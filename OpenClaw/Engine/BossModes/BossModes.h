@@ -57,6 +57,8 @@ namespace BossModes
     // Main menu: the boss list. Returns the level to load (> 0) or 0 (back).
     int RunMenu(SDL_Renderer* pRenderer);
 
+    // Practice against the boss of this level without the list (test scripts)
+    void StartPractice(int level);
     bool IsActive();
     Mode GetMode();
 
