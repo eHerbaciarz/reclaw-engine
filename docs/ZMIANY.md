@@ -46,6 +46,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Obrażenia bossów jak w CLAW.EXE: Le Rauxe 5 (i mniejszy zasięg cięcia), Omar 30, macki Aquatisa 5, bomby Gabriela 5 | 0df5141 |
 | [ ] | Poziom 13: tło w drugiej połowie poziomu | 5788fe3 |
 | [ ] | Bieganie jak przed zmianą „ruch jak w oryginale”: 337 px/s (z kocimiętką 412), bez rozpędu, w powietrzu tak samo | 0538994 |
+| [ ] | Cofnięte 0538994: znowu prędkości z CLAW.EXE (225 px/s, po rozpędzie 285, w powietrzu zawsze 225) – nie wskakuje na stopnie nieosiągalne w oryginale | 820ee73 |
 | [ ] | Obiekty mają głębokość (Z) z poziomu jak w CLAW.EXE: na poz. 14 liny i kruszące się kołki przed lawospadami (nie za nimi); skarby za Kapitanem | ee71985 |
 | [ ] | Śmierć w lawie: Kapitan nie „wstaje” niewidzialny z zerowym zdrowiem – ginie i odradza się (albo koniec gry) | b2b0728 |
 | [ ] | Kod „skok bez ograniczeń” znowu działa (z ruchem jak w oryginale kapitan wznosi się, dopóki trzymasz skok) | f5734bc |
