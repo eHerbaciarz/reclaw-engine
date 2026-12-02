@@ -68,6 +68,11 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Konsola: ciemne, półprzezroczyste tło zamiast czerwonego wzoru | 3807df3 |
 | [ ] | Listy (Skrzyżuj szpady ponownie itd.): tło na całą szerokość, wszystkie pozycje jedną czcionką (litery X i Q w czcionce menu) | a670aa7 |
 | [ ] | Wczytaj poziom (własne poziomy): tło na całą szerokość; ekran nie powiększa się razem ze skalą gry | 5c7e96a |
+| [ ] | Wygładzanie: obrazki PCX z menu (np. „POWRÓT”) bez różowej obwódki, wygładzone tak jak reszta | 9ebf1cb |
+| [ ] | Czcionka menu w trzech rodzajach: Klasyczna (bez cienia), Cieniowana (cień pod każdą pozycją), ReClaw | 552cd1c |
+| [ ] | Kursor-miecz także na liście bossów („Skrzyżuj szpady ponownie”) i w „Wczytaj poziom” | 552cd1c |
+| [ ] | Tryby bossów: stoper staje, gdy boss pada, a walka kończy się dopiero po złapaniu klejnotu („zbierz klejnot!”) | 7d687c7 |
+| [ ] | Napis „Pokonaj <boss>” literami z gry, gdy CLAW.REZ nie ma obrazka BOSSNAME dla poziomu | 7d687c7 |
 | [ ] | Switch (i inne buildy ze śledzeniem startu): gra nie wywala się zaraz po starcie („begin InitializeFont”) | d74512a |
 | [ ] | PS2 / Dreamcast bez FFmpeg (filmy tylko .mpg): na PS2 brakowało pamięci i po wczytywaniu był czarny ekran | 5fbc710 |
 
