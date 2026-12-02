@@ -67,6 +67,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Konsola: `konamicode` (i każda komenda) działa za pierwszym razem – znak ` / ~ z otwarcia konsoli nie trafia już do wpisywanego tekstu | 17010e8 |
 | [ ] | Konsola: ciemne, półprzezroczyste tło zamiast czerwonego wzoru | 3807df3 |
 | [ ] | Listy (Skrzyżuj szpady ponownie itd.): tło na całą szerokość, wszystkie pozycje jedną czcionką (litery X i Q w czcionce menu) | a670aa7 |
+| [ ] | Wczytaj poziom (własne poziomy): tło na całą szerokość; ekran nie powiększa się razem ze skalą gry | 5c7e96a |
 | [ ] | Switch (i inne buildy ze śledzeniem startu): gra nie wywala się zaraz po starcie („begin InitializeFont”) | d74512a |
 | [ ] | PS2 / Dreamcast bez FFmpeg (filmy tylko .mpg): na PS2 brakowało pamięci i po wczytywaniu był czarny ekran | 5fbc710 |
 
