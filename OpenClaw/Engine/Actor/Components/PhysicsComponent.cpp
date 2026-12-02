@@ -762,24 +762,32 @@ set_velocity:
             double runSpeed = g_pApp->GetGlobalOptions()->runSpeed;
             if (original)
             {
-                // Running as before the original-movement change (MK: the
-                // CLAW.EXE numbers felt too slow): RunSpeed (4.5 m/s = 337
-                // px/s) on the ground and in the air, PowerupRunSpeed (5.5 =
-                // 412) with catnip, no build-up. (CLAW.EXE's code: 225 px/s,
-                // 285 after 1.5 s, 300 with catnip, 225 in the air; MK's
-                // recordings of it: 261 / 321 / 338.) The build-up still
-                // sets the jump (m_RunMs above).
-                double px = (hasCatnip ? g_pApp->GetGlobalOptions()->powerupRunSpeed
-                                       : g_pApp->GetGlobalOptions()->runSpeed) * 75.0;
+                // CLAW.EXE: 225 px/s, 285 after the build-up, 300 with catnip;
+                // in the air always 225.
+                double px = 225.0;
+                if (IsOnGround() && !IsInAir())
+                {
+                    px = hasCatnip ? 300.0 : (m_RunMs >= 1500 ? 285.0 : 225.0);
+                }
                 if (carrying)
                 {
                     px = windingUp ? 0.0 : 30.0;
                     m_RunMs = 0;
                 }
-                // the legs move faster with catnip (frame times x0.8)
+                // ...and the legs move faster (frame times x0.9 / x0.8)
                 if (auto pAnim = MakeStrongPtr(m_pOwner->GetComponent<AnimationComponent>()))
                 {
-                    pAnim->SetFrameTimeScale(hasCatnip && !carrying ? 0.8f : 1.0f);
+                    pAnim->SetFrameTimeScale(px == 300.0 ? 0.8f : (px == 285.0 ? 0.9f : 1.0f));
+                }
+                // On the ground the original moves faster than its code
+                // says: MK's side-by-side recordings measure 261 px/s walking
+                // and 321 after the build-up (catnip scaled alike: 338).
+                // The air speed (jumps) stays as in the code.
+                if (IsOnGround() && !IsInAir() && !carrying)
+                {
+                    if (px == 225.0) px = 261.0;
+                    else if (px == 285.0) px = 321.0;
+                    else if (px == 300.0) px = 338.0;
                 }
                 runSpeed = px / 75.0;
             }
