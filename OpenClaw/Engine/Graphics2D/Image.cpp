@@ -572,6 +572,8 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
     }
     pImage->m_Width = fullW;    // (drawn at the full size)
     pImage->m_Height = fullH;
+    // Options > smoothing covers the menus' PCX pictures too
+    AddSmoothTexture(pTexture);
     LOWMEM_TRACE("pcx: image initialized");
 
     return pImage;
@@ -606,6 +608,7 @@ Image* Image::CreatePngImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
         SDL_DestroyTexture(pTexture);
         return NULL;
     }
+    AddSmoothTexture(pTexture);     // menu PNGs: follow Options > smoothing too
 
     return pImage;
 }
