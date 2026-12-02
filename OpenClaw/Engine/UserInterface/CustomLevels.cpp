@@ -292,7 +292,13 @@ namespace CustomLevels
 
         int outW = 0, outH = 0;
         SDL_Texture* pPrevTarget = SDL_GetRenderTarget(r);
+        // drawn in screen pixels: without the game's scale / view zoom
+        // (they doubled the whole screen with Scale 2)
+        float prevScaleX = 1.0f, prevScaleY = 1.0f;
+        SDL_RenderGetScale(r, &prevScaleX, &prevScaleY);
         SDL_SetRenderTarget(r, NULL);
+        SDL_RenderSetViewport(r, NULL);
+        SDL_RenderSetScale(r, 1.0f, 1.0f);
         SDL_GetRendererOutputSize(r, &outW, &outH);
         View v;
         v.scale = std::min(outW / (double)kScreenW, outH / (double)kScreenH);
@@ -307,6 +313,7 @@ namespace CustomLevels
             if (font) TTF_CloseFont(font);
             if (small) TTF_CloseFont(small);
             SDL_SetRenderTarget(r, pPrevTarget);
+            SDL_RenderSetScale(r, prevScaleX, prevScaleY);
             return false;
         }
 
@@ -409,6 +416,18 @@ namespace CustomLevels
             if (pBackground && pBackground->GetTexture())
             {
                 SDL_Rect bg = v.Map(0, 0, kScreenW, kScreenH);
+                if (pBackground->GetWidth() > 700 && pBackground->GetHeight() > 0)
+                {
+                    // ReClaw's widescreen menu background (ASSETS): the
+                    // screen's full height, centred, like the main menu
+                    int outW = 0, outH = 0;
+                    SDL_GetRendererOutputSize(r, &outW, &outH);
+                    const double s = outH / (double)pBackground->GetHeight();
+                    bg.w = (int)(pBackground->GetWidth() * s);
+                    bg.h = outH;
+                    bg.x = (outW - bg.w) / 2;
+                    bg.y = 0;
+                }
                 SDL_RenderCopy(r, pBackground->GetTexture(), NULL, &bg);
             }
             if (pTitle && pTitle->GetTexture())
@@ -510,6 +529,7 @@ namespace CustomLevels
         TTF_CloseFont(font);
         TTF_CloseFont(small);
         SDL_SetRenderTarget(r, pPrevTarget);
+        SDL_RenderSetScale(r, prevScaleX, prevScaleY);
         BlockingInput::Flush();
         return picked;
     }
