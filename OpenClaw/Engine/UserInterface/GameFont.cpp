@@ -695,6 +695,47 @@ namespace
             }
             LOG_WARNING("GameFont: V fork at " + ToStr(fork) + ", top " + ToStr(top));
         }
+        if (!Has('X') && Has('K'))
+        {
+            // X: the arms of the K (right of its stem: one up, one down from
+            // the middle) and their mirror image side by side, so they cross.
+            const Glyph& k = g_Glyphs['K'];
+            std::pair<int, int> stem = StemRange(k);
+            Glyph arms = blank(k.w);
+            for (int row = 0; row < H; ++row)
+                for (int c = stem.second + 1; c < k.w; ++c)
+                    arms.px[(size_t)row * k.w + c] = k.px[(size_t)row * k.w + c];
+            arms = Crop(arms);
+            if (arms.w > 4)
+            {
+                const int overlap = 3;
+                Glyph x = blank(arms.w * 2 - overlap + 2);
+                x = Combine(x, mirror(arms), 1, 0);
+                x = Combine(x, arms, 1 + arms.w - overlap, 0);
+                g_Glyphs['X'] = x;
+            }
+        }
+        if (!Has('Q') && Has('O') && Has('R'))
+        {
+            // Q: the O with the leg of the R (its lower right part) as the
+            // tail, crossing the bottom right of the bowl, a little below
+            // the baseline.
+            const Glyph& o = g_Glyphs['O'];
+            const Glyph& r = g_Glyphs['R'];
+            Glyph leg;
+            {
+                // only the leg: the columns right of the R's middle
+                Glyph right = blank(r.w);
+                for (int row = capMid + 2; row <= kAbove; ++row)
+                    for (int c = r.w * 11 / 20; c < r.w; ++c)
+                        right.px[(size_t)row * r.w + c] = r.px[(size_t)row * r.w + c];
+                leg = Crop(right);
+            }
+            Glyph q = blank(o.w + leg.w / 4);
+            q = Combine(q, o, 0, 0);
+            q = Combine(q, leg, o.w - leg.w * 3 / 4, 5);
+            g_Glyphs['Q'] = q;
+        }
         if (acute.w > 0)
         {
             // Í, and a caron (Š, Č) made of the accent and its mirror image.
