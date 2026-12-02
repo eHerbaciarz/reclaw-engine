@@ -73,6 +73,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Wygładzanie: obrazki PCX z menu (np. „POWRÓT”) bez różowej obwódki, wygładzone tak jak reszta | 9ebf1cb |
 | [ ] | Czcionka menu w trzech rodzajach: Klasyczna (bez cienia), Cieniowana (cień pod każdą pozycją), ReClaw | 552cd1c |
 | [ ] | Kursor-miecz także na liście bossów („Skrzyżuj szpady ponownie”) i w „Wczytaj poziom” | 552cd1c |
+| [ ] | Wygładzanie działa też na pozycje menu pisane literami z gry (nie tylko na „POWRÓT”) | 759a34b |
+| [ ] | Font Cieniowany: cień także pod oryginalnymi obrazkami menu (STEROWANIE, DŹWIĘK, POWRÓT…); „CZCIONKA” → „FONT: KLASYCZNY / CIENIOWANY / RECLAW” | 095f85d |
+| [ ] | Wczytaj poziom: nazwy poziomów, komunikat o pustym folderze i ścieżka literami z gry (przy foncie ReClaw – fontem ReClaw) | 8323e98, 759a34b |
 | [ ] | Tryby bossów: stoper staje, gdy boss pada, a walka kończy się dopiero po złapaniu klejnotu („zbierz klejnot!”) | 7d687c7 |
 | [ ] | Napis „Pokonaj <boss>” literami z gry, gdy CLAW.REZ nie ma obrazka BOSSNAME dla poziomu | 7d687c7 |
 | [ ] | Switch (i inne buildy ze śledzeniem startu): gra nie wywala się zaraz po starcie („begin InitializeFont”) | d74512a |
