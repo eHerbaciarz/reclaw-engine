@@ -78,6 +78,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Kursor-miecz także na liście bossów („Skrzyżuj szpady ponownie”) i w „Wczytaj poziom” | 552cd1c |
 | [ ] | Wygładzanie działa też na pozycje menu pisane literami z gry (nie tylko na „POWRÓT”) | 759a34b |
 | [ ] | Font Cieniowany: cień także pod oryginalnymi obrazkami menu (STEROWANIE, DŹWIĘK, POWRÓT…); „CZCIONKA” → „FONT: KLASYCZNY / CIENIOWANY / RECLAW” | 095f85d |
+| [ ] | Font Klasyczny: także mniejsze pozycje (POZIOM TRUDNOŚCI, kody, tryby eksperymentalne, lista własnych poziomów) bez cienia | 4e6ac39 |
 | [ ] | Wczytaj poziom: nazwy poziomów, komunikat o pustym folderze i ścieżka literami z gry (przy foncie ReClaw – fontem ReClaw) | 8323e98, 759a34b |
 | [ ] | Tryby bossów: stoper staje, gdy boss pada, a walka kończy się dopiero po złapaniu klejnotu („zbierz klejnot!”) | 7d687c7 |
 | [ ] | Napis „Pokonaj <boss>” literami z gry, gdy CLAW.REZ nie ma obrazka BOSSNAME dla poziomu | 7d687c7 |
