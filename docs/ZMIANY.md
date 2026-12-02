@@ -117,6 +117,7 @@ więc warto je sprawdzić także na PC/Switchu.
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Skrypty Windows: gdy nowszy build jeszcze się buduje – pytanie (20 s, domyślnie czekaj) i czekanie na niego zamiast uruchamiania starej paczki; „ostatnia gotowa” zamiast „najnowsza” | 12ae04f, e14c61c |
 | [ ] | Plansze-skróty do bossów (boss-levels.bat): ten sam start przed bossem w oryginale (Load Custom Level) i w ReClaw (Własne poziomy) | 48fe85b |
 | [ ] | Test Switcha w Ryujinxie (pobranie, uruchomienie bez praw administratora, logi) | 1912a03, 4829e8b, 7f3c235, 6ad1194, c830da8 |
 | [ ] | Porównanie z oryginałem jednym kliknięciem | 40a1a3e, b8385d0, 2b2d66e, 71dea9f, 538658f |
