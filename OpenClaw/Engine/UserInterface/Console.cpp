@@ -568,59 +568,22 @@ void Console::RenderBackground(SDL_Renderer* renderer)
     int consoleWidth = _width;
     int consoleHeight = _height + m_CommandPromptOffsetY;
 
-    // No background texture is set - render default as black color
-    if (_backgroundTexture == NULL)
-    {
-        SDL_Rect backgroundRect = { 0, 0, consoleWidth, consoleHeight - (int16_t)_animationOffsetY };
-        RenderRectangle(renderer, backgroundRect, COLOR_BLACK_LIGHTER);
-    }
-    // Render background with given texture
-    else
-    {
-        SDL_QueryTexture(_backgroundTexture, NULL, NULL, &imgWidth, &imgHeight);
+    // ReClaw: a dark, see-through background (the game shows through) for
+    // the console instead of OpenClaw's red console02.tga pattern (MK: it
+    // looked oddly red). The image is still loaded, only not drawn.
+    (void)imgWidth; (void)imgHeight;
+    SDL_BlendMode oldBlend = SDL_BLENDMODE_NONE;
+    SDL_GetRenderDrawBlendMode(renderer, &oldBlend);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_Rect backgroundRect = { 0, 0 - (int16_t)_animationOffsetY, consoleWidth, consoleHeight };
+    SDL_Color dark = { 0, 0, 0, 190 };
+    RenderRectangle(renderer, backgroundRect, dark);
 
-        int repeatX = consoleWidth / imgWidth;
-        if ((consoleWidth % imgWidth) > 0)
-        {
-            repeatX++;
-        }
-
-        int repeatY = consoleHeight / imgHeight;
-        if ((consoleHeight % imgHeight) > 0)
-        {
-            repeatY++;
-        }
-
-        for (int i = 1; i <= repeatX; i++)
-        {
-            for (int j = 1; j <= repeatY; j++)
-            {
-                int w = imgWidth;
-                int h = imgHeight;
-                int coordX = (i - 1) * imgWidth;
-                int coordY = (j - 1) * imgHeight;
-                // Check if last part on X is beyond width dimensions, if so, clip it
-                if ((i * imgWidth) > consoleWidth)
-                {
-                    w = imgWidth - ((i * imgWidth) - consoleWidth);
-                }
-                // Same with Y
-                if ((j * imgHeight) > consoleHeight)
-                {
-                    h = imgHeight - ((j * imgHeight) - consoleHeight);
-                }
-
-                SDL_Rect srcTextureRect = { 0, 0, w, h };
-                SDL_Rect dstRect = { coordX, coordY - (int16_t)_animationOffsetY, w, h };
-
-                SDL_RenderCopy(renderer, _backgroundTexture, &srcTextureRect, &dstRect);
-            }
-        }
-    }
-
-    // Render RED line below console
+    // a thin light line under it
     SDL_Rect lineRect = { 0, _height + m_CommandPromptOffsetY - (int16_t)_animationOffsetY, _width, m_LineSeparatorHeight };
-    RenderRectangle(renderer, lineRect, COLOR_RED);
+    SDL_Color line = { 200, 200, 200, 220 };
+    RenderRectangle(renderer, lineRect, line);
+    SDL_SetRenderDrawBlendMode(renderer, oldBlend);
 }
 
 void Console::RenderCommandHistory(SDL_Renderer* renderer)
