@@ -113,6 +113,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 | Kursor na listach (552cd1c) | „Skrzyżuj szpady ponownie” i „Wczytaj poziom”: widać animowany miecz | nieprzetestowane |
 | Koniec walki z bossem (7d687c7) | trening / Paruj i kontruj: po pokonaniu bossa stoper staje, „Pokonany! … – zbierz klejnot!”, wyniki dopiero po złapaniu klejnotu; napis „Pokonaj Le Rauxe” na starcie walki (polski REZ) – jeśli nie ma, przyślij reclaw.log (linia „Boss stager”) | nieprzetestowane |
 | Lawa na poziomie 14 (ee71985, b2b0728) | liny i kołki widoczne na tle lawospadów; wpadnięcie do lawy = śmierć i powrót na punkt kontrolny, przy 0 żyć ekran końca gry; skarby rysowane za Kapitanem; czy na innych poziomach nic nie zniknęło za tłem | nieprzetestowane |
+| Skok i kołki (a89045d, f5734bc) | Katarzyna: skok z miejsca na niższe liście; kołki na innych poziomach dalej osiągalne; kod „skok bez ograniczeń” – trzymanie skoku = lot w górę | nieprzetestowane |
 | Gracz 2 po filmach / ekranach blokujących | czy drugi pad zostaje podłączony po filmie lub mapie tytułowej | nieprzetestowane |
 | Poziom 14, etap 1 | start, przeciwnicy, elementy poziomu | brak potwierdzenia |
 | Odsłanianie widoku na starcie poziomu | efekt od lewej do prawej | brak potwierdzenia |

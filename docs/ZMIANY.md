@@ -49,6 +49,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Obiekty mają głębokość (Z) z poziomu jak w CLAW.EXE: na poz. 14 liny i kruszące się kołki przed lawospadami (nie za nimi); skarby za Kapitanem | ee71985 |
 | [ ] | Śmierć w lawie: Kapitan nie „wstaje” niewidzialny z zerowym zdrowiem – ginie i odradza się (albo koniec gry) | b2b0728 |
 | [ ] | Kod „skok bez ograniczeń” znowu działa (z ruchem jak w oryginale kapitan wznosi się, dopóki trzymasz skok) | f5734bc |
+| [ ] | Kruszące się kołki/krzaki mają prostokąt kolizji z CLAW.EXE: na liście u Katarzyny (poz. 4) wskakuje się z miejsca | a89045d |
 
 ## Filmy [wspólne]
 
