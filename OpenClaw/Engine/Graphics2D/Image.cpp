@@ -8,6 +8,7 @@
 #include <set>
 #include <map>
 #include <vector>
+#include <cstring>
 #include "PixelFilters.h"
 #include "../../../platform/common/reclaw_bleed.h"
 int g_ReclawDeDithered = 0;
@@ -552,6 +553,73 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
             if (pFull) SDL_FreeSurface(pFull);
         }
     }
+
+#if defined(RECLAW_SDL_SMOOTH)
+    {
+        // Smoothing samples the transparent pixels around a picture too:
+        // their colour (the key, often pink) showed as a fringe round the
+        // menus' words. Here the picture gets real transparency and the
+        // transparent pixels next to the ink take the ink's colour.
+        Uint32 key = 0;
+        if (SDL_GetColorKey(pSurface, &key) == 0)
+        {
+            Uint8 kr, kg, kb;
+            SDL_GetRGB(key, pSurface->format, &kr, &kg, &kb);
+            SDL_Surface* pRgba = SDL_ConvertSurfaceFormat(pSurface, SDL_PIXELFORMAT_ARGB8888, 0);
+            if (pRgba && SDL_LockSurface(pRgba) == 0)
+            {
+                const int w = pRgba->w, h = pRgba->h;
+                std::vector<Uint32> px((size_t)w * h);
+                for (int y = 0; y < h; ++y)
+                    memcpy(&px[(size_t)y * w], (Uint8*)pRgba->pixels + (size_t)y * pRgba->pitch, (size_t)w * 4);
+                const Uint32 keyRgb = ((Uint32)kr << 16) | ((Uint32)kg << 8) | kb;
+                for (Uint32& c : px) c = ((c & 0xFFFFFF) == keyRgb) ? 0u : (c | 0xFF000000u);
+                // two rounds: transparent pixels take the average of the
+                // opaque (or already filled) ones around them, alpha stays 0
+                std::vector<Uint8> filled((size_t)w * h);
+                for (size_t i = 0; i < px.size(); ++i) filled[i] = (px[i] >> 24) ? 1 : 0;
+                for (int round = 0; round < 2; ++round)
+                {
+                    std::vector<Uint32> next = px;
+                    std::vector<Uint8> nextFilled = filled;
+                    for (int y = 0; y < h; ++y)
+                        for (int x = 0; x < w; ++x)
+                        {
+                            size_t i = (size_t)y * w + x;
+                            if (filled[i]) continue;
+                            int n = 0, r = 0, g = 0, b = 0;
+                            for (int dy = -1; dy <= 1; ++dy)
+                                for (int dx = -1; dx <= 1; ++dx)
+                                {
+                                    int xx = x + dx, yy = y + dy;
+                                    if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                                    size_t j = (size_t)yy * w + xx;
+                                    if (!filled[j]) continue;
+                                    r += (px[j] >> 16) & 0xFF; g += (px[j] >> 8) & 0xFF; b += px[j] & 0xFF; ++n;
+                                }
+                            if (n)
+                            {
+                                next[i] = ((Uint32)(r / n) << 16) | ((Uint32)(g / n) << 8) | (Uint32)(b / n);
+                                nextFilled[i] = 1;
+                            }
+                        }
+                    px.swap(next);
+                    filled.swap(nextFilled);
+                }
+                for (int y = 0; y < h; ++y)
+                    memcpy((Uint8*)pRgba->pixels + (size_t)y * pRgba->pitch, &px[(size_t)y * w], (size_t)w * 4);
+                SDL_UnlockSurface(pRgba);
+                SDL_SetSurfaceBlendMode(pRgba, SDL_BLENDMODE_BLEND);
+                SDL_FreeSurface(pSurface);
+                pSurface = pRgba;
+            }
+            else if (pRgba)
+            {
+                SDL_FreeSurface(pRgba);
+            }
+        }
+    }
+#endif
 
     LOWMEM_TRACE("pcx: texture");
     SDL_Texture* pTexture = SDL_CreateTextureFromSurface(renderer, pSurface);
