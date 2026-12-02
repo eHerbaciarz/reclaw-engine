@@ -478,9 +478,10 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
     else if (eventType == "SetMenuFont")
     {
         // <IsReclaw>true</IsReclaw>: set at once (drawing reads it every frame)
-        bool reclaw = false;
+        bool reclaw = false, shadow = false;
         ParseValueFromXmlElem(&reclaw, pElem->FirstChildElement("IsReclaw"));
-        pEventData.reset(new EventData_Menu_Set_Menu_Font(reclaw));
+        ParseValueFromXmlElem(&shadow, pElem->FirstChildElement("IsShadow"));
+        pEventData.reset(new EventData_Menu_Set_Menu_Font(reclaw, shadow));
     }
     else if (eventType == "SetFpsCounter")
     {
@@ -2175,6 +2176,12 @@ void ScreenElementMenuItem::VOnRender(uint32 msDiff)
         greyed = true;
     }
     shared_ptr<Image> pCurrImage = greyed ? m_Images[MenuItemState_Inactive] : m_Images[m_State];
+    if (MenuFont::IsShaded())
+    {
+        // Font: Shaded - the game's letters with a shadow (made beside them)
+        auto it = m_ShadedImages.find(greyed ? MenuItemState_Inactive : m_State);
+        if (it != m_ShadedImages.end() && it->second) pCurrImage = it->second;
+    }
     if (pCurrImage == nullptr)
     {
         // (a picture that could not be made: another state's, or nothing -
@@ -2555,6 +2562,12 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
                 GameFont::Pixels px;
                 if (!GameFont::RenderPixels(text, l.second, underline, px)) continue;
                 if (scale != 100) px = GameFont::WithShadow(GameFont::Scale(px, scale), 2, 2, 200);
+                else
+                {
+                    GameFont::Pixels shaded = GameFont::WithShadow(px, 3, 3, 210);
+                    if (shared_ptr<Image> pShaded = GameFont::ToImage(shaded))
+                        m_ShadedImages[l.first] = pShaded;   // Font: Shaded
+                }
                 if (shared_ptr<Image> pImage = GameFont::ToImage(px))
                 {
                     m_Images[l.first] = pImage;
@@ -2938,9 +2951,12 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     {
         m_bVisible = Difficulty::Get() == m_VisibilityConditionType[10] - '0';
     }
-    else if (m_VisibilityConditionType == "FontReclaw" || m_VisibilityConditionType == "FontClassic")
+    else if (m_VisibilityConditionType == "FontReclaw" || m_VisibilityConditionType == "FontClassic" ||
+             m_VisibilityConditionType == "FontShaded")
     {
-        m_bVisible = MenuFont::IsReclaw() == (m_VisibilityConditionType == "FontReclaw");
+        // three: Classic (the game's letters), Shaded (with a shadow), ReClaw
+        const char* now = MenuFont::IsReclaw() ? "FontReclaw" : MenuFont::IsShaded() ? "FontShaded" : "FontClassic";
+        m_bVisible = m_VisibilityConditionType == now;
     }
     else if (m_VisibilityConditionType == "PcFullscreenOn" || m_VisibilityConditionType == "PcFullscreenOff")
     {

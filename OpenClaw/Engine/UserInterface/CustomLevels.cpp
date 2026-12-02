@@ -1,6 +1,7 @@
 #include "../Graphics2D/CrtEffect.h"
 #include "CustomLevels.h"
 #include "Lang.h"
+#include "../Race/RaceUi.h"
 
 #ifndef __EMSCRIPTEN__
 
@@ -517,6 +518,7 @@ namespace CustomLevels
                 SDL_RenderCopy(r, c->GetTexture(), NULL, &rr);
             }
             CrtEffect::BeforePresent(r);
+            RaceUi::DrawMenuCursor(r);
             SDL_RenderPresent(r);
             SDL_Delay(15);
         }

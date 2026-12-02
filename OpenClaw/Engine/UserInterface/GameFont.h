@@ -69,6 +69,10 @@ namespace MenuFont
 {
     bool IsReclaw();
     void SetReclaw(bool on);
+    // Options > Graphics > Font: "Shaded" - the game's letters (made by
+    // GameFont) with a shadow like the menu pictures of the game have
+    bool IsShaded();
+    void SetShaded(bool on);
 
     // The text of one of the game's menu pictures (by its path), for drawing
     // it in the ReClaw font; nullptr for pictures that are not texts.

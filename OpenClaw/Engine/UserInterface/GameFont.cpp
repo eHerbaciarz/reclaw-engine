@@ -1446,6 +1446,18 @@ namespace MenuFont
         PortSettings::SetInt("menu_font", g_Reclaw);
     }
 
+    bool IsShaded()
+    {
+        static int s_Shaded = -1;
+        if (s_Shaded < 0) s_Shaded = PortSettings::GetInt("menu_font_shadow", 0) != 0 ? 1 : 0;
+        return !IsReclaw() && PortSettings::GetInt("menu_font_shadow", s_Shaded) != 0;
+    }
+
+    void SetShaded(bool on)
+    {
+        PortSettings::SetInt("menu_font_shadow", on ? 1 : 0);
+    }
+
     const char* PictureText(const std::string& path, bool polish)
     {
         // The longest matching end wins (".../MAIN/014_TITLE.PCX" against

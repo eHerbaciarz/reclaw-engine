@@ -394,6 +394,7 @@ private:
     SDL_Scancode m_Hotkey;
 
     MenuItemImageMap m_Images;
+    MenuItemImageMap m_ShadedImages;   // Options > Graphics > Font: Shaded
 
     // Options > Graphics > Font: ReClaw - the item's text in the port's font
     // (pictures made when the item is first drawn, dropped on a page change)

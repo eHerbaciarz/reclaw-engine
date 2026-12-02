@@ -1950,7 +1950,11 @@ void HumanView::SetDifficultyDelegate(IEventDataPtr pEventData)
 void HumanView::SetMenuFontDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Set_Menu_Font> pCast = static_pointer_cast<EventData_Menu_Set_Menu_Font>(pEventData);
-    if (pCast) MenuFont::SetReclaw(pCast->IsReclaw());
+    if (pCast)
+    {
+        MenuFont::SetReclaw(pCast->IsReclaw());
+        MenuFont::SetShaded(pCast->IsShadow());
+    }
 }
 
 void HumanView::StartRaceDelegate(IEventDataPtr pEventData)

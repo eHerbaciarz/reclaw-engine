@@ -2573,12 +2573,13 @@ class EventData_Menu_Set_Menu_Font : public BaseEventData
 public:
     static const EventType sk_EventType;
 
-    explicit EventData_Menu_Set_Menu_Font(bool reclaw = false) : m_bReclaw(reclaw) { }
+    explicit EventData_Menu_Set_Menu_Font(bool reclaw = false, bool shadow = false) : m_bReclaw(reclaw), m_bShadow(shadow) { }
 
     bool IsReclaw() const { return m_bReclaw; }
+    bool IsShadow() const { return m_bShadow; }   // the game's letters with a shadow
 
     virtual const EventType& VGetEventType(void) const { return sk_EventType; }
-    virtual IEventDataPtr VCopy() const { return IEventDataPtr(new EventData_Menu_Set_Menu_Font(m_bReclaw)); }
+    virtual IEventDataPtr VCopy() const { return IEventDataPtr(new EventData_Menu_Set_Menu_Font(m_bReclaw, m_bShadow)); }
     virtual void VSerialize(std::ostringstream& out) const { }
     virtual void VDeserialize(std::istringstream& in) { }
 
@@ -2586,6 +2587,7 @@ public:
 
 private:
     bool m_bReclaw;
+    bool m_bShadow;
 };
 
 //---------------------------------------------------------------------------------------------------------------------

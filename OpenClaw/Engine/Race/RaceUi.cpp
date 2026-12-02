@@ -121,6 +121,7 @@ namespace
         GameFont::Pixels px;
         if (!GameFont::RenderPixels(s, look, -1, px)) return t;
         if (percent != 100) px = GameFont::WithShadow(GameFont::Scale(px, percent), 2, 2, 200);
+        else if (MenuFont::IsShaded()) px = GameFont::WithShadow(px, 3, 3, 210);   // Font: Shaded
         t.img = GameFont::ToImage(px);
         if (!t.img) return Text();
         t.tex = t.img->GetTexture();
@@ -253,6 +254,42 @@ namespace
 
 namespace RaceUi
 {
+    void DrawMenuCursor(SDL_Renderer* pRenderer)
+    {
+#if defined(__ANDROID__)
+        (void)pRenderer;   // (a touch screen has no hovering pointer)
+#else
+        static std::vector<shared_ptr<Image>> s_Frames;
+        static bool s_Loaded = false;
+        if (!s_Loaded)
+        {
+            s_Loaded = true;
+            for (int i = 1; i <= 19; i++)
+            {
+                char path[64];
+                snprintf(path, sizeof(path), "/states/menu/images/cursor/cursor%02d.pcx", i);
+                // (palette index 0, magenta-pink, is the transparent colour)
+                if (shared_ptr<Image> f = PcxResourceLoader::LoadAndReturnImage(path, true, { 255, 0, 132, 0 }))
+                    s_Frames.push_back(f);
+            }
+        }
+        if (!pRenderer || s_Frames.empty()) return;
+        SDL_Window* pWindow = g_pApp->GetWindow();
+        int mx = 0, my = 0, ww = 1, wh = 1, ow = 1, oh = 1;
+        SDL_GetMouseState(&mx, &my);
+        if (pWindow) SDL_GetWindowSize(pWindow, &ww, &wh);
+        SDL_GetRendererOutputSize(pRenderer, &ow, &oh);
+        if (ww <= 0 || wh <= 0) return;
+        const double k = ow / (double)ww;   // window points -> screen pixels
+        // the menus' timing (HumanView: one frame every 100 ms)
+        shared_ptr<Image> f = s_Frames[(SDL_GetTicks() / 100) % s_Frames.size()];
+        if (!f || !f->GetTexture()) return;
+        SDL_Rect dst = { (int)(mx * ow / (double)ww), (int)(my * oh / (double)wh),
+                         (int)(f->GetWidth() * k), (int)(f->GetHeight() * k) };
+        SDL_RenderCopy(pRenderer, f->GetTexture(), NULL, &dst);
+#endif
+    }
+
     int Run(SDL_Renderer* pRenderer, ListScreen& screen)
     {
         if (!pRenderer) return -1;
@@ -343,6 +380,7 @@ namespace RaceUi
                 y += 20;
             }
             if (traceDraw) STARTUP_TRACE("list screen: drawn, showing");
+            DrawMenuCursor(pRenderer);
             CrtEffect::BeforePresent(pRenderer);
             SDL_RenderPresent(pRenderer);
             {
