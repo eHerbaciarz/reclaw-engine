@@ -2,6 +2,7 @@
 #include "CustomLevels.h"
 #include "Lang.h"
 #include "../Race/RaceUi.h"
+#include "GameFont.h"
 
 #ifndef __EMSCRIPTEN__
 
@@ -156,7 +157,29 @@ namespace
     {
         SDL_Texture* tex = nullptr;
         int w = 0, h = 0;   // in output pixels
+        shared_ptr<Image> img;   // (the menu's letters: the texture is the picture's)
     };
+
+    // Text in the menu's own letters (Font: Classic / Shaded) at percent of
+    // their size, w/h in output pixels; empty when a character is missing.
+    Text MakeLetters(const std::string& text, GameFont::Look look, int percent, double scale)
+    {
+        Text t;
+        if (MenuFont::IsReclaw() || !GameFont::Available()) return t;
+        std::string s;
+        for (char c : text) s += (c >= 'a' && c <= 'z') ? (char)(c - 32) : c;
+        if (s.empty() || !GameFont::Covers(s)) return t;
+        GameFont::Pixels px;
+        if (!GameFont::RenderPixels(s, look, -1, px)) return t;
+        if (percent != 100) px = GameFont::WithShadow(GameFont::Scale(px, percent), 2, 2, 200);
+        else if (MenuFont::IsShaded()) px = GameFont::WithShadow(px, 3, 3, 210);
+        t.img = GameFont::ToImage(px);
+        if (!t.img || !t.img->GetTexture()) return Text();
+        t.tex = t.img->GetTexture();
+        t.w = (int)(t.img->GetWidth() * scale);
+        t.h = (int)(t.img->GetHeight() * scale);
+        return t;
+    }
 
     // Gold menu-style text: dark outline under a gold fill.
     Text MakeText(SDL_Renderer* r, TTF_Font* font, const std::string& s, SDL_Color fill, SDL_Color edge, int outline)
@@ -183,7 +206,8 @@ namespace
 
     void FreeText(Text& t)
     {
-        if (t.tex) SDL_DestroyTexture(t.tex);
+        if (t.img) t.img.reset();
+        else if (t.tex) SDL_DestroyTexture(t.tex);
         t.tex = nullptr;
     }
 
@@ -332,23 +356,30 @@ namespace CustomLevels
         for (const Entry& e : levels)
         {
             std::string label = e.levelName.empty() ? e.fileName : e.levelName;
-            normal.push_back(MakeText(r, font, label, gold, edge, outline));
-            active.push_back(MakeText(r, font, label, goldLight, edge, outline));
+            Text n = MakeLetters(label, GameFont::Look::Normal, 80, v.scale);
+            Text a = MakeLetters(label, GameFont::Look::Active, 80, v.scale);
+            if (!n.tex || !a.tex) { FreeText(n); FreeText(a); n = MakeText(r, font, label, gold, edge, outline); a = MakeText(r, font, label, goldLight, edge, outline); }
+            normal.push_back(n);
+            active.push_back(a);
         }
         // Nothing found: say so in the player's language, and where the
         // folder is on this machine (two lines - the path is long)
         Text empty, emptyPath;
         if (levels.empty())
         {
-            empty = MakeText(r, small, Lang::Tr("Brak własnych poziomów (plików .WWD) w folderze:",
-                                                "No custom levels (.WWD files) in the folder:"), parchment, edge, 1);
+            empty = MakeLetters(Lang::Tr("BRAK PLIKÓW .WWD W FOLDERZE:", "NO .WWD FILES IN THE FOLDER:"),
+                                GameFont::Look::Normal, 60, v.scale);
+            if (!empty.tex)
+                empty = MakeText(r, small, Lang::Tr("Brak własnych poziomów (plików .WWD) w folderze:",
+                                                    "No custom levels (.WWD files) in the folder:"), parchment, edge, 1);
             std::string folder = g_Roots.empty() ? std::string("custom") : g_Roots.front();
             if (!folder.empty() && folder.back() != '/' && folder.back() != '\\') folder += "/";
             folder += "custom";
 #if defined(_WIN32)
             std::replace(folder.begin(), folder.end(), '/', '\\');
 #endif
-            emptyPath = MakeText(r, small, folder, parchment, edge, 1);
+            emptyPath = MakeLetters(folder, GameFont::Look::Normal, 50, v.scale);
+            if (!emptyPath.tex) emptyPath = MakeText(r, small, folder, parchment, edge, 1);
         }
 
         // Selection: 0..n-1 levels, n = back.
@@ -497,7 +528,8 @@ namespace CustomLevels
                     std::string d = e.fileName;
                     if (!e.author.empty()) d += "  -  " + e.author;
                     if (e.baseLevel) d += "  -  LEVEL " + ToStr(e.baseLevel);
-                    details[sel] = MakeText(r, small, d, parchment, edge, 1);
+                    details[sel] = MakeLetters(d, GameFont::Look::Normal, 50, v.scale);
+                    if (!details[sel].tex) details[sel] = MakeText(r, small, d, parchment, edge, 1);
                 }
                 Text& t = details[sel];
                 if (t.tex)
