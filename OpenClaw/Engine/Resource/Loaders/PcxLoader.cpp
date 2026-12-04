@@ -64,6 +64,14 @@ shared_ptr<Image> PcxResourceLoader::LoadAndReturnImage(const char* resourceStri
         }
 
         handle->SetExtraData(extraData);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        // Memory: a big picture's bytes (screens, backgrounds) once it exists;
+        // the small ones stay (the menu letters are cut from their bytes)
+        if (handle->GetSize() > 64 * 1024)
+        {
+            handle->FreeData();
+        }
+#endif
     }
 
     return extraData->GetImage();
