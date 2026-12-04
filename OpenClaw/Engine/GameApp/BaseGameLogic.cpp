@@ -647,7 +647,26 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     SDL_Rect backgroundRect = { 0, 0, targetWidth, targetHeight };
     // Background loading image
     std::string backgroundPath = "/LEVEL" + ToStr(m_pCurrentLevel->m_LeveNumber) + "/SCREENS/LOADING.PCX";
-    shared_ptr<Image> pBackgroundImage = PcxResourceLoader::LoadAndReturnImage(backgroundPath.c_str());
+    shared_ptr<Image> pBackgroundImage;
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // The level's own 4:3 loading screen from CLAW.REZ (sharp; localized):
+    // the screen is 4:3, and the widened one from ASSETS is wider than the
+    // GPU allows - it was made half size (blurred) through a ~3 MB copy.
+    if (shared_ptr<ResourceCache> pRezCache = g_pApp->GetResourceCache())
+    {
+        Resource resource(backgroundPath);
+        if (shared_ptr<ResourceHandle> handle = pRezCache->GetHandle(&resource))
+        {
+            shared_ptr<PcxResourceExtraData> extraData = std::dynamic_pointer_cast<PcxResourceExtraData>(handle->GetExtraData());
+            if (extraData && extraData->GetImage() && extraData->GetImage()->GetTexture() && extraData->GetImage()->GetWidth() <= 700)
+            {
+                pBackgroundImage = extraData->GetImage();
+            }
+        }
+    }
+    if (!pBackgroundImage)
+#endif
+    pBackgroundImage = PcxResourceLoader::LoadAndReturnImage(backgroundPath.c_str());
     assert(pBackgroundImage != nullptr);
     assert(pBackgroundImage->GetTexture() != NULL);
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
