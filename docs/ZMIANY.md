@@ -104,6 +104,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | Obiekty poziomu tworzone po 16; muzyka menu zwalniana; mniejszy bufor CLAW.REZ **(wspólny kod ładowania poziomu)** | 63131f6 |
 | [ ] | Więcej pamięci na poziom: program kompilowany na rozmiar (-Os, bez nieużywanego kodu), stos 256 KB, bez drugiego obrazu ekranu ładowania | c6798a7 |
 | [ ] | Ślady w logu do diagnozy (menu, obrazki, pamięć) | 5e8d100, 160b617, 8013935, 62c08f7 |
+| [ ] | PS2: napisy z liter gry (np. ZARZĄDZAJ ZAPISAMI) i obrazki PNG w menu nie są przepalone – łatka SDL połowi alfę tekstur 32-bitowych | 13376c6 |
 
 ## Skrypty testowe [skrypty]
 
