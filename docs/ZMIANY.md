@@ -110,6 +110,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | PS2/DC: plik poziomu (WWD) zwalniany po utworzeniu obiektów; listy kafelków bez zapasu; w logu pamięć planów i ich kolizji | 2fdb8d8 |
 | [ ] | PS2: grafiki gry (PID) jako tekstury 8-bitowe z paletą (GS T8 + CLUT) – połowa pamięci tekstur, kolory dokładnie jak w oryginale (łatka SDL) | cd6f345 |
 | [ ] | PS2: własny dekoder WAV (połowa pamięci dźwięków), obrazki PCX 8-bitowe z paletą; PS2/DC: ostra plansza wczytywania 4:3 z CLAW.REZ zamiast rozmazanej poszerzonej | 043d507 |
+| [ ] | PS2/DC: pamięć podręczna nie dubluje dźwięków (bufor tylko liczony), bajty plików PID i dużych PCX zwalniane po zrobieniu obrazka; poprawka ostrej planszy wczytywania | d543092 |
 
 ## Skrypty testowe [skrypty]
 
