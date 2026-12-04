@@ -1,5 +1,5 @@
 diff --git a/src/render/ps2/SDL_render_ps2.c b/src/render/ps2/SDL_render_ps2.c
-index e8ef2e9..48dc0a7 100644
+index e8ef2e9..03722be 100644
 --- a/src/render/ps2/SDL_render_ps2.c
 +++ b/src/render/ps2/SDL_render_ps2.c
 @@ -88,6 +88,13 @@ static void gsKit_flip(GSGLOBAL *gsGlobal)
@@ -16,7 +16,28 @@ index e8ef2e9..48dc0a7 100644
  static int PixelFormatToPS2PSM(Uint32 format)
  {
      switch (format) {
-@@ -226,7 +233,7 @@ static int PS2_QueueDrawPoints(SDL_Renderer *renderer, SDL_RenderCommand *cmd, c
+@@ -165,6 +172,20 @@ static int PS2_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
+         }
+     }
+ 
++    /* ReClaw: 32-bit textures carry alpha 0..0xFF, but the GS takes 0x80 as
++       opaque (0xFF blended twice as strong: bright, washed-out menu letters
++       and PNGs). Halved here like the draw colours. */
++    if (SDL_BYTESPERPIXEL(texture->format) == 4) {
++        Uint8 *row;
++        int x;
++        PS2_LockTexture(renderer, texture, rect, (void **)&row, &dpitch);
++        for (int y = 0; y < rect->h; ++y, row += dpitch) {
++            for (x = 0; x < rect->w; ++x) {
++                row[x * 4 + 3] = PS2_Half(row[x * 4 + 3]);
++            }
++        }
++    }
++
+     PS2_UnlockTexture(renderer, texture);
+ 
+     return 0;
+@@ -226,7 +247,7 @@ static int PS2_QueueDrawPoints(SDL_Renderer *renderer, SDL_RenderCommand *cmd, c
      colorG = cmd->data.draw.g;
      colorB = cmd->data.draw.b;
      colorA = cmd->data.draw.a;
@@ -25,7 +46,7 @@ index e8ef2e9..48dc0a7 100644
  
      for (i = 0; i < count; i++, vertices++, points++) {
          vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, points->x, points->y, 0);
-@@ -275,7 +282,7 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
+@@ -275,7 +296,7 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
              uv_ = (float *)((char *)uv + j * uv_stride);
  
              vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, xy_[0] * scale_x, xy_[1] * scale_y, 0);
@@ -34,7 +55,7 @@ index e8ef2e9..48dc0a7 100644
              vertices->uv = vertex_to_UV(ps2_tex, uv_[0] * ps2_tex->Width, uv_[1] * ps2_tex->Height);
  
              vertices++;
-@@ -306,7 +313,7 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
+@@ -306,7 +327,7 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
              col_ = *(SDL_Color *)((char *)color + j * color_stride);
  
              vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, xy_[0] * scale_x, xy_[1] * scale_y, 0);
@@ -43,7 +64,7 @@ index e8ef2e9..48dc0a7 100644
  
              vertices++;
          }
-@@ -349,7 +356,7 @@ static int PS2_RenderSetDrawColor(SDL_Renderer *renderer, SDL_RenderCommand *cmd
+@@ -349,7 +370,7 @@ static int PS2_RenderSetDrawColor(SDL_Renderer *renderer, SDL_RenderCommand *cmd
      colorG = (cmd->data.color.g);
      colorB = (cmd->data.color.b);
      colorA = (cmd->data.color.a);
