@@ -124,6 +124,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | PS2: napisy z liter gry (np. ZARZĄDZAJ ZAPISAMI) i obrazki PNG w menu nie są przepalone – łatka SDL połowi alfę tekstur 32-bitowych | 13376c6 |
 | [ ] | PS2/DC: w logu pamięć i czas tworzenia aktorów poziomu według typu (co 250 aktorów) – do szukania, co zjada pamięć | 964ab10 |
 | [ ] | PS2/DC: aktorzy nie trzymają kopii swojego XML (tylko dla zapisów stanu / wyścigu) – mniej pamięci w poziomie; listy plików animacji zapamiętane – szybsze wczytywanie | 69469b2 |
+| [ ] | PS2/DC: plik poziomu (WWD) zwalniany po utworzeniu obiektów; listy kafelków bez zapasu; w logu pamięć planów i ich kolizji | 2fdb8d8 |
 
 ## Skrypty testowe [skrypty]
 
