@@ -918,6 +918,16 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
                 }
             }
             TraceLevel("objects created");
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+            // Memory: the level file (all planes' tiles, ~0.8 MB in level 1)
+            // is not needed once its objects exist (read again next time)
+            if (!m_pCurrentLevel->IsCustomLevel())
+            {
+                pWwd = NULL;
+                g_pApp->GetResourceCache()->Drop(xmlLevelResource);
+                TraceLevel("level file freed");
+            }
+#endif
             continue;
         }
         if (strcmp(pElem->Value(), "Actor") != 0)

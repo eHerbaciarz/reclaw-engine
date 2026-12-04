@@ -185,6 +185,11 @@ public:
     std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath);
 
     void Flush();
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // One resource out of the cache now (with what was made from it); read
+    // again when next asked for
+    void Drop(const std::string& name);
+#endif
 
     bool IsUsingDevelopmentDirectories() { assert(_resourceFile != NULL); return _resourceFile->VIsUsingDevelopmentDIrectories(); }
 

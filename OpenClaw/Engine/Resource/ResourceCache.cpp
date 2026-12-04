@@ -545,6 +545,26 @@ void ResourceCache::Free(std::shared_ptr<ResourceHandle> gonner)
     _resourceMap.erase(gonner->GetName());
 }
 
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+void ResourceCache::Drop(const std::string& name)
+{
+    Resource r(name);
+    auto it = _resourceMap.find(r.GetName());
+    if (it == _resourceMap.end())
+    {
+        return;
+    }
+    if (it->second)
+    {
+        Free(it->second);
+    }
+    else
+    {
+        _resourceMap.erase(it);
+    }
+}
+#endif
+
 void ResourceCache::MemoryHasBeenFreed(uint32 size)
 {
     _allocated -= size;
