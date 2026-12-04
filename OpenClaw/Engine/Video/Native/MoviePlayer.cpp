@@ -276,6 +276,32 @@ namespace
     void FlushInput() { BlockingInput::Flush(); }
     bool AppAlive() { return BlockingInput::AppAlive(); }
 
+    // Texture format for the Smacker pictures. ARGB8888 everywhere, except
+    // where the game uses 16-bit pictures (PS2, Dreamcast): there a format the
+    // renderer takes as it is - the PS2 renderer has no ARGB8888, so SDL
+    // converted every picture pixel by pixel (the movies ran at 10-15 fps).
+    Uint32 MovieTextureFormat(SDL_Renderer* r)
+    {
+#if defined(RECLAW_TEXTURE_16BIT)
+        SDL_RendererInfo info;
+        if (SDL_GetRendererInfo(r, &info) == 0)
+        {
+            const Uint32 wanted[] = { SDL_PIXELFORMAT_ARGB1555, SDL_PIXELFORMAT_ABGR1555, SDL_PIXELFORMAT_RGB565,
+                                      SDL_PIXELFORMAT_BGR565, SDL_PIXELFORMAT_ARGB8888, SDL_PIXELFORMAT_ABGR8888 };
+            for (Uint32 f : wanted)
+            {
+                for (Uint32 i = 0; i < info.num_texture_formats; ++i)
+                {
+                    if (info.texture_formats[i] == f) return f;
+                }
+            }
+        }
+#else
+        (void)r;
+#endif
+        return SDL_PIXELFORMAT_ARGB8888;
+    }
+
     //---------------------------------------------------------------- playback
     PlayResult PlaySource(SDL_Renderer* r, const MovieSource& m, int index)
     {
@@ -312,9 +338,26 @@ namespace
 
         SDL_Texture* pPrevTarget = SDL_GetRenderTarget(r);
         SDL_SetRenderTarget(r, NULL);
-        SDL_Texture* tex = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, (int)w, (int)h);
+        Uint32 texFormat = MovieTextureFormat(r);
+        SDL_Texture* tex = SDL_CreateTexture(r, texFormat, SDL_TEXTUREACCESS_STREAMING, (int)w, (int)h);
+        if (!tex && texFormat != SDL_PIXELFORMAT_ARGB8888)
+        {
+            texFormat = SDL_PIXELFORMAT_ARGB8888;
+            tex = SDL_CreateTexture(r, texFormat, SDL_TEXTUREACCESS_STREAMING, (int)w, (int)h);
+        }
         if (tex) SDL_SetTextureScaleMode(tex, SDL_ScaleModeLinear);
-        std::vector<uint32_t> pixels(w * h);
+        SDL_PixelFormat* pTexFormat = SDL_AllocFormat(texFormat);
+        const int texBpp = SDL_BYTESPERPIXEL(texFormat);
+        std::vector<uint8_t> pixels;
+        // Palette -> texture colours, rebuilt only when the palette changes
+        uint32_t lut[256];
+        unsigned char lutPalette[768];
+        bool lutReady = false;
+#if defined(RECLAW_TEXTURE_16BIT)
+        const bool writeIntoTexture = true;    // (PS2: straight into the texture's memory)
+#else
+        const bool writeIntoTexture = false;
+#endif
 
         // Audio: decoded chunks go into an SDL_AudioStream that converts to the
         // mixer's format; an effect on a looping silent chunk feeds it out.
@@ -357,13 +400,40 @@ namespace
             if (!tex) return;
             const unsigned char* pal = smk_get_palette(s);
             const unsigned char* src = smk_get_video(s);
-            if (pal && src)
+            if (pal && src && pTexFormat)
             {
-                uint32_t lut[256];
-                for (int i = 0; i < 256; ++i)
-                    lut[i] = 0xFF000000u | (pal[i * 3] << 16) | (pal[i * 3 + 1] << 8) | pal[i * 3 + 2];
-                for (unsigned long i = 0; i < w * h; ++i) pixels[i] = lut[src[i]];
-                SDL_UpdateTexture(tex, NULL, pixels.data(), (int)(w * 4));
+                if (!lutReady || memcmp(lutPalette, pal, sizeof(lutPalette)) != 0)
+                {
+                    for (int i = 0; i < 256; ++i)
+                        lut[i] = SDL_MapRGBA(pTexFormat, pal[i * 3], pal[i * 3 + 1], pal[i * 3 + 2], 255);
+                    memcpy(lutPalette, pal, sizeof(lutPalette));
+                    lutReady = true;
+                }
+                void* dst = nullptr;
+                int pitch = 0;
+                const bool locked = writeIntoTexture && SDL_LockTexture(tex, NULL, &dst, &pitch) == 0;
+                if (!locked)
+                {
+                    pixels.resize((size_t)w * h * texBpp);
+                    dst = pixels.data();
+                    pitch = (int)w * texBpp;
+                }
+                for (unsigned long y = 0; y < h; ++y)
+                {
+                    const unsigned char* s = src + y * w;
+                    if (texBpp == 2)
+                    {
+                        Uint16* d = (Uint16*)((Uint8*)dst + y * pitch);
+                        for (unsigned long x = 0; x < w; ++x) d[x] = (Uint16)lut[s[x]];
+                    }
+                    else
+                    {
+                        Uint32* d = (Uint32*)((Uint8*)dst + y * pitch);
+                        for (unsigned long x = 0; x < w; ++x) d[x] = lut[s[x]];
+                    }
+                }
+                if (locked) SDL_UnlockTexture(tex);
+                else SDL_UpdateTexture(tex, NULL, pixels.data(), pitch);
             }
             int outW = 0, outH = 0;
             SDL_GetRendererOutputSize(r, &outW, &outH);
@@ -429,6 +499,14 @@ namespace
         Subtitles::StartTrack(trackName);
 
         Uint32 start = SDL_GetTicks();
+        const Sint32 frameMs = (Sint32)(usf / 1000.0) > 0 ? (Sint32)(usf / 1000.0) : 1;
+        // A console too slow for every picture skips some (never more than
+        // kMaxDropped in a row), so the picture keeps up with the sound.
+        const int kMaxDropped = 3;
+        int droppedInRow = 0;
+        unsigned long shown = 0, dropped = 0;
+        Uint64 decodeTicks = 0, pictureTicks = 0;
+        const double perfMs = 1000.0 / (double)SDL_GetPerformanceFrequency();
         for (unsigned long frame = 0; status != SMK_ERROR; ++frame)
         {
             Uint32 due = start + (Uint32)(frame * usf / 1000.0);
@@ -440,10 +518,37 @@ namespace
                 SDL_Delay(2);
             }
             if (skipped) break;
-            drawFrame();
+            // The buttons once per picture too: when every picture is late
+            // the wait above never runs (PS2: the movie could not be skipped)
+            skipped = SkipRequested();
+            if (skipped) break;
+            if ((Sint32)(SDL_GetTicks() - due) <= frameMs || droppedInRow >= kMaxDropped)
+            {
+                const Uint64 t0 = SDL_GetPerformanceCounter();
+                drawFrame();
+                pictureTicks += SDL_GetPerformanceCounter() - t0;
+                droppedInRow = 0;
+                ++shown;
+            }
+            else
+            {
+                ++droppedInRow;
+                ++dropped;
+            }
             if (frame + 1 >= frameCount) break;
+            const Uint64 t1 = SDL_GetPerformanceCounter();
             status = smk_next(s);
             pushAudio();
+            decodeTicks += SDL_GetPerformanceCounter() - t1;
+        }
+        {
+            const unsigned long decoded = shown + dropped;
+            char line[256];
+            snprintf(line, sizeof(line),
+                     "Movie %d: %lux%lu, %.1f fps, %s; %lu pictures shown, %lu skipped; per picture: decoding %.1f ms, showing %.1f ms",
+                     index, w, h, 1000000.0 / usf, SDL_GetPixelFormatName(texFormat), shown, dropped,
+                     decoded ? decodeTicks * perfMs / decoded : 0.0, shown ? pictureTicks * perfMs / shown : 0.0);
+            LOG_WARNING(line);
         }
 
         if (!skipped && hasAudio)
@@ -475,6 +580,7 @@ namespace
 
         Subtitles::StopTrack();
         if (tex) SDL_DestroyTexture(tex);
+        if (pTexFormat) SDL_FreeFormat(pTexFormat);
         SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
         SDL_RenderClear(r);
         CrtEffect::BeforePresent(r);
@@ -633,6 +739,9 @@ namespace
                 if (skipped != None) break;
                 SDL_Delay(1);
             }
+            if (skipped) break;
+            // (buttons once per picture too, also when every picture is late)
+            skipped = SkipRequested();
             if (skipped) break;
             ++frames;
             // Counted for the log: pictures shown more than two frames late.
