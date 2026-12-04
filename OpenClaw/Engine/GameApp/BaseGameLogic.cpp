@@ -542,6 +542,53 @@ static void TraceLevel(const char* step)
     STARTUP_TRACE(line);
     STARTUP_TRACE(std::string("  memory: ") + MemStats::Report());
 }
+
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+// PS2 / Dreamcast: what the level's actors take, per type (the Type
+// attribute: the object's image set) - which objects to slim down.
+namespace ActorMemByType
+{
+    struct Entry { int count = 0; int64_t heap = 0; int64_t textures = 0; uint32_t ms = 0; uint32_t worstMs = 0; };
+    static std::map<std::string, Entry> s_Types;
+
+    static void Add(const char* type, int64_t heap, int64_t textures, uint32_t ms)
+    {
+        Entry& e = s_Types[type ? type : "?"];
+        ++e.count;
+        e.heap += heap;
+        e.textures += textures;
+        e.ms += ms;
+        if (ms > e.worstMs) e.worstMs = ms;
+    }
+
+    // The 12 types taking the most heap, and the slowest ones
+    static void Report(const char* when)
+    {
+        std::vector<std::pair<std::string, Entry>> v(s_Types.begin(), s_Types.end());
+        std::sort(v.begin(), v.end(), [](const std::pair<std::string, Entry>& a, const std::pair<std::string, Entry>& b)
+                  { return a.second.heap > b.second.heap; });
+        char line[240];
+        snprintf(line, sizeof(line), "actor memory by type (%s, %d types):", when, (int)v.size());
+        STARTUP_TRACE(line);
+        for (size_t i = 0; i < v.size() && i < 12; ++i)
+        {
+            const Entry& e = v[i].second;
+            snprintf(line, sizeof(line), "  %-32s x%-4d heap %6d KB (%5d B each), of it textures %5d KB; %5u ms (worst %u ms)",
+                     v[i].first.c_str(), e.count, (int)(e.heap / 1024), (int)(e.heap / std::max(1, e.count)),
+                     (int)(e.textures / 1024), e.ms, e.worstMs);
+            STARTUP_TRACE(line);
+        }
+        std::sort(v.begin(), v.end(), [](const std::pair<std::string, Entry>& a, const std::pair<std::string, Entry>& b)
+                  { return a.second.ms > b.second.ms; });
+        for (size_t i = 0; i < v.size() && i < 5; ++i)
+        {
+            snprintf(line, sizeof(line), "  slowest: %-32s %u ms in all (worst %u ms)", v[i].first.c_str(), v[i].second.ms,
+                     v[i].second.worstMs);
+            STARTUP_TRACE(line);
+        }
+    }
+}
+#endif
 #else
 #define TraceLevel(step) do {} while (0)
 #endif
@@ -776,6 +823,21 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     {
         StrongActorPtr pActor;
         const char* pActorType = pActorElem->Attribute("Type");
+#if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
+        const std::string typeForStats = pActorType ? pActorType : "?";
+        const int heapBefore = mallinfo().uordblks;
+        const int64_t texBefore = MemStats::g_TextureBytes;
+        const Uint32 msBefore = SDL_GetTicks();
+        struct StatsOnExit
+        {
+            const std::string& type; int heap; int64_t tex; Uint32 ms;
+            ~StatsOnExit()
+            {
+                ActorMemByType::Add(type.c_str(), (int64_t)mallinfo().uordblks - heap, MemStats::g_TextureBytes - tex,
+                                    SDL_GetTicks() - ms);
+            }
+        } statsOnExit{ typeForStats, heapBefore, texBefore, msBefore };
+#endif
         try
         {
             pActor = VCreateActor(pActorElem, NULL);
@@ -795,6 +857,9 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
                 char step[64];
                 snprintf(step, sizeof(step), "%d actors", s_created);
                 TraceLevel(step);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+                ActorMemByType::Report(step);
+#endif
             }
         }
 #endif
@@ -889,6 +954,10 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 95.0f;
     TraceLevel("actors created");
+#if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
+    ActorMemByType::Report("all actors");
+    ActorMemByType::s_Types.clear();
+#endif
     if (Image::Filter() != 0)
         LOG_WARNING("Pixel filter " + ToStr(Image::Filter()) + ": " + ToStr(Image::FilteredCount()) + " pictures made with it so far");
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
