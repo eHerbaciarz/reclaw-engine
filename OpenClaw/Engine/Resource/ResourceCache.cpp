@@ -562,6 +562,15 @@ std::vector<std::string> ResourceCache::Match(const std::string pattern)
     // Everything is converted into lower case so maintain consistency
     std::string patternCopy = pattern;
     std::transform(patternCopy.begin(), patternCopy.end(), patternCopy.begin(), (int(*)(int)) std::tolower);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    {
+        auto cached = _matchCache.find(patternCopy);
+        if (cached != _matchCache.end())
+        {
+            return cached->second;
+        }
+    }
+#endif
 
     uint32 numFiles = _resourceFile->VGetNumResources();
     for (uint32 fileIdx = 0; fileIdx < numFiles; ++fileIdx)
@@ -578,6 +587,13 @@ std::vector<std::string> ResourceCache::Match(const std::string pattern)
         }
     }
 
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // (only a folder's worth: a whole level's list would cost memory)
+    if (matchingNames.size() <= 128)
+    {
+        _matchCache[patternCopy] = matchingNames;
+    }
+#endif
     return matchingNames;
 }
 using namespace std;

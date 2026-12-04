@@ -625,6 +625,12 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     g_pApp->GetResourceMgr()->VFlush();
     TraceLevel("caches flushed");
 #endif
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // Memory: every actor kept the text of its XML for save states (a tile
+    // plane hundreds of KB, an enemy ~8 KB - level 1 ran the PS2 out of
+    // memory). Kept only when save states (experimental) or a race use it.
+    ActorFactory::SetRecordCreationData(Platform::SupportsSaveStates() || Race::IsActive());
+#endif
 
     float loadingProgress = 0.0f;
     float lastProgress = 0.0f;

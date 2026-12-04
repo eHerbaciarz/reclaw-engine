@@ -205,6 +205,11 @@ protected:
 private:
     std::string m_Name;
     IResourceFile* _resourceFile;
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // Match() results by pattern: every animated actor asked for its folder
+    // and each answer went through all of CLAW.REZ (~0.2 s on the PS2)
+    std::map<std::string, std::vector<std::string>> _matchCache;
+#endif
 
     uint64 _cacheSize;
     uint64 _allocated;
