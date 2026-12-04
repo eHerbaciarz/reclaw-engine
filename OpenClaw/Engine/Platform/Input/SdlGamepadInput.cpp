@@ -303,8 +303,13 @@ namespace SdlGamepadInput
 
         for (int i = 0; i < SDL_NumJoysticks(); ++i)
         {
+            // (in the log: which pads SDL sees and whether it knows their buttons)
+            const char* name = SDL_JoystickNameForIndex(i);
+            LOG_WARNING(std::string("Pad ") + std::to_string(i) + ": " + (name ? name : "?") +
+                (SDL_IsGameController(i) ? "" : " - no button mapping, not used"));
             OpenDevice(i);
         }
+        LOG_WARNING("Pads: " + std::to_string(SDL_NumJoysticks()) + " found, " + std::to_string(g_Controllers.size()) + " opened");
     }
 
     void Shutdown()

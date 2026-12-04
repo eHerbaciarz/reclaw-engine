@@ -44,3 +44,9 @@ target_compile_options(openclaw PRIVATE -Os -ffunction-sections -fdata-sections)
 target_link_options(openclaw PRIVATE "-Wl,--gc-sections")
 
 openclaw_stage_bundle(openclaw_bundle "${CMAKE_BINARY_DIR}/reclaw" "${CMAKE_CURRENT_LIST_DIR}/config.xml")
+# The movie decoder and the picture copy run every frame of a movie: -O2 for
+# those two files (the rest stays -Os for memory)
+set_source_files_properties(
+    "${OPENCLAW_REPO}/ThirdParty/libsmacker/smacker.c"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Video/Native/MoviePlayer.cpp"
+    PROPERTIES COMPILE_OPTIONS "-O2")
