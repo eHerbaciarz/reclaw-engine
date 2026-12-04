@@ -252,6 +252,14 @@ ResourceHandle::ResourceHandle(Resource& resource, char* buffer, uint32 size, Re
     _resourceCache = resCache;
 }
 
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+void ResourceHandle::FreeData()
+{
+    CacheFree(_buffer);
+    _buffer = NULL;
+}
+#endif
+
 ResourceHandle::~ResourceHandle()
 {
     CacheFree(_buffer);
@@ -429,6 +437,19 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
     else // Or store meaningful arbitrary file format
     {
         size = loader->VGetLoadedResourceSize(rawBuffer, rawSize);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        // Memory: no loader writes into this buffer (sounds, XML, levels,
+        // animations keep what they make in their extra data) - it doubled
+        // every sound. Counted for the cache's size, not allocated.
+        if (!MakeRoom(size))
+        {
+            LOG_ERROR("Could not make room for resource: " + r->GetName() +
+                " in resource file: " + _resourceFile->VGetName());
+            return shared_ptr<ResourceHandle>();
+        }
+        _allocated += size;
+        buffer = NULL;
+#else
         buffer = Allocate(size);
         if (buffer == NULL)
         {
@@ -436,6 +457,7 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
                 " in resource file: " + _resourceFile->VGetName());
             return shared_ptr<ResourceHandle>();
         }
+#endif
          
         handle = std::shared_ptr<ResourceHandle>(new ResourceHandle(*r, buffer, size, this));
         bool success = loader->VLoadResource(rawBuffer, rawSize, handle);
