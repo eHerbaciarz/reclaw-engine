@@ -303,6 +303,20 @@ namespace
     }
 
     //---------------------------------------------------------------- playback
+    // Part of the movie texture to draw. PS2 / Dreamcast: the GPU rounds a
+    // texture up to a power of two (640 -> 1024) and repeats it, so the
+    // smoothing at the edges took in texels from past the picture (on the PS2:
+    // leftovers of other pictures in video memory - a grey and red stripe
+    // down the left edge of the movie). One pixel off each edge (all black in
+    // the movies) keeps the smoothing inside the picture.
+    SDL_Rect MovieSourceRect(int w, int h)
+    {
+#if defined(RECLAW_TEXTURE_16BIT)
+        if (w > 2 && h > 2) return SDL_Rect{ 1, 1, w - 2, h - 2 };
+#endif
+        return SDL_Rect{ 0, 0, w, h };
+    }
+
     PlayResult PlaySource(SDL_Renderer* r, const MovieSource& m, int index)
     {
         STARTUP_TRACE("movie: open");
@@ -447,7 +461,8 @@ namespace
                              (int)(dispW * scale), (int)(dispH * scale) };
             SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
             SDL_RenderClear(r);
-            SDL_RenderCopy(r, tex, NULL, &dst);
+            const SDL_Rect srcRect = MovieSourceRect((int)w, (int)h);
+            SDL_RenderCopy(r, tex, &srcRect, &dst);
             Subtitles::Render(r);
             CrtEffect::BeforePresent(r);
             SDL_RenderPresent(r);
@@ -779,7 +794,8 @@ namespace
                                  (int)(texW * scale), (int)(texH * scale) };
                 SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
                 SDL_RenderClear(r);
-                SDL_RenderCopy(r, tex, NULL, &dst);
+                const SDL_Rect srcRect = MovieSourceRect(texW, texH);
+                SDL_RenderCopy(r, tex, &srcRect, &dst);
                 Subtitles::Render(r);
                 CrtEffect::BeforePresent(r);
                 SDL_RenderPresent(r);
