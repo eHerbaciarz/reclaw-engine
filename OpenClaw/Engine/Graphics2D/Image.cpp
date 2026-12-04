@@ -319,7 +319,7 @@ namespace
     PaletteLookup g_LevelPalette;
     int g_Paletted = 0, g_OwnPalette = 0, g_NotPaletted = 0;
 
-    SDL_Texture* PalettedTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
+    bool PalettedTexturesSupported(SDL_Renderer* renderer)
     {
         static int s_Supported = -1;
         if (s_Supported < 0)
@@ -331,8 +331,47 @@ namespace
                     if (info.texture_formats[i] == SDL_PIXELFORMAT_INDEX8) s_Supported = 1;
             LOG_WARNING(s_Supported ? "Pictures: 8-bit with palettes" : "Pictures: no 8-bit textures, 16-bit");
         }
+        return s_Supported == 1;
+    }
+
+    // An 8-bit surface (PCX: menus, screens) as an 8-bit texture with its
+    // palette; the colour key's entry see-through. NULL: 16-bit as before.
+    SDL_Texture* PalettedTextureFromSurface(SDL_Surface* surface, SDL_Renderer* renderer)
+    {
+        if (!surface || !surface->format || surface->format->BytesPerPixel != 1 || !surface->format->palette ||
+            surface->w <= 0 || surface->h <= 0 || !PalettedTexturesSupported(renderer))
+            return NULL;
+        const SDL_Palette* pal = surface->format->palette;
+        SDL_Color colors[256];
+        for (int i = 0; i < 256; ++i)
+        {
+            colors[i] = i < pal->ncolors ? pal->colors[i] : SDL_Color{ 0, 0, 0, 255 };
+            colors[i].a = 255;
+        }
+        Uint32 key = 0;
+        const bool keyed = SDL_GetColorKey(surface, &key) == 0 && key < 256;
+        if (keyed) colors[key].a = 0;
+        SDL_Texture* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_INDEX8, SDL_TEXTUREACCESS_STATIC, surface->w, surface->h);
+        if (!texture) return NULL;
+        bool ok = SDL_LockSurface(surface) == 0;
+        if (ok)
+        {
+            ok = SDL_UpdateTexture(texture, NULL, surface->pixels, surface->pitch) == 0;
+            SDL_UnlockSurface(surface);
+        }
+        if (!ok || SDL_PS2_SetTexturePalette(texture, colors, 256) != 0)
+        {
+            SDL_DestroyTexture(texture);
+            return NULL;
+        }
+        SDL_SetTextureBlendMode(texture, keyed ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+        return texture;
+    }
+
+    SDL_Texture* PalettedTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
+    {
         const uint32_t width = pid->width, height = pid->height, count = pid->colorsCount;
-        if (!s_Supported || width == 0 || height == 0 || count != width * height) return NULL;
+        if (!PalettedTexturesSupported(renderer) || width == 0 || height == 0 || count != width * height) return NULL;
 
         std::vector<Uint8> indices(count);
         bool opaque = true;
@@ -782,7 +821,11 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
 #endif
 
     LOWMEM_TRACE("pcx: texture");
-    SDL_Texture* pTexture = SDL_CreateTextureFromSurface(renderer, pSurface);
+    SDL_Texture* pTexture = NULL;
+#if defined(RECLAW_PS2)
+    pTexture = PalettedTextureFromSurface(pSurface, renderer);   // (half the memory)
+#endif
+    if (!pTexture) pTexture = SDL_CreateTextureFromSurface(renderer, pSurface);
     SDL_FreeSurface(pSurface);
     LOWMEM_TRACE(pTexture ? "pcx: texture ok" : "pcx: texture FAILED");
 

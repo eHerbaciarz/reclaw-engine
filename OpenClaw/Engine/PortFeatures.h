@@ -15,8 +15,9 @@
 #endif
 
 // Own WAV decoder (SDL's resampler took 15-225 ms a sound on these CPUs),
-// decoded sizes estimated from the header, slow file loads logged.
-#if defined(__3DS__) || defined(__PSL1GHT__)
+// decoded sizes estimated from the header, slow file loads logged. PS2 too:
+// SDL_mixer kept a buffer 4x the WAV for every 8-bit sound (twice the PCM).
+#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2)
 #define RECLAW_FAST_WAV 1
 #endif
 
