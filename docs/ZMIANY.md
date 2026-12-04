@@ -53,7 +53,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 |---|---|---|
 | [ ] | Zremasterowane filmy na każdej platformie: `movies/movie_XX.mp4` (H.264+AAC), `.avi` (Xvid+MP3, jak w Crazy Hooku), `.mpg` (MPEG-1); FFmpeg w buildach CI (atomowe operacje dla FFmpeg na PS2); na PS2 znów filmy i strona „Odtwórz film” – zbyt ciężkie formaty zablokujemy po testach | 258cca7, 3209276, f7dfde7 |
 | [ ] | PS4: naprawione budowanie (Minimap.cpp, biblioteki Vorbis) | 3209276, f7dfde7 |
-| [ ] | Filmy: przyciski sprawdzane w każdej klatce (na PS2 filmu nie dało się pominąć); PS2/DC: obraz filmu w 16-bitowym formacie renderera zamiast konwersji SDL, spóźnione klatki pomijane, linia w logu o tempie filmu; w logu lista padów | cb484da |
+| [ ] | Filmy: przyciski sprawdzane w każdej klatce (na PS2 filmu nie dało się pominąć); PS2/DC: obraz filmu w 16-bitowym formacie renderera zamiast konwersji SDL, spóźnione klatki pomijane, linia w logu o tempie filmu; w logu lista padów; bez smugi na lewej krawędzi filmu | cb484da, e932e27 |
 
 ## Menu i interfejs [wspólne]
 
