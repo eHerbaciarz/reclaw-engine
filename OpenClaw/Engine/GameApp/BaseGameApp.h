@@ -62,6 +62,7 @@ struct GameOptions {
     rezArchive = "CLAW.REZ";
     customArchive = "ASSETS.ZIP";
     resourceCacheSize = 50;
+    palettedTextures = true;
     tempDir = ".";
     savesFile = "SAVES.XML";
     userDirectory = "";
@@ -110,6 +111,7 @@ struct GameOptions {
   std::string rezArchive;
   std::string customArchive;
   unsigned resourceCacheSize;
+  bool palettedTextures;   // <PalettedTextures>: 8-bit pictures with palettes (PS2)
   std::string tempDir;
   std::string savesFile;
   std::string language;   // <Language>: auto / pl / en (port texts)
