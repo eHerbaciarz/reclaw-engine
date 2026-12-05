@@ -14,6 +14,7 @@
 #include <kernel.h>
 #include <ee_debug.h>
 #include <stdio.h>
+#include <sio.h>
 #include <SDL2/SDL_log.h>
 
 static volatile u32 s_Epc, s_BadVAddr, s_Cause, s_Ra, s_Sp, s_Status;
@@ -49,6 +50,7 @@ static void ReclawCrashReport(void)
              "CPU exception %d %s at pc 0x%08x (in branch delay: %s), address 0x%08x, ra 0x%08x, sp 0x%08x",
              code, ExcName(code), (unsigned)s_Epc, (s_Cause & 0x80000000u) ? "yes" : "no",
              (unsigned)s_BadVAddr, (unsigned)s_Ra, (unsigned)s_Sp);
+    sio_puts(what);   // PCSX2's log, even if the IOP (reclaw.log) is stuck
     ReclawLogWhere(what);
     SDL_Log("ERROR: the game is stopped (map pc/ra to functions: addr2line -f -C -e reclaw.elf 0x...)");
     for (;;) SleepThread();
@@ -78,6 +80,7 @@ void ReclawInstallCrashHandler(void)
 {
     static const int codes[] = { 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13 };
     unsigned i;
+    sio_puts("ReClaw: EE serial log on (watchdog and CPU errors also go here)");
     if (ee_dbg_install(1) != 0) return;
     for (i = 0; i < sizeof(codes) / sizeof(codes[0]); ++i)
         ee_dbg_set_level1_handler(codes[i], &ReclawExceptionHandler);

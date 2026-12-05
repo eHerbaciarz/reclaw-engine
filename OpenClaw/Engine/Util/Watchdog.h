@@ -10,6 +10,9 @@
 #if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
 #define RECLAW_WATCHDOG 1
 #include "../Logger/Logger.h"
+#if defined(RECLAW_PS2)
+#include <sio.h>   // sio_puts: straight to the EE serial port (PCSX2's log), no IOP
+#endif
 
 namespace Watchdog
 {
@@ -29,6 +32,17 @@ namespace Watchdog
         strncpy(g_File, name.c_str(), sizeof(g_File) - 1);
     }
 
+    // reclaw.log goes through the IOP (host: file I/O). If the IOP hangs,
+    // that write hangs too - so on the PS2 the line also goes to the EE
+    // serial port, which PCSX2 shows in its log window / emulog.txt.
+    inline void Emit(const char* line)
+    {
+#if defined(RECLAW_PS2)
+        sio_puts(line);
+#endif
+        LOG_WARNING(line);
+    }
+
     inline int Run(void*)
     {
         // (above the game's thread: it runs even if that one spins)
@@ -36,10 +50,24 @@ namespace Watchdog
         Uint32 last = g_Frame;
         int still = 0;
         bool reported = false;
+        int ticks = 0;
         for (;;)
         {
             SDL_Delay(1000);
             const Uint32 frame = g_Frame;
+#if defined(RECLAW_PS2)
+            // a sign of life every 20 s, serial port only: in PCSX2's log
+            // the last one shows when the EE was still running
+            if (++ticks % 20 == 0)
+            {
+                char alive[200];
+                snprintf(alive, sizeof(alive), "ReClaw alive: frame %u, main loop in \"%s\", last file \"%s\"",
+                         (unsigned)frame, (const char*)g_Phase, g_File);
+                sio_puts(alive);
+            }
+#else
+            (void)ticks;
+#endif
             if (frame != last)
             {
                 last = frame;
@@ -52,14 +80,14 @@ namespace Watchdog
                 char line[256];
                 snprintf(line, sizeof(line), "WATCHDOG: no frame for %d s - main loop in \"%s\", last actor updated \"%s\", last file read \"%s\"",
                          still, (const char*)g_Phase, g_Actor, g_File);
-                LOG_WARNING(line);
+                Emit(line);
                 reported = true;
             }
             else if (reported && still % 10 == 0)
             {
                 char line[160];
                 snprintf(line, sizeof(line), "WATCHDOG: still no frame (%d s), \"%s\"", still, (const char*)g_Phase);
-                LOG_WARNING(line);
+                Emit(line);
             }
         }
         return 0;
