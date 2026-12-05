@@ -4,13 +4,13 @@
 
 // Actors that only animate or wait to be touched (scenery, pickups) are not
 // updated, and their physics bodies switched off, when far from the screen.
-#if defined(__vita__) || defined(__3DS__) || defined(__PSL1GHT__)
+#if defined(__vita__) || defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2)
 #define RECLAW_PAUSE_FAR_SCENERY 1
 #endif
 
 // Ordinary enemies far from the screen wait too (bodies switched off); the
 // "far" margin is half a screen instead of a whole one (the CPU is the limit).
-#if defined(__3DS__) || defined(__PSL1GHT__)
+#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2)
 #define RECLAW_PAUSE_FAR_ENEMIES 1
 #endif
 
@@ -22,7 +22,7 @@
 #endif
 
 // Box2D with its recommended solver iterations (8 / 3 instead of 10 / 8).
-#if defined(__vita__) || defined(__3DS__) || defined(__PSL1GHT__)
+#if defined(__vita__) || defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2)
 #define RECLAW_LIGHT_PHYSICS 1
 #endif
 

@@ -255,8 +255,12 @@ ResourceHandle::ResourceHandle(Resource& resource, char* buffer, uint32 size, Re
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
 void ResourceHandle::FreeData()
 {
+    if (!_buffer) return;
     CacheFree(_buffer);
     _buffer = NULL;
+    // (no longer counted: the cache's size is what it really holds)
+    _resourceCache->MemoryHasBeenFreed(_size);
+    _size = 0;
 }
 #endif
 
