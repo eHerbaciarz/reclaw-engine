@@ -55,6 +55,9 @@ static void LogWhere(const char* what)
 #endif
 }
 
+extern "C" void ReclawLogWhere(const char* what) { LogWhere(what); }
+extern "C" void ReclawInstallCrashHandler(void);   // ps2_crash.c
+
 extern "C" void __assert_func(const char* file, int line, const char* func, const char* expr)
 {
     char what[320];
@@ -99,6 +102,7 @@ namespace
     {
         InstallEndHandlers()
         {
+            ReclawInstallCrashHandler();
             std::set_terminate(&ReclawTerminate);
             std::atexit(&ReclawAtExit);
         }
