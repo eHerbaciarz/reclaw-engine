@@ -42,6 +42,8 @@ target_link_options(openclaw PRIVATE "-Wl,--defsym,_stack_size=0x40000")
 # and data left out by the linker
 target_compile_options(openclaw PRIVATE -Os -ffunction-sections -fdata-sections)
 target_link_options(openclaw PRIVATE "-Wl,--gc-sections")
+# Failed allocations in C code logged (ps2_new.cpp)
+target_link_options(openclaw PRIVATE "-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=memalign")
 
 openclaw_stage_bundle(openclaw_bundle "${CMAKE_BINARY_DIR}/reclaw" "${CMAKE_CURRENT_LIST_DIR}/config.xml")
 # The movie decoder and the picture copy run every frame of a movie: -O2 for

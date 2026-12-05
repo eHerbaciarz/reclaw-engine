@@ -104,3 +104,60 @@ namespace
         }
     } s_InstallEndHandlers;
 }
+
+// ---------------------------------------------------------------------------
+// malloc that fails in C code (SDL, gsKit, Box2D's block allocator, the WAV
+// loader) returns NULL and the caller writes through it - the game dies with
+// nothing in the log (level 1, ~2 minutes in, heap arena near its 26 MB
+// ceiling). Linked with --wrap: every failed request is written to
+// reclaw.log with the size, the heap state and where the main loop was.
+#include <cstddef>
+extern "C" {
+void* __real_malloc(size_t n);
+void* __real_calloc(size_t n, size_t s);
+void* __real_realloc(void* p, size_t n);
+void* __real_memalign(size_t a, size_t n);
+}
+
+static void LogFailedAlloc(const char* fn, size_t n)
+{
+    static volatile int s_Inside = 0;
+    static int s_Count = 0;
+    if (s_Inside || s_Count >= 10) return;
+    s_Inside = 1;
+    ++s_Count;
+    const struct mallinfo mi = mallinfo();
+    char what[200];
+    snprintf(what, sizeof(what), "out of memory: %s of %u bytes failed (heap in use %d KB, arena %d KB)", fn,
+             (unsigned)n, (int)(mi.uordblks / 1024), (int)(mi.arena / 1024));
+    LogWhere(what);
+    s_Inside = 0;
+}
+
+extern "C" void* __wrap_malloc(size_t n)
+{
+    void* p = __real_malloc(n);
+    if (!p && n) LogFailedAlloc("malloc", n);
+    return p;
+}
+
+extern "C" void* __wrap_calloc(size_t n, size_t s)
+{
+    void* p = __real_calloc(n, s);
+    if (!p && n && s) LogFailedAlloc("calloc", n * s);
+    return p;
+}
+
+extern "C" void* __wrap_realloc(void* old, size_t n)
+{
+    void* p = __real_realloc(old, n);
+    if (!p && n) LogFailedAlloc("realloc", n);
+    return p;
+}
+
+extern "C" void* __wrap_memalign(size_t a, size_t n)
+{
+    void* p = __real_memalign(a, n);
+    if (!p && n) LogFailedAlloc("memalign", n);
+    return p;
+}
