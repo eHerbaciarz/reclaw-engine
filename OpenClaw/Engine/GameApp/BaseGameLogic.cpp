@@ -383,6 +383,31 @@ static shared_ptr<Image> LoadOriginalLoadingScreen(const std::string& path)
     return pImage;
 }
 
+// Fading like CLAW.EXE: the loading screen comes up from black (0.75 s,
+// no bar yet) and goes back to black when the level is ready (0.27 s).
+static float s_LoadingBrightness = 1.0f;
+static bool s_LoadingShowBar = true;
+
+void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress);
+
+static void FadeLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress,
+                              float from, float to, uint32 ms, bool showBar)
+{
+    const uint32 start = SDL_GetTicks();
+    s_LoadingShowBar = showBar;
+    for (;;)
+    {
+        const uint32 t = SDL_GetTicks() - start;
+        const float k = t >= ms ? 1.0f : t / (float)ms;
+        s_LoadingBrightness = from + (to - from) * k;
+        RenderLoadingScreen(pBackground, renderRect, scale, progress);
+        if (t >= ms) break;
+        Util::Sleep(10);
+    }
+    s_LoadingBrightness = 1.0f;
+    s_LoadingShowBar = true;
+}
+
 void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress)
 {
     WATCH_FRAME();   // (loading is not a stall)
@@ -497,28 +522,36 @@ void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Po
         SDL_SetTextureAlphaMod(pTexture, 255);
     }
 
-    // Progress bar (centered within the 4:3 content area)
-    int progressFullLength = (int)(640.0 * uniformScale / 2);
-    int progressCurrLength = (int)((progressFullLength * progress) / 100.0f);
-    int progressHeight = (int)(3 * uniformScale);
-    int progressX = contentOffsetX + (int)(640.0 * uniformScale / 4);
-    int progressY = (int)(DESIGN_HEIGHT * uniformScale * 0.75);
+    // Progress bar as in CLAW.EXE: 180 x 10 (in 640 x 480) under "loading",
+    // dark red on black, no frame.
+    if (s_LoadingShowBar)
+    {
+        const double s = uniformScale;
+        const int x0 = contentOffsetX + (int)(230 * s + 0.5);
+        const int x1 = contentOffsetX + (int)(410 * s + 0.5);
+        const int y0 = (int)(347 * s + 0.5);
+        const int y1 = std::max(y0 + 2, (int)(357 * s + 0.5));
+        const float p = std::max(0.0f, std::min(100.0f, progress));
+        const int xf = x0 + (int)((x1 - x0) * p / 100.0f);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+        SDL_Rect empty = { xf, y0, x1 - xf, y1 - y0 };
+        SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, 255);
+        if (empty.w > 0) SDL_RenderFillRect(pRenderer, &empty);
+        SDL_Rect filled = { x0, y0, xf - x0, y1 - y0 };
+        SDL_SetRenderDrawColor(pRenderer, 93, 7, 0, 255);
+        if (filled.w > 0) SDL_RenderFillRect(pRenderer, &filled);
+    }
 
-    SDL_Rect totalProgressBarRect = { progressX, progressY, progressFullLength, progressHeight };
-    SDL_Rect remainingProgressBarRect = { progressX, progressY, progressCurrLength, progressHeight };
-
-    SDL_Texture* pTotalProgressBar = Util::CreateSDLTextureRect(
-        progressFullLength, progressHeight, COLOR_BLACK, pRenderer);
-    SDL_Texture* pRemainingProgressBar = Util::CreateSDLTextureRect(
-        remainingProgressBarRect.w, remainingProgressBarRect.h, COLOR_RED, pRenderer);
-
-    SDL_RenderCopy(pRenderer, pTotalProgressBar, NULL, &totalProgressBarRect);
-    SDL_RenderCopy(pRenderer, pRemainingProgressBar, NULL, &remainingProgressBarRect);
+    if (s_LoadingBrightness < 1.0f)
+    {
+        const float b = std::max(0.0f, s_LoadingBrightness);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, (Uint8)(255.0f * (1.0f - b) + 0.5f));
+        SDL_RenderFillRect(pRenderer, NULL);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+    }
 
     Util::RenderForcePresent(pRenderer);
-
-    SDL_DestroyTexture(pTotalProgressBar);
-    SDL_DestroyTexture(pRemainingProgressBar);
 
     SDL_RenderSetScale(pRenderer, savedScaleX, savedScaleY);
 }
@@ -673,7 +706,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     s_pLoadingScreenOverlay = LoadOriginalLoadingScreen(backgroundPath);
 #endif
 
-    RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
+    FadeLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress, 0.0f, 1.0f, 750, false);
 
     // Preload the level's pictures and sounds - after the loading screen is
     // up (it used to happen before it: the menu froze for seconds on the
@@ -1126,6 +1159,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 100.0f;   
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
+    FadeLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress, 1.0f, 0.0f, 270, true);
 
     LOG("Level loaded !");
     LOG("Level name: " + m_pCurrentLevel->m_LevelName);

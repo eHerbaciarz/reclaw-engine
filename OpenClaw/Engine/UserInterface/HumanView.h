@@ -119,6 +119,8 @@ protected:
     bool m_bLevelRevealPending = false;
     uint32 m_LevelRevealStart = 0;
     void RenderLevelReveal(SDL_Renderer* pRenderer);
+    // Leaving the menu for a level: the menu goes dark first (CLAW.EXE: 0.5 s).
+    void FadeOutMenu(uint32 ms);
 
 public:
     // Short message at the top of the screen (quick save / load feedback).

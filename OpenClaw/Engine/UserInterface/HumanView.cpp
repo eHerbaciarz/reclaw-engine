@@ -38,6 +38,7 @@
 #include "Subtitles.h"
 #include "CheatCode.h"
 #include "../Platform/Platform.h"
+#include "../Util/Watchdog.h"
 #include "../Race/RaceLobby.h"
 #include "../Scene/HUDSceneNode.h"
 #include "TouchPad.h"
@@ -1470,6 +1471,8 @@ void HumanView::LoadGameDelegate(IEventDataPtr pEventData)
         int levelNumber = pCastEventData->GetLevelNumber();
         int checkpointNumber = pCastEventData->GetCheckpointNumber();
 
+        FadeOutMenu(500);
+
         // Reset Graphical representation of level
         m_ScreenElements.clear();
         m_pMenu.reset();
@@ -1837,6 +1840,7 @@ void HumanView::StartCustomLevel(const CustomLevels::Entry& level)
     LOG_WARNING("Loading custom level " + level.path + " (assets of level " + ToStr(level.baseLevel) +
                 ", start " + ToStr(level.startX) + "," + ToStr(level.startY) + ")");
 
+    FadeOutMenu(500);
     m_ScreenElements.clear();
     m_pMenu.reset();
     m_pScene.reset(new ScreenElementScene(g_pApp->GetRenderer()));
@@ -2311,27 +2315,49 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
 
     if (m_pEffectFrame)
     {
-        // The paper still on the roll: the strip of the level right after
-        // its edge, wrapped round a cylinder (each column of the roll shows
-        // the paper at the arc under it), shaded towards the rims.
+        // The paper still on the roll, as CLAW.EXE draws it (measured from a
+        // recording): the roll lies on the level and the paper goes up round
+        // its far side, so the front shows the level AFTER the roll mirrored -
+        // at its left rim the paper about 1.5 roll widths ahead, in the middle
+        // a quarter turn ahead, at its right rim the roll's own edge. Lit from
+        // the front: about 1.25x brighter with a highlight in the middle,
+        // about 0.7x at the rims.
+        const double kPi = 3.14159265358979;
         const double radius = rollD / 2.0;
         int fw = w, fh = h;
         SDL_QueryTexture(m_pEffectFrame, NULL, NULL, &fw, &fh);
         const double fx = fw / (double)w;
-        SDL_SetTextureBlendMode(m_pEffectFrame, SDL_BLENDMODE_NONE);
         for (int x = 0; x < rollD; ++x)
         {
-            const double u = ((x + 0.5) / rollD) * 2.0 - 1.0;
-            const double theta = std::asin(std::max(-1.0, std::min(1.0, u)));
-            int srcX = rollX + (int)(radius + theta * radius);
+            const double u = std::max(-1.0, std::min(1.0, ((x + 0.5) / rollD) * 2.0 - 1.0));
+            const double theta = std::asin(u);
+            int srcX = rollX + (int)(radius * (kPi / 2.0 - theta) - 0.06 * rollD);
             srcX = std::max(0, std::min(w - 1, srcX));
-            const double light = 0.22 + 0.78 * std::cos(theta) * (1.0 - 0.2 * std::max(0.0, u));
-            const Uint8 l = (Uint8)std::max(0.0, std::min(255.0, 255.0 * light));
-            SDL_SetTextureColorMod(m_pEffectFrame, l, l, l);
+            const double c = std::cos(theta);
+            const double gain = 0.62 + 0.62 * c;
+            const int add = (int)(16.0 * std::max(0.0, (c - 0.8) / 0.2) + 0.5);
             SDL_Rect src = { std::min(fw - 1, (int)(srcX * fx)), 0, std::max(1, (int)fx), fh };
             SDL_Rect dst = { rollX + x, 0, 1, h };
+            const Uint8 base = (Uint8)(255.0 * std::min(1.0, gain));
+            SDL_SetTextureBlendMode(m_pEffectFrame, SDL_BLENDMODE_NONE);
+            SDL_SetTextureColorMod(m_pEffectFrame, base, base, base);
             SDL_RenderCopy(pRenderer, m_pEffectFrame, &src, &dst);
+            if (gain > 1.0)
+            {
+                const Uint8 more = (Uint8)(255.0 * std::min(1.0, gain - 1.0));
+                SDL_SetTextureBlendMode(m_pEffectFrame, SDL_BLENDMODE_ADD);
+                SDL_SetTextureColorMod(m_pEffectFrame, more, more, more);
+                SDL_RenderCopy(pRenderer, m_pEffectFrame, &src, &dst);
+            }
+            if (add > 0)
+            {
+                SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_ADD);
+                SDL_SetRenderDrawColor(pRenderer, add, add, add, 255);
+                SDL_RenderFillRect(pRenderer, &dst);
+                SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+            }
         }
+        SDL_SetTextureBlendMode(m_pEffectFrame, SDL_BLENDMODE_NONE);
         SDL_SetTextureColorMod(m_pEffectFrame, 255, 255, 255);
     }
     else
@@ -2341,6 +2367,58 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     }
 
     SDL_RenderSetScale(pRenderer, scaleX, scaleY);
+}
+
+void HumanView::FadeOutMenu(uint32 ms)
+{
+    // Only from the menu itself (boss modes and the next level after the
+    // score screen go to black their own way).
+    if (!m_pMenu || !g_pApp->GetGameLogic() || g_pApp->GetGameLogic()->GetGameState() != GameState_Menu)
+    {
+        return;
+    }
+    SDL_Renderer* pRenderer = g_pApp->GetRenderer();
+    if (!pRenderer || !m_bRendering)
+    {
+        return;
+    }
+    const bool savedPostpone = m_bPostponeRenderPresent;
+    m_bPostponeRenderPresent = true;
+    bool quit = false;
+    const uint32 start = SDL_GetTicks();
+    for (;;)
+    {
+        WATCH_FRAME();
+        // Input is dropped meanwhile (the menu must not pick something else
+        // while it fades); only a request to quit is kept.
+        SDL_Event evt;
+        while (SDL_PollEvent(&evt))
+        {
+            if (evt.type == SDL_QUIT) quit = true;
+        }
+        const uint32 t = SDL_GetTicks() - start;
+        const float k = t >= ms ? 1.0f : t / (float)ms;
+        m_LastDraw = 0;
+        VOnRender(16);
+        float sx = 1.0f, sy = 1.0f;
+        SDL_RenderGetScale(pRenderer, &sx, &sy);
+        SDL_RenderSetScale(pRenderer, 1.0f, 1.0f);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, (Uint8)(255.0f * k + 0.5f));
+        SDL_RenderFillRect(pRenderer, NULL);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+        SDL_RenderSetScale(pRenderer, sx, sy);
+        Util::RenderForcePresent(pRenderer);
+        if (t >= ms) break;
+        Util::Sleep(10);
+    }
+    m_bPostponeRenderPresent = savedPostpone;
+    if (quit)
+    {
+        SDL_Event evt;
+        evt.type = SDL_QUIT;
+        SDL_PushEvent(&evt);
+    }
 }
 
 void HumanView::StartNewGameDelegate(IEventDataPtr pEventData)
