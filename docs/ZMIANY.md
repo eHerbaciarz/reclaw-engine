@@ -128,6 +128,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | PS2: grafiki gry (PID) jako tekstury 8-bitowe z paletą (GS T8 + CLUT) – połowa pamięci tekstur, kolory dokładnie jak w oryginale (łatka SDL) | cd6f345 |
 | [ ] | PS2: własny dekoder WAV (połowa pamięci dźwięków), obrazki PCX 8-bitowe z paletą; PS2/DC: ostra plansza wczytywania 4:3 z CLAW.REZ zamiast rozmazanej poszerzonej | 043d507 |
 | [ ] | PS2/DC: pamięć podręczna nie dubluje dźwięków (bufor tylko liczony), bajty plików PID i dużych PCX zwalniane po zrobieniu obrazka; poprawka ostrej planszy wczytywania | d543092 |
+| [ ] | PS2: pasek wczytywania wraca (łatka SDL nie wybiera formatu z paletą dla zwykłych tekstur), XMI nie wczytywane przy wyłączonej muzyce, pamięć podręczna 2 MB (licznik = prawdziwa zawartość), dalekie obiekty i wrogowie wstrzymani, lżejsza fizyka (jak 3DS/PS3) | b08b544 |
 
 ## Skrypty testowe [skrypty]
 
