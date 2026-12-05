@@ -1314,10 +1314,10 @@ void HumanView::RequestPlaySoundDelegate(IEventDataPtr pEventData)
                 (path.compare(path.size() - 4, 4, ".XMI") == 0 ||
                  path.compare(path.size() - 4, 4, ".xmi") == 0);
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
-            // Music off (the default here - no memory for a sound font): the
-            // XMI is not read and converted at all (a powerup's music ran the
-            // PS2 out of memory)
-            if (isXmi && !g_pApp->GetAudio()->IsMusicActive())
+            // No sound font here (no memory for one; MusicOn may still be true
+            // in an older saved config.xml): the XMI is not read and converted
+            // at all (a powerup's music ran the PS2 out of memory)
+            if (isXmi)
             {
                 return;
             }
