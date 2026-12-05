@@ -1,4 +1,5 @@
 #include <algorithm>
+#include "../Util/Watchdog.h"
 #include <cctype>
 #include <cstring>
 #include "../Util/StartupTrace.h"
@@ -379,6 +380,7 @@ void ResourceCache::ClearKeptFiles()
 
 std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
 {
+    WATCH_FILE(r->GetName());
     std::shared_ptr<IResourceLoader> loader;
     std::shared_ptr<ResourceHandle> handle;
 

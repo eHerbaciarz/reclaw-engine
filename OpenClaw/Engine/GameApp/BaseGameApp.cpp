@@ -1,4 +1,5 @@
 #include "../Util/Autoplay.h"
+#include "../Util/Watchdog.h"
 #include "../Util/MemStats.h"
 #include "../PortFeatures.h"
 #include <map>
@@ -735,6 +736,7 @@ void BaseGameApp::StepLoop() {
         extern Uint64 g_PerfEventTicks;
         const Uint64 perfEv0 = SDL_GetPerformanceCounter();
 #endif
+        WATCH_PHASE("event queue");
         IEventMgr::Get()->VUpdate(
             20); // Allow event queue to process for up to 20 ms
 #ifdef OPENCLAW_STARTUP_TRACE
@@ -761,6 +763,7 @@ void BaseGameApp::StepLoop() {
         const int stepState = (int)m_pGame->GetGameState();
 #endif
         Autoplay::Tick(fixedDeltaMs);     // scripted test runs (desktop, RECLAW_AUTOPLAY)
+        WATCH_PHASE("game logic");
         m_pGame->VOnUpdate(fixedDeltaMs);
 #ifdef OPENCLAW_STARTUP_TRACE
         {
@@ -800,11 +803,14 @@ void BaseGameApp::StepLoop() {
         s_RefilterPending = false;
         PidResourceLoader::Refilter(&DrawRefilterProgress);
       }
+      WATCH_PHASE("drawing");
       for (auto &pGameView : m_pGame->m_GameViews) {
         // PROFILE_CPU("ONLY RENDER");
         pGameView->VOnRender(fixedDeltaMs);
       }
       SecondScreen::Update();
+      WATCH_PHASE("between frames (input, sound)");
+      WATCH_FRAME();
 #ifdef OPENCLAW_STARTUP_TRACE
       {
         Uint64 perfT2 = SDL_GetPerformanceCounter();
