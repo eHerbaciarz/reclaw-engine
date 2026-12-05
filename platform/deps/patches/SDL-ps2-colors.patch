@@ -31,7 +31,7 @@ index cc3d169..01f1fc7 100644
                  format = renderer->info.texture_formats[i];
                  break;
 diff --git a/src/render/ps2/SDL_render_ps2.c b/src/render/ps2/SDL_render_ps2.c
-index e8ef2e9..2ee6197 100644
+index e8ef2e9..93b7d79 100644
 --- a/src/render/ps2/SDL_render_ps2.c
 +++ b/src/render/ps2/SDL_render_ps2.c
 @@ -88,11 +88,20 @@ static void gsKit_flip(GSGLOBAL *gsGlobal)
@@ -55,24 +55,32 @@ index e8ef2e9..2ee6197 100644
      default:
          return GS_PSM_CT32;
      }
-@@ -113,6 +122,16 @@ static int PS2_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+@@ -113,6 +122,24 @@ static int PS2_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
      ps2_tex->Width = texture->w;
      ps2_tex->Height = texture->h;
      ps2_tex->PSM = PixelFormatToPS2PSM(texture->format);
 +    if (ps2_tex->PSM == GS_PSM_T8) {
 +        /* ReClaw: 8-bit pictures with a palette (CLUT, SDL_PS2_SetTexturePalette).
 +           The GS sends 8-bit textures in rows of 8 pixels: the rows are padded
-+           (UVs use texture->w) and the buffer rounded up to whole quadwords. */
-+        ps2_tex->Width = (texture->w + 7) & ~7;
++           (UVs use texture->w) and the buffer rounded up to whole quadwords.
++           At least one column and one row more than the picture, filled with
++           its edge pixels (PS2_PadT8): the GS samples the texel at u = w and
++           v = h on the right and bottom edges, which was uninitialised memory
++           or other textures' VRAM (coloured specks along sprite edges). */
++        ps2_tex->Width = (texture->w + 8) & ~7;
++        ps2_tex->Height = texture->h + 1;
 +        ps2_tex->ClutPSM = GS_PSM_CT32;
 +        ps2_tex->ClutStorageMode = GS_CLUT_STORAGE_CSM1;
 +        ps2_tex->Clut = NULL;
 +        ps2_tex->Mem = memalign(128, ((gsKit_texture_size_ee(ps2_tex->Width, ps2_tex->Height, ps2_tex->PSM) + 15) & ~15) + 16);
++        if (ps2_tex->Mem) {
++            SDL_memset(ps2_tex->Mem, 0, gsKit_texture_size_ee(ps2_tex->Width, ps2_tex->Height, ps2_tex->PSM));
++        }
 +    } else
      ps2_tex->Mem = memalign(128, gsKit_texture_size_ee(ps2_tex->Width, ps2_tex->Height, ps2_tex->PSM));
  
      if (!ps2_tex->Mem) {
-@@ -125,6 +144,90 @@ static int PS2_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+@@ -125,6 +152,90 @@ static int PS2_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
      return 0;
  }
  
@@ -163,7 +171,34 @@ index e8ef2e9..2ee6197 100644
  static int PS2_LockTexture(SDL_Renderer *renderer, SDL_Texture *texture,
                             const SDL_Rect *rect, void **pixels, int *pitch)
  {
-@@ -165,6 +268,20 @@ static int PS2_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
+@@ -145,6 +256,26 @@ static void PS2_UnlockTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+     gsKit_TexManager_invalidate(data->gsGlobal, ps2_texture);
+ }
+ 
++/* ReClaw: copies the right column and the bottom row of an 8-bit picture
++   into its padding (see PS2_CreateTexture) after rows y0..y1-1 changed. */
++static void PS2_PadT8(SDL_Texture *texture, int y0, int y1)
++{
++    GSTEXTURE *ps2_tex = (GSTEXTURE *)texture->driverdata;
++    Uint8 *mem = (Uint8 *)ps2_tex->Mem;
++    const int w = texture->w, h = texture->h, stride = ps2_tex->Width;
++    int y;
++    if (w <= 0 || h <= 0) {
++        return;
++    }
++    for (y = y0; y < y1 && y < h; ++y) {
++        Uint8 *row = mem + y * stride;
++        SDL_memset(row + w, row[w - 1], stride - w);
++    }
++    if (y1 >= h && (int)ps2_tex->Height > h) {
++        SDL_memcpy(mem + h * stride, mem + (h - 1) * stride, stride);
++    }
++}
++
+ static int PS2_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
+                              const SDL_Rect *rect, const void *pixels, int pitch)
+ {
+@@ -165,6 +296,24 @@ static int PS2_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
          }
      }
  
@@ -181,10 +216,14 @@ index e8ef2e9..2ee6197 100644
 +        }
 +    }
 +
++    if (((GSTEXTURE *)texture->driverdata)->PSM == GS_PSM_T8) {
++        PS2_PadT8(texture, rect->y, rect->y + rect->h);
++    }
++
      PS2_UnlockTexture(renderer, texture);
  
      return 0;
-@@ -226,7 +343,7 @@ static int PS2_QueueDrawPoints(SDL_Renderer *renderer, SDL_RenderCommand *cmd, c
+@@ -226,7 +375,7 @@ static int PS2_QueueDrawPoints(SDL_Renderer *renderer, SDL_RenderCommand *cmd, c
      colorG = cmd->data.draw.g;
      colorB = cmd->data.draw.b;
      colorA = cmd->data.draw.a;
@@ -193,7 +232,7 @@ index e8ef2e9..2ee6197 100644
  
      for (i = 0; i < count; i++, vertices++, points++) {
          vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, points->x, points->y, 0);
-@@ -275,8 +392,8 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
+@@ -275,8 +424,8 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
              uv_ = (float *)((char *)uv + j * uv_stride);
  
              vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, xy_[0] * scale_x, xy_[1] * scale_y, 0);
@@ -204,7 +243,7 @@ index e8ef2e9..2ee6197 100644
  
              vertices++;
          }
-@@ -306,7 +423,7 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
+@@ -306,7 +455,7 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
              col_ = *(SDL_Color *)((char *)color + j * color_stride);
  
              vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, xy_[0] * scale_x, xy_[1] * scale_y, 0);
@@ -213,7 +252,7 @@ index e8ef2e9..2ee6197 100644
  
              vertices++;
          }
-@@ -349,7 +466,7 @@ static int PS2_RenderSetDrawColor(SDL_Renderer *renderer, SDL_RenderCommand *cmd
+@@ -349,7 +498,7 @@ static int PS2_RenderSetDrawColor(SDL_Renderer *renderer, SDL_RenderCommand *cmd
      colorG = (cmd->data.color.g);
      colorB = (cmd->data.color.b);
      colorA = (cmd->data.color.a);
@@ -222,7 +261,7 @@ index e8ef2e9..2ee6197 100644
      return 0;
  }
  
-@@ -571,6 +688,10 @@ static void PS2_DestroyTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+@@ -571,6 +720,10 @@ static void PS2_DestroyTexture(SDL_Renderer *renderer, SDL_Texture *texture)
  
      // Free from vram
      gsKit_TexManager_free(data->gsGlobal, ps2_texture);
@@ -233,7 +272,7 @@ index e8ef2e9..2ee6197 100644
  
      SDL_free(ps2_texture->Mem);
      SDL_free(ps2_texture);
-@@ -687,10 +808,11 @@ SDL_RenderDriver PS2_RenderDriver = {
+@@ -687,10 +840,11 @@ SDL_RenderDriver PS2_RenderDriver = {
      .info = {
          .name = "PS2 gsKit",
          .flags = SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE,

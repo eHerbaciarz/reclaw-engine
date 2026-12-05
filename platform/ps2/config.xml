@@ -27,6 +27,7 @@
     <RezArchive>data/CLAW.REZ</RezArchive>
     <CustomArchive>ASSETS.ZIP</CustomArchive>
     <ResourceCacheSize>2</ResourceCacheSize>
+    <PalettedTextures>true</PalettedTextures>
     <TempDir></TempDir>
     <SavesFile>SAVES.XML</SavesFile>
   </Assets>

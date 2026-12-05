@@ -1237,6 +1237,8 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     DO_AND_CHECK(ParseValueFromXmlElem(
         &m_GameOptions.resourceCacheSize,
         assetsElem->FirstChildElement("ResourceCacheSize")));
+    ParseValueFromXmlElem(&m_GameOptions.palettedTextures,
+                          assetsElem->FirstChildElement("PalettedTextures"));
 #if defined(__3DS__)
     // Also for config.xml files written by older versions (24 MB)
     m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 16u);

@@ -325,6 +325,12 @@ namespace
         {
             s_Supported = 0;
             SDL_RendererInfo info;
+            // config.xml <PalettedTextures>false</PalettedTextures>: 16-bit everywhere
+            if (g_pApp && !g_pApp->GetGameConfig()->palettedTextures)
+            {
+                LOG_WARNING("Pictures: 8-bit off in config.xml, 16-bit");
+                return false;
+            }
             if (SDL_GetRendererInfo(renderer, &info) == 0)
                 for (Uint32 i = 0; i < info.num_texture_formats; ++i)
                     if (info.texture_formats[i] == SDL_PIXELFORMAT_INDEX8) s_Supported = 1;
