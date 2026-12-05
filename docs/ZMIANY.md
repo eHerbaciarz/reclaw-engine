@@ -129,6 +129,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | PS2: własny dekoder WAV (połowa pamięci dźwięków), obrazki PCX 8-bitowe z paletą; PS2/DC: ostra plansza wczytywania 4:3 z CLAW.REZ zamiast rozmazanej poszerzonej | 043d507 |
 | [ ] | PS2/DC: pamięć podręczna nie dubluje dźwięków (bufor tylko liczony), bajty plików PID i dużych PCX zwalniane po zrobieniu obrazka; poprawka ostrej planszy wczytywania | d543092 |
 | [ ] | PS2: pasek wczytywania wraca (łatka SDL nie wybiera formatu z paletą dla zwykłych tekstur), XMI nie wczytywane przy wyłączonej muzyce, pamięć podręczna 2 MB (licznik = prawdziwa zawartość), dalekie obiekty i wrogowie wstrzymani, lżejsza fizyka (jak 3DS/PS3) | b08b544 |
+| [ ] | PS2/DC: strażnik w logu – gdy przez 3 s nie ma klatki, zapisuje gdzie stoi gra (faza, ostatni aktor, ostatni plik) | b7c0314 |
 
 ## Skrypty testowe [skrypty]
 
