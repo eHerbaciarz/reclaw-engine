@@ -2373,6 +2373,12 @@ void HumanView::ToggleAspectRatioDelegate(IEventDataPtr pEventData)
 
 void HumanView::CaptureEffectFrame()
 {
+#if defined(RECLAW_PS2)
+    // PS2: SDL's renderer does not draw into textures (SetRenderTarget does
+    // nothing), and the 560 KB picture failed on every death in level 1 with
+    // the heap near its ceiling. The effect draws the level live instead.
+    return;
+#endif
     SDL_Renderer* pRenderer = g_pApp->GetRenderer();
     if (!pRenderer || !m_pScene) return;
     int w = 0, h = 0;
