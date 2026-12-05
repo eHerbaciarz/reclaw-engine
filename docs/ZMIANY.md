@@ -133,6 +133,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | PS2: nieudany assert, nieobsłużony wyjątek i exit() zapisywane w reclaw.log (z fazą gry, aktorem, plikiem) | a3c530c |
 | [ ] | [PS2/DC] Muzyka XMI nigdy nie wczytywana (brak banku dźwięków – tylko zajmowała pamięć) | e26f5d1 |
 | [ ] | [PS2] Tekstury 8-bitowe uzupełnione pikselami krawędzi (kolorowe kropki/kreski przy krawędziach grafik); przełącznik `<PalettedTextures>` w config.xml (false = wszystko 16-bit, test crasha emulatora) | 9cf0983 |
+| [ ] | [PS2] Nieudane malloc/calloc/realloc/memalign w kodzie C (SDL, gsKit, Box2D) zapisywane w reclaw.log – szukanie cichego crasha w poziomie 1 | c92f1f8 |
 
 ## Skrypty testowe [skrypty]
 
