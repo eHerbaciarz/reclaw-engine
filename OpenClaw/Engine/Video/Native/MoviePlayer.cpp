@@ -1,4 +1,5 @@
 #include "../../Graphics2D/CrtEffect.h"
+#include "../../Util/Watchdog.h"
 #include "../../Util/StartupTrace.h"
 #include "MoviePlayer.h"
 
@@ -537,6 +538,7 @@ namespace
             // the wait above never runs (PS2: the movie could not be skipped)
             skipped = SkipRequested();
             if (skipped) break;
+            WATCH_FRAME();   // (a movie is not a stall)
             if ((Sint32)(SDL_GetTicks() - due) <= frameMs || droppedInRow >= kMaxDropped)
             {
                 const Uint64 t0 = SDL_GetPerformanceCounter();
@@ -758,6 +760,7 @@ namespace
             // (buttons once per picture too, also when every picture is late)
             skipped = SkipRequested();
             if (skipped) break;
+            WATCH_FRAME();   // (a movie is not a stall)
             ++frames;
             // Counted for the log: pictures shown more than two frames late.
             if ((Sint32)(SDL_GetTicks() - due) > 66) ++late;

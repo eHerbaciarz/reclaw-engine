@@ -1,4 +1,5 @@
 #include <algorithm>
+#include "../Util/Watchdog.h"
 #include "BaseGameApp.h"
 #include "MainLoop.h"
 #include "../Util/StartupTrace.h"
@@ -296,6 +297,9 @@ int RunGameEngine(int argc, char** argv)
     }
 
     STARTUP_TRACE("entering main loop");
+#if defined(RECLAW_WATCHDOG)
+    Watchdog::Start();
+#endif
     // Run the game
 #if defined(__3DS__)
     // 3DS: shut SDL down (sound, both screens) before the program ends; left

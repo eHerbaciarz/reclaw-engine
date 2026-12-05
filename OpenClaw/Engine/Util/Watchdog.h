@@ -1,0 +1,88 @@
+#pragma once
+// ReClaw (PS2 / Dreamcast, with the startup trace): a watchdog thread. When
+// no frame comes for 3 s (the game stopped without an error - PCSX2 shows
+// nothing then) it writes to reclaw.log where the main loop stands: the
+// phase, the actor being updated, the last file read.
+#include <SDL2/SDL.h>
+#include <cstring>
+#include <cstdio>
+
+#if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
+#define RECLAW_WATCHDOG 1
+#include "../Logger/Logger.h"
+
+namespace Watchdog
+{
+    inline volatile Uint32 g_Frame = 0;
+    inline const char* volatile g_Phase = "start";
+    inline char g_Actor[48] = "";
+    inline char g_File[96] = "";
+
+    inline void Frame() { g_Frame = g_Frame + 1; }
+    inline void Phase(const char* phase) { g_Phase = phase; }
+    inline void Actor(const std::string& name)
+    {
+        strncpy(g_Actor, name.c_str(), sizeof(g_Actor) - 1);
+    }
+    inline void File(const std::string& name)
+    {
+        strncpy(g_File, name.c_str(), sizeof(g_File) - 1);
+    }
+
+    inline int Run(void*)
+    {
+        // (above the game's thread: it runs even if that one spins)
+        SDL_SetThreadPriority(SDL_THREAD_PRIORITY_HIGH);
+        Uint32 last = g_Frame;
+        int still = 0;
+        bool reported = false;
+        for (;;)
+        {
+            SDL_Delay(1000);
+            const Uint32 frame = g_Frame;
+            if (frame != last)
+            {
+                last = frame;
+                still = 0;
+                reported = false;
+                continue;
+            }
+            if (++still >= 3 && !reported)
+            {
+                char line[256];
+                snprintf(line, sizeof(line), "WATCHDOG: no frame for %d s - main loop in \"%s\", last actor updated \"%s\", last file read \"%s\"",
+                         still, (const char*)g_Phase, g_Actor, g_File);
+                LOG_WARNING(line);
+                reported = true;
+            }
+            else if (reported && still % 10 == 0)
+            {
+                char line[160];
+                snprintf(line, sizeof(line), "WATCHDOG: still no frame (%d s), \"%s\"", still, (const char*)g_Phase);
+                LOG_WARNING(line);
+            }
+        }
+        return 0;
+    }
+
+    inline void Start()
+    {
+        static bool s_Started = false;
+        if (s_Started) return;
+        s_Started = true;
+        if (SDL_Thread* t = SDL_CreateThreadWithStackSize(&Run, "Watchdog", 16 * 1024, nullptr))
+        {
+            SDL_DetachThread(t);
+        }
+    }
+}
+#define WATCH_FRAME() Watchdog::Frame()
+#define WATCH_PHASE(p) Watchdog::Phase(p)
+#define WATCH_ACTOR(n) Watchdog::Actor(n)
+#define WATCH_FILE(n) Watchdog::File(n)
+#else
+#define WATCH_FRAME() do {} while (0)
+#define WATCH_PHASE(p) do {} while (0)
+#define WATCH_ACTOR(n) do {} while (0)
+#define WATCH_FILE(n) do {} while (0)
+#endif

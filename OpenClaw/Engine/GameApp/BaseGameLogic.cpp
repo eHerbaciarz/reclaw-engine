@@ -1,4 +1,5 @@
 #include "../Util/MemStats.h"
+#include "../Util/Watchdog.h"
 #include "../Platform/Platform.h"
 #include "../PortFeatures.h"
 #include <map>
@@ -384,6 +385,7 @@ static shared_ptr<Image> LoadOriginalLoadingScreen(const std::string& path)
 
 void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress)
 {
+    WATCH_FRAME();   // (loading is not a stall)
     // While we are at it, eat incoming events
     SDL_Event evt;
     while (SDL_PollEvent(&evt))
@@ -1578,10 +1580,12 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
 #ifdef OPENCLAW_STARTUP_TRACE
             Uint64 perfA = SDL_GetPerformanceCounter();
 #endif
+            WATCH_PHASE("processes");
             if (m_pProcessMgr)
             {
                 m_pProcessMgr->UpdateProcesses(msDiff);
             }
+            WATCH_PHASE("physics");
 #ifdef OPENCLAW_STARTUP_TRACE
             Uint64 perfB = SDL_GetPerformanceCounter();
             g_PerfLogicTicks[0] += perfB - perfA;
@@ -1655,10 +1659,12 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
     struct ViewsTimer { Uint64 t0; ~ViewsTimer() { g_PerfLogicTicks[2] += SDL_GetPerformanceCounter() - t0; } } viewsTimer{ perfViews };
 #endif
     // Update all game views
+    WATCH_PHASE("views (HUD, controls, sounds)");
     for (auto &pGameView : m_GameViews)
     {
         pGameView->VOnUpdate(msDiff);
     }
+    WATCH_PHASE("actors");
 #ifdef OPENCLAW_STARTUP_TRACE
     g_PerfLogicTicks[3] += SDL_GetPerformanceCounter() - perfViews;   // views alone
 #endif
@@ -1725,6 +1731,7 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
                 pActor->m_bPausedFar = false;
             }
 #endif
+            WATCH_ACTOR(actorIter.second->GetName());
             actorIter.second->Update(msAccumulation);
         }
         msAccumulation = 0;
