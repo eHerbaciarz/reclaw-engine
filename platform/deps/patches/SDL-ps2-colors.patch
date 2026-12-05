@@ -1,8 +1,16 @@
 diff --git a/src/render/SDL_render.c b/src/render/SDL_render.c
-index cc3d169..c485777 100644
+index cc3d169..01f1fc7 100644
 --- a/src/render/SDL_render.c
 +++ b/src/render/SDL_render.c
-@@ -1451,6 +1451,11 @@ SDL_Texture *SDL_CreateTextureFromSurface(SDL_Renderer *renderer, SDL_Surface *s
+@@ -1264,6 +1264,7 @@ static Uint32 GetClosestSupportedFormat(SDL_Renderer *renderer, Uint32 format)
+         /* We just want to match the first format that has the same channels */
+         for (i = 0; i < renderer->info.num_texture_formats; ++i) {
+             if (!SDL_ISPIXELFORMAT_FOURCC(renderer->info.texture_formats[i]) &&
++                !SDL_ISPIXELFORMAT_INDEXED(renderer->info.texture_formats[i]) && /* ReClaw: no palette here */
+                 SDL_ISPIXELFORMAT_ALPHA(renderer->info.texture_formats[i]) == hasAlpha) {
+                 return renderer->info.texture_formats[i];
+             }
+@@ -1451,6 +1452,11 @@ SDL_Texture *SDL_CreateTextureFromSurface(SDL_Renderer *renderer, SDL_Surface *s
      } else {
          /* Exact match would be fine */
          for (i = 0; i < (int)renderer->info.num_texture_formats; ++i) {
@@ -13,6 +21,14 @@ index cc3d169..c485777 100644
 +            }
              if (renderer->info.texture_formats[i] == fmt->format) {
                  format = fmt->format;
+                 break;
+@@ -1463,6 +1469,7 @@ SDL_Texture *SDL_CreateTextureFromSurface(SDL_Renderer *renderer, SDL_Surface *s
+         format = renderer->info.texture_formats[0];
+         for (i = 0; i < (int)renderer->info.num_texture_formats; ++i) {
+             if (!SDL_ISPIXELFORMAT_FOURCC(renderer->info.texture_formats[i]) &&
++                !SDL_ISPIXELFORMAT_INDEXED(renderer->info.texture_formats[i]) && /* ReClaw: no palette here */
+                 SDL_ISPIXELFORMAT_ALPHA(renderer->info.texture_formats[i]) == needAlpha) {
+                 format = renderer->info.texture_formats[i];
                  break;
 diff --git a/src/render/ps2/SDL_render_ps2.c b/src/render/ps2/SDL_render_ps2.c
 index e8ef2e9..2ee6197 100644

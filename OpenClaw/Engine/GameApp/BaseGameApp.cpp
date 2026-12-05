@@ -1238,8 +1238,10 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     // PS3: ~200 MB for everything (150 MB of cache left no room for the music)
     m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 40u);
 #elif defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
-    // PS2: 32 MB of memory for everything
-    m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 4u);
+    // PS2: 32 MB of memory for everything. 2 MB: what the cache counts is
+    // now what it holds (sounds, XML; pictures' bytes are freed) - level 1
+    // ran out of memory a minute in with 4 MB of it
+    m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 2u);
 #endif
     ParseValueFromXmlElem(&m_GameOptions.tempDir,
                           assetsElem->FirstChildElement("TempDir"));

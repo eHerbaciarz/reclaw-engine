@@ -1313,6 +1313,15 @@ void HumanView::RequestPlaySoundDelegate(IEventDataPtr pEventData)
             bool isXmi = path.size() >= 4 &&
                 (path.compare(path.size() - 4, 4, ".XMI") == 0 ||
                  path.compare(path.size() - 4, 4, ".xmi") == 0);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+            // Music off (the default here - no memory for a sound font): the
+            // XMI is not read and converted at all (a powerup's music ran the
+            // PS2 out of memory)
+            if (isXmi && !g_pApp->GetAudio()->IsMusicActive())
+            {
+                return;
+            }
+#endif
             if (isXmi)
             {
                 shared_ptr<MidiFile> pMidiFile = MidiResourceLoader::LoadAndReturnMidiFile(path.c_str());

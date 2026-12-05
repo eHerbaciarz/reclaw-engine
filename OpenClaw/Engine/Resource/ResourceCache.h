@@ -141,7 +141,7 @@ public:
     uint32 GetSize() const { return _size; }
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
     // The file's bytes given back once what was made from them (a picture)
-    // exists; the handle stays (and still counts in the cache's size)
+    // exists; the handle stays (no longer counted in the cache's size)
     void FreeData();
 #endif
     char* GetDataBuffer() const { return _buffer; }

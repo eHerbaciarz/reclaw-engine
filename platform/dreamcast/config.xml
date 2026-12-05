@@ -26,7 +26,7 @@
     <AssetsFolder></AssetsFolder>
     <RezArchive>data/CLAW.REZ</RezArchive>
     <CustomArchive>ASSETS.ZIP</CustomArchive>
-    <ResourceCacheSize>4</ResourceCacheSize>
+    <ResourceCacheSize>2</ResourceCacheSize>
     <TempDir></TempDir>
     <SavesFile>SAVES.XML</SavesFile>
   </Assets>
