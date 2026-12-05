@@ -136,6 +136,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [PS2] Nieudane malloc/calloc/realloc/memalign w kodzie C (SDL, gsKit, Box2D) zapisywane w reclaw.log – szukanie cichego crasha w poziomie 1 | c92f1f8 |
 | [ ] | [PS2] Efekt śmierci/teleportu bez zapamiętanego obrazu poziomu (560 KB, przy każdej śmierci brakowało pamięci; renderer PS2 i tak nie rysuje do tekstur) | 6bef78d |
 | [ ] | [PS2] Błędy procesora (zły adres, błąd szyny, dzielenie przez zero…) zapisywane w reclaw.log z adresem w programie zamiast cichego zawieszenia | 017bba2 |
+| [ ] | [PS2] Watchdog, błędy procesora i „ReClaw alive” co 20 s także na port szeregowy EE (log PCSX2) – działa nawet gdy IOP/zapis reclaw.log stoi | b9f220f |
 
 ## Skrypty testowe [skrypty]
 
