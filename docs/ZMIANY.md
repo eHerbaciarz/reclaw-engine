@@ -131,6 +131,8 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | PS2: pasek wczytywania wraca (łatka SDL nie wybiera formatu z paletą dla zwykłych tekstur), XMI nie wczytywane przy wyłączonej muzyce, pamięć podręczna 2 MB (licznik = prawdziwa zawartość), dalekie obiekty i wrogowie wstrzymani, lżejsza fizyka (jak 3DS/PS3) | b08b544 |
 | [ ] | PS2/DC: strażnik w logu – gdy przez 3 s nie ma klatki, zapisuje gdzie stoi gra (faza, ostatni aktor, ostatni plik) | b7c0314 |
 | [ ] | PS2: nieudany assert, nieobsłużony wyjątek i exit() zapisywane w reclaw.log (z fazą gry, aktorem, plikiem) | a3c530c |
+| [ ] | [PS2/DC] Muzyka XMI nigdy nie wczytywana (brak banku dźwięków – tylko zajmowała pamięć) | e26f5d1 |
+| [ ] | [PS2] Tekstury 8-bitowe uzupełnione pikselami krawędzi (kolorowe kropki/kreski przy krawędziach grafik); przełącznik `<PalettedTextures>` w config.xml (false = wszystko 16-bit, test crasha emulatora) | 9cf0983 |
 
 ## Skrypty testowe [skrypty]
 
