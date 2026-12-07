@@ -1,4 +1,5 @@
 #include "../PortFeatures.h"
+#include <new>
 #include "KeyScancode.h"
 #include "TitleScroll.h"
 #include <map>
@@ -1362,7 +1363,17 @@ void HumanView::RequestPlaySoundDelegate(IEventDataPtr pEventData)
             }
             else
             {
-                shared_ptr<Mix_Chunk> pChunk = WavResourceLoader::LoadAndReturnSound(path.c_str());
+                shared_ptr<Mix_Chunk> pChunk;
+                try
+                {
+                    pChunk = WavResourceLoader::LoadAndReturnSound(path.c_str());
+                }
+                catch (const std::bad_alloc&)
+                {
+                    // (PS2, map screen after level 1: its 650 KB music did
+                    // not fit and the game restarted) - played without it
+                    LOG_ERROR("No memory for music: " + path);
+                }
                 if (pChunk)
                 {
                     g_pApp->GetAudio()->PlayMusicChunk(pChunk, pSoundInfo->loops != 0);
