@@ -31,7 +31,7 @@ index cc3d169..01f1fc7 100644
                  format = renderer->info.texture_formats[i];
                  break;
 diff --git a/src/render/ps2/SDL_render_ps2.c b/src/render/ps2/SDL_render_ps2.c
-index e8ef2e9..93b7d79 100644
+index e8ef2e9..6d844bd 100644
 --- a/src/render/ps2/SDL_render_ps2.c
 +++ b/src/render/ps2/SDL_render_ps2.c
 @@ -88,11 +88,20 @@ static void gsKit_flip(GSGLOBAL *gsGlobal)
@@ -80,7 +80,7 @@ index e8ef2e9..93b7d79 100644
      ps2_tex->Mem = memalign(128, gsKit_texture_size_ee(ps2_tex->Width, ps2_tex->Height, ps2_tex->PSM));
  
      if (!ps2_tex->Mem) {
-@@ -125,6 +152,90 @@ static int PS2_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+@@ -125,6 +152,129 @@ static int PS2_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
      return 0;
  }
  
@@ -95,6 +95,45 @@ index e8ef2e9..93b7d79 100644
 +
 +static PS2_SharedClut *ps2_cluts = NULL;
 +
++/* ReClaw: memory that a texture upload already queued for this frame may
++   still read. gsKit sends textures inline: the queue only holds a DMA
++   reference to the pixels (and the CLUT), read when the queue runs at
++   RenderPresent. A texture destroyed mid-frame (the game frees pictures
++   while drawing: cache evictions, menus) freed them before that, the memory
++   was reused, and the GS got someone else's bytes - garbage that stayed in
++   VRAM (sprites with specks, HUD digits missing or broken). Freed after
++   the queue has run instead. */
++static void **ps2_deferred = NULL;
++static int ps2_deferred_count = 0, ps2_deferred_cap = 0;
++
++static void PS2_DeferFree(void *p)
++{
++    if (!p) {
++        return;
++    }
++    if (ps2_deferred_count == ps2_deferred_cap) {
++        int cap = ps2_deferred_cap ? ps2_deferred_cap * 2 : 64;
++        void **n = (void **)SDL_realloc(ps2_deferred, cap * sizeof(void *));
++        if (!n) {
++            /* no room for the list: the old, unsafe way */
++            SDL_free(p);
++            return;
++        }
++        ps2_deferred = n;
++        ps2_deferred_cap = cap;
++    }
++    ps2_deferred[ps2_deferred_count++] = p;
++}
++
++static void PS2_FreeDeferred(void)
++{
++    int i;
++    for (i = 0; i < ps2_deferred_count; ++i) {
++        SDL_free(ps2_deferred[i]);
++    }
++    ps2_deferred_count = 0;
++}
++
 +static void PS2_ReleaseClut(u32 *clut)
 +{
 +    PS2_SharedClut **pp;
@@ -103,7 +142,7 @@ index e8ef2e9..93b7d79 100644
 +            PS2_SharedClut *c = *pp;
 +            if (--c->refs <= 0) {
 +                *pp = c->next;
-+                free(c);
++                PS2_DeferFree(c);   /* (an upload may still read it) */
 +            }
 +            return;
 +        }
@@ -171,7 +210,7 @@ index e8ef2e9..93b7d79 100644
  static int PS2_LockTexture(SDL_Renderer *renderer, SDL_Texture *texture,
                             const SDL_Rect *rect, void **pixels, int *pitch)
  {
-@@ -145,6 +256,26 @@ static void PS2_UnlockTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+@@ -145,6 +295,26 @@ static void PS2_UnlockTexture(SDL_Renderer *renderer, SDL_Texture *texture)
      gsKit_TexManager_invalidate(data->gsGlobal, ps2_texture);
  }
  
@@ -198,7 +237,7 @@ index e8ef2e9..93b7d79 100644
  static int PS2_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
                               const SDL_Rect *rect, const void *pixels, int pitch)
  {
-@@ -165,6 +296,24 @@ static int PS2_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
+@@ -165,6 +335,24 @@ static int PS2_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
          }
      }
  
@@ -223,7 +262,7 @@ index e8ef2e9..93b7d79 100644
      PS2_UnlockTexture(renderer, texture);
  
      return 0;
-@@ -226,7 +375,7 @@ static int PS2_QueueDrawPoints(SDL_Renderer *renderer, SDL_RenderCommand *cmd, c
+@@ -226,7 +414,7 @@ static int PS2_QueueDrawPoints(SDL_Renderer *renderer, SDL_RenderCommand *cmd, c
      colorG = cmd->data.draw.g;
      colorB = cmd->data.draw.b;
      colorA = cmd->data.draw.a;
@@ -232,7 +271,7 @@ index e8ef2e9..93b7d79 100644
  
      for (i = 0; i < count; i++, vertices++, points++) {
          vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, points->x, points->y, 0);
-@@ -275,8 +424,8 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
+@@ -275,8 +463,8 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
              uv_ = (float *)((char *)uv + j * uv_stride);
  
              vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, xy_[0] * scale_x, xy_[1] * scale_y, 0);
@@ -243,7 +282,7 @@ index e8ef2e9..93b7d79 100644
  
              vertices++;
          }
-@@ -306,7 +455,7 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
+@@ -306,7 +494,7 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
              col_ = *(SDL_Color *)((char *)color + j * color_stride);
  
              vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, xy_[0] * scale_x, xy_[1] * scale_y, 0);
@@ -252,7 +291,7 @@ index e8ef2e9..93b7d79 100644
  
              vertices++;
          }
-@@ -349,7 +498,7 @@ static int PS2_RenderSetDrawColor(SDL_Renderer *renderer, SDL_RenderCommand *cmd
+@@ -349,7 +537,7 @@ static int PS2_RenderSetDrawColor(SDL_Renderer *renderer, SDL_RenderCommand *cmd
      colorG = (cmd->data.color.g);
      colorB = (cmd->data.color.b);
      colorA = (cmd->data.color.a);
@@ -261,7 +300,20 @@ index e8ef2e9..93b7d79 100644
      return 0;
  }
  
-@@ -571,6 +720,10 @@ static void PS2_DestroyTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+@@ -541,9 +729,12 @@ static int PS2_RenderPresent(SDL_Renderer *renderer)
+             gsKit_vsync_wait();
+         }
+         gsKit_queue_exec(data->gsGlobal);
++        gsKit_finish();
++        PS2_FreeDeferred();
+     } else {
+         gsKit_queue_exec(data->gsGlobal);
+         gsKit_finish();
++        PS2_FreeDeferred();
+         if (data->vsync == 2) { // Dynamic
+             gsKit_sync(data->gsGlobal);
+         } else if (data->vsync == 1) {
+@@ -571,8 +762,12 @@ static void PS2_DestroyTexture(SDL_Renderer *renderer, SDL_Texture *texture)
  
      // Free from vram
      gsKit_TexManager_free(data->gsGlobal, ps2_texture);
@@ -270,9 +322,12 @@ index e8ef2e9..93b7d79 100644
 +        ps2_texture->Clut = NULL;
 +    }
  
-     SDL_free(ps2_texture->Mem);
+-    SDL_free(ps2_texture->Mem);
++    PS2_DeferFree(ps2_texture->Mem);
      SDL_free(ps2_texture);
-@@ -687,10 +840,11 @@ SDL_RenderDriver PS2_RenderDriver = {
+     texture->driverdata = NULL;
+ }
+@@ -687,10 +882,11 @@ SDL_RenderDriver PS2_RenderDriver = {
      .info = {
          .name = "PS2 gsKit",
          .flags = SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE,
