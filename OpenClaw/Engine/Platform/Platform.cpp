@@ -1,3 +1,6 @@
+#if defined(RECLAW_PS2)
+#include <sio.h>
+#endif
 #if defined(__PSL1GHT__)
 #include <ppu-lv2.h>
 #include <malloc.h>
@@ -121,6 +124,12 @@ namespace
     std::string g_BundleDir;
     std::string g_BinaryDir;
     FILE* g_pLogFile = nullptr;
+#if defined(RECLAW_PS2)
+    // save/log_serial.txt present: no reclaw.log and no stderr - every line
+    // straight to the EE serial port (PCSX2's emulog.txt), so the game makes
+    // no host: writes at all (is PCSX2's host: file emulation what dies?)
+    bool g_LogSerialOnly = false;
+#endif
 
     std::string WithSlash(std::string dir)
     {
@@ -257,6 +266,13 @@ namespace
         }
 #endif
         std::string line = std::string(prefix) + message;
+#if defined(RECLAW_PS2)
+        if (g_LogSerialOnly)
+        {
+            sio_puts(line.c_str());
+            return;
+        }
+#endif
 #if defined(__SWITCH__)
         svcOutputDebugString(line.c_str(), line.size());
 #elif defined(__vita__)
@@ -569,6 +585,14 @@ namespace Platform
                     rename(current.c_str(), previous.c_str());
                 }
             }
+#if defined(RECLAW_PS2)
+            if (FILE* f = fopen((g_DataDir + "log_serial.txt").c_str(), "rb"))
+            {
+                fclose(f);
+                g_LogSerialOnly = true;
+            }
+            if (!g_LogSerialOnly)
+#endif
             g_pLogFile = fopen((g_DataDir + "reclaw.log").c_str(), "w");
             BOOT_MARK(g_pLogFile ? "8 log open (the rest is in save/reclaw.log)" : "8 log could NOT be opened");
             SDL_LogSetOutputFunction(&ConsoleLogOutput, NULL);
