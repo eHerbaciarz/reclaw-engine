@@ -18,6 +18,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Ruch, drabiny, śmierć i otwarcie poziomu jak w oryginale; własne poziomy | 4c21e6f |
 | [ ] | Kocimiętka i drabina jak w oryginale | d0b512f |
 | [ ] | Noszenie i rzucanie beczek; beczka obraca się nad głową i kręci w locie | db08b6c, ce0b6b0 |
+| [ ] | Beczka przy podnoszeniu jak w oryginale (w przysiadzie pionowo przed piersią, z rękami w górze na boku nad głową); w locie mniejszy prostokąt kolizji – nie wybucha już o belkę pod sufitem | edcb6474 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
