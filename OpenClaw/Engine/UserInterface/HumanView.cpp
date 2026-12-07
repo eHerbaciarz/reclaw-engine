@@ -2288,6 +2288,9 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
 void HumanView::WorldFinishedLoadingDelegate(IEventDataPtr pEventData)
 {
     m_bLevelRevealPending = true;
+    // (the level runs behind black until Claw stands; it is held still while
+    // the roll goes - see RenderLevelReveal)
+    if (g_pApp->GetGameLogic()) g_pApp->GetGameLogic()->SetRunning(true);
 }
 
 // The original game opens every level like a map being unrolled (CLAW.EXE,
@@ -2355,6 +2358,9 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
         }
         SoundInfo soundInfo(SOUND_GAME_FLAG_WAVE);
         IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(soundInfo)));
+        // CLAW.EXE holds the level still while it unrolls: the torches, the
+        // enemies and Claw start moving once the roll is gone (MK 07.12)
+        if (g_pApp->GetGameLogic()) g_pApp->GetGameLogic()->SetRunning(false);
     }
     if (m_LevelRevealStart == 0)
     {
@@ -2367,6 +2373,7 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     {
         m_LevelRevealStart = 0;
         DropEffectFrame();
+        if (g_pApp->GetGameLogic()) g_pApp->GetGameLogic()->SetRunning(true);
         return;
     }
 
@@ -2560,6 +2567,29 @@ void HumanView::CaptureEffectFrame()
     SDL_Texture* previous = SDL_GetRenderTarget(pRenderer);
     float sx = 1.0f, sy = 1.0f;
     SDL_RenderGetScale(pRenderer, &sx, &sy);
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__vita__) && !defined(__SWITCH__) && !defined(RECLAW_DREAMCAST)
+    // PC with a render target (fullscreen=1): the picture is a copy of what
+    // the game drew into it last - the pixels on the screen. Drawing the
+    // level again into the picture came out at scale 1 there (MK's Windows,
+    // scale 1.195; the same on Linux with that config): the roll (and the
+    // death / warp effect) showed the level 0.84x, smaller round the middle
+    // of the screen (recording 07.12).
+    if (previous)
+    {
+        if (SDL_SetRenderTarget(pRenderer, m_pEffectFrame) != 0) { DropEffectFrame(); return; }
+        SDL_RenderSetScale(pRenderer, 1.0f, 1.0f);
+        SDL_RenderSetViewport(pRenderer, NULL);
+        SDL_BlendMode blend = SDL_BLENDMODE_NONE;
+        SDL_GetTextureBlendMode(previous, &blend);
+        SDL_SetTextureBlendMode(previous, SDL_BLENDMODE_NONE);
+        SDL_RenderCopy(pRenderer, previous, NULL, NULL);
+        SDL_SetTextureBlendMode(previous, blend);
+        SDL_SetRenderTarget(pRenderer, previous);
+        SDL_RenderSetScale(pRenderer, sx, sy);
+        STARTUP_TRACE("effect: level picture copied from the screen");
+        return;
+    }
+#endif
     if (SDL_SetRenderTarget(pRenderer, m_pEffectFrame) != 0) { DropEffectFrame(); return; }
     // the same view as the screen's (a target starts at scale 1: on the PS3
     // the level came out half-size in a corner, shrinking as it closed)
