@@ -49,6 +49,7 @@
 #include "TouchPad.h"
 #include "GameHUD.h"
 #include "../Graphics2D/CrtEffect.h"
+#include "../Actor/Components/PhysicsComponent.h"
 
 const uint32 g_InvalidGameViewId = 0xFFFFFFFF;
 
@@ -2289,6 +2290,40 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     const uint32 now = SDL_GetTicks();
     if (m_bLevelRevealPending)
     {
+        // CLAW.EXE unrolls a level that is already at rest. Here Claw's first
+        // frames are not: the first one shows his default animation (climb),
+        // then he stands and drops ~12 px onto the floor (about 130 ms). The
+        // level runs behind black until Claw has stood still for a few frames
+        // (at most ~1 s: a level may start with him in the air), and only then
+        // is the picture for the roll taken.
+        static int s_Frames = 0, s_Still = 0;
+        if (s_Frames == 0) s_Still = 0;
+        ++s_Frames;
+        bool still = false;
+        if (StrongActorPtr pClaw = g_pApp->GetGameLogic() ? g_pApp->GetGameLogic()->GetClawActor() : StrongActorPtr())
+        {
+            if (shared_ptr<PhysicsComponent> pPhys = MakeStrongPtr(pClaw->GetComponent<PhysicsComponent>(PhysicsComponent::g_Name)))
+            {
+                const Point v = pPhys->GetVelocity();
+                still = pPhys->IsOnGround() && std::fabs(v.x) < 0.05 && std::fabs(v.y) < 0.05;
+            }
+        }
+        s_Still = still ? s_Still + 1 : 0;
+        if ((s_Still < 4 || s_Frames < 6) && s_Frames < 60)
+        {
+            float bx = 1.0f, by = 1.0f;
+            SDL_RenderGetScale(pRenderer, &bx, &by);
+            SDL_RenderSetScale(pRenderer, 1.0f, 1.0f);
+            SDL_RenderSetViewport(pRenderer, NULL);
+            SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+            SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, 255);
+            SDL_RenderFillRect(pRenderer, NULL);
+            SDL_RenderSetScale(pRenderer, bx, by);
+            return;
+        }
+        LOG_WARNING("Level opening after " + ToStr(s_Frames) + " frames behind black (Claw " +
+                    std::string(still ? "standing" : "not settled") + ")");
+        s_Frames = 0;
         m_bLevelRevealPending = false;
         m_LevelRevealStart = now ? now : 1;
         s_LastTick = now;
