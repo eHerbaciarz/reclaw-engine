@@ -1384,6 +1384,12 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     ParseValueFromXmlElem(
         &m_GlobalOptions.lookUpOrDownSpeed,
         pGlobalOptionsRootElem->FirstChildElement("LookUpOrDownSpeed"));
+    // Looking up / down as CLAW.EXE does (MK's recording 07.12): the view
+    // starts moving after 1 s of ducking or looking up (it was 1.5 s) and
+    // goes 200 px (it was 250). A config.xml saved before has the old
+    // defaults - they are taken as "default", other values as chosen.
+    if (m_GlobalOptions.startLookUpOrDownTime == 1500) m_GlobalOptions.startLookUpOrDownTime = 1000;
+    if (m_GlobalOptions.maxLookUpOrDownDistance == 250) m_GlobalOptions.maxLookUpOrDownDistance = 200;
     ParseValueFromXmlElem(
         &m_GlobalOptions.scoreScreenPalPath,
         pGlobalOptionsRootElem->FirstChildElement("ScoreScreenPalPath"));

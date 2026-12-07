@@ -52,9 +52,9 @@
     <PlatformSpeedModifier>0.015</PlatformSpeedModifier>
     <MaxJumpHeight>155</MaxJumpHeight>
     <PowerupMaxJumpHeight>205</PowerupMaxJumpHeight>
-    <StartLookUpOrDownTime>1500</StartLookUpOrDownTime>
+    <StartLookUpOrDownTime>1000</StartLookUpOrDownTime>
     <FreezeTime>2000</FreezeTime>
-    <MaxLookUpOrDownDistance>250</MaxLookUpOrDownDistance>
+    <MaxLookUpOrDownDistance>200</MaxLookUpOrDownDistance>
     <LookUpOrDownSpeed>250</LookUpOrDownSpeed>
     <ClawRunningSpeed>4.5</ClawRunningSpeed>
     <SpringBoardSpringHeight>UNUSED</SpringBoardSpringHeight>

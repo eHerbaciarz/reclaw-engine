@@ -158,9 +158,9 @@ struct GlobalOptions {
     powerupRunSpeed = 5.5f;
     maxJumpHeight = 150;
     powerupMaxJumpHeight = 200;
-    startLookUpOrDownTime = 1500;
+    startLookUpOrDownTime = 1000;   // CLAW.EXE (recording 07.12)
     freezeTime = 2000;
-    maxLookUpOrDownDistance = 250;
+    maxLookUpOrDownDistance = 200;
     lookUpOrDownSpeed = 250;
     clawRunningSpeed = 5.0;
     // springBoardSpringHeight = 450;
