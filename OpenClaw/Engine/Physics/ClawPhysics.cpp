@@ -195,6 +195,13 @@ ClawPhysics::~ClawPhysics()
 bool ClawPhysics::VInitialize()
 {
     b2Vec2 gravity(0, 9.8f);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // The broad-phase tree's node array taken now, in one piece (36 B a node):
+    // growing to it during loading failed on PS2 in level 2 (8192 -> 16384
+    // nodes, a 576 KB block, heap in pieces) and the game crashed.
+    m_pWorld.reset();   // (the old level's tree goes first)
+    b2_treeInitialCapacity = 16384;
+#endif
     m_pWorld.reset(new b2World(gravity));
     m_pDebugDrawer.reset(new PhysicsDebugDrawer());
 
