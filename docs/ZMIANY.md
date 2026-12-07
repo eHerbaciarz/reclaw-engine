@@ -157,6 +157,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [PS2/DC] Zdarzenie, którego obsłudze brakuje pamięci, jest pomijane zamiast restartu gry (dźwięk tła mapy po poziomie 1) | 598dfe1 |
 | [ ] | [PS2] `new (std::nothrow)` zwraca NULL bez rzucania wyjątku (rzucony wyjątek nie docierał do catch – każdy brak pamięci kończył grę, także mapę po poziomie 1) | 2633307 |
 | [ ] | [PS2/DC] Drzewo kolizji Box2D od razu na 16384 węzły (576 KB) przy tworzeniu świata – rośnięcie w trakcie ładowania poziomu 2 kończyło się crashem | 99b88f9 |
+| [ ] | [PS2/DC] Bieżąca paleta trzymana jako kopia (wskaźnik do pamięci podręcznej po jej opróżnieniu dawał śmieciowe kolory: zielone prostokąty wokół grafik, zepsute cyfry HUD) | 31637e0 |
 
 ## Skrypty testowe [skrypty]
 
