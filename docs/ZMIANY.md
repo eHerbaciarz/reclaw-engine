@@ -139,6 +139,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [PS2] Błędy procesora (zły adres, błąd szyny, dzielenie przez zero…) zapisywane w reclaw.log z adresem w programie zamiast cichego zawieszenia | 017bba2 |
 | [ ] | [PS2] Watchdog, błędy procesora i „ReClaw alive” co 20 s także na port szeregowy EE (log PCSX2) – działa nawet gdy IOP/zapis reclaw.log stoi | b9f220f |
 | [ ] | [PS2] Wątek watchdoga ponad głównym wątkiem gry (priorytet 0 zamiast 32 – wcześniej nie działał, gdy gra kręciła się w pętli) | 8d13da3 |
+| [ ] | [wspólne] `<AudioDriver>` w config.xml (sekcja Audio): wybór sterownika dźwięku SDL, np. `dummy` = cisza bez sprzętu dźwiękowego (test crasha PCSX2) | dbba414 |
 
 ## Skrypty testowe [skrypty]
 
