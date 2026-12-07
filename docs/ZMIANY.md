@@ -156,6 +156,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [PS2] Renderer: pamięć tekstury zwalniana dopiero po wysłaniu klatki do GS (wcześniej śmieci w VRAM: kropki przy skarbach, znikające cyfry HUD) | 14f18cc |
 | [ ] | [PS2/DC] Zdarzenie, którego obsłudze brakuje pamięci, jest pomijane zamiast restartu gry (dźwięk tła mapy po poziomie 1) | 598dfe1 |
 | [ ] | [PS2] `new (std::nothrow)` zwraca NULL bez rzucania wyjątku (rzucony wyjątek nie docierał do catch – każdy brak pamięci kończył grę, także mapę po poziomie 1) | 2633307 |
+| [ ] | [PS2/DC] Drzewo kolizji Box2D od razu na 16384 węzły (576 KB) przy tworzeniu świata – rośnięcie w trakcie ładowania poziomu 2 kończyło się crashem | 99b88f9 |
 
 ## Skrypty testowe [skrypty]
 
