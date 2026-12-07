@@ -29,6 +29,7 @@
 #include "../GameApp/GameSaves.h"
 #include "../GameApp/HapticFeedback.h"
 #include "../Resource/Loaders/PcxLoader.h"
+#include "../Resource/ResourceMgr.h"
 #include "../Resource/Loaders/PngLoader.h"
 #include "../Resource/Loaders/PidLoader.h"
 #include "../Resource/Loaders/PalLoader.h"
@@ -1089,6 +1090,13 @@ bool ScreenElementMenu::ActivatePage(MenuPage pageType)
         }
         retirePrevious();   // (first: the memory is needed for the new page)
         if (!m_RetiredPages.empty() && m_RetiredPages.back() == m_pActiveMenuPage) m_pActiveMenuPage.reset();
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        // The files in the resource cache (PS2, level 1: 1.6 MB) leave it
+        // first - the pause menu's Cheats page ran out of memory in a level
+        // (24 MB of 26 in use) and the game restarted. Whatever is still in
+        // use stays; the rest is read again when needed.
+        if (g_pApp && g_pApp->GetResourceMgr()) g_pApp->GetResourceMgr()->VFlush();
+#endif
         shared_ptr<ScreenElementMenuPage> pPage(new ScreenElementMenuPage(m_pRenderer));
         STARTUP_TRACE("menu: building page " + ToStr((int)pageType) + ", " + MemStats::Report());
         bool ok = false;
