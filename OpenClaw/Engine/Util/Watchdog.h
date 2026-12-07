@@ -12,6 +12,7 @@
 #include "../Logger/Logger.h"
 #if defined(RECLAW_PS2)
 #include <sio.h>   // sio_puts: straight to the EE serial port (PCSX2's log), no IOP
+extern "C" void ReclawRaiseThreadToTop(void);   // platform/ps2/ps2_crash.c
 #endif
 
 namespace Watchdog
@@ -46,7 +47,14 @@ namespace Watchdog
     inline int Run(void*)
     {
         // (above the game's thread: it runs even if that one spins)
+#if defined(RECLAW_PS2)
+        // The PS2 main thread runs at priority 1 and SDL's "high" is 32 -
+        // lower: the watchdog only ran when the game waited, never when it
+        // was stuck in a loop (no "ReClaw alive" during play).
+        ReclawRaiseThreadToTop();
+#else
         SDL_SetThreadPriority(SDL_THREAD_PRIORITY_HIGH);
+#endif
         Uint32 last = g_Frame;
         int still = 0;
         bool reported = false;
