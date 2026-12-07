@@ -21,6 +21,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Beczka przy podnoszeniu jak w oryginale (w przysiadzie pionowo przed piersią, z rękami w górze na boku nad głową); w locie mniejszy prostokąt kolizji – nie wybucha już o belkę pod sufitem | 155708c5 |
 | [ ] | Zamach przy rzucie beczki: przy przytrzymanym przycisku rzutu Claw odchyla się do tyłu (frame044), beczka idzie za rękami | 7d8a4ecd |
 | [ ] | Wczytywanie poziomu ~1,3 s krótsze (pasek rysowany najwyżej co 50 ms zamiast ~100 razy z czekaniem na odświeżenie ekranu); w reclaw.log czasy etapów „Level N loaded in …” | 80ac6e4f |
+| [ ] | Wałek: obraz na nim to kopia ekranu – przy pełnym ekranie nie jest już pomniejszony (też efekt śmierci / teleportu); w czasie wałka poziom stoi (pochodnie, przeciwnicy i Claw ruszają po odsłonięciu) | 8cbaf7d7 |
+| [ ] | Beczka: chód z nią 60 px/s (było 30); nie drga przy chodzeniu; obraca się z Clawem; przy zamachu Claw może się obrócić; po 3 s zamachu rzuca sam; odbija się od sufitu (wybucha na podłodze, ścianie, przeciwniku) | 7eae3520 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
