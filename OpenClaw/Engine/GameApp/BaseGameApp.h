@@ -112,6 +112,7 @@ struct GameOptions {
   std::string customArchive;
   unsigned resourceCacheSize;
   bool palettedTextures;   // <PalettedTextures>: 8-bit pictures with palettes (PS2)
+  std::string audioDriver;  // <Audio><AudioDriver>: SDL audio driver (e.g. "dummy" = silent, no sound hardware)
   std::string tempDir;
   std::string savesFile;
   std::string language;   // <Language>: auto / pl / en (port texts)

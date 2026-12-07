@@ -1217,6 +1217,8 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
                           audioElem->FirstChildElement("MusicVolume"));
     ParseValueFromXmlElem(&m_GameOptions.soundOn,
                           audioElem->FirstChildElement("SoundOn"));
+    ParseValueFromXmlElem(&m_GameOptions.audioDriver,
+                          audioElem->FirstChildElement("AudioDriver"));
     ParseValueFromXmlElem(&m_GameOptions.musicOn,
                           audioElem->FirstChildElement("MusicOn"));
   }
@@ -1791,6 +1793,13 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
   SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
   SDL_SetHint("SDL_WINDOWS_DPI_SCALING", "1");
 #endif
+  if (!gameOptions.audioDriver.empty()) {
+    // config.xml <AudioDriver>dummy</AudioDriver>: the whole mixer runs, but
+    // nothing reaches the sound hardware (PS2: no audsrv / SPU2 - to check
+    // whether PCSX2's crash comes from there)
+    SDL_SetHint(SDL_HINT_AUDIODRIVER, gameOptions.audioDriver.c_str());
+    LOG_WARNING("Audio driver from config.xml: " + gameOptions.audioDriver);
+  }
   STARTUP_TRACE("SDL_Init");
   if (SDL_Init(SDL_INIT_TIMER | SDL_INIT_AUDIO | SDL_INIT_VIDEO) != 0) {
     LOG_ERROR("Failed to initialize SDL2 library. Error: %s" +
