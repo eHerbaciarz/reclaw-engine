@@ -1,3 +1,4 @@
+#include <new>
 #include <algorithm>
 #include "../Util/Watchdog.h"
 #include <cctype>
@@ -17,7 +18,7 @@ extern "C" { extern u32 __ctru_linear_heap, __ctru_linear_heap_size; }
 static char* CacheAlloc(uint32 size)
 {
     if (char* p = (char*)linearAlloc(size ? size : 1)) return p;
-    return new char[size];
+    return new (std::nothrow) char[size];
 }
 static void CacheFree(char* p)
 {
@@ -27,7 +28,9 @@ static void CacheFree(char* p)
     else delete[] p;
 }
 #else
-static char* CacheAlloc(uint32 size) { return new char[size]; }
+// (nothrow: a file that does not fit is skipped - PS2: the map screen's
+// 650 KB music after level 1 threw bad_alloc and the game restarted)
+static char* CacheAlloc(uint32 size) { return new (std::nothrow) char[size]; }
 static void CacheFree(char* p) { delete[] p; }
 #endif
 #include "../Util/StringUtil.h"
@@ -410,7 +413,7 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
     }
 
     int32 allocSize = rawSize + ((loader->VAddNullZero()) ? (1) : (0));
-    char* rawBuffer = loader->VUseRawFile() ? Allocate(allocSize) : new /*(std::nothrow)*/ char[allocSize];
+    char* rawBuffer = loader->VUseRawFile() ? Allocate(allocSize) : new (std::nothrow) char[allocSize];
     if (rawBuffer == NULL)
     {
         LOG_ERROR("Could not allocate enough memory for resource: " + r->GetName() + 
