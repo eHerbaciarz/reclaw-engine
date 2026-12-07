@@ -88,6 +88,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | PS2 / Dreamcast bez FFmpeg (filmy tylko .mpg): na PS2 brakowało pamięci i po wczytywaniu był czarny ekran | 5fbc710 |
 | [ ] | Wczytywanie poziomu jak w oryginale: menu gaśnie (0,5 s), ekran wczytywania rozjaśnia się z czerni (0,75 s) i gaśnie po wczytaniu (0,27 s); pasek jak w oryginale (180×10, ciemnoczerwony na czarnym); wałek odsłaniający poziom pokazuje dalszy kawałek poziomu w lustrze, ze światłem pośrodku (bez zdublowanych pasów) | 2e0a869 |
 | [ ] | Wałek otwierający poziom: obraz na wałku w pełnej wielkości przy pełnym ekranie (był pomniejszony, bo zrzut poziomu miał rozmiar okna); w reclaw.log linia „Level opening: …” z rozmiarami | 3764620 |
+| [ ] | Wałek rusza dopiero, gdy Claw stoi (poziom działa chwilę za czarnym ekranem, ~10 klatek) – na wałku nie ma już Clawa w pozie wspinania / spadania | b65a167d |
 
 ## Windows / macOS [PC]
 
