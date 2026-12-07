@@ -19,11 +19,14 @@
 #include <Box2D/Collision/b2DynamicTree.h>
 #include <string.h>
 
+// ReClaw: starting size of the trees' node arrays (see b2DynamicTree.h)
+int32 b2_treeInitialCapacity = 16;
+
 b2DynamicTree::b2DynamicTree()
 {
 	m_root = b2_nullNode;
 
-	m_nodeCapacity = 16;
+	m_nodeCapacity = b2_treeInitialCapacity > 16 ? b2_treeInitialCapacity : 16;
 	m_nodeCount = 0;
 	m_nodes = (b2TreeNode*)b2Alloc(m_nodeCapacity * sizeof(b2TreeNode));
 	memset(m_nodes, 0, m_nodeCapacity * sizeof(b2TreeNode));

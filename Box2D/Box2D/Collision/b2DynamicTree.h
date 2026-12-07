@@ -58,6 +58,13 @@ struct b2TreeNode
 /// object to move by small amounts without triggering a tree update.
 ///
 /// Nodes are pooled and relocatable, so we use node indices rather than pointers.
+/// ReClaw: node capacity a new tree starts with (default 16). A tree grows
+/// by doubling: copying into a new array twice the size. On the PS2 a big
+/// level's broad-phase tree (level 2: 16384 nodes, 576 KB) could not get its
+/// array late in loading, with the heap in pieces - set before the world is
+/// made, the array is taken while memory is still in one piece.
+extern int32 b2_treeInitialCapacity;
+
 class b2DynamicTree
 {
 public:
