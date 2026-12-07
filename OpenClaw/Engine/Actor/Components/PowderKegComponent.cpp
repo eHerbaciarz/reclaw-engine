@@ -73,7 +73,7 @@ void PowderKegComponent::OnLifted(uint32 carrierId)
     m_State = KegState_Carried;
     m_CarrierId = carrierId;
     g_pApp->GetGameLogic()->VGetGamePhysics()->VDeactivate(m_pOwner->GetGUID());
-    FollowCarrier();
+    FollowCarrier(true);
 }
 
 void PowderKegComponent::Throw(const Point& position, const Point& velocity, float gravityScale)
@@ -81,6 +81,11 @@ void PowderKegComponent::Throw(const Point& position, const Point& velocity, flo
     shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
     MoveTo(position);
     pPhysics->VActivate(m_pOwner->GetGUID());
+    // In flight the keg tumbles mostly on its side (frames 14-17): its box
+    // is the lying keg's, 44 x 40, not the standing keg's 44 x 59 - that
+    // one reached ~15 px above the picture and caught ceilings the keg in
+    // CLAW.EXE flies under (MK's recording 07.12, level 1).
+    pPhysics->VSetBoxSize(m_pOwner->GetGUID(), Point(44, 40));
     pPhysics->VSetGravityScale(m_pOwner->GetGUID(), gravityScale >= 0.0f ? gravityScale : kThrownGravityScale);
     pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), velocity);
 
@@ -102,7 +107,19 @@ void PowderKegComponent::Drop(const Point& position)
     ShowFrame(1);
 }
 
-void PowderKegComponent::FollowCarrier()
+bool PowderKegComponent::CarrierCrouches()
+{
+    StrongActorPtr pCarrier = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(m_CarrierId));
+    auto pAnim = pCarrier ? MakeStrongPtr(pCarrier->GetComponent<AnimationComponent>(AnimationComponent::g_Name)) : nullptr;
+    if (!pAnim || !pAnim->GetCurrentAnimation())
+    {
+        return false;
+    }
+    const std::string anim = pAnim->GetCurrentAnimationName();
+    return (anim == "lift" || anim == "ducklift") && pAnim->GetCurrentAnimation()->GetCurrentAnimationFrame()->idx == 0;
+}
+
+void PowderKegComponent::FollowCarrier(bool crouch)
 {
     StrongActorPtr pCarrier = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(m_CarrierId));
     if (!pCarrier || !pCarrier->GetPositionComponent())
@@ -110,7 +127,18 @@ void PowderKegComponent::FollowCarrier()
         Drop(m_pOwner->GetPositionComponent()->GetPosition());
         return;
     }
-    MoveTo(pCarrier->GetPositionComponent()->GetPosition() + GetCarryOffset());
+    // CLAW.EXE (recording 07.12, both games side by side): while Claw
+    // crouches to lift it the keg stands upright in front of his chest,
+    // 31 px forward and 25 px up; once his arms are up it lies on its side
+    // above his head, 10 px behind his middle.
+    double facing = 1.0;
+    if (auto pRender = MakeStrongPtr(pCarrier->GetComponent<ActorRenderComponent>()))
+    {
+        facing = pRender->IsMirrored() ? -1.0 : 1.0;
+    }
+    const Point offset = crouch ? Point(31.0 * facing, -25.0) : Point(-10.0 * facing, GetCarryOffset().y);
+    MoveTo(pCarrier->GetPositionComponent()->GetPosition() + offset);
+    ShowFrame(crouch ? 1 : 14);
 }
 
 void PowderKegComponent::Explode()
@@ -129,15 +157,7 @@ void PowderKegComponent::VUpdate(uint32 msDiff)
 {
     if (m_State == KegState_Carried)
     {
-        FollowCarrier();
-        // turned on its side once Claw holds it above his head (after "lift")
-        StrongActorPtr pCarrier = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(m_CarrierId));
-        auto pAnim = pCarrier ? MakeStrongPtr(pCarrier->GetComponent<AnimationComponent>(AnimationComponent::g_Name)) : nullptr;
-        const std::string anim = pAnim ? pAnim->GetCurrentAnimationName() : "";
-        if (anim != "lift" && anim != "ducklift")
-        {
-            ShowFrame(14);
-        }
+        FollowCarrier(CarrierCrouches());
         return;
     }
     if (m_State == KegState_Thrown)
@@ -200,6 +220,6 @@ void PowderKegComponent::VOnStateRestored()
     if (m_State == KegState_Carried)
     {
         g_pApp->GetGameLogic()->VGetGamePhysics()->VDeactivate(m_pOwner->GetGUID());
-        FollowCarrier();
+        FollowCarrier(CarrierCrouches());
     }
 }

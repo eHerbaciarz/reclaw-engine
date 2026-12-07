@@ -44,11 +44,20 @@ public:
     // Put down at `position` without exploding (carrier got hurt, climbed...).
     void Drop(const Point& position);
 
-    // Offset of the keg from the carrier's position while carried.
-    static Point GetCarryOffset() { return Point(0, -72); }
+    // Offset of the keg from the carrier's position while carried above his
+    // head (CLAW.EXE, measured on a recording: on its side, 60 px up and
+    // 10 px behind his middle). The throw starts at this height.
+    static Point GetCarryOffset() { return Point(0, -60); }
+    // Height the throw starts from (above the carrier's position): the flight
+    // measured on the recording matched CLAW.EXE from here (the keg leaves
+    // his raised hands, above where it rests while carried).
+    static double GetThrowHeight() { return -72.0; }
 
 private:
-    void FollowCarrier();
+    // crouch: the first frame of the lift (frame042) - the keg upright in
+    // front of his chest instead of on its side above his head
+    void FollowCarrier(bool crouch);
+    bool CarrierCrouches();
     void Explode();
     void MoveTo(const Point& position);
 

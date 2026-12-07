@@ -643,6 +643,9 @@ public:
     virtual RaycastResult VRayCast(const Point& fromPoint, const Point& toPoint, uint32_t filterMask) = 0;
 
     virtual void VScaleActor(uint32_t actorId, double scale) = 0;
+    // Every solid box of the body becomes width x height (px), around its
+    // own middle. (Physics without boxes: nothing.)
+    virtual void VSetBoxSize(uint32_t actorId, const Point& size) { }
 
     // Save states: body transform, velocity, flags and collision filters.
     virtual void VSerializeBodyState(uint32_t actorId, class StateArchive& ar) { }

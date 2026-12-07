@@ -442,7 +442,7 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
             double dir = vx < -0.01 ? -1.0 : (vx > 0.01 ? 1.0 : 0.0);
             m_bLiftHeld = false;
             m_LiftChargeMs = 0;
-            Point start(m_pPositionComponent->GetX(), m_pPositionComponent->GetY() + PowderKegComponent::GetCarryOffset().y);
+            Point start(m_pPositionComponent->GetX(), m_pPositionComponent->GetY() + PowderKegComponent::GetThrowHeight());
             ReleaseCarried(start, Point(dir * 225.0, 0), (float)(2000.0 / (9.8 * 75.0)));
         }
         else if (m_bLiftHeld)
@@ -701,7 +701,7 @@ void ClawControllableComponent::ThrowKeg()
     }
 
     double facing = (m_Direction == Direction_Left) ? -1.0 : 1.0;
-    Point start(m_pPositionComponent->GetX() + facing * 35, m_pPositionComponent->GetY() + PowderKegComponent::GetCarryOffset().y);
+    Point start(m_pPositionComponent->GetX() + facing * 35, m_pPositionComponent->GetY() + PowderKegComponent::GetThrowHeight());
     Point velocity;
     float gravityScale = -1.0f;
     if (g_pApp->GetGlobalOptions()->originalMovement)
