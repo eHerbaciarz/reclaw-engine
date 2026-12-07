@@ -146,6 +146,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [PS2/DC] Przed ekranem mapy (koniec poziomu) opróżniane pamięci podręczne grafik, dźwięków i plików – na PS2 brak pamięci = czarny ekran po kawałku mapy | 6243aee |
 | [ ] | [PS2/DC] Ekran mapy czyta kopię swojego XML (opróżnienie pamięci podręcznych zwalniało go w trakcie – znowu czarny ekran) | 3ad9c35 |
 | [ ] | [wspólne] Pamięć podręczna zasobów: plik, który nie mieści się w pamięci, jest pomijany zamiast wywalać grę (PS2: muzyka mapy 650 KB po poziomie 1) | 1d81a40 |
+| [ ] | [PS2/DC] Przed zbudowaniem strony menu opróżniana pamięć podręczna plików (Kody w menu pauzy w poziomie 1: brak pamięci, czarny ekran) | 698c686 |
 
 ## Skrypty testowe [skrypty]
 
