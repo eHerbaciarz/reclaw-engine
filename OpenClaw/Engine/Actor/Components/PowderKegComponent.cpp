@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "PowderKegComponent.h"
 #include "PositionComponent.h"
 #include "RenderComponent.h"
@@ -33,6 +34,26 @@ PowderKegComponent::PowderKegComponent()
     m_CarrierId(0),
     m_FlightTime(0)
 {
+}
+
+// the kegs being carried (by actor id: an actor may go away between steps)
+static std::vector<uint32> s_CarriedKegs;
+
+void PowderKegComponent::FollowCarriersAfterPhysics()
+{
+    if (s_CarriedKegs.empty() || !g_pApp->GetGameLogic()) return;
+    for (size_t i = 0; i < s_CarriedKegs.size();)
+    {
+        StrongActorPtr pActor = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(s_CarriedKegs[i]));
+        shared_ptr<PowderKegComponent> pKeg = pActor ? MakeStrongPtr(pActor->GetComponent<PowderKegComponent>(PowderKegComponent::g_Name)) : nullptr;
+        if (!pKeg || pKeg->m_State != KegState_Carried)
+        {
+            s_CarriedKegs.erase(s_CarriedKegs.begin() + i);
+            continue;
+        }
+        pKeg->FollowCarrier(pKeg->CarrierCrouches());
+        ++i;
+    }
 }
 
 bool PowderKegComponent::CanBeLifted() const
@@ -73,6 +94,8 @@ void PowderKegComponent::OnLifted(uint32 carrierId)
     m_State = KegState_Carried;
     m_CarrierId = carrierId;
     g_pApp->GetGameLogic()->VGetGamePhysics()->VDeactivate(m_pOwner->GetGUID());
+    if (std::find(s_CarriedKegs.begin(), s_CarriedKegs.end(), m_pOwner->GetGUID()) == s_CarriedKegs.end())
+        s_CarriedKegs.push_back(m_pOwner->GetGUID());
     FollowCarrier(true);
 }
 
@@ -93,6 +116,12 @@ void PowderKegComponent::Throw(const Point& position, const Point& velocity, flo
     m_FlightTime = 0;
     m_ThrowVelocity = velocity;
     m_LastVelocity = velocity;
+    m_CeilingBounces = 0;
+    // (turned to the way it flies, as it was in his hands)
+    if (auto pRender = MakeStrongPtr(m_pOwner->GetComponent<ActorRenderComponent>()))
+    {
+        if (fabs(velocity.x) > 0.001) pRender->SetMirrored(velocity.x < 0);
+    }
 }
 
 void PowderKegComponent::Drop(const Point& position)
@@ -148,6 +177,12 @@ void PowderKegComponent::FollowCarrier(bool crouch)
                                 : Point(-10.0 * facing, GetCarryOffset().y);
     MoveTo(pCarrier->GetPositionComponent()->GetPosition() + offset);
     ShowFrame(crouch ? 1 : 14);
+    // CLAW.EXE turns the keg with Claw (it lies the other way round when he
+    // faces left)
+    if (auto pKegRender = MakeStrongPtr(m_pOwner->GetComponent<ActorRenderComponent>()))
+    {
+        pKegRender->SetMirrored(facing < 0);
+    }
 }
 
 void PowderKegComponent::Explode()
@@ -185,6 +220,7 @@ void PowderKegComponent::VUpdate(uint32 msDiff)
 
     Point velocity = pPhysics->VGetVelocity(m_pOwner->GetGUID());
     Point change(velocity.x - m_LastVelocity.x, velocity.y - m_LastVelocity.y);
+    m_PrevVelocity = m_LastVelocity;
     m_LastVelocity = velocity;
 
     if (m_FlightTime < kArmTimeMs)
@@ -193,6 +229,19 @@ void PowderKegComponent::VUpdate(uint32 msDiff)
     }
 
     double throwSpeed = std::max(1.0, (double)m_ThrowVelocity.Length());
+    // A ceiling: it was going up and now does not, its sideways speed kept.
+    // CLAW.EXE bounces the keg off it (it flies on, downwards) - it blows up
+    // on the floor, a wall or an enemy (MK's recording 07.12).
+    if (m_PrevVelocity.y < -0.05 * throwSpeed && velocity.y > m_PrevVelocity.y + kImpactFactor * throwSpeed * 0.5 &&
+        fabs(velocity.x - m_PrevVelocity.x) < 0.25 * std::max(0.05 * throwSpeed, fabs(m_PrevVelocity.x)) &&
+        m_CeilingBounces < 3)
+    {
+        ++m_CeilingBounces;
+        const Point bounced(m_PrevVelocity.x, -0.5 * m_PrevVelocity.y);
+        pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), bounced);
+        m_LastVelocity = bounced;
+        return;
+    }
     if (change.Length() > kImpactFactor * throwSpeed ||
         velocity.Length() < 0.05 * throwSpeed ||
         m_FlightTime > kMaxFlightTimeMs)

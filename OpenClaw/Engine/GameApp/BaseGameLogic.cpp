@@ -4,6 +4,7 @@
 #include "../PortFeatures.h"
 #include <map>
 #include <cstdio>
+#include "../Actor/Components/PowderKegComponent.h"
 #include "../Actor/ActorFactory.h"
 #include "../UserInterface/HumanView.h"
 #include "../Util/StartupTrace.h"
@@ -1672,6 +1673,7 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
                 {
                     m_pPhysics->VOnUpdate(msDiff);
                     m_pPhysics->VSyncVisibleScene();
+                    PowderKegComponent::FollowCarriersAfterPhysics();
                 }
                 else
                 {

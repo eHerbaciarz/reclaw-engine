@@ -33,6 +33,11 @@ public:
     virtual void VOnStateRestored() override;
 
     bool CanBeLifted() const;
+
+    // After the physics step: every carried keg goes to its carrier's new
+    // position (from its own update it followed the position of the step
+    // before - the keg shook against Claw's hands as he walked).
+    static void FollowCarriersAfterPhysics();
     bool IsCarried() const { return m_State == KegState_Carried; }
 
     // Claw picked the keg up: it is taken out of the physics world and
@@ -69,6 +74,8 @@ private:
     uint32 m_CarrierId;
     int m_FlightTime;
     Point m_LastVelocity;
+    Point m_PrevVelocity;      // the velocity before the last step
+    int m_CeilingBounces = 0;
     Point m_ThrowVelocity;
 };
 

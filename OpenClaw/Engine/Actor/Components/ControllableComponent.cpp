@@ -475,6 +475,13 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
             Point start(m_pPositionComponent->GetX(), m_pPositionComponent->GetY() + PowderKegComponent::GetThrowHeight());
             ReleaseCarried(start, Point(dir * 225.0, 0), (float)(2000.0 / (9.8 * 75.0)));
         }
+        else if (m_bLiftHeld && m_LiftChargeMs + (int)msDiff >= 3000)
+        {
+            // CLAW.EXE: held to full strength (3 s), he throws by himself
+            // (MK 07.12: ReClaw let him hold it for ever)
+            m_LiftChargeMs = 3000;
+            OnLiftReleased();
+        }
         else if (m_bLiftHeld)
         {
             m_LiftChargeMs += msDiff;

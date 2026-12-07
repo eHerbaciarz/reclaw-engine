@@ -681,7 +681,7 @@ set_velocity:
             else if (dir == 0 && grounded) { m_RunMs = 0; m_RunDir = 0; }
         }
 
-        // CLAW.EXE: carrying a keg Claw shuffles at 30 px/s, stands still
+        // CLAW.EXE: carrying a keg Claw walks slowly (60 px/s), stands still
         // while winding up a throw and cannot jump.
         bool carrying = false, windingUp = false;
         if (original)
@@ -771,8 +771,19 @@ set_velocity:
                 }
                 if (carrying)
                 {
-                    px = windingUp ? 0.0 : 30.0;
+                    // 30 px/s in the code we read; MK's recording 07.12
+                    // (CLAW.EXE side by side) measures ~60 px/s walking
+                    // with a keg - the ground speeds measure faster than
+                    // the code too (above)
+                    px = windingUp ? 0.0 : 60.0;
                     m_RunMs = 0;
+                    // winding up he stands, but still turns to the arrow
+                    // pressed (CLAW.EXE; he could not turn: the way he faces
+                    // comes from his speed)
+                    if (windingUp)
+                    {
+                        SetDirection(m_CurrentSpeed.x < 0 ? Direction_Left : Direction_Right);
+                    }
                 }
                 // ...and the legs move faster (frame times x0.9 / x0.8)
                 if (auto pAnim = MakeStrongPtr(m_pOwner->GetComponent<AnimationComponent>()))
