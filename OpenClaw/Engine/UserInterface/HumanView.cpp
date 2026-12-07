@@ -21,6 +21,11 @@
 #include <SDL2/SDL_ttf.h>
 #include "../Resource/Loaders/MidiLoader.h"
 #include "../Resource/Loaders/WavLoader.h"
+#include "../Resource/Loaders/PidLoader.h"
+#include "../Resource/ResourceMgr.h"
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#include <malloc.h>
+#endif
 #include "../Resource/Loaders/XmlLoader.h"
 #include "../Resource/Loaders/PcxLoader.h"
 #include "../Graphics2D/Image.h"
@@ -807,6 +812,21 @@ void HumanView::LoadScoreScreen(TiXmlElement* pScoreScreenRootElem)
 
     g_pApp->GetAudio()->StopAllSounds();
     STARTUP_TRACE("score screen: sounds stopped");
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // PS2/Dreamcast memory: the finished level's pictures, sounds and files
+    // leave the caches before the map's are loaded. Kept, they split the free
+    // memory into pieces: the map's 300-650 KB blocks did not fit (PS2, level
+    // 1 end: 13 MB free in a 26 MB heap, black screen).
+    PidResourceLoader::ClearKept();
+    WavResourceLoader::ClearKept();   // (all sounds were stopped above)
+    g_pApp->GetResourceCache()->ClearKeptFiles();
+    g_pApp->GetResourceMgr()->VFlush();
+    {
+        const struct mallinfo mi = mallinfo();
+        STARTUP_TRACE(("score screen: caches flushed, heap in use " + std::to_string(mi.uordblks / 1024) +
+                       " KB, arena " + std::to_string(mi.arena / 1024) + " KB").c_str());
+    }
+#endif
 
     LOG("Initializing score screen ...");
     shared_ptr<ScreenElementScoreScreen> pScoreScreen(new ScreenElementScoreScreen(g_pApp->GetRenderer()));
