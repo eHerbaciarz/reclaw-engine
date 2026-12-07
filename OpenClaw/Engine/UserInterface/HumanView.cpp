@@ -2295,6 +2295,14 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
         s_Elapsed = 0;
         // the level as it is now: what the roll carries
         CaptureEffectFrame();
+        {
+            int tw = 0, th = 0, fw = 0, fh = 0;
+            if (SDL_Texture* pT = SDL_GetRenderTarget(pRenderer)) SDL_QueryTexture(pT, NULL, NULL, &tw, &th);
+            else SDL_GetRendererOutputSize(pRenderer, &tw, &th);
+            if (m_pEffectFrame) SDL_QueryTexture(m_pEffectFrame, NULL, NULL, &fw, &fh);
+            LOG_WARNING("Level opening: drawing " + ToStr(tw) + "x" + ToStr(th) + ", level picture " +
+                        ToStr(fw) + "x" + ToStr(fh) + ", scale " + ToStr(g_pApp->GetScale().x));
+        }
         SoundInfo soundInfo(SOUND_GAME_FLAG_WAVE);
         IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(soundInfo)));
     }
@@ -2479,8 +2487,16 @@ void HumanView::CaptureEffectFrame()
 #endif
     SDL_Renderer* pRenderer = g_pApp->GetRenderer();
     if (!pRenderer || !m_pScene) return;
+    // As large as what the game draws into: with a render target (PC
+    // fullscreen, consoles) that is the target, not the window. A window-sized
+    // picture held the level in its corner, and the roll and the death effect
+    // showed it shrunk.
     int w = 0, h = 0;
-    SDL_GetRendererOutputSize(pRenderer, &w, &h);
+    if (SDL_Texture* pTarget = SDL_GetRenderTarget(pRenderer))
+    {
+        if (SDL_QueryTexture(pTarget, NULL, NULL, &w, &h) != 0) w = h = 0;
+    }
+    if (w <= 0 || h <= 0) SDL_GetRendererOutputSize(pRenderer, &w, &h);
     if (w <= 0 || h <= 0) return;
     if (m_pEffectFrame)
     {
