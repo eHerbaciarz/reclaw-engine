@@ -5,7 +5,7 @@
 #include <malloc.h>
 #include <SDL2/SDL_log.h>
 
-static void* ReclawNew(std::size_t n)
+static void* ReclawTryNew(std::size_t n, const char* kind)
 {
     if (n == 0) n = 1;
     if (void* p = std::malloc(n)) return p;
@@ -13,21 +13,30 @@ static void* ReclawNew(std::size_t n)
     if (s_Count++ < 5)
     {
         const struct mallinfo mi = mallinfo();
-        SDL_Log("ERROR: out of memory: new of %u bytes (heap in use %d KB, arena %d KB)",
+        SDL_Log("ERROR: out of memory: %s of %u bytes (heap in use %d KB, arena %d KB)", kind,
                 (unsigned)n, (int)(mi.uordblks / 1024), (int)(mi.arena / 1024));
     }
+    return nullptr;
+}
+
+static void* ReclawNew(std::size_t n)
+{
+    if (void* p = ReclawTryNew(n, "new")) return p;
     throw std::bad_alloc();
 }
 
 void* operator new(std::size_t n) { return ReclawNew(n); }
 void* operator new[](std::size_t n) { return ReclawNew(n); }
+// nothrow: no throw/catch at all. A bad_alloc thrown here never reached the
+// catch - the PS2 game ended ("# Restart" in PCSX2) every time memory ran out,
+// even where the code checks for NULL (the map screen's 650 KB sound).
 void* operator new(std::size_t n, const std::nothrow_t&) noexcept
 {
-    try { return ReclawNew(n); } catch (...) { return nullptr; }
+    return ReclawTryNew(n, "new (nothrow)");
 }
 void* operator new[](std::size_t n, const std::nothrow_t&) noexcept
 {
-    try { return ReclawNew(n); } catch (...) { return nullptr; }
+    return ReclawTryNew(n, "new[] (nothrow)");
 }
 void operator delete(void* p) noexcept { std::free(p); }
 void operator delete[](void* p) noexcept { std::free(p); }
