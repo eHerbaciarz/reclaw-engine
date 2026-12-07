@@ -152,6 +152,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [PS2/DC] Przed zbudowaniem strony menu opróżniana pamięć podręczna plików (Kody w menu pauzy w poziomie 1: brak pamięci, czarny ekran) | 698c686 |
 | [ ] | [wspólne] Muzyka, która nie mieści się w pamięci, jest pomijana zamiast wywalać grę (PS2: mapa po poziomie 1, druga próba) | bb085b7 |
 | [ ] | [PS2] Renderer: pamięć tekstury zwalniana dopiero po wysłaniu klatki do GS (wcześniej śmieci w VRAM: kropki przy skarbach, znikające cyfry HUD) | 14f18cc |
+| [ ] | [PS2/DC] Zdarzenie, którego obsłudze brakuje pamięci, jest pomijane zamiast restartu gry (dźwięk tła mapy po poziomie 1) | 598dfe1 |
 
 ## Skrypty testowe [skrypty]
 
