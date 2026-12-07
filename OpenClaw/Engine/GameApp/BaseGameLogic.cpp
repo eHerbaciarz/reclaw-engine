@@ -387,6 +387,8 @@ static shared_ptr<Image> LoadOriginalLoadingScreen(const std::string& path)
 // no bar yet) and goes back to black when the level is ready (0.27 s).
 static float s_LoadingBrightness = 1.0f;
 static bool s_LoadingShowBar = true;
+static bool s_LoadingFading = false;
+static uint32 s_LoadingLastShownMs = 0;
 
 void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress);
 
@@ -395,6 +397,7 @@ static void FadeLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRec
 {
     const uint32 start = SDL_GetTicks();
     s_LoadingShowBar = showBar;
+    s_LoadingFading = true;
     for (;;)
     {
         const uint32 t = SDL_GetTicks() - start;
@@ -406,6 +409,7 @@ static void FadeLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRec
     }
     s_LoadingBrightness = 1.0f;
     s_LoadingShowBar = true;
+    s_LoadingFading = false;
 }
 
 void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress)
@@ -416,6 +420,19 @@ void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Po
     while (SDL_PollEvent(&evt))
     {
         g_pApp->OnEvent(evt);
+    }
+
+    // The bar is drawn at most every 50 ms while the level loads: each
+    // picture shown waits for the screen's refresh (vsync, ~16 ms), and the
+    // bar moving by 1 % ~100 times took ~1.5 s of level 1's ~2.8 s.
+    if (!s_LoadingFading && progress > 0.0f && progress < 100.0f)
+    {
+        const uint32 now = SDL_GetTicks();
+        if (now - s_LoadingLastShownMs < 50)
+        {
+            return;
+        }
+        s_LoadingLastShownMs = now;
     }
 
     SDL_Renderer* pRenderer = g_pApp->GetRenderer();
@@ -674,6 +691,18 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     ActorFactory::SetRecordCreationData(Platform::SupportsSaveStates() || Race::IsActive());
 #endif
 
+    // Time of each loading step, in reclaw.log (CLAW.EXE loads a level in
+    // about half the time - what takes it is seen here)
+    const uint32 loadStartMs = SDL_GetTicks();
+    uint32 loadStepMs = loadStartMs;
+    std::string loadSteps;
+    auto LoadStep = [&](const char* name)
+    {
+        const uint32 now = SDL_GetTicks();
+        loadSteps += std::string(loadSteps.empty() ? "" : ", ") + name + " " + ToStr((int)(now - loadStepMs));
+        loadStepMs = now;
+    };
+
     float loadingProgress = 0.0f;
     float lastProgress = 0.0f;
 
@@ -707,6 +736,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 #endif
 
     FadeLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress, 0.0f, 1.0f, 750, false);
+    LoadStep("fade-in");
 
     // Preload the level's pictures and sounds - after the loading screen is
     // up (it used to happen before it: the menu froze for seconds on the
@@ -730,6 +760,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     }
 #endif
     TraceLevel("preload done");
+    LoadStep("preload");
 
     // ============== LEVEL LOADING ==============
 
@@ -854,6 +885,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 10.0f;
     TraceLevel("tiles described");
+    LoadStep("level file");
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
 
     // Get number of actors to estimate loading progress
@@ -1020,6 +1052,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 95.0f;
     TraceLevel("actors created");
+    LoadStep("actors");
 #if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
     ActorMemByType::Report("all actors");
     ActorMemByType::s_Types.clear();
@@ -1064,6 +1097,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         const size_t soundBytes = g_pApp->GetResourceCache()->KeepFiles(sounds, 6u * 1024 * 1024);
         soundsLoaded = soundBytes / 1024;
         RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, 99.0f);
+    LoadStep("pictures+sounds");
         LOG_WARNING("Level preload: " + ToStr((int)imagesLoaded) + " of " + ToStr((int)images.size()) + " pictures" +
                     (imagesStopped ? " (stopped: GPU memory)" : "") + ", " + ToStr((int)sounds.size()) + " sound files, " +
                     ToStr((int)soundsLoaded) + " KB kept" + (soundsStopped ? "" : "") +
@@ -1159,7 +1193,11 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 100.0f;   
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
+    LoadStep("rest");
     FadeLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress, 1.0f, 0.0f, 270, true);
+    LoadStep("fade-out");
+    LOG_WARNING("Level " + ToStr(m_pCurrentLevel->GetLevelNumber()) + " loaded in " + ToStr((int)(SDL_GetTicks() - loadStartMs)) +
+                " ms (" + loadSteps + ")");
 
     LOG("Level loaded !");
     LOG("Level name: " + m_pCurrentLevel->m_LevelName);
