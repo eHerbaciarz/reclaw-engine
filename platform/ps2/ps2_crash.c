@@ -76,6 +76,14 @@ static int ReclawExceptionHandler(EE_RegFrame* frame)
     return 0;
 }
 
+// The watchdog thread above the main thread (priority 1): priority 0, the
+// highest (shared with ps2sdk's kernel top thread; the watchdog sleeps 1 s at
+// a time).
+void ReclawRaiseThreadToTop(void)
+{
+    ChangeThreadPriority(GetThreadId(), 0);
+}
+
 void ReclawInstallCrashHandler(void)
 {
     static const int codes[] = { 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13 };
