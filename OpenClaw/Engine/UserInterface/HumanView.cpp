@@ -815,6 +815,10 @@ void HumanView::LoadScoreScreen(TiXmlElement* pScoreScreenRootElem)
     g_pApp->GetAudio()->StopAllSounds();
     STARTUP_TRACE("score screen: sounds stopped");
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // (the score screen's XML lives in the resource cache: a copy of it is
+    // used, the cache's copy goes with the flush below)
+    std::unique_ptr<TiXmlNode> pXmlCopy(pScoreScreenRootElem ? pScoreScreenRootElem->Clone() : nullptr);
+    pScoreScreenRootElem = pXmlCopy ? pXmlCopy->ToElement() : nullptr;
     // PS2/Dreamcast memory: the finished level's pictures, sounds and files
     // leave the caches before the map's are loaded. Kept, they split the free
     // memory into pieces: the map's 300-650 KB blocks did not fit (PS2, level
