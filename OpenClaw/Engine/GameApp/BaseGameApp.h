@@ -301,7 +301,25 @@ public:
   inline SDL_Renderer *GetRenderer() const { return m_pRenderer; }
   // TODO: Memory leak most likely
   inline WapPal *GetCurrentPalette() const { return m_pPalette; }
-  void SetCurrentPalette(WapPal *palette) { m_pPalette = palette; }
+  // A copy is kept: the palette given lives in the resource cache and goes
+  // when the cache drops it (PS2: 2 MB cache, flushed before menus) - the
+  // pointer then read freed memory, and pictures loaded later were decoded
+  // with garbage colours (green boxes around sprites, broken HUD digits).
+  // (PS2/Dreamcast only: elsewhere the cache is big enough, and the pixel
+  // filter's Refilter tells levels apart by this pointer)
+  void SetCurrentPalette(WapPal *palette)
+  {
+#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+    m_pPalette = palette;
+    return;
+#endif
+    if (palette) {
+      memmove(&m_PaletteCopy, palette, sizeof(m_PaletteCopy));
+      m_pPalette = &m_PaletteCopy;
+    } else {
+      m_pPalette = NULL;
+    }
+  }
   // Deprecated. Use GetResourceMgr()
   std::shared_ptr<ResourceCache> GetResourceCache() const;
   inline IResourceMgr *GetResourceMgr() const { return m_pResourceMgr; }
@@ -462,6 +480,7 @@ private:
   SDL_Renderer *m_pRenderer;
   SDL_Texture *m_pRenderTarget = nullptr;
   WapPal *m_pPalette;
+  WapPal m_PaletteCopy;
 
   bool m_IsRunning;
   bool m_QuitRequested;
