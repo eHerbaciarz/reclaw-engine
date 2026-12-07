@@ -228,6 +228,7 @@ private:
     std::string m_AnimLift;
     std::string m_AnimDuckLift;
     std::string m_AnimThrow;
+    std::string m_AnimWindup;   // frame044, made in VPostInit
     std::string m_AnimCarryStand;
     std::string m_AnimCarryWalk;
     std::string m_AnimCarryJump;

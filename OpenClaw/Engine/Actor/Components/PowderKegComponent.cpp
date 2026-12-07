@@ -136,7 +136,16 @@ void PowderKegComponent::FollowCarrier(bool crouch)
     {
         facing = pRender->IsMirrored() ? -1.0 : 1.0;
     }
-    const Point offset = crouch ? Point(31.0 * facing, -25.0) : Point(-10.0 * facing, GetCarryOffset().y);
+    // Winding up (frame044, leaning back): his hands are ~5 px further back
+    // and 1.5 px lower than in frame043 (the PIDs' offsets in CLAW.REZ).
+    bool windup = false;
+    if (auto pAnim = MakeStrongPtr(pCarrier->GetComponent<AnimationComponent>(AnimationComponent::g_Name)))
+    {
+        windup = pAnim->GetCurrentAnimation() && pAnim->GetCurrentAnimationName() == "reclaw_liftwindup";
+    }
+    const Point offset = crouch ? Point(31.0 * facing, -25.0)
+                       : windup ? Point(-15.0 * facing, GetCarryOffset().y + 1.5)
+                                : Point(-10.0 * facing, GetCarryOffset().y);
     MoveTo(pCarrier->GetPositionComponent()->GetPosition() + offset);
     ShowFrame(crouch ? 1 : 14);
 }

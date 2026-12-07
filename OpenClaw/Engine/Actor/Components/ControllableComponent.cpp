@@ -132,6 +132,36 @@ void ClawControllableComponent::VPostInit()
     m_AnimCarryJump = FindAnimation({ "liftjump", "carryjump", "jumplift", "lift2" });
     m_AnimCarryFall = FindAnimation({ "liftfall", "carryfall", "falllift", "lift2" });
     m_AnimDuckLift = FindAnimation({ "ducklift" });
+    // Winding up a throw (the button held): CLAW.EXE leans Claw back with the
+    // keg, frame044 - between holding it up (043) and the throw (045). The
+    // REZ has no animation with it, so it is made here from that frame.
+    if (m_pClawAnimationComponent && !m_AnimCarryStand.empty())
+    {
+        std::string windup = "reclaw_liftwindup";
+        if (!m_pClawAnimationComponent->HasAnimation(windup))
+        {
+            std::shared_ptr<Animation> pStand = m_pClawAnimationComponent->FindAnimation(m_AnimCarryStand);
+            if (pStand && !pStand->GetAnimFrames().empty())
+            {
+                AnimationFrame frame = pStand->GetAnimFrames()[0];
+                frame.imageId = 44;
+                frame.imageName = "frame044";
+                frame.duration = 100;
+                frame.hasEvent = false;
+                frame.eventName = "";
+                std::vector<AnimationFrame> frames(1, frame);
+                std::shared_ptr<Animation> pWindup = Animation::CreateAnimation(frames, windup.c_str(), m_pClawAnimationComponent);
+                if (pWindup && m_pClawAnimationComponent->AddAnimation(windup, pWindup))
+                {
+                    m_AnimWindup = windup;
+                }
+            }
+        }
+        else
+        {
+            m_AnimWindup = windup;
+        }
+    }
     LOG("Keg animations: lift='" + m_AnimLift + "' throw='" + m_AnimThrow + "' stand='" + m_AnimCarryStand +
         "' walk='" + m_AnimCarryWalk + "' jump='" + m_AnimCarryJump + "' fall='" + m_AnimCarryFall + "'");
     m_pExclamationMark = MakeStrongPtr(m_pOwner->GetComponent<FollowableComponent>()).get();
@@ -448,6 +478,13 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
         else if (m_bLiftHeld)
         {
             m_LiftChargeMs += msDiff;
+            // leaning back with the keg while the throw is held (standing)
+            if (!m_AnimWindup.empty() && m_OneShotAnimLeftMs <= 0 &&
+                (m_State == ClawState_Standing || m_State == ClawState_Idle) &&
+                m_pClawAnimationComponent->GetCurrentAnimationName() != m_AnimWindup)
+            {
+                m_pClawAnimationComponent->SetAnimation(m_AnimWindup);
+            }
         }
     }
 
@@ -487,7 +524,8 @@ bool ClawControllableComponent::SetClawAnimation(const std::string& animName)
     if (m_CarriedKegId != 0)
     {
         const std::string* pReplacement = nullptr;
-        if (animName == "stand" || animName == "idle" || animName == "lookup" || animName == "land") pReplacement = &m_AnimCarryStand;
+        if (animName == "stand" || animName == "idle" || animName == "lookup" || animName == "land")
+            pReplacement = (m_bLiftHeld && !m_AnimWindup.empty()) ? &m_AnimWindup : &m_AnimCarryStand;
         else if (animName == "walk") pReplacement = &m_AnimCarryWalk;
         else if (animName == "jump") pReplacement = &m_AnimCarryJump;
         else if (animName == "fall" || animName == "highfall") pReplacement = &m_AnimCarryFall;
