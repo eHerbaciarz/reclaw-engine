@@ -712,6 +712,9 @@ set_velocity:
                 m_OrigJumpTarget = 45.0f;
                 m_OrigJumpLastHeight = m_HeightInAir;
                 m_OrigJumpFrames = 0;
+                // where he took off from: the height of the jump is counted
+                // from here (see below)
+                m_OrigJumpStartY = m_pOwner->GetPositionComponent()->GetY() + m_HeightInAir;
                 m_MaxJumpHeight = (int)(250 * m_OrigJumpRate) + 4;
                 if (g_pApp->GetGameCheats()->clawInfiniteJump) m_MaxJumpHeight = 100000;
             }
@@ -723,13 +726,19 @@ set_velocity:
                 {
                     m_OrigJumpHoldMs = std::min(250, m_OrigJumpHoldMs + (int)msDiff);
                     m_OrigJumpTarget = std::max(m_OrigJumpTarget, m_OrigJumpHoldMs * m_OrigJumpRate);
-                    if (unlimited) m_OrigJumpTarget = std::max(m_OrigJumpTarget, (float)m_HeightInAir + 60.0f);
+                    if (unlimited) m_OrigJumpTarget = std::max(m_OrigJumpTarget, (float)(m_OrigJumpStartY - m_pOwner->GetPositionComponent()->GetY()) + 60.0f);
                 }
-                const float left = m_OrigJumpTarget - m_HeightInAir;
+                // Height above the take-off, not m_HeightInAir: rising along a
+                // wall the foot sensor brushes the wall's tiles, a "landing"
+                // resets m_HeightInAir to 0 and the jump went on as if it had
+                // just started - a second 145 px rise from 127 px up, onto a
+                // step 192 px high the original cannot reach (MK 07.12).
+                const float risen = (float)(m_OrigJumpStartY - m_pOwner->GetPositionComponent()->GetY());
+                const float left = m_OrigJumpTarget - risen;
                 // a ceiling stops the rise: the height did not grow last step
-                const bool blocked = m_OrigJumpFrames > 2 && m_NumFootContacts == 0 &&
-                                     m_HeightInAir - m_OrigJumpLastHeight < 0.05f;
-                m_OrigJumpLastHeight = m_HeightInAir;
+                const bool blocked = m_OrigJumpFrames > 2 &&
+                                     risen - m_OrigJumpLastHeight < 0.05f;
+                m_OrigJumpLastHeight = risen;
                 m_OrigJumpFrames++;
                 if (left <= 0.5f || blocked || m_IsFalling || m_IsClimbing ||
                     m_pControllableComponent->VIsAttachedToRope())
