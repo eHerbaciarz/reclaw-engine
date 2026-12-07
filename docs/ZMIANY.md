@@ -138,6 +138,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [PS2] Efekt śmierci/teleportu bez zapamiętanego obrazu poziomu (560 KB, przy każdej śmierci brakowało pamięci; renderer PS2 i tak nie rysuje do tekstur) | 6bef78d |
 | [ ] | [PS2] Błędy procesora (zły adres, błąd szyny, dzielenie przez zero…) zapisywane w reclaw.log z adresem w programie zamiast cichego zawieszenia | 017bba2 |
 | [ ] | [PS2] Watchdog, błędy procesora i „ReClaw alive” co 20 s także na port szeregowy EE (log PCSX2) – działa nawet gdy IOP/zapis reclaw.log stoi | b9f220f |
+| [ ] | [PS2] Wątek watchdoga ponad głównym wątkiem gry (priorytet 0 zamiast 32 – wcześniej nie działał, gdy gra kręciła się w pętli) | 8d13da3 |
 
 ## Skrypty testowe [skrypty]
 
