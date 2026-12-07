@@ -145,6 +145,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [PS2] Plik `save/log_serial.txt` = log tylko na port szeregowy EE (emulog.txt PCSX2), gra nic nie zapisuje przez host: | d6c4f88 |
 | [ ] | [PS2/DC] Przed ekranem mapy (koniec poziomu) opróżniane pamięci podręczne grafik, dźwięków i plików – na PS2 brak pamięci = czarny ekran po kawałku mapy | 6243aee |
 | [ ] | [PS2/DC] Ekran mapy czyta kopię swojego XML (opróżnienie pamięci podręcznych zwalniało go w trakcie – znowu czarny ekran) | 3ad9c35 |
+| [ ] | [wspólne] Pamięć podręczna zasobów: plik, który nie mieści się w pamięci, jest pomijany zamiast wywalać grę (PS2: muzyka mapy 650 KB po poziomie 1) | 1d81a40 |
 
 ## Skrypty testowe [skrypty]
 
