@@ -836,8 +836,15 @@ void PatrolEnemyAIStateComponent::CommenceIdleBehaviour()
     {
         m_pWalkAction->isActive = false;
         m_pIdleAction->isActive = true;
-        m_pIdleAction->activeAnimIdx = 0;
-        m_pAnimationComponent->SetAnimation(m_pIdleAction->animations[0]);
+        // CLAW.EXE: the pause at the end of the patrol path is not always
+        // the same - on MK's recording (08.12, level 1) one officer stood
+        // ~1 s, another ~2 s or ~4 s. ReClaw always played all the idle
+        // animations (~4.5 s), so two officers on both sides of a ladder
+        // walked in step and one of them was always out of view. Now a
+        // random number of them (1..all) is played - the last ones.
+        const int idleCount = (int)m_pIdleAction->animations.size();
+        m_pIdleAction->activeAnimIdx = idleCount > 1 ? Util::GetRandomNumber(0, idleCount - 1) : 0;
+        m_pAnimationComponent->SetAnimation(m_pIdleAction->animations[m_pIdleAction->activeAnimIdx]);
         m_pAnimationComponent->GetCurrentAnimation()->SetDelay(m_pIdleAction->animDelay);
         m_pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0.0, 0.0));
         
