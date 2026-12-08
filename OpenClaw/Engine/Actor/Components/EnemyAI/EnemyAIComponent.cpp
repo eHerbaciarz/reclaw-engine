@@ -118,6 +118,19 @@ void EnemyAIComponent::VUpdate(uint32 msDiff)
     {
         return;
     }
+    if (m_bDead && m_LyingMs > 0)
+    {
+        // Thrown and landed: lies where he fell (the thrown picture), then gone
+        m_LyingMs -= (int)msDiff;
+        SetLiftAnimation({ "thrown", "fall", "hithigh" });
+        if (m_LyingMs <= 0)
+        {
+            shared_ptr<EventData_Destroy_Actor> pEvent(new EventData_Destroy_Actor(m_pOwner->GetGUID()));
+            IEventMgr::Get()->VQueueEvent(pEvent);
+            m_bCorpseGone = true;
+        }
+        return;
+    }
     if (m_bDead)
     {
         const double dt = msDiff / 1000.0;
@@ -623,7 +636,7 @@ void EnemyAIComponent::UpdateLift(uint32 msDiff)
             return;
         }
         // above Claw's head, struggling, facing where Claw faces
-        Point pos = pCarrier->GetPositionComponent()->GetPosition() + Point(0, -80);
+        Point pos = pCarrier->GetPositionComponent()->GetPosition() + Point(0, -72);
         m_pPositionComponent->SetPosition(pos);
         g_pApp->GetGameLogic()->VGetGamePhysics()->VSetPosition(m_pOwner->GetGUID(), pos);
         if (auto pCtrl = MakeStrongPtr(pCarrier->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)))
@@ -635,8 +648,26 @@ void EnemyAIComponent::UpdateLift(uint32 msDiff)
             // CLAW.EXE: "lifted" while Claw picks him up, then "lifted2" above his head
             auto pClawAnim = MakeStrongPtr(pCarrier->GetComponent<AnimationComponent>(AnimationComponent::g_Name));
             const std::string clawAnim = pClawAnim ? pClawAnim->GetCurrentAnimationName() : "";
+            // CLAW.EXE (MK's recording 08.12): while Claw bends to pick him
+            // up he is held upright in front of Claw, his feet just off the
+            // floor ("lifted"); when Claw straightens up he is above his head,
+            // lying across ("lifted2"). ReClaw put him upright on Claw's head
+            // straight away.
+            bool bending = false;
             if (clawAnim == "lift" || clawAnim == "ducklift")
+            {
+                auto pCur = pClawAnim->GetCurrentAnimation();
+                const int n = pCur ? (int)pCur->GetAnimFramesSize() : 0;
+                bending = n > 1 && pCur->GetCurrentAnimationFrame()->idx < n - 1;
+            }
+            if (bending)
+            {
                 SetLiftAnimation({ "lifted", "hithigh" });
+                const double facing = pCtrl->GetFacing() == Direction_Left ? -1.0 : 1.0;
+                pos = pCarrier->GetPositionComponent()->GetPosition() + Point(facing * 25.0, -10.0);
+                m_pPositionComponent->SetPosition(pos);
+                g_pApp->GetGameLogic()->VGetGamePhysics()->VSetPosition(m_pOwner->GetGUID(), pos);
+            }
             else
                 SetLiftAnimation({ "lifted2", "lifted", "hithigh" });
         }
@@ -668,6 +699,21 @@ void EnemyAIComponent::UpdateLift(uint32 msDiff)
     shared_ptr<EventData_Move_Actor> pEvent(new EventData_Move_Actor(m_pOwner->GetGUID(), to));
     IEventMgr::Get()->VTriggerEvent(pEvent);
 
+    if (floor.foundIntersection && !wall.foundIntersection)
+    {
+        // CLAW.EXE: he lands on the floor and lies there in the thrown
+        // pose for a while (MK's recording 08.12: ~1.5 s), then he is gone
+        // (the floor is where the ray down from his flight met it; the
+        // thrown picture is ~70 px high, so its middle ~30 px above)
+        Point lie(to.x, from.y + floor.deltaY - 30);
+        m_pPositionComponent->SetPosition(lie);
+        pPhysics->VSetPosition(m_pOwner->GetGUID(), lie);
+        shared_ptr<EventData_Move_Actor> pLie(new EventData_Move_Actor(m_pOwner->GetGUID(), lie));
+        IEventMgr::Get()->VTriggerEvent(pLie);
+        m_LyingMs = 1500;
+        LandThrown(nullptr);
+        return;
+    }
     if (wall.foundIntersection || floor.foundIntersection || m_ThrowTime > 4000)
     {
         LandThrown(nullptr);

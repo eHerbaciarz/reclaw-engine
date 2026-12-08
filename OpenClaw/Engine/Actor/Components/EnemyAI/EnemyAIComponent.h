@@ -102,6 +102,9 @@ private:
     uint32 m_CarrierId = 0;
     Point m_ThrowVelocity;
     int m_ThrowTime = 0;
+    // CLAW.EXE: a thrown enemy lands lying in the thrown pose and stays there
+    // for a while before he is gone (ms left, 0 = not lying)
+    int m_LyingMs = 0;
 
     shared_ptr<PositionComponent> m_pPositionComponent;
     shared_ptr<ActorRenderComponent> m_pRenderComponent;
