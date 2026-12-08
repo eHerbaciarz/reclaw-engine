@@ -31,6 +31,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 | Skok przy ścianie (07.12, fe7fd060) | półka z nagrania MK na poziomie 1 – nie da się wskoczyć; zwykłe skoki na poziomach dalej wychodzą | sprawdzone skryptem na poziomie 1 |
 | Patrzenie góra / dół (07.12, 20cc8534) | kamera rusza po ok. 1 s trzymania, przesuwa się mniej (200 px) | nieprzetestowane |
 | Oficerowie przy drabinie (08.12, 74ea84aa) | poziom 1, drabina z oficerami po obu stronach: czy widać obu jak w oryginale, różne postoje na końcu ścieżki | sprawdzone skryptem: postoje 0,4–4,4 s |
+| WYJŚCIE w menu (08.12, 9d7d823b) | menu główne: WYJŚCIE pod POMOC, pytanie Tak / Nie, Tak zamyka grę, Nie / Esc wraca | sprawdzone skryptem na Linuksie |
 | Krawędzie (27.11) | po lądowaniu na brzegu kapitan nie zsuwa się; chodzenie po łączeniach kafelków bez zahaczania | sprawdzone skryptem (poziom 1) |
 | Drabina (27.11) | na szczycie staje, „w górę” nic nie robi, „w dół” schodzi; skok z drabiny | sprawdzone skryptem (poziom 1) |
 | Śmierć (27.11) | od wroga: animacja upadku, spada z miejsca przez podłogę; kolce/woda: jak dawniej; odrodzenie | sprawdzone skryptem (obrażenia z konsoli) |

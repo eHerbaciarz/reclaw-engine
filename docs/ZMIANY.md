@@ -103,6 +103,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Menu główne: WYJŚCIE na końcu listy (jak w oryginale), z pytaniem „Czy chcesz wyjść?” Tak / Nie – tylko na PC (Windows, Linux, macOS) | 9d7d823b |
 | [ ] | Lustrzane klawisze do nagrań obok oryginału; okno 4:3 z Enterem | acb881d, 0fb977b |
 | [ ] | Spokojny komunikat o braku CLAW.REZ | 0fb977b |
 | [ ] | Klawisze czytane po scancode; log w save\reclaw.log | 9591c2f |
