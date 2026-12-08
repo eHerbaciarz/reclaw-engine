@@ -64,6 +64,10 @@ struct b2TreeNode
 /// array late in loading, with the heap in pieces - set before the world is
 /// made, the array is taken while memory is still in one piece.
 extern int32 b2_treeInitialCapacity;
+/// ReClaw: a node array taken once, at program start (heap in one piece),
+/// used by the tree that fits in it instead of a new allocation; NULL = none.
+extern void* b2_treeStaticBuffer;
+extern int32 b2_treeStaticBytes;
 
 class b2DynamicTree
 {
@@ -151,6 +155,7 @@ private:
 	b2TreeNode* m_nodes;
 	int32 m_nodeCount;
 	int32 m_nodeCapacity;
+	bool m_nodesStatic;   // (ReClaw: m_nodes is b2_treeStaticBuffer)
 
 	int32 m_freeList;
 
