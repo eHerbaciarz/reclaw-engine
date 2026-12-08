@@ -797,6 +797,12 @@ bool HumanView::EnterMenu(TiXmlElement* pMenuData)
     m_ScreenElements.clear();
     VPushElement(m_pMenu);
 
+    if (m_bUnrollMenuOnEnter)
+    {
+        m_bUnrollMenuOnEnter = false;
+        TitleScroll::StartMenuUnroll();
+    }
+
     return true;
 }
 
@@ -1747,6 +1753,17 @@ void HumanView::TeleportActorDelegate(IEventDataPtr pEventData)
 
 void HumanView::IngameMenuEndGameDelegate(IEventDataPtr pEventData)
 {
+    // CLAW.EXE (MK's recording 08.12): "Koniec gry" > Tak fades the level
+    // (with the question still on it) to black in about half a second, and
+    // the main menu then unrolls from the middle, as when the game starts.
+    // ReClaw cut straight to the menu.
+#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+    if (!Race::IsActive() && !BossModes::IsActive())
+    {
+        FadeOutScreen(500);
+        m_bUnrollMenuOnEnter = true;
+    }
+#endif
     IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Enter_Menu()));
 }
 
@@ -2462,6 +2479,11 @@ void HumanView::FadeOutMenu(uint32 ms)
     {
         return;
     }
+    FadeOutScreen(ms);
+}
+
+void HumanView::FadeOutScreen(uint32 ms)
+{
     SDL_Renderer* pRenderer = g_pApp->GetRenderer();
     if (!pRenderer || !m_bRendering)
     {

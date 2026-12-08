@@ -121,6 +121,9 @@ protected:
     void RenderLevelReveal(SDL_Renderer* pRenderer);
     // Leaving the menu for a level: the menu goes dark first (CLAW.EXE: 0.5 s).
     void FadeOutMenu(uint32 ms);
+    // (from the level: "Koniec gry" fades the level out, the menu unrolls)
+    void FadeOutScreen(uint32 ms);
+    bool m_bUnrollMenuOnEnter = false;
 
 public:
     // Short message at the top of the screen (quick save / load feedback).
