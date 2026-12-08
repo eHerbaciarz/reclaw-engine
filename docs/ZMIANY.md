@@ -27,6 +27,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Skok nie rośnie już przy ścianie: Claw nie wskakuje na półkę na poziomie 1, na którą w oryginale się nie da (szczyt 145 px); w powietrzu przy ścianie bez animacji chodu | 0a660266 |
 | [ ] | Patrzenie w górę / w dół (góra, przysiad): kamera rusza po 1 s (było 1,5 s) i przesuwa się o 200 px (było 250); stare ustawienia z config.xml zamieniane same | 9a45ab3f |
 | [ ] | Wrogowie na patrolu stoją na końcu ścieżki losowo 1–4,5 s (było zawsze ~4,5 s), więc oficerowie przy drabinie na poziomie 1 nie chodzą już w tym samym rytmie | 90f383e9 |
+| [ ] | Podnoszenie wroga jak w oryginale: najpierw trzymany pionowo przed Clawem, potem w poprzek nad głową; rzucony leży na podłodze ~1,5 s (łup zostaje), zamiast odlatywać jak zabity mieczem | f4cd1779 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
@@ -73,6 +74,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Koniec gry → menu: poziom ściemnia się do czerni (~0,5 s), a menu rozwija się wałkiem od środka jak przy starcie (bez wyścigu, trybów bossów, PS2 / DC) | 318b80e8 |
 | [ ] | Tryby bossów: między poziomami czarny ekran zamiast mignięcia menu głównego (bez jego muzyki) | 73b14f7 |
 | [ ] | Opcje > Grafika: przednia warstwa wł./wył.; wygładzanie na PC | 8ca3c9e |
 | [ ] | Filmy, mapa tytułowa i ekran startowy bez podwójnego powiększenia | 20ff627 |
