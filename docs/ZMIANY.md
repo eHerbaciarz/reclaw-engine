@@ -159,6 +159,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [PS2/DC] Drzewo kolizji Box2D od razu na 16384 węzły (576 KB) przy tworzeniu świata – rośnięcie w trakcie ładowania poziomu 2 kończyło się crashem | 99b88f9 |
 | [ ] | [PS2/DC] Bieżąca paleta trzymana jako kopia (wskaźnik do pamięci podręcznej po jej opróżnieniu dawał śmieciowe kolory: zielone prostokąty wokół grafik, zepsute cyfry HUD) | 31637e0 |
 | [ ] | [PS2] Zapis stanu / cofanie czasu (tryby eksperymentalne) zablokowane – z experimental=1 poziom 1 zajmował 24 MB i brakowało pamięci (czarny ekran) | 6440a62 |
+| [ ] | [PS2/DC] Tablica drzewa kolizji Box2D (576 KB) rezerwowana raz przy starcie programu i używana przez każdy poziom – po mapie nie było już ciągłego bloku na nią | 4c94b65 |
 
 ## Skrypty testowe [skrypty]
 
