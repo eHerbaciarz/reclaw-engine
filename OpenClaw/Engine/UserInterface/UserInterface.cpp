@@ -2444,7 +2444,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             m_bVisible = false;
         }
         else if (conditionTypeStr == "GraphicsOptions" || conditionTypeStr == "AspectWide" || conditionTypeStr == "AspectClassic" ||
-                 conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff")
+                 conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff" ||
+                 conditionTypeStr == "PcOnly")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -2997,6 +2998,16 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         // three: Classic (the game's letters), Shaded (with a shadow), ReClaw
         const char* now = MenuFont::IsReclaw() ? "FontReclaw" : MenuFont::IsShaded() ? "FontShaded" : "FontClassic";
         m_bVisible = m_VisibilityConditionType == now;
+    }
+    else if (m_VisibilityConditionType == "PcOnly")
+    {
+        // Main menu > Quit: PC only, as in CLAW.EXE (the browser tab is
+        // just closed, consoles go back with the system's own button)
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = true;
+#else
+        m_bVisible = false;
+#endif
     }
     else if (m_VisibilityConditionType == "PcFullscreenOn" || m_VisibilityConditionType == "PcFullscreenOff")
     {

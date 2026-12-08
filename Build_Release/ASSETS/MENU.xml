@@ -7,7 +7,7 @@
     <!-- MAIN (DEFAULT) PAGE -->
     <MenuPage>
         <PageName>MenuPage_Main</PageName>
-        <AutoLayout top="210" step="35" bottom="400" />
+        <AutoLayout top="210" step="35" bottom="420" />
         <MenuItem>
             <Name>MAIN_MENU_TEXT</Name>
             <Type>Text</Type>
@@ -117,7 +117,66 @@
                 </GeneratedEvent>
             </KeyboardEvent>
         </MenuItem>
-        <!-- QUIT_BUTTON removed for WASM build - users can just close browser tab -->
+        <!-- Quit: PC only (as in CLAW.EXE); the browser tab is just closed -->
+        <MenuItem>
+            <Name>QUIT_BUTTON</Name>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <InactiveImage>/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX</InactiveImage>
+            <ActiveImage>/STATES/MENU/IMAGES/MAIN/013_QUIT.PCX</ActiveImage>
+            <Position x="320" y="420" align="center" />
+            <VisibilityCondition>
+                <ConditionType>PcOnly</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>SwitchPage</Type>
+                <PageName>MenuPage_QuitGame</PageName>
+            </GeneratedEvent>
+        </MenuItem>
+    </MenuPage>
+
+    <!-- QUIT CONFIRMATION PAGE (CLAW.EXE: Are You Sure? Yes / No) -->
+    <MenuPage>
+        <PageName>MenuPage_QuitGame</PageName>
+        <KeyboardEvent>
+            <KeyType>Escape</KeyType>
+            <GeneratedEvent>
+                <Type>SwitchPage</Type>
+                <PageName>MenuPage_Main</PageName>
+            </GeneratedEvent>
+        </KeyboardEvent>
+        <MenuItem>
+            <Name>QUIT_TITLE_TEXT</Name>
+            <Type>Text</Type>
+            <State>Inactive</State>
+            <InactiveImage>/STATES/MENU/IMAGES/MAIN/QUIT/005_AREYOUSURE.PCX</InactiveImage>
+            <Position x="320" y="210" align="center" />
+        </MenuItem>
+        <MenuItem>
+            <Name>QUIT_YES_BUTTON</Name>
+            <Type>Button</Type>
+            <Hotkey>Y</Hotkey>
+            <State>Inactive</State>
+            <InactiveImage>/STATES/MENU/IMAGES/MAIN/QUIT/001_YES.PCX</InactiveImage>
+            <ActiveImage>/STATES/MENU/IMAGES/MAIN/QUIT/002_YES.PCX</ActiveImage>
+            <Position x="320" y="280" align="center" />
+            <GeneratedEvent>
+                <Type>QuitGame</Type>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>QUIT_NO_BUTTON</Name>
+            <Type>Button</Type>
+            <Hotkey>N</Hotkey>
+            <State>Active</State>
+            <InactiveImage>/STATES/MENU/IMAGES/MAIN/QUIT/003_NO.PCX</InactiveImage>
+            <ActiveImage>/STATES/MENU/IMAGES/MAIN/QUIT/004_NO.PCX</ActiveImage>
+            <Position x="320" y="315" align="center" />
+            <GeneratedEvent>
+                <Type>SwitchPage</Type>
+                <PageName>MenuPage_Main</PageName>
+            </GeneratedEvent>
+        </MenuItem>
     </MenuPage>
     
     <!-- REPLAY MOVIES PAGE (original CD movies from CLAW.FEC; MOVIEn = movie n-1, listed 1..10). Positions as in the original: title under the logo, items 25 px apart -->
