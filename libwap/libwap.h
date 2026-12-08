@@ -116,6 +116,12 @@ LIBWAP_API uint8_t WAP_GetDirectorySeparator();
 LIBWAP_API char* WAP_GetRezFileData(RezFile* rezFile);
 
 /**
+ * @brief ReClaw: reads the file's data straight into out (rezFile->size
+ * bytes), without a buffer of libwap's own. Returns 1 on success.
+ */
+LIBWAP_API int WAP_ReadRezFileData(RezFile* rezFile, char* out);
+
+/**
  * @brief Frees data buffer allocated by WAP_GetRezFileData function
  * @note All REZ file datas allocated by this function are automatically freed upon destroying RezArchive
  *

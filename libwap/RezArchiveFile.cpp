@@ -212,6 +212,30 @@ void ToLower(char* string)
 /************************** API IMPLEMENTATIONS **************************/
 /*************************************************************************/
 
+int WAP_ReadRezFileData(RezFile* rezFile, char* out)
+{
+    // (ReClaw: straight into the caller's buffer - WAP_GetRezFileData reads
+    // into a buffer of its own first, a second copy of every file at load;
+    // on the PS2 a 650 KB sound needed 1.3 MB and did not fit)
+    if ((rezFile == NULL) || (rezFile->owner == NULL) || (out == NULL))
+    {
+        return 0;
+    }
+    if (g_rezFileDataMap.count(rezFile) != 0)
+    {
+        memcpy(out, g_rezFileDataMap[rezFile], rezFile->size);
+        return 1;
+    }
+    if (g_rezArchiveFileEntryMap.count(rezFile->owner) == 0)
+    {
+        return 0;
+    }
+    RezArchiveFileEntry* rezArchiveFileEntry = g_rezArchiveFileEntryMap[rezFile->owner];
+    SdlLockGuard<SdlMutex> lock(rezArchiveFileEntry->mutex);
+    rezArchiveFileEntry->fileStream->seekg(rezFile->offset, std::ios::beg);
+    return rezArchiveFileEntry->fileStream->read(out, rezFile->size) == (size_t)rezFile->size ? 1 : 0;
+}
+
 char* WAP_GetRezFileData(RezFile* rezFile)
 {
     // Check if we got valid input
