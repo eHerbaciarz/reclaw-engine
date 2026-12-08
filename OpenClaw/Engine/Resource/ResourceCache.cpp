@@ -102,6 +102,12 @@ int32 ResourceRezArchive::VGetRawResource(Resource* r, char* outBuffer)
         return -1;
     }
 
+    // Straight into outBuffer (no second copy of the file in memory)
+    if (WAP_ReadRezFileData(rezFile, outBuffer))
+    {
+        return rezFile->size;
+    }
+
     // This this buffer is owner by libwap => we need to create our own
     char* data = WAP_GetRezFileData(rezFile);
     //LOG_WARNING("rezFile->fullName = " + std::string(rezFile->fullPathAndName));
