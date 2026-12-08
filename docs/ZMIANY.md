@@ -26,6 +26,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Plany tła i pierwszego planu w tym samym miejscu co w oryginale (paralaksa liczona od środka ekranu; pierwszy plan był 60 px niżej, tło przesunięte) | f6c9b698 |
 | [ ] | Skok nie rośnie już przy ścianie: Claw nie wskakuje na półkę na poziomie 1, na którą w oryginale się nie da (szczyt 145 px); w powietrzu przy ścianie bez animacji chodu | 854edd8a |
 | [ ] | Patrzenie w górę / w dół (góra, przysiad): kamera rusza po 1 s (było 1,5 s) i przesuwa się o 200 px (było 250); stare ustawienia z config.xml zamieniane same | 6c589bcf |
+| [ ] | Wrogowie na patrolu stoją na końcu ścieżki losowo 1–4,5 s (było zawsze ~4,5 s), więc oficerowie przy drabinie na poziomie 1 nie chodzą już w tym samym rytmie | 8e7f4c8d |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
