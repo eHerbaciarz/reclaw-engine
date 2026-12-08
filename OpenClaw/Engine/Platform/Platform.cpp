@@ -825,6 +825,12 @@ namespace Platform
         // Alpha: save states and rewind are experimental (not tested enough);
         // on with experimental=1 in port_settings.txt / the cheats screen.
         // TODO(MK tests): always false on __vita__ / __3DS__ if too slow.
+#if defined(RECLAW_PS2)
+        // PS2 (MK's test, level 1): with experimental=1 every actor keeps its
+        // XML and rewind keeps snapshots - 2-3 MB more, the heap (26 MB)
+        // ran out right after loading and the game ended on a black screen.
+        return false;
+#endif
         return PortSettings::GetBool("experimental", false);
     }
 
