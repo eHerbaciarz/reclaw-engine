@@ -21,6 +21,28 @@
 
 // ReClaw: starting size of the trees' node arrays (see b2DynamicTree.h)
 int32 b2_treeInitialCapacity = 16;
+void* b2_treeStaticBuffer = NULL;
+int32 b2_treeStaticBytes = 0;
+static bool s_treeStaticInUse = false;
+
+static b2TreeNode* b2TreeAlloc(int32 capacity, bool* isStatic)
+{
+	const int32 bytes = capacity * (int32)sizeof(b2TreeNode);
+	if (b2_treeStaticBuffer && !s_treeStaticInUse && bytes <= b2_treeStaticBytes)
+	{
+		s_treeStaticInUse = true;
+		*isStatic = true;
+		return (b2TreeNode*)b2_treeStaticBuffer;
+	}
+	*isStatic = false;
+	return (b2TreeNode*)b2Alloc(bytes);
+}
+
+static void b2TreeFree(b2TreeNode* nodes, bool isStatic)
+{
+	if (isStatic) s_treeStaticInUse = false;
+	else b2Free(nodes);
+}
 
 b2DynamicTree::b2DynamicTree()
 {
@@ -28,7 +50,7 @@ b2DynamicTree::b2DynamicTree()
 
 	m_nodeCapacity = b2_treeInitialCapacity > 16 ? b2_treeInitialCapacity : 16;
 	m_nodeCount = 0;
-	m_nodes = (b2TreeNode*)b2Alloc(m_nodeCapacity * sizeof(b2TreeNode));
+	m_nodes = b2TreeAlloc(m_nodeCapacity, &m_nodesStatic);
 	memset(m_nodes, 0, m_nodeCapacity * sizeof(b2TreeNode));
 
 	// Build a linked list for the free list.
@@ -49,7 +71,7 @@ b2DynamicTree::b2DynamicTree()
 b2DynamicTree::~b2DynamicTree()
 {
 	// This frees the entire tree in one shot.
-	b2Free(m_nodes);
+	b2TreeFree(m_nodes, m_nodesStatic);
 }
 
 // Allocate a node from the pool. Grow the pool if necessary.
@@ -62,10 +84,11 @@ int32 b2DynamicTree::AllocateNode()
 
 		// The free list is empty. Rebuild a bigger pool.
 		b2TreeNode* oldNodes = m_nodes;
+		const bool oldStatic = m_nodesStatic;
 		m_nodeCapacity *= 2;
-		m_nodes = (b2TreeNode*)b2Alloc(m_nodeCapacity * sizeof(b2TreeNode));
+		m_nodes = b2TreeAlloc(m_nodeCapacity, &m_nodesStatic);
 		memcpy(m_nodes, oldNodes, m_nodeCount * sizeof(b2TreeNode));
-		b2Free(oldNodes);
+		b2TreeFree(oldNodes, oldStatic);
 
 		// Build a linked list for the free list. The parent
 		// pointer becomes the "next" pointer.

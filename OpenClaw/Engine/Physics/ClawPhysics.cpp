@@ -24,6 +24,23 @@
 #include "PhysicsContactListener.h"
 #include "../UserInterface/HumanView.h"
 
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#include <cstdlib>
+namespace
+{
+    // (static initialisation: before anything else has split the heap)
+    struct TreeReserve
+    {
+        TreeReserve()
+        {
+            const int32 bytes = 16384 * (int32)sizeof(b2TreeNode);
+            b2_treeStaticBuffer = std::malloc(bytes);
+            b2_treeStaticBytes = b2_treeStaticBuffer ? bytes : 0;
+        }
+    } s_TreeReserve;
+}
+#endif
+
 //=====================================================================================================================
 // ClawPhysics implementation
 //=====================================================================================================================
@@ -196,9 +213,10 @@ bool ClawPhysics::VInitialize()
 {
     b2Vec2 gravity(0, 9.8f);
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
-    // The broad-phase tree's node array taken now, in one piece (36 B a node):
-    // growing to it during loading failed on PS2 in level 2 (8192 -> 16384
-    // nodes, a 576 KB block, heap in pieces) and the game crashed.
+    // The broad-phase tree's node array (16384 nodes, 36 B each): growing to
+    // it during loading failed on PS2 in level 2 (a 576 KB block, heap in
+    // pieces), and so did taking it here after the map screen. It is taken
+    // once at program start (s_TreeReserve below) and reused by every level.
     m_pWorld.reset();   // (the old level's tree goes first)
     b2_treeInitialCapacity = 16384;
 #endif
