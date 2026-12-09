@@ -1,0 +1,8 @@
+# Level 2: dropped above the death tiles at x 13120-13568, y 4544:
+# Claw must die (hp 0 / lives - 1) and come back at the checkpoint.
+wait 2000
+level 2
+waitplay
+@30 cmd teleport 13300 4400
+@31 log 100
+@400 quit

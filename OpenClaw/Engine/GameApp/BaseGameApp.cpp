@@ -1,4 +1,9 @@
 #include "../Util/Autoplay.h"
+#include "../Util/InputRecorder.h"
+
+// The fraction of a ms the logic steps carry over (16, 17, 17 ms...): the
+// recorder writes it and the replay sets it, so both step alike.
+double g_LogicMsCarry = 0.0;
 #include "../Util/Watchdog.h"
 #include "../Util/MemStats.h"
 #include "../PortFeatures.h"
@@ -585,6 +590,9 @@ void BaseGameApp::StepLoop() {
     uint32 now = SDL_GetTicks();
     double frameTime = (now - lastTime) / 1000.0; // Convert to seconds
     lastTime = now;
+    // Tester (RECLAW_FAST=1 with RECLAW_AUTOPLAY): 3 logic steps every frame,
+    // as fast as the machine runs - the steps are the same, only sooner.
+    if (Autoplay::Fast()) frameTime = 3 * m_fixedTimestep;
 
     // This occurs when recovering program from background or after load
     // We want to ignore these situations
@@ -694,10 +702,12 @@ void BaseGameApp::StepLoop() {
           if (padEvent.type == AppEventType::GamepadButtonDown) {
             TouchPad::OnControllerUsed();
           }
+          InputRecorder::OnAppEvent(padEvent);
           OnAppEvent(padEvent);
         }
         continue;
       }
+      InputRecorder::OnSdlEvent(event);
       OnEvent(event);
     }
 #endif
@@ -705,6 +715,7 @@ void BaseGameApp::StepLoop() {
     // PS3: the pads straight from ioPad.
     SdlGamepadInput::PollDirect([](const AppEvent &e, void *self) {
       if (e.type == AppEventType::GamepadButtonDown) TouchPad::OnControllerUsed();
+      InputRecorder::OnAppEvent(e);
       static_cast<BaseGameApp *>(self)->OnAppEvent(e);
     }, this);
 #endif
@@ -736,6 +747,16 @@ void BaseGameApp::StepLoop() {
         extern Uint64 g_PerfEventTicks;
         const Uint64 perfEv0 = SDL_GetPerformanceCounter();
 #endif
+        // Convert fixed timestep back to milliseconds for game logic. The
+        // fraction is carried over (16.67 ms = 16, 17, 17, ...): cutting it
+        // off made the whole game run 4% slower than real time.
+        g_LogicMsCarry += m_fixedTimestep * 1000.0;
+        uint32 fixedDeltaMs = static_cast<uint32>(g_LogicMsCarry);
+        g_LogicMsCarry -= fixedDeltaMs;
+        // Before the event queue: a replayed key is handled in the same step
+        // (and its queued events too) as the player's key it recorded.
+        InputRecorder::Tick();            // <RecordInput>: the player's keys for the tester
+        Autoplay::Tick(fixedDeltaMs);     // scripted test runs (desktop, RECLAW_AUTOPLAY)
         WATCH_PHASE("event queue");
         IEventMgr::Get()->VUpdate(
             20); // Allow event queue to process for up to 20 ms
@@ -748,13 +769,6 @@ void BaseGameApp::StepLoop() {
         // moved on the current tick (stationary actors render flat, no shake).
         m_logicTick++;
 
-        // Convert fixed timestep back to milliseconds for game logic. The
-        // fraction is carried over (16.67 ms = 16, 17, 17, ...): cutting it
-        // off made the whole game run 4% slower than real time.
-        static double s_LogicMsCarry = 0.0;
-        s_LogicMsCarry += m_fixedTimestep * 1000.0;
-        uint32 fixedDeltaMs = static_cast<uint32>(s_LogicMsCarry);
-        s_LogicMsCarry -= fixedDeltaMs;
 #ifdef OPENCLAW_STARTUP_TRACE
         // One step much longer than a frame: what it was spent on (reclaw.log).
         extern Uint64 g_PerfLogicTicks[4];
@@ -762,7 +776,6 @@ void BaseGameApp::StepLoop() {
         const Uint64 stepL0 = g_PerfLogicTicks[0], stepL1 = g_PerfLogicTicks[1], stepL2 = g_PerfLogicTicks[2], stepL3 = g_PerfLogicTicks[3];
         const int stepState = (int)m_pGame->GetGameState();
 #endif
-        Autoplay::Tick(fixedDeltaMs);     // scripted test runs (desktop, RECLAW_AUTOPLAY)
         WATCH_PHASE("game logic");
         m_pGame->VOnUpdate(fixedDeltaMs);
 #ifdef OPENCLAW_STARTUP_TRACE
@@ -1354,6 +1367,12 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     ParseValueFromXmlElem(
         &m_GlobalOptions.originalMovement,
         pGlobalOptionsRootElem->FirstChildElement("OriginalMovement"));
+    ParseValueFromXmlElem(
+        &m_GlobalOptions.physicsEngine,
+        pGlobalOptionsRootElem->FirstChildElement("PhysicsEngine"));
+    ParseValueFromXmlElem(
+        &m_GlobalOptions.recordInput,
+        pGlobalOptionsRootElem->FirstChildElement("RecordInput"));
     ParseValueFromXmlElem(
         &m_GlobalOptions.idleSoundQuoteIntervalMs,
         pGlobalOptionsRootElem->FirstChildElement("IdleSoundQuoteInterval"));

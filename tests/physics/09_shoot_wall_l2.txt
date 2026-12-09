@@ -1,0 +1,13 @@
+# Level 2: against the wall at x ~492, fire the pistol and a magic claw at
+# it - the projectiles must stop at the wall (watch: where they end).
+wait 2000
+level 2
+waitplay
+@30 cmd invulnerable
+@40 down Right
+@200 tap Left Alt 100
+@205 watch BULLET 16
+@260 tap Left Alt 100
+@330 watch BULLET 0
+@340 up Right
+@400 quit

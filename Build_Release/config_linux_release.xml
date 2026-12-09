@@ -62,6 +62,10 @@
     <LoadAllLevelSaves>false</LoadAllLevelSaves>
     <ShowFps>false</ShowFps>
     <ShowPosition>false</ShowPosition>
+    <!-- box2d (default) or tiles: new tile physics, stage 1 (docs/FIZYKA_KAFELKI.md) -->
+    <PhysicsEngine>box2d</PhysicsEngine>
+    <!-- 1: keys / pad buttons pressed in levels saved for the tester (save/rec_*.txt, [rec] lines in the log) -->
+    <RecordInput>0</RecordInput>
   </GlobalOptions>
   <Control>
     <UseAlternateControls>false</UseAlternateControls>

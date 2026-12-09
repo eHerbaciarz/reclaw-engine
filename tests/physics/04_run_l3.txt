@@ -1,0 +1,35 @@
+# Level 3: run right for 40 s jumping every 1.5 s (invulnerable): ground,
+# steps, one-way platforms, crates, enemies.
+wait 3000
+level 3
+waitplay
+@60 cmd invulnerable
+@60 log 250
+@90 down Right
+@150 tap Space 400
+@240 tap Space 400
+@330 tap Space 400
+@420 tap Space 400
+@510 tap Space 400
+@600 tap Space 400
+@690 tap Space 400
+@780 tap Space 400
+@870 tap Space 400
+@960 tap Space 400
+@1050 tap Space 400
+@1140 tap Space 400
+@1230 tap Space 400
+@1320 tap Space 400
+@1410 tap Space 400
+@1500 tap Space 400
+@1590 tap Space 400
+@1680 tap Space 400
+@1770 tap Space 400
+@1860 tap Space 400
+@1950 tap Space 400
+@2040 tap Space 400
+@2130 tap Space 400
+@2220 tap Space 400
+@2310 tap Space 400
+@2400 up Right
+@2460 quit

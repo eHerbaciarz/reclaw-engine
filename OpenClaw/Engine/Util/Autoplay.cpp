@@ -17,6 +17,18 @@
 //   custom FILE           start custom/FILE (.WWD)
 //   damage NAME N         damage the actor nearest to Claw whose name has NAME
 //   quit                  end the game
+//   pad down|up BUTTON [V] gamepad button (A, B, X, Y, LeftBumper, Start, DPadLeft ...)
+//   pad axis AXIS V       stick (LeftStickX / LeftStickY / RightStickX / RightStickY, -1..1)
+//   waitplay              wait until the level runs (opening roll over); steps are counted from here
+//   @N COMMAND            run COMMAND at logic step N after "waitplay" (InputRecorder writes these)
+//   @N pos X Y            compare Claw's position with X Y (log: "check", summary at the end)
+//   phase X               the logic steps' carried ms fraction (16/17 ms pattern; waitplay sets 0)
+// RECLAW_FAST=1: three logic steps per frame without waiting (quicker tests).
+//
+//   push down|up KEY      a key through SDL's event queue, as if pressed (tests InputRecorder)
+//
+// Recordings: config.xml <RecordInput>1</RecordInput> (or RECLAW_RECORD=1)
+// writes such scripts to save/rec_*.txt (InputRecorder.cpp).
 //
 // Windows only: RECLAW_MIRROR_KEYS=1 - while the ReClaw window is NOT focused,
 // it follows the keys held on the keyboard anyway (arrows, Space, Enter, Esc, left Ctrl /
@@ -45,7 +57,12 @@
 #include "../Actor/Components/AnimationComponent.h"
 #include "../Actor/Components/ControllableComponent.h"
 #include "../Actor/Components/ControllerComponents/HealthComponent.h"
+#include "../Platform/Events/AppEvent.h"
+#include "InputRecorder.h"
+#include <cmath>
 #include <cstdio>
+
+extern double g_LogicMsCarry;   // BaseGameApp.cpp
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -63,6 +80,12 @@ namespace
     std::string s_Shot;
     struct PendingUp { SDL_Keycode key; int64_t at; };
     std::vector<PendingUp> s_Ups;
+    uint32_t s_Tick = 0;             // logic steps
+    bool s_WaitPlay = false, s_HaveOrigin = false;
+    uint32_t s_Origin = 0;
+    int s_Checks = 0;
+    double s_MaxDev = 0.0, s_SumDev = 0.0;
+    int64_t s_FirstOffAt = -1;       // first step more than 1 px off (-1 = none)
 
     void Load()
     {
@@ -240,6 +263,68 @@ namespace
                 if (auto hc = MakeStrongPtr(c->GetComponent<HealthComponent>(HealthComponent::g_Name)))
                     hc->AddHealth(-n, (DamageType)type, Point(0, 0), INVALID_ACTOR_ID);
         }
+        else if (!strcmp(cmd, "pad"))
+        {
+            char what[16] = {0}, name[32] = {0};
+            float v = 1.0f;
+            int n = sscanf(rest.c_str(), "%15s %31s %f", what, name, &v);
+            AppEvent e;
+            if (!strcmp(what, "axis"))
+            {
+                const int a = InputRecorder::PadAxisFromName(name);
+                if (a < 0 || n < 3) { fprintf(stderr, "[autoplay] ? %s\n", line.c_str()); return; }
+                e.type = AppEventType::GamepadAxis;
+                e.gamepadAxis.axis = (GamepadAxis)a;
+                e.gamepadAxis.value = v;
+            }
+            else
+            {
+                const int b = InputRecorder::PadButtonFromName(name);
+                if (b < 0) { fprintf(stderr, "[autoplay] ? %s\n", line.c_str()); return; }
+                const bool down = !strcmp(what, "down");
+                e.type = down ? AppEventType::GamepadButtonDown : AppEventType::GamepadButtonUp;
+                e.gamepadButton.button = (GamepadButton)b;
+                e.gamepadButton.value = down ? (n >= 3 ? v : 1.0f) : 0.0f;
+            }
+            if (g_pApp) g_pApp->OnAppEvent(e);
+        }
+        else if (!strcmp(cmd, "waitplay")) s_WaitPlay = true;
+        else if (!strcmp(cmd, "phase")) { g_LogicMsCarry = atof(rest.c_str()); }
+        else if (!strcmp(cmd, "push"))
+        {
+            char what[8] = {0}, name[32] = {0};
+            sscanf(rest.c_str(), "%7s %31[^\n]", what, name);
+            SDL_Event e;
+            SDL_zero(e);
+            const bool down = !strcmp(what, "down");
+            e.type = down ? SDL_KEYDOWN : SDL_KEYUP;
+            e.key.state = down ? SDL_PRESSED : SDL_RELEASED;
+            e.key.keysym.sym = KeyFrom(name);
+            e.key.keysym.scancode = SDL_GetScancodeFromKey(e.key.keysym.sym);
+            SDL_PushEvent(&e);
+        }
+        else if (!strcmp(cmd, "pos"))
+        {
+            double x = 0, y = 0;
+            sscanf(rest.c_str(), "%lf %lf", &x, &y);
+            StrongActorPtr c = g_pApp->GetGameLogic() ? g_pApp->GetGameLogic()->GetClawActor() : nullptr;
+            if (c && c->GetPositionComponent())
+            {
+                const Point p = c->GetPositionComponent()->GetPosition();
+                const double d = sqrt((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y));
+                s_Checks++; s_SumDev += d;
+                if (d > s_MaxDev) s_MaxDev = d;
+                if (d > 1.0 && s_FirstOffAt < 0) s_FirstOffAt = s_Tick - s_Origin;
+                fprintf(stderr, "[autoplay] check step=%u recorded=%.1f,%.1f now=%.1f,%.1f off=%.1f\n",
+                        s_Tick - s_Origin, x, y, p.x, p.y, d);
+            }
+        }
+        else if (!strcmp(cmd, "end"))
+        {
+            if (s_Checks)
+                fprintf(stderr, "[autoplay] summary: %d checks, max off %.2f px, mean %.2f px, first >1 px at step %lld\n",
+                        s_Checks, s_MaxDev, s_SumDev / s_Checks, (long long)s_FirstOffAt);
+        }
         else if (!strcmp(cmd, "quit"))
         {
             SDL_Event q; SDL_zero(q); q.type = SDL_QUIT; SDL_PushEvent(&q);
@@ -250,6 +335,12 @@ namespace
 }
 
 bool Autoplay::Active() { if (s_State < 0) Load(); return s_State > 0; }
+bool Autoplay::Fast()
+{
+    static int s_Fast = -1;
+    if (s_Fast < 0) { const char* e = getenv("RECLAW_FAST"); s_Fast = (e && *e && *e != '0') ? 1 : 0; }
+    return s_Fast > 0 && Active();
+}
 
 #ifdef _WIN32
 static void MirrorKeys()
@@ -286,15 +377,48 @@ void Autoplay::Tick(uint32_t ms)
 #endif
     if (!Active()) return;
     s_TimeMs += ms;
+    ++s_Tick;
+    if (s_WaitPlay)
+    {
+        // as InputRecorder starts a recording: level running, Claw in it
+        if (!InputRecorder::LevelPlayable(nullptr, nullptr)) return;
+        s_WaitPlay = false;
+        s_HaveOrigin = true;
+        s_Origin = s_Tick;
+        g_LogicMsCarry = 0.0;     // same steps every run (a recording sets its own: "@0 phase")
+        fprintf(stderr, "[autoplay] t=%lld playing (step 0)\n", (long long)s_TimeMs);
+    }
     for (size_t i = 0; i < s_Ups.size();)
         if (s_Ups[i].at <= s_TimeMs) { Key(s_Ups[i].key, false); s_Ups.erase(s_Ups.begin() + i); }
         else ++i;
     if (s_LogEvery && (s_LogAcc += ms) >= s_LogEvery) { s_LogAcc = 0; LogClaw("log"); }
     if (s_WatchEvery && (s_WatchAcc += ms) >= s_WatchEvery) { s_WatchAcc = 0; LogWatch(); }
     if (s_WaitMs > 0) { s_WaitMs -= ms; return; }
-    while (s_State > 0 && s_WaitMs <= 0 && s_Pc < s_Lines.size())
+    while (s_State > 0 && s_WaitMs <= 0 && !s_WaitPlay && s_Pc < s_Lines.size())
     {
-        fprintf(stderr, "[autoplay] t=%lld > %s\n", (long long)s_TimeMs, s_Lines[s_Pc].c_str());
+        const std::string &l = s_Lines[s_Pc];
+        if (l[0] == '@')
+        {
+            // @N COMMAND: at step N after waitplay
+            const uint32_t at = (uint32_t)strtoul(l.c_str() + 1, nullptr, 10);
+            if (!s_HaveOrigin || at > s_Tick - s_Origin) break;
+            const size_t sp = l.find(' ');
+            ++s_Pc;
+            if (sp == std::string::npos) continue;
+            const std::string c = l.substr(sp + 1);
+            if (c.compare(0, 4, "pos ") != 0)
+                fprintf(stderr, "[autoplay] t=%lld step=%u > %s\n", (long long)s_TimeMs, s_Tick - s_Origin, c.c_str());
+            Run1(c);
+            continue;
+        }
+        // "level" / "boss" / "custom": only once the main menu is up
+        // (a recording starts with it, right after the program starts)
+        if (!l.compare(0, 6, "level ") || !l.compare(0, 5, "boss ") || !l.compare(0, 7, "custom "))
+        {
+            BaseGameLogic* pLogic = g_pApp ? g_pApp->GetGameLogic() : nullptr;
+            if (!pLogic || pLogic->GetGameState() != GameState_Menu) break;
+        }
+        fprintf(stderr, "[autoplay] t=%lld > %s\n", (long long)s_TimeMs, l.c_str());
         Run1(s_Lines[s_Pc++]);
     }
 }
@@ -312,6 +436,7 @@ void Autoplay::AfterRender(SDL_Renderer *r)
 }
 #else
 bool Autoplay::Active() { return false; }
+bool Autoplay::Fast() { return false; }
 void Autoplay::Tick(uint32_t) {}
 void Autoplay::AfterRender(SDL_Renderer *) {}
 #endif

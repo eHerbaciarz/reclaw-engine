@@ -7,6 +7,7 @@
 namespace Autoplay
 {
     bool Active();
+    bool Fast();                            // RECLAW_FAST=1: no waiting for real time
     void Tick(uint32_t ms);                 // once per fixed logic step, before the update
     void AfterRender(SDL_Renderer *r);      // after the frame is composed (screenshots)
 }

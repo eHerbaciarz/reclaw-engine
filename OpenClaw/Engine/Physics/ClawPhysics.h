@@ -7,6 +7,7 @@
 #include "../SharedDefines.h"
 
 #include <Box2D/Box2D.h>
+#include "TileWorld.h"
 
 typedef std::map<uint32, b2Body*> ActorIDToBox2DBodyMap;
 typedef std::map<b2Body*, uint32> Box2DBodyToActorIDMap;
@@ -112,6 +113,18 @@ private:
     Box2DBodyToActorIDMap m_BodyToActorMap;
     ActorIdAndBodyList m_ActorIdAndBodyList;
     std::set<uint32_t> m_FarPaused;   // bodies VSetFarPaused switched off
+
+    // <PhysicsEngine>tiles: solid / one-way / death tiles are not in Box2D;
+    // after every step each moving body is moved against them here.
+    bool m_UseTiles = false;
+    bool m_StatsLogged = false;
+    TileWorld m_TileWorld;
+    struct TileBodyStart { uint32_t actorId; b2Body* pBody; b2Vec2 position; };
+    std::vector<TileBodyStart> m_TileBodies;
+    std::map<uint32_t, uint8_t> m_TileContacts;   // actor -> TileContact_* bits
+    void ResolveTiles();
+    void ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2& startPosition);
+    void UpdateTileContacts(uint32_t actorId, b2Body* pBody, uint8_t now);
 };
 
 class KinematicComponent;
