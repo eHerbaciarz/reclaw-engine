@@ -8,4 +8,6 @@ target_sources(openclaw
     ${CMAKE_CURRENT_SOURCE_DIR}/ClawPhysics.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/PhysicsContactListener.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/PhysicsDebugDrawer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/TileWorld.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/TileWorld.cpp
 )

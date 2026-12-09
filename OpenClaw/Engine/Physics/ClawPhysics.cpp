@@ -19,6 +19,7 @@
 #include "../Actor/Components/RenderComponent.h"
 #include "../Actor/Components/TriggerComponents/TriggerComponent.h"
 #include "../Actor/Components/AIComponents/ProjectileAIComponent.h"
+#include "../Actor/Components/ControllerComponents/HealthComponent.h"
 
 #include "PhysicsDebugDrawer.h"
 #include "PhysicsContactListener.h"
@@ -233,6 +234,16 @@ bool ClawPhysics::VInitialize()
     bodyDef.type = b2_staticBody;
     m_pTiles = m_pWorld->CreateBody(&bodyDef);
 
+    std::string engine = g_pApp ? g_pApp->GetGlobalOptions()->physicsEngine : std::string("box2d");
+#if !defined(__EMSCRIPTEN__)
+    // the tester (desktop) picks it without touching config.xml
+    if (const char* env = getenv("RECLAW_PHYSICS")) engine = env;
+#endif
+    m_UseTiles = (engine == "tiles");
+    m_TileWorld.Clear();
+    m_TileContacts.clear();
+    LOG(std::string("Physics: ") + (m_UseTiles ? "tiles (TileWorld + Box2D for actors)" : "Box2D"));
+
     return true;
 }
 
@@ -424,6 +435,33 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
 {
     //PROFILE_CPU("ClawPhysics::VOnUpdate");
 
+    if (!m_StatsLogged)
+    {
+        // once per level: how much the physics holds (tiles vs Box2D)
+        m_StatsLogged = true;
+        m_TileWorld.Prepare();
+        int fixtures = 0;
+        for (b2Body* b = m_pWorld->GetBodyList(); b; b = b->GetNext())
+            for (b2Fixture* f = b->GetFixtureList(); f; f = f->GetNext()) ++fixtures;
+        LOG_WARNING("Physics " + std::string(m_UseTiles ? "tiles" : "Box2D") + ": Box2D bodies " + ToStr(m_pWorld->GetBodyCount()) +
+                    ", fixtures " + ToStr(fixtures) + ", broad-phase proxies " + ToStr(m_pWorld->GetProxyCount()) +
+                    (m_UseTiles ? ", tile rectangles " + ToStr((int)m_TileWorld.Count()) + " (" +
+                                  ToStr((int)(m_TileWorld.MemoryBytes() / 1024)) + " KB with the grid)" : std::string()));
+    }
+
+    if (m_UseTiles)
+    {
+        // where every moving body was before the step
+        m_TileBodies.clear();
+        for (const std::pair<uint32, b2Body*>& it : m_ActorIdAndBodyList)
+        {
+            if (it.second->GetType() == b2_dynamicBody)
+            {
+                m_TileBodies.push_back(TileBodyStart{ it.first, it.second, it.second->GetPosition() });
+            }
+        }
+    }
+
 #if defined(RECLAW_LIGHT_PHYSICS)
     // Handhelds, PS3: Box2D's recommended solver iterations (8 / 3) instead of 10 / 8;
     // the bodies here are simple (boxes on tiles), the difference is not visible.
@@ -431,6 +469,11 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
 #else
     m_pWorld->Step(msDiff / 1000.0f, 10, 8);
 #endif
+
+    if (m_UseTiles)
+    {
+        ResolveTiles();
+    }
 
 #ifdef OPENCLAW_STARTUP_TRACE
     {
@@ -562,6 +605,7 @@ void ClawPhysics::ProcessPendingChanges()
             m_pWorld->DestroyBody(pBody);
             m_ActorToBodyMap.erase(actorId);
             m_BodyToActorMap.erase(pBody);
+            m_TileContacts.erase(actorId);
             for (auto iter = m_ActorIdAndBodyList.begin(); iter != m_ActorIdAndBodyList.end(); iter++)
             {
                 if (iter->first == actorId)
@@ -643,6 +687,31 @@ void ClawPhysics::VAddStaticGeometry(const Point& position, const Point& size, C
 
     // The level map (Select / Minus) draws the same geometry.
     Minimap::AddGeometry(position, size, (int)collisionType);
+
+    // Tiles physics: solid, one-way and death tiles stay out of Box2D
+    // (ladders and the patches on top of them are still Box2D sensors).
+    if (m_UseTiles && fixtureType != FixtureType_TopLadderGround)
+    {
+        if (collisionType == CollisionType_Solid)
+        {
+            m_TileWorld.Add((float)position.x, (float)position.y, (float)size.x, (float)size.y, TileWorld::Solid, CollisionFlag_Solid);
+            return;
+        }
+        if (collisionType == CollisionType_Ground)
+        {
+            m_TileWorld.Add((float)position.x, (float)position.y, (float)size.x, (float)size.y, TileWorld::Ground, CollisionFlag_Ground);
+            return;
+        }
+        if (collisionType == CollisionType_Death)
+        {
+#if !defined(__EMSCRIPTEN__) && !defined(_EE)
+            static const bool s_Dump = getenv("RECLAW_DEATHTILES") != NULL;
+            if (s_Dump) fprintf(stderr, "[death] %d %d %d %d\n", (int)position.x, (int)position.y, (int)size.x, (int)size.y);
+#endif
+            m_TileWorld.Add((float)position.x, (float)position.y, (float)size.x, (float)size.y, TileWorld::Death, CollisionFlag_Death);
+            return;
+        }
+    }
 
     // Convert pixel position and size to Box2D meters
     b2Vec2 b2Position = PixelsToMeters(PointToB2Vec2(position));
@@ -1535,6 +1604,15 @@ public:
         return 1.0f;
     }
 
+    void ReportTileHit(float fraction)
+    {
+        if (fraction < m_Fraction)
+        {
+            m_Fraction = fraction;
+            m_RaycastResult.foundIntersection = true;
+        }
+    }
+
     RaycastResult GetRaycastResult()
     {
         m_RaycastResult.closestPixelDistance = m_Fraction * m_MaxDistance;
@@ -1559,6 +1637,15 @@ RaycastResult ClawPhysics::VRayCast(const Point& fromPoint, const Point& toPoint
     b2Vec2 b2toPoint = PixelsToMeters(PointToB2Vec2(toPoint));
 
     m_pWorld->RayCast(&callback, b2fromPoint, b2toPoint);
+
+    if (m_UseTiles)
+    {
+        float fraction = 1.0f;
+        if (m_TileWorld.RayCast((float)fromPoint.x, (float)fromPoint.y, (float)toPoint.x, (float)toPoint.y, filterMask, fraction))
+        {
+            callback.ReportTileHit(fraction);
+        }
+    }
 
     return callback.GetRaycastResult();
 }
@@ -1701,4 +1788,229 @@ void ClawPhysics::VSetGravityScale(uint32_t actorId, const float gravityScale)
 Point ClawPhysics::GetGravity() const
 {
     return b2Vec2ToPoint(m_pWorld->GetGravity());
+}
+
+//=====================================================================================================================
+// Tiles physics (<PhysicsEngine>tiles)
+//
+// Box2D still steps every body (gravity, velocities, actors pushing each
+// other, elevators, sensors), but the level's solid / one-way / death tiles
+// are not in it. After the step each moving body is moved from where it was
+// to where Box2D put it, against the tiles: first sideways, then up / down
+// (one-way tiles stop it only from above). What it then touches replaces the
+// contacts Box2D used to report for tiles: foot on the ground, standing on a
+// one-way tile, death tiles, a projectile hitting a wall.
+//=====================================================================================================================
+
+namespace
+{
+    enum : uint8_t
+    {
+        TileContact_Foot = 1,         // foot sensor on a solid / death tile
+        TileContact_OneWay = 2,       // standing on a one-way tile
+        TileContact_Death = 4,
+        TileContact_Projectile = 8,
+    };
+
+    // Box2D keeps a polygon 0.75 px (b2_polygonRadius) away from what it lies
+    // on; its fixture boxes include that skin. Resting bodies stand this far
+    // above a tile, so positions match the Box2D physics.
+    float TileGap()
+    {
+        static float s_Gap = -1.0f;
+        if (s_Gap < 0.0f)
+        {
+            s_Gap = 0.375f;
+#if !defined(__EMSCRIPTEN__) && !defined(_EE)
+            if (const char* env = getenv("RECLAW_TILE_GAP")) s_Gap = (float)atof(env);
+#endif
+        }
+        return s_Gap;
+    }
+    const float kTouch = 0.76f;       // px: tiles nearer than this touch
+    const float kOneWayCatch = 2.0f;  // px: a sole this far below a one-way top still lands on it
+    const uint16 kTileFlags = CollisionFlag_Solid | CollisionFlag_Ground | CollisionFlag_Death;
+
+    struct PxBox { float l, t, r, b; };
+
+    PxBox FixtureBox(const b2Fixture* f, const b2Transform& xf)
+    {
+        b2AABB a;
+        f->GetShape()->ComputeAABB(&a, xf, 0);
+        return PxBox{ a.lowerBound.x * METERS_TO_PIXELS, a.lowerBound.y * METERS_TO_PIXELS,
+                      a.upperBound.x * METERS_TO_PIXELS, a.upperBound.y * METERS_TO_PIXELS };
+    }
+}
+
+void ClawPhysics::ResolveTiles()
+{
+    for (const TileBodyStart& start : m_TileBodies)
+    {
+        // (bodies are only destroyed after this, in ProcessPendingChanges)
+        if (!start.pBody->IsActive())
+        {
+            auto it = m_TileContacts.find(start.actorId);
+            if (it != m_TileContacts.end() && it->second != 0)
+            {
+                UpdateTileContacts(start.actorId, start.pBody, 0);
+            }
+            continue;
+        }
+        ResolveTileBody(start.actorId, start.pBody, start.position);
+    }
+    m_TileBodies.clear();
+}
+
+void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2& startPosition)
+{
+    const float gap = TileGap();
+    const float eps = 0.01f;
+
+    // The box that tiles stop: all solid fixtures that collide with tiles.
+    PxBox box{ FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX };
+    uint16 mask = 0;
+    for (b2Fixture* f = pBody->GetFixtureList(); f; f = f->GetNext())
+    {
+        if (f->IsSensor()) continue;
+        const uint16 m = f->GetFilterData().maskBits & kTileFlags;
+        if (!m) continue;
+        const PxBox fb = FixtureBox(f, pBody->GetTransform());
+        box.l = std::min(box.l, fb.l); box.t = std::min(box.t, fb.t);
+        box.r = std::max(box.r, fb.r); box.b = std::max(box.b, fb.b);
+        mask |= m;
+    }
+
+    const b2Vec2 endPosition = pBody->GetPosition();
+    const float dx = (endPosition.x - startPosition.x) * METERS_TO_PIXELS;
+    const float dy = (endPosition.y - startPosition.y) * METERS_TO_PIXELS;
+
+    if (mask && (dx != 0.0f || dy != 0.0f))
+    {
+        // the box where the body was
+        const PxBox s{ box.l - dx, box.t - dy, box.r - dx, box.b - dy };
+
+        float mx = dx;
+        if (dx != 0.0f)
+        {
+            m_TileWorld.Query(std::min(s.l, s.l + dx) - 1, s.t, std::max(s.r, s.r + dx) + 1, s.b, [&](const TileWorld::Rect& rc) {
+                if (!(rc.category & mask) || rc.type == TileWorld::Ground) return;
+                if (rc.t >= s.b - eps || rc.b <= s.t + eps) return;          // not beside it
+                if (dx > 0 && rc.l >= s.r - eps) mx = std::min(mx, rc.l - gap - s.r);
+                else if (dx < 0 && rc.r <= s.l + eps) mx = std::max(mx, rc.r + gap - s.l);
+            });
+            if (dx > 0) mx = std::max(mx, 0.0f); else mx = std::min(mx, 0.0f);
+        }
+
+        const float nl = s.l + mx, nr = s.r + mx;
+        float my = dy;
+        if (dy != 0.0f)
+        {
+            m_TileWorld.Query(nl - 1, std::min(s.t, s.t + dy), nr + 1, std::max(s.b, s.b + dy), [&](const TileWorld::Rect& rc) {
+                if (!(rc.category & mask)) return;
+                if (rc.l >= nr - eps || rc.r <= nl + eps) return;            // not above / below it
+                if (dy > 0)
+                {
+                    const float catchBelow = rc.type == TileWorld::Ground ? kOneWayCatch : eps;
+                    if (rc.t >= s.b - catchBelow) my = std::min(my, rc.t - gap - s.b);
+                }
+                else if (rc.type != TileWorld::Ground && rc.b <= s.t + eps)
+                {
+                    my = std::max(my, rc.b + gap - s.t);
+                }
+            });
+            if (dy > 0) my = std::max(my, 0.0f); else my = std::min(my, 0.0f);
+        }
+
+        const bool blockedX = fabs(mx - dx) > 1e-4f;
+        const bool blockedY = fabs(my - dy) > 1e-4f;
+        if (blockedX || blockedY)
+        {
+            // resting: exactly where it was (no drift, VSyncVisibleScene
+            // sees no movement)
+            if (fabs(mx) < 0.02f) mx = 0.0f;
+            if (fabs(my) < 0.02f) my = 0.0f;
+            const b2Vec2 p(startPosition.x + mx / METERS_TO_PIXELS, startPosition.y + my / METERS_TO_PIXELS);
+            pBody->SetTransform(mx == 0.0f && my == 0.0f ? startPosition : p, pBody->GetAngle());
+            b2Vec2 v = pBody->GetLinearVelocity();
+            if (blockedX) v.x = 0.0f;
+            if (blockedY) v.y = 0.0f;
+            pBody->SetLinearVelocity(v);
+        }
+    }
+
+    // What the body touches now
+    uint8_t now = 0;
+    const b2Transform& xf = pBody->GetTransform();
+    const b2Vec2 shift = startPosition - pBody->GetPosition();
+    for (b2Fixture* f = pBody->GetFixtureList(); f; f = f->GetNext())
+    {
+        const uint16 m = f->GetFilterData().maskBits & kTileFlags;
+        if (!m) continue;
+        const intptr_t type = reinterpret_cast<intptr_t>(f->GetUserData());
+        PxBox fb = FixtureBox(f, xf);
+        if (type == FixtureType_Projectile)
+        {
+            // where it went this step (a fast sensor could skip a thin tile)
+            fb.l = std::min(fb.l, fb.l + shift.x * METERS_TO_PIXELS); fb.r = std::max(fb.r, fb.r + shift.x * METERS_TO_PIXELS);
+            fb.t = std::min(fb.t, fb.t + shift.y * METERS_TO_PIXELS); fb.b = std::max(fb.b, fb.b + shift.y * METERS_TO_PIXELS);
+        }
+        m_TileWorld.Query(fb.l - kTouch, fb.t - kTouch, fb.r + kTouch, fb.b + kTouch, [&](const TileWorld::Rect& rc) {
+            if (!(rc.category & m)) return;
+            if (type == FixtureType_FootSensor && rc.type != TileWorld::Ground) now |= TileContact_Foot;
+            if (type == FixtureType_Projectile) now |= TileContact_Projectile;
+            if (rc.type == TileWorld::Death) now |= TileContact_Death;
+        });
+    }
+    if ((mask & CollisionFlag_Ground) && pBody->GetLinearVelocity().y > -2.0f)
+    {
+        // (where the box is now, after the tiles stopped it)
+        const float cx = (pBody->GetPosition().x - endPosition.x) * METERS_TO_PIXELS;
+        const float cy = (pBody->GetPosition().y - endPosition.y) * METERS_TO_PIXELS;
+        const PxBox nb{ box.l + cx, box.t + cy, box.r + cx, box.b + cy };
+        m_TileWorld.Query(nb.l, nb.b - kOneWayCatch, nb.r, nb.b + kTouch, [&](const TileWorld::Rect& rc) {
+            if (rc.type != TileWorld::Ground) return;
+            if (rc.l >= nb.r - eps || rc.r <= nb.l + eps) return;
+            if (nb.b >= rc.t - gap - kTouch && nb.b <= rc.t + kOneWayCatch) now |= TileContact_OneWay;
+        });
+    }
+
+    UpdateTileContacts(actorId, pBody, now);
+}
+
+void ClawPhysics::UpdateTileContacts(uint32_t actorId, b2Body* pBody, uint8_t now)
+{
+    uint8_t old = 0;
+    auto it = m_TileContacts.find(actorId);
+    if (it != m_TileContacts.end()) old = it->second;
+    if (old == now) return;
+    // (the callbacks can remove the actor and with it this entry)
+    if (now) m_TileContacts[actorId] = now; else if (it != m_TileContacts.end()) m_TileContacts.erase(it);
+
+    Actor* pActor = static_cast<Actor*>(pBody->GetUserData());
+    if (!pActor) return;
+    shared_ptr<PhysicsComponent> pPhysics = pActor->GetPhysicsComponent();
+    const uint8_t changed = old ^ now;
+    if (pPhysics)
+    {
+        for (uint8_t bit : { (uint8_t)TileContact_Foot, (uint8_t)TileContact_OneWay })
+        {
+            if (!(changed & bit)) continue;
+            if (now & bit) pPhysics->OnBeginFootContact();
+            else pPhysics->OnEndFootContact();
+        }
+    }
+    if ((now & TileContact_Projectile) && !(old & TileContact_Projectile))
+    {
+        if (shared_ptr<ProjectileAIComponent> pProjectile = GetProjectileAIComponentFromB2Body(pBody))
+        {
+            pProjectile->OnCollidedWithSolidTile();
+        }
+    }
+    if ((now & TileContact_Death) && !(old & TileContact_Death))
+    {
+        if (shared_ptr<HealthComponent> pHealth = MakeStrongPtr(pActor->GetComponent<HealthComponent>(HealthComponent::g_Name)))
+        {
+            pHealth->AddHealth(-1 * (pHealth->GetHealth() + 1), DamageType_DeathTile, Point(0, 0), INVALID_ACTOR_ID);
+        }
+    }
 }

@@ -69,6 +69,8 @@ public:
 
     void SetCurrentLevelMusic(const std::string& music) { m_CurrentLevelMusic = music; }
 
+// The level is opening (behind black, then the roll): it plays only after.
+bool IsLevelRevealPending() const { return m_bLevelRevealPending || m_LevelRevealStart != 0; }
 shared_ptr<ScreenElementMenu> GetActiveMenu() { return m_pMenu ? m_pMenu : (m_pGameOverMenu ? m_pGameOverMenu : m_pIngameMenu); }
     // Options > Graphics > aspect classic: the level's 4:3 area (renderer's
     // scaled units; empty: the whole screen). Also sizes the camera to it.
