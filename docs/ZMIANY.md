@@ -28,6 +28,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Patrzenie w górę / w dół (góra, przysiad): kamera rusza po 1 s (było 1,5 s) i przesuwa się o 200 px (było 250); stare ustawienia z config.xml zamieniane same | 9a45ab3f |
 | [ ] | Wrogowie na patrolu stoją na końcu ścieżki losowo 1–4,5 s (było zawsze ~4,5 s), więc oficerowie przy drabinie na poziomie 1 nie chodzą już w tym samym rytmie | 90f383e9 |
 | [ ] | Podnoszenie wroga jak w oryginale: najpierw trzymany pionowo przed Clawem, potem w poprzek nad głową; rzucony leży na podłodze ~1,5 s (łup zostaje), zamiast odlatywać jak zabity mieczem | 0f15d783 |
+| [ ] | Nowa fizyka „na kafelkach”, etap 1 (`docs/FIZYKA_KAFELKI.md`): kafelki poziomu (pełne, platformy, śmiertelne) poza Box2D, ciała przesuwane po nich po każdym kroku; włączana w config.xml `<PhysicsEngine>tiles</PhysicsEngine>` (domyślnie `box2d` – bez zmian). Poziomy 1–3: o 55–60 % mniej obiektów Box2D | 6075dae7 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
@@ -174,6 +175,7 @@ więc warto je sprawdzić także na PC/Switchu.
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Nagrywanie przycisków w poziomach (`<RecordInput>1</RecordInput>`: `save/rec_*.txt`, na PS2 linie `[rec]` w logu → `scripts/rec_from_log.py`) i tester fizyki u mnie (`scripts/physics_test.py`, `tests/physics/`) – porównuje Box2D z kafelkami i odtwarza nagrania MK | 6075dae7 |
 | [ ] | Skrypty Windows: gdy nowszy build jeszcze się buduje – pytanie (20 s, domyślnie czekaj) i czekanie na niego zamiast uruchamiania starej paczki; „ostatnia gotowa” zamiast „najnowsza” | 12ae04f, e14c61c |
 | [ ] | Plansze-skróty do bossów (boss-levels.bat): ten sam start przed bossem w oryginale (Load Custom Level) i w ReClaw (Własne poziomy) | 48fe85b |
 | [ ] | Test Switcha w Ryujinxie (pobranie, uruchomienie bez praw administratora, logi) | 1912a03, 4829e8b, 7f3c235, 6ad1194, c830da8 |
