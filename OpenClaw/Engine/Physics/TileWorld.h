@@ -22,9 +22,9 @@ public:
 
     void Clear();
     void Add(float x, float y, float w, float h, Type type, uint16_t category);
-    size_t Count() const { return m_Rects.size(); }
+    size_t Count() const { return m_Count; }
     size_t MemoryBytes() const;
-    void Prepare() { if (m_Dirty && !m_Rects.empty()) Build(); }   // (the grid, else on the first query)
+    void Prepare() { if (m_Dirty && m_Count) Build(); }   // (the grid, else on the first query)
 
     // Calls f(const Rect&) once for every rectangle overlapping the box.
     template<class F> void Query(float l, float t, float r, float b, F f);
@@ -36,7 +36,15 @@ public:
 private:
     void Build();
 
-    std::vector<Rect> m_Rects;
+    // in blocks of 1024 (20 KB): one big array growing while the level
+    // loads would need ever larger free blocks (PS2: ~20000 tiles)
+    static constexpr uint32_t kChunk = 1024;
+    std::vector<Rect*> m_Chunks;
+    size_t m_Count = 0;
+    Rect& At(uint32_t i) { return m_Chunks[i / kChunk][i % kChunk]; }
+public:
+    ~TileWorld() { Clear(); }
+private:
     std::vector<uint32_t> m_CellStart;   // (cols * rows + 1) offsets into m_CellItems
     std::vector<uint32_t> m_CellItems;
     float m_MinX = 0, m_MinY = 0;
@@ -47,7 +55,7 @@ private:
 
 template<class F> void TileWorld::Query(float l, float t, float r, float b, F f)
 {
-    if (m_Rects.empty()) return;
+    if (!m_Count) return;
     if (m_Dirty) Build();
     int c0 = (int)((l - m_MinX) / kCell), c1 = (int)((r - m_MinX) / kCell);
     int r0 = (int)((t - m_MinY) / kCell), r1 = (int)((b - m_MinY) / kCell);
@@ -62,7 +70,7 @@ template<class F> void TileWorld::Query(float l, float t, float r, float b, F f)
             const int cell = cy * m_Cols + cx;
             for (uint32_t i = m_CellStart[cell]; i < m_CellStart[cell + 1]; ++i)
             {
-                const Rect& rc = m_Rects[m_CellItems[i]];
+                const Rect& rc = At(m_CellItems[i]);
                 if (rc.r < l || rc.l > r || rc.b < t || rc.t > b) continue;
                 // a rectangle over several cells: only from the first cell
                 // that both it and the box cover
