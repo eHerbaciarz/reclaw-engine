@@ -166,6 +166,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [PS2] Zapis stanu / cofanie czasu (tryby eksperymentalne) zablokowane – z experimental=1 poziom 1 zajmował 24 MB i brakowało pamięci (czarny ekran) | 6440a62 |
 | [ ] | [PS2/DC] Tablica drzewa kolizji Box2D (576 KB) rezerwowana raz przy starcie programu i używana przez każdy poziom – po mapie nie było już ciągłego bloku na nią | 4c94b65 |
 | [ ] | [wspólne] Pliki z CLAW.REZ czytane od razu do docelowego bufora (wcześniej każdy plik chwilowo dwa razy w pamięci – PS2: muzyka mapy 2×650 KB, restart) | c77b243 |
+| [ ] | [wspólne] Box2D: kafelki poziomu nie trafiają do bufora ruchu (PS2, poziom 2: 256 KB na ~20000 kafelków nie weszło – zero kolizji, Claw spadał przez podłogę) | daaa1a1 |
 
 ## Skrypty testowe [skrypty]
 
