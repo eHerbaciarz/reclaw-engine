@@ -32,8 +32,8 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 | Patrzenie góra / dół (07.12, 9a45ab3f) | kamera rusza po ok. 1 s trzymania, przesuwa się mniej (200 px) | nieprzetestowane |
 | Oficerowie przy drabinie (08.12, 90f383e9) | poziom 1, drabina z oficerami po obu stronach: czy widać obu jak w oryginale, różne postoje na końcu ścieżki | sprawdzone skryptem: postoje 0,4–4,4 s |
 | WYJŚCIE w menu (08.12, 17d16cfd) | menu główne: WYJŚCIE pod POMOC, pytanie Tak / Nie, Tak zamyka grę, Nie / Esc wraca | sprawdzone skryptem na Linuksie |
-| Podnoszenie wroga (08.12, f4cd1779) | oficer przy podnoszeniu pionowo przed Clawem, potem w poprzek nad głową; po rzucie leży na podłodze ~1,5 s i znika, łup zostaje | sprawdzone skryptem (poziom 1) |
-| Koniec gry → menu (08.12, 318b80e8) | Esc > Koniec gry > Tak: poziom ściemnia się, menu rozwija się wałkiem | sprawdzone skryptem na Linuksie |
+| Podnoszenie wroga (08.12, 0f15d783) | oficer przy podnoszeniu pionowo przed Clawem, potem w poprzek nad głową; po rzucie leży na podłodze ~1,5 s i znika, łup zostaje | sprawdzone skryptem (poziom 1) |
+| Koniec gry → menu (08.12, c002c1fb) | Esc > Koniec gry > Tak: poziom ściemnia się, menu rozwija się wałkiem | sprawdzone skryptem na Linuksie |
 | Krawędzie (27.11) | po lądowaniu na brzegu kapitan nie zsuwa się; chodzenie po łączeniach kafelków bez zahaczania | sprawdzone skryptem (poziom 1) |
 | Drabina (27.11) | na szczycie staje, „w górę” nic nie robi, „w dół” schodzi; skok z drabiny | sprawdzone skryptem (poziom 1) |
 | Śmierć (27.11) | od wroga: animacja upadku, spada z miejsca przez podłogę; kolce/woda: jak dawniej; odrodzenie | sprawdzone skryptem (obrażenia z konsoli) |
