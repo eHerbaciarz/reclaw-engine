@@ -37,11 +37,14 @@ b2BroadPhase::~b2BroadPhase()
 	b2Free(m_pairBuffer);
 }
 
-int32 b2BroadPhase::CreateProxy(const b2AABB& aabb, void* userData)
+int32 b2BroadPhase::CreateProxy(const b2AABB& aabb, void* userData, bool bufferMove)
 {
 	int32 proxyId = m_tree.CreateProxy(aabb, userData);
 	++m_proxyCount;
-	BufferMove(proxyId);
+	if (bufferMove)
+	{
+		BufferMove(proxyId);
+	}
 	return proxyId;
 }
 

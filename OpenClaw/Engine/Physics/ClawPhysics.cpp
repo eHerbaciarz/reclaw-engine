@@ -633,6 +633,9 @@ void ClawPhysics::VAddLine(Point from, Point to, uint32_t thickness)
 //
 void ClawPhysics::VAddStaticGeometry(const Point& position, const Point& size, CollisionType collisionType, FixtureType fixtureType)
 {
+    // The level's tiles: made while the level loads, before the moving bodies
+    // (which then find them) - not put in Box2D's move buffer (b2BroadPhase.h)
+    struct SkipMove { SkipMove() { b2_staticProxiesSkipMove = true; } ~SkipMove() { b2_staticProxiesSkipMove = false; } } skipMove;
     if (collisionType == CollisionType_None)
     {
         return;
