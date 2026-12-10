@@ -18,8 +18,14 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG_RE = re.compile(r"\[autoplay\] t=(\d+) log pos=([-\d.]+),([-\d.]+) vel=([-\d.]+),([-\d.]+) st=(-?\d+) air=(-?\d+) climb=(-?\d+) ground=(-?\d+) hp=(-?\d+) anim=(\S+)(?: score=(-?\d+))?")
 
 
+GAME2 = ""
+
+
 def run(game, script, mode, timeout, extra_env=None):
     # mode: box2d, tiles, or tiles with stages off: tiles-s0 (no sensor actors), tiles-a0 (no attached sensors)
+    # MODE@2: the same mode with the game in --game2 (e.g. a build without Box2D)
+    if "@2" in mode:
+        game, mode = GAME2, mode.replace("@2", "")
     base = mode.split("-")[0]
     env = dict(os.environ, SDL_VIDEODRIVER="offscreen", SDL_AUDIODRIVER="dummy",
                RECLAW_AUTOPLAY=os.path.abspath(script), RECLAW_PHYSICS=base, RECLAW_FAST="1")
@@ -64,12 +70,15 @@ def problems(out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--game", default="/tmp/rt")
+    ap.add_argument("--game2", default="", help="second game folder for modes written MODE@2")
     ap.add_argument("--only", default="")
     ap.add_argument("--modes", default="box2d,tiles")
     ap.add_argument("--timeout", type=int, default=240)
     ap.add_argument("--replay", default="")
     ap.add_argument("--logs", default="/tmp/physics_logs")
     a = ap.parse_args()
+    global GAME2
+    GAME2 = a.game2
     os.makedirs(a.logs, exist_ok=True)
     modes = a.modes.split(",")
 

@@ -14,6 +14,14 @@ if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# RECLAW_NO_BOX2D (set ON by a platform before including this file): the game
+# without Box2D - tile physics "tiles5" only; Box2D's bodies, fixtures and
+# world come from OpenClaw/Engine/Physics/NoBox2D, and only Box2D's Common/
+# and shapes (Collision/Shapes, b2Collision, b2Distance) are built.
+if (NOT DEFINED RECLAW_NO_BOX2D)
+    set(RECLAW_NO_BOX2D OFF)
+endif()
+
 function(openclaw_sources out_var)
     file(GLOB_RECURSE sources CONFIGURE_DEPENDS
         "${OPENCLAW_REPO}/OpenClaw/*.cpp"
@@ -26,6 +34,10 @@ function(openclaw_sources out_var)
     list(FILTER sources EXCLUDE REGEX "/Audio/WebAudioAPI\\.cpp$")
     list(FILTER sources EXCLUDE REGEX "/libwap/Miniz\\.cpp$")                    # same miniz as Engine/Resource
     list(FILTER sources EXCLUDE REGEX "/Tinyxml/xmltest\\.cpp$")
+    if (RECLAW_NO_BOX2D)
+        list(FILTER sources EXCLUDE REGEX "/Box2D/Box2D/(Dynamics|Rope)/")
+        list(FILTER sources EXCLUDE REGEX "/Box2D/Box2D/Collision/b2(BroadPhase|DynamicTree|TimeOfImpact|CollideCircle|CollideEdge|CollidePolygon)\\.cpp$")
+    endif()
     # libsmacker (LGPL-2.1, C): decoder for the original Smacker cutscenes
     list(APPEND sources "${OPENCLAW_REPO}/ThirdParty/libsmacker/smacker.c")
     set(${out_var} ${sources} PARENT_SCOPE)
@@ -42,6 +54,12 @@ function(openclaw_add_game target)
         add_executable(${target} ${sources})
     endif()
 
+    if (RECLAW_NO_BOX2D)
+        # (its Box2D/Box2D.h is found before Box2D's own)
+        target_include_directories(${target} PRIVATE "${OPENCLAW_REPO}/OpenClaw/Engine/Physics/NoBox2D")
+        target_compile_definitions(${target} PRIVATE RECLAW_NO_BOX2D=1)
+        message(STATUS "Physics: without Box2D (tile physics tiles5 only)")
+    endif()
     target_include_directories(${target} PRIVATE
         "${OPENCLAW_REPO}/OpenClaw"
         "${OPENCLAW_REPO}/Box2D"
