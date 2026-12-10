@@ -188,6 +188,25 @@ private:
     bool TryAttachSensor(b2Body* pBody, const ActorFixtureDef* pDef);
     void DetachSensors(b2Body* pBody);
     void UpdateAttachedSensors();
+
+    // Stage 2c (<PhysicsEngine>tiles2, experimental): moving bodies that only
+    // meet tiles and platforms (enemies, falling treasure) keep their Box2D
+    // body for its motion but no fixtures - no broad-phase, no contacts. Their
+    // box is kept here and ResolveTiles stops it at tiles and at the
+    // platforms (elevators, pegs, ladder tops) and carries it on them.
+    struct LiteShape
+    {
+        float l, t, r, b;          // box relative to the body (px)
+        uint32_t category, mask;
+        uint32_t platformId;       // actor of the platform it stands on (0: none / not an actor)
+        b2Vec2 platformStart;      // where that platform was before the step
+    };
+    bool m_UseLite = false;
+    std::map<b2Body*, LiteShape> m_Lite;
+    void TryMakeLite(b2Body* pBody);
+    struct PlatRect { float l, t, r, b; bool oneWay; uint32_t actorId; };
+    std::vector<PlatRect> m_PlatScratch;      // (reused every step: no allocations)
+    std::vector<b2Fixture*> m_PlatFound;
 };
 
 class KinematicComponent;

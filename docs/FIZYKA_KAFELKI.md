@@ -24,7 +24,8 @@ Brak wpisu = `box2d`. Na PC tester może też wybrać fizykę zmienną
 | 1 | Kafelki poziomu poza Box2D: pełne, jednostronne (platformy), śmiertelne. Każde ciało po kroku Box2D przesuwane po kafelkach (najpierw w bok, potem w pionie); stopa na ziemi, stanie na platformie, kafelki śmierci, pocisk w ścianę, promienie (raycast wrogów) – z kafelków | zrobione, do testu |
 | 2a | Nieruchome aktory z samych czujników (skarby, zdrowie, warpy, wyzwalacze dźwięków) poza Box2D: lista prostokątów + siatka, co krok sprawdzane z ruchomymi ciałami, wywołania wyzwalaczy jak z kontaktów Box2D | zrobione, do testu |
 | 2b | Czujniki ruchomych ciał poza Box2D: strefa trafienia wroga, zasięgi ataku (wręcz, z daleka, kucając, nurkowanie), aury obrażeń, wyzwalacze skarbów wypadających ze skrzyń i z wrogów; kapsuła wroga (3 fixture) → jedno pudełko | zrobione, do testu |
-| 2c | Ciała wrogów, pocisków, skarbów, skrzyń i beczek bez Box2D (własne całkowanie ruchu) | |
+| 2c | **Eksperymentalny, `<PhysicsEngine>tiles2</PhysicsEngine>`**: ciała wrogów i wypadających skarbów bez fixture w Box2D (Box2D liczy już tylko ich ruch); ich pudełko zatrzymują kafelki i platformy (windy, kołki, szczyty drabin), platformy je wiozą | zrobione, do testu |
+| 2d | Skrzynie, beczki, pociski bez Box2D | |
 | 3 | Windy, ruchome i kruszące się platformy, trampoliny, beczki | |
 | 4 | Liny i reszta | |
 | 5 | Bossowie; Box2D znika z PS2/DC | |
@@ -100,6 +101,10 @@ rezerwa drzewa kolizji: w trybie `box2d` 576 KB zajęte od startu gry,
 w `tiles` oddawane (drzewo 4096 węzłów, 144 KB). Na PS2 to razem
 ok. 1,4–1,7 MB z ~26 MB sterty – linia `Physics memory` w emulogu pokaże
 dokładnie.
+
+Etap 2c (`tiles2`): Box2D poziom 1 / 2 / 3 / 4: 369 → 369, 441 → 353, 555 → 523,
+699 → 571 KB; fixture 485 → 431, 528 → 455, 903 → 813, 1045 → 956. Wszystkie
+testy (bieg, drabina, kolce, walka z oficerem) identyczne z `tiles` (0,0 px).
 
 Co jeszcze zostało w Box2D (poziom 2: 441 KB): świat ze stosem (~100 KB),
 drabiny, windy, kołki, armaty, checkpointy, skrzynie, beczki, ciała wrogów
