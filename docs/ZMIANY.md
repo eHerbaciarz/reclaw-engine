@@ -79,6 +79,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Wydanie niemieckie: nowe pozycje menu portu literami z niemieckich obrazków menu (jak przy PL/EN), z Ä Ö Ü; wydanie rozpoznawane też bez folderu data/de/ (obrazek SCHWIERIGKEIT 400 px) | 377d9329 |
+| [ ] | Wydanie japońskie (angielskie menu SINGLE PLAY, OPTION…): litery z obrazków wspólnych z wersją angielską (bez W); folder data/jp/ lub data/ja/ | 5f489dde |
 | [ ] | Nowe języki tekstów portu: niemiecki, francuski, hiszpański, włoski, portugalski (`lang/<kod>/menu/strings.txt`, 254 teksty, wbudowane w paczki). Działa z `data/de/` itd. albo z `<Language>de</Language>` w config.xml | f0dfc660 |
 | [ ] | Inne języki niż PL/EN: nowe pozycje menu portu (Zarządzaj zapisami, Grafika, Kody…) nie są już puste – tekst z tłumaczenia; font ReClaw i nazwy poziomów w trybach bossów też tłumaczone | f0dfc660 |
 | [ ] | Nierozpoznane wydanie gry (ani polskie, ani angielskie obrazki menu): teksty portu po angielsku zamiast po polsku | f0dfc660 |

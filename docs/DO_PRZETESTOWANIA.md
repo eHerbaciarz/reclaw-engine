@@ -26,6 +26,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 
 | Funkcja | Co sprawdzić | Stan |
 |---|---|---|
+| Litery menu DE i JP (10.12, 377d9329, 5f489dde) | niemiecki REZ w data/de/: nowe pozycje (Zarządzaj zapisami, Grafika, Język…) literami gry, czy litery są czyste (bez kawałków sąsiednich), Ä Ö Ü; japoński REZ w data/jp/: to samo po angielsku; reclaw.log: „GameFont: building the menu letters” | nieprzetestowane |
 | Języki de/fr/es/it/pt (10.12, f0dfc660) | `<Language>de</Language>` w `<Assets>` w save/config.xml (angielski REZ): menu portu, Kody, tryby bossów, wyścig po niemiecku; czy znaki ä ö ü ß é ñ się rysują; czy długie teksty mieszczą się na ekranie (3DS!); czy PL i EN wyglądają jak przedtem | nieprzetestowane (zbudowane na Linuksie) |
 | Ruch jak w oryginale (27.11, `docs/FIZYKA_ORYGINALU.md`) | chód wolniejszy (225 px/s), rozpęd po 1,5 s biegu (285, nogi szybciej: klatki ×0,9; z kocimiętką ×0,8), skok rośnie z trzymaniem (45–145 px, po rozpędzie 170), wolnieje ku górze, w powietrzu 225; czy wszystkie znane skoki na poziomach wychodzą | sprawdzone skryptem na PC, nie na konsoli |
 | Tło i pierwszy plan (07.12, e43cd4ae) | na poziomie 1 porównać z oryginałem: bloki pierwszego planu i kolumny tła w tym samym miejscu | sprawdzone na klatce z nagrania MK (Linux) |
