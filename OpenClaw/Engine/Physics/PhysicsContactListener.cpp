@@ -20,6 +20,8 @@
 #include "../Actor/Components/AuraComponents/AuraComponent.h"
 
 int numFootContacts = 0;
+int g_ReclawPhysicsStep = 0;   // (ClawPhysics::VOnUpdate; diagnostics)
+static bool DbgContacts() { static int s = -1; if (s < 0) { const char* e = getenv("RECLAW_DBG_CONTACTS"); s = e && *e == '1'; } return s > 0; }
 
 #define SWAP_IF_FIXTURE_B_EQUALS(FixtureA, FixtureB, FixtureType) \
     if (FixtureB->GetUserData() == (void*)FixtureType) \
@@ -48,6 +50,7 @@ void TryCallActorEnteredOrLeftAgroRange(
                 shared_ptr<T> pStateComponent =
                     MakeStrongPtr(pActorWithMeleeSensor->GetComponent<T>(T::g_Name));
                 assert(pStateComponent != nullptr);
+                if (DbgContacts()) fprintf(stderr, "[contact] %d %s agro%d %s %s\n", g_ReclawPhysicsStep, didActorEnter ? "enter" : "leave", (int)agroFixtureType, pActorWithMeleeSensor->GetName().c_str(), pActorwhoEntered->GetName().c_str());
                 if (pStateComponent)
                 {
                     if (didActorEnter)
@@ -763,4 +766,85 @@ void PhysicsContactListener::PreSolve(b2Contact* pContact, const b2Manifold* pOl
 void PhysicsContactListener::PostSolve(b2Contact* pContact, const b2ContactImpulse* pImpulse)
 {
     
+}
+//=====================================================================================================================
+// Tiles physics: contacts the listener used to get from Box2D, for sensors
+// ClawPhysics keeps itself (sensor actors, sensors attached to moving
+// bodies). Same branches, same order, by fixture type and actor only.
+//=====================================================================================================================
+
+namespace
+{
+    struct SideInfo { int type; Actor* pActor; bool isStatic; };
+
+    template<typename T>
+    void AgroBranch(SideInfo a, SideInfo b, FixtureType agroType, bool begin)
+    {
+        if (b.type == agroType) std::swap(a, b);
+        if (a.type != agroType || !a.pActor || !b.pActor) return;
+    if (DbgContacts()) fprintf(stderr, "[contact] %d %s agro%d %s %s\n", g_ReclawPhysicsStep, begin ? "enter" : "leave", (int)agroType, a.pActor->GetName().c_str(), b.pActor->GetName().c_str());
+        if (shared_ptr<T> pState = MakeStrongPtr(a.pActor->GetComponent<T>(T::g_Name)))
+        {
+            if (begin) pState->OnEnemyEnterAgroRange(b.pActor);
+            else pState->OnEnemyLeftAgroRange(b.pActor);
+        }
+    }
+
+    bool IsTriggerType(int t)
+    {
+        return IsTriggerFixture(FixtureType(t));
+    }
+}
+
+void ReclawDispatchSensorContact(bool begin, int typeA, Actor* pActorA, bool staticA, int typeB, Actor* pActorB, bool staticB)
+{
+    SideInfo a{ typeA, pActorA, staticA }, b{ typeB, pActorB, staticB };
+
+    // Trigger contact
+    {
+        SideInfo x = a, y = b;
+        if (IsTriggerType(y.type)) std::swap(x, y);
+        if (IsTriggerType(x.type) && y.pActor && x.pActor)
+        {
+            if (shared_ptr<TriggerComponent> pTrigger = MakeStrongPtr(x.pActor->GetComponent<TriggerComponent>(TriggerComponent::g_Name)))
+            {
+                if (begin) pTrigger->OnActorEntered(y.pActor, FixtureType(x.type));
+                else pTrigger->OnActorLeft(y.pActor, FixtureType(x.type));
+            }
+        }
+    }
+    // Projectile contact (begin only)
+    if (begin)
+    {
+        SideInfo x = a, y = b;
+        if (y.type == FixtureType_Projectile) std::swap(x, y);
+        if (x.type == FixtureType_Projectile && x.pActor)
+        {
+            if (shared_ptr<ProjectileAIComponent> pProjectile =
+                    MakeStrongPtr(x.pActor->GetComponent<ProjectileAIComponent>(ProjectileAIComponent::g_Name)))
+            {
+                if (y.pActor) pProjectile->OnCollidedWithActor(y.pActor);
+                else if (y.isStatic && y.type != FixtureType_TopLadderGround) pProjectile->OnCollidedWithSolidTile();
+            }
+        }
+    }
+    // Enemy agro ranges
+    AgroBranch<MeleeAttackAIStateComponent>(a, b, FixtureType_EnemyAIMeleeSensor, begin);
+    AgroBranch<DuckMeleeAttackAIStateComponent>(a, b, FixtureType_EnemyAIDuckMeleeSensor, begin);
+    AgroBranch<RangedAttackAIStateComponent>(a, b, FixtureType_EnemyAIRangedSensor, begin);
+    AgroBranch<DuckRangedAttackAIStateComponent>(a, b, FixtureType_EnemyAIDuckRangedSensor, begin);
+    AgroBranch<DiveAttackAIStateComponent>(a, b, FixtureType_EnemyAIDiveAreaSensor, begin);
+    // Damage aura
+    {
+        SideInfo x = a, y = b;
+        if (y.type == FixtureType_DamageAura) std::swap(x, y);
+        if (x.type == FixtureType_DamageAura && x.pActor && y.pActor)
+        {
+            if (shared_ptr<DamageAuraComponent> pAura = MakeStrongPtr(x.pActor->GetComponent<DamageAuraComponent>(DamageAuraComponent::g_Name)))
+            {
+                if (begin) pAura->OnActorEntered(y.pActor);
+                else pAura->OnActorLeft(y.pActor);
+            }
+        }
+    }
 }

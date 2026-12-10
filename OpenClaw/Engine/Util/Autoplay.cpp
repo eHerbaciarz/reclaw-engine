@@ -338,6 +338,13 @@ namespace
 }
 
 bool Autoplay::Active() { if (s_State < 0) Load(); return s_State > 0; }
+void Autoplay::Srand(unsigned long seed)
+{
+    static unsigned long s_Calls = 0;
+    if (Active()) seed = 12345u + 2654435761u * (++s_Calls);
+    srand((unsigned)seed);
+}
+
 bool Autoplay::Fast()
 {
     static int s_Fast = -1;
@@ -440,6 +447,7 @@ void Autoplay::AfterRender(SDL_Renderer *r)
 #else
 bool Autoplay::Active() { return false; }
 bool Autoplay::Fast() { return false; }
+void Autoplay::Srand(unsigned long seed) { srand((unsigned)seed); }
 void Autoplay::Tick(uint32_t) {}
 void Autoplay::AfterRender(SDL_Renderer *) {}
 #endif

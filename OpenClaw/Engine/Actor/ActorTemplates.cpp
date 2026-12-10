@@ -1,3 +1,4 @@
+#include "../Util/Autoplay.h"
 #include "ActorTemplates.h"
 #include "../GameApp/BaseGameApp.h"
 #include "../GameApp/BaseGameLogic.h"
@@ -1205,7 +1206,7 @@ namespace ActorTemplates
 
         pActorElem->LinkEndChild(CreateTriggerComponent(1, false, false));
 
-        srand((long)pActorElem + time(NULL));
+        Autoplay::Srand((long)pActorElem + time(NULL));
         double speedX = 0.5 + (rand() % 100) / 50.0;
         double speedY = -(1 + (rand() % 100) / 50.0);
 

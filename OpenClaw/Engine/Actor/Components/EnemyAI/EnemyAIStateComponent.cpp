@@ -1,3 +1,4 @@
+#include "../../../Util/Autoplay.h"
 #include "../../../GameApp/Difficulty.h"
 #include "EnemyAIStateComponent.h"
 
@@ -1172,7 +1173,7 @@ void BaseAttackAIStateComponent::VExecuteAttack()
         m_pRenderComponent->SetMirrored(true);
     }
 
-    srand((long)this + time(NULL));
+    Autoplay::Srand((long)this + time(NULL));
 
     if (m_PickOneAttack && !m_AttackActions.empty())
     {

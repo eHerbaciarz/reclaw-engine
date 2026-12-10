@@ -19,8 +19,14 @@ LOG_RE = re.compile(r"\[autoplay\] t=(\d+) log pos=([-\d.]+),([-\d.]+) vel=([-\d
 
 
 def run(game, script, mode, timeout, extra_env=None):
+    # mode: box2d, tiles, or tiles with stages off: tiles-s0 (no sensor actors), tiles-a0 (no attached sensors)
+    base = mode.split("-")[0]
     env = dict(os.environ, SDL_VIDEODRIVER="offscreen", SDL_AUDIODRIVER="dummy",
-               RECLAW_AUTOPLAY=os.path.abspath(script), RECLAW_PHYSICS=mode, RECLAW_FAST="1")
+               RECLAW_AUTOPLAY=os.path.abspath(script), RECLAW_PHYSICS=base, RECLAW_FAST="1")
+    if "-s0" in mode:
+        env["RECLAW_TILE_SENSORS"] = "0"
+    if "-a0" in mode:
+        env["RECLAW_TILE_ATTACHED"] = "0"
     env.update(extra_env or {})
     try:
         p = subprocess.run(["./openclaw"], cwd=game, env=env, capture_output=True, text=True,

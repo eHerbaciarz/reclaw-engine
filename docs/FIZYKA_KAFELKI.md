@@ -23,7 +23,8 @@ Brak wpisu = `box2d`. Na PC tester może też wybrać fizykę zmienną
 |---|---|---|
 | 1 | Kafelki poziomu poza Box2D: pełne, jednostronne (platformy), śmiertelne. Każde ciało po kroku Box2D przesuwane po kafelkach (najpierw w bok, potem w pionie); stopa na ziemi, stanie na platformie, kafelki śmierci, pocisk w ścianę, promienie (raycast wrogów) – z kafelków | zrobione, do testu |
 | 2a | Nieruchome aktory z samych czujników (skarby, zdrowie, warpy, wyzwalacze dźwięków) poza Box2D: lista prostokątów + siatka, co krok sprawdzane z ruchomymi ciałami, wywołania wyzwalaczy jak z kontaktów Box2D | zrobione, do testu |
-| 2b | Wrogowie, pociski, skarby wypadające ze skrzyń, checkpointy bez Box2D | |
+| 2b | Czujniki ruchomych ciał poza Box2D: strefa trafienia wroga, zasięgi ataku (wręcz, z daleka, kucając, nurkowanie), aury obrażeń, wyzwalacze skarbów wypadających ze skrzyń i z wrogów; kapsuła wroga (3 fixture) → jedno pudełko | zrobione, do testu |
+| 2c | Ciała wrogów, pocisków, skarbów, skrzyń i beczek bez Box2D (własne całkowanie ruchu) | |
 | 3 | Windy, ruchome i kruszące się platformy, trampoliny, beczki | |
 | 4 | Liny i reszta | |
 | 5 | Bossowie; Box2D znika z PS2/DC | |
@@ -61,6 +62,19 @@ Etap 2a (poziom 1 / 2 / 3): ciała Box2D 917 → 383, 886 → 312, 1046 → 499;
 fixture 1815 → 813, 2113 → 980, 2523 → 1456; aktorów-czujników 534 / 574 / 547
 (ok. 1000–1130 prostokątów, kilkanaście KB).
 
+Etap 2b (poziom 1 / 2 / 3): fixture 813 → 485, 980 → 528, 1456 → 903;
+czujników przy ruchomych ciałach 220 / 306 / 373. Walka z oficerem na poziomie 1:
+wejścia w zasięgi ataku w tych samych krokach, ta sama śmierć i upadek, ten sam
+skarb co z Box2D. `RECLAW_TILE_ATTACHED=0` (tester) – bez etapu 2b.
+
+Wywołania gry dla tych czujników (wyzwalacze, pociski, zasięgi wrogów, aury)
+idą przez `ReclawDispatchSensorContact` w `PhysicsContactListener.cpp` – te
+same gałęzie i ta sama kolejność co w listenerze Box2D.
+
+Testy: losowe ziarna z adresów pamięci i zegara (`srand`) w przebiegu testera
+są stałe (`Autoplay::Srand`) – inaczej każda zmiana układu pamięci zmieniała
+losowe ciosy Clawa i nie dało się porównywać przebiegów.
+
 Czujniki: dotknięcie jak w Box2D (rdzenie kształtów bliżej niż obie „skóry”;
 koło liczone dokładnie), sprawdzane na początku kroku, tak jak Box2D szuka
 nowych kontaktów – na tej samej drodze Clawa punkty i chwile zebrania skarbów
@@ -77,6 +91,7 @@ kolizji (mniej liczenia w każdym kroku).
 scripts/physics_test.py --game /tmp/rt              # wszystkie tests/physics/*.txt
 scripts/physics_test.py --game /tmp/rt --only 07_   # jeden test
 scripts/physics_test.py --game /tmp/rt --replay rec_L2_1.txt   # nagranie MK
+scripts/physics_test.py --game /tmp/rt --modes tiles-a0,tiles  # bez / z etapem 2b
 ```
 
 Każdy skrypt idzie dwa razy (Box2D i kafelki), bez okna i dźwięku, 3 kroki

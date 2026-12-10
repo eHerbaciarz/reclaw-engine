@@ -245,6 +245,11 @@ bool ClawPhysics::VInitialize()
     // (tester: stage 1 alone, RECLAW_TILE_SENSORS=0)
     if (const char* env = getenv("RECLAW_TILE_SENSORS")) m_UseSensors = m_UseTiles && *env != '0';
 #endif
+    m_UseAttached = m_UseSensors;
+#if !defined(__EMSCRIPTEN__)
+    if (const char* env = getenv("RECLAW_TILE_ATTACHED")) m_UseAttached = m_UseSensors && *env != '0';
+#endif
+    m_Attached.clear(); m_AttachedFree.clear(); m_AttachedPairs.clear();
     m_TileWorld.Clear();
     m_TileContacts.clear();
     m_SensorFixes.clear(); m_SensorActors.clear(); m_SensorIndex.clear();
@@ -471,14 +476,21 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
                     ", fixtures " + ToStr(fixtures) + ", broad-phase proxies " + ToStr(m_pWorld->GetProxyCount()) +
                     (m_UseTiles ? ", tile rectangles " + ToStr((int)m_TileWorld.Count()) + " (" +
                                   ToStr((int)(m_TileWorld.MemoryBytes() / 1024)) + " KB with the grid), sensor actors " +
-                                  ToStr((int)m_SensorActors.size()) + " / boxes " + ToStr((int)m_SensorFixes.size()) : std::string()));
+                                  ToStr((int)m_SensorActors.size()) + " / boxes " + ToStr((int)m_SensorFixes.size()) +
+                                  ", attached sensors " + ToStr((int)(m_Attached.size() - m_AttachedFree.size())) : std::string()));
     }
 
+    extern int g_ReclawPhysicsStep;
+    ++g_ReclawPhysicsStep;
     if (m_UseSensors)
     {
         // (Box2D finds new contacts at the start of a step, from where the
         // bodies ended the last one)
         UpdateSensors();
+    }
+    if (m_UseAttached)
+    {
+        UpdateAttachedSensors();
     }
 
     if (m_UseTiles)
@@ -598,6 +610,21 @@ void ClawPhysics::VSerializeBodyState(uint32_t actorId, StateArchive& ar)
         }
     }
 
+    // sensors kept outside Box2D (tiles physics): their filters too
+    {
+        std::vector<AttachedSensor*> attached;
+        for (AttachedSensor& a : m_Attached)
+            if (!a.removed && a.pBody == pBody) attached.push_back(&a);
+        uint32_t n = (uint32_t)attached.size();
+        ar(n);
+        for (uint32_t i = 0; i < n; ++i)
+        {
+            uint32_t cat = i < attached.size() ? attached[i]->category : 0, mask = i < attached.size() ? attached[i]->mask : 0;
+            ar(cat); ar(mask);
+            if (ar.IsLoading() && i < attached.size()) { attached[i]->category = cat; attached[i]->mask = mask; }
+        }
+    }
+
     if (ar.IsLoading() && pTarget && !ar.Failed())
     {
         pTarget->SetActive(active != 0);
@@ -649,6 +676,7 @@ void ClawPhysics::ProcessPendingChanges()
 
             pBody->SetActive(false);
             pBody->SetUserData(NULL);
+            DetachSensors(pBody);
             m_pWorld->DestroyBody(pBody);
             m_ActorToBodyMap.erase(actorId);
             m_BodyToActorMap.erase(pBody);
@@ -1018,7 +1046,24 @@ void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
     pBody->SetBullet(actorBodyDef->makeBullet);
     pBody->SetGravityScale(actorBodyDef->gravityScale);
 
-    if (actorBodyDef->makeCapsule)
+    // Tiles physics: a capsule that only meets tiles (enemies) is one box -
+    // ResolveTiles moves it by its box anyway
+    const uint32 kTileOnly = CollisionFlag_All | CollisionFlag_Solid | CollisionFlag_Ground | CollisionFlag_Death;
+    if (actorBodyDef->makeCapsule && m_UseAttached && (actorBodyDef->collisionMask & ~kTileOnly) == 0)
+    {
+        b2PolygonShape box;
+        box.SetAsBox(b2BodySize.x / 2, b2BodySize.y / 2);
+        b2FixtureDef fixtureDef;
+        fixtureDef.shape = &box;
+        fixtureDef.density = actorBodyDef->density;
+        fixtureDef.friction = actorBodyDef->friction;
+        fixtureDef.restitution = actorBodyDef->restitution;
+        fixtureDef.isSensor = actorBodyDef->makeSensor;
+        fixtureDef.filter.categoryBits = actorBodyDef->collisionFlag;
+        fixtureDef.filter.maskBits = actorBodyDef->collisionMask;
+        pBody->CreateFixture(&fixtureDef);
+    }
+    else if (actorBodyDef->makeCapsule)
     {
         assert((b2BodySize.x < b2BodySize.y) && "Making capsule shape for body with width bigger than height not yet supported.");
 
@@ -1124,6 +1169,10 @@ void ClawPhysics::AddActorFixtureToBody(b2Body* pBody, const ActorFixtureDef* pF
 {
     assert(pBody);
     assert(pFixtureDef);
+    if (m_UseAttached && TryAttachSensor(pBody, pFixtureDef))
+    {
+        return;
+    }
 
     b2Vec2 b2FixtureSize = PixelsToMeters(PointToB2Vec2(pFixtureDef->size));
     b2Vec2 b2Offset = PixelsToMeters(PointToB2Vec2(pFixtureDef->offset));
@@ -1588,6 +1637,13 @@ void ClawPhysics::VChangeCollisionFlag(uint32_t actorId, uint32 fromFlag, uint32
     }
     if (b2Body* pBody = FindBox2DBody(actorId))
     {
+        for (AttachedSensor& a : m_Attached)
+        {
+            if (!a.removed && a.pBody == pBody && (a.category & fromFlag))
+            {
+                a.category = (a.category & ~fromFlag) | toFlag;
+            }
+        }
         b2Fixture* pFixture = pBody->GetFixtureList();
         while (pFixture != NULL)
         {
@@ -1609,6 +1665,21 @@ SDL_Rect ClawPhysics::VGetAABB(uint32_t actorId, bool discardSensors)
     if (b2Body* pBody = FindBox2DBody(actorId))
     {
         b2AABB aabb = GetBodyAABB(pBody, discardSensors);
+        if (!discardSensors)
+        {
+            // (its sensors kept outside Box2D, with Box2D's 0.75 px skin)
+            const b2Vec2 bp = pBody->GetPosition();
+            for (const AttachedSensor& a : m_Attached)
+            {
+                if (a.removed || a.pBody != pBody) continue;
+                const float l = a.circle ? a.l - a.r : a.l - 0.75f, t = a.circle ? a.t - a.r : a.t - 0.75f;
+                const float r = a.circle ? a.l + a.r : a.r + 0.75f, b = a.circle ? a.t + a.r : a.b + 0.75f;
+                b2AABB sa;
+                sa.lowerBound = bp + PixelsToMeters(b2Vec2(l, t));
+                sa.upperBound = bp + PixelsToMeters(b2Vec2(r, b));
+                aabb.Combine(aabb, sa);
+            }
+        }
         /*aabb.lowerBound = b2Vec2(FLT_MAX, FLT_MAX);
         aabb.upperBound = b2Vec2(-FLT_MAX, -FLT_MAX);
         b2Fixture* pFixture = pBody->GetFixtureList();
@@ -2145,6 +2216,9 @@ void ClawPhysics::UpdateTileContacts(uint32_t actorId, b2Body* pBody, uint8_t no
     }
 }
 
+// PhysicsContactListener.cpp: the listener's actor branches for these sensors
+extern void ReclawDispatchSensorContact(bool begin, int typeA, Actor* pActorA, bool staticA, int typeB, Actor* pActorB, bool staticB);
+
 //=====================================================================================================================
 // Tiles physics, stage 2: static sensor actors (treasure, health, warps, sound triggers)
 //=====================================================================================================================
@@ -2311,7 +2385,7 @@ void ClawPhysics::UpdateSensors()
                 }
                 const float reach = kSensorSkin + radius;
                 if (dx * dx + dy * dy >= reach * reach) return;
-                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, f });
+                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, f, (int)reinterpret_cast<intptr_t>(f->GetUserData()) });
             });
         }
     }
@@ -2328,22 +2402,229 @@ void ClawPhysics::UpdateSensors()
 
     auto call = [&](const SensorPair& p, bool enter) {
         const SensorFix& sf = m_SensorFixes[p.fix];
-        if (!IsTriggerFixtureType(sf.type)) return;
         const SensorActor& sa = m_SensorActors[sf.actor];
         if (sa.removed || !sa.pActor) return;
         // (the other one: only while it still has its body, as Box2D's user data)
         b2Body* pOtherBody = FindBox2DBody(p.otherId);
         if (!pOtherBody || !pOtherBody->GetUserData()) return;
         Actor* pOther = static_cast<Actor*>(pOtherBody->GetUserData());
-        shared_ptr<TriggerComponent> pTrigger = MakeStrongPtr(sa.pActor->GetComponent<TriggerComponent>(TriggerComponent::g_Name));
-        if (!pTrigger) return;
 #if !defined(__EMSCRIPTEN__) && !defined(_EE)
-        if (getenv("RECLAW_DBG_TRIG") && enter) fprintf(stderr, "[trig] %s <- %s fix=%d cat=0x%x\n", sa.pActor->GetName().c_str(), pOther->GetName().c_str(),
-            (int)reinterpret_cast<intptr_t>(static_cast<const b2Fixture*>(p.pFixture)->GetUserData()), (unsigned)static_cast<const b2Fixture*>(p.pFixture)->GetFilterData().categoryBits);
+        if (getenv("RECLAW_DBG_TRIG") && enter) fprintf(stderr, "[trig] %s <- %s fix=%d\n", sa.pActor->GetName().c_str(), pOther->GetName().c_str(), p.otherType);
 #endif
-        if (enter) pTrigger->OnActorEntered(pOther, (FixtureType)sf.type);
-        else pTrigger->OnActorLeft(pOther, (FixtureType)sf.type);
+        ReclawDispatchSensorContact(enter, sf.type, sa.pActor, true, p.otherType, pOther, false);
     };
     for (const SensorPair& p : ended) call(p, false);
     for (const SensorPair& p : begun) call(p, true);
+}
+
+//=====================================================================================================================
+// Tiles physics, stage 2b: sensors of moving bodies
+//=====================================================================================================================
+
+namespace
+{
+    // a shape's core: a box with a skin (Box2D polygons: 0.75 px) or a circle
+    struct Core { bool circle; float l, t, r, b, cx, cy, radius; };
+
+    Core FixtureCore(const b2Fixture* f, const b2Transform& xf)
+    {
+        Core c{};
+        if (f->GetShape()->GetType() == b2Shape::e_circle)
+        {
+            const b2CircleShape* cs = static_cast<const b2CircleShape*>(f->GetShape());
+            const b2Vec2 p = b2Mul(xf, cs->m_p);
+            c.circle = true; c.cx = p.x * METERS_TO_PIXELS; c.cy = p.y * METERS_TO_PIXELS; c.radius = cs->m_radius * METERS_TO_PIXELS;
+            c.l = c.cx - c.radius; c.r = c.cx + c.radius; c.t = c.cy - c.radius; c.b = c.cy + c.radius;
+        }
+        else
+        {
+            const PxBox fb = FixtureBox(f, xf);
+            const float skin = f->GetShape()->m_radius * METERS_TO_PIXELS;
+            c.l = fb.l + skin; c.t = fb.t + skin; c.r = fb.r - skin; c.b = fb.b - skin; c.radius = skin;
+        }
+        return c;
+    }
+
+    bool CoresTouch(const Core& a, const Core& b)
+    {
+        float dx, dy;
+        if (a.circle && b.circle) { dx = a.cx - b.cx; dy = a.cy - b.cy; }
+        else if (a.circle || b.circle)
+        {
+            const Core& c = a.circle ? a : b;
+            const Core& r = a.circle ? b : a;
+            dx = c.cx < r.l ? r.l - c.cx : (c.cx > r.r ? c.cx - r.r : 0.0f);
+            dy = c.cy < r.t ? r.t - c.cy : (c.cy > r.b ? c.cy - r.b : 0.0f);
+        }
+        else
+        {
+            dx = std::max(0.0f, std::max(a.l - b.r, b.l - a.r));
+            dy = std::max(0.0f, std::max(a.t - b.b, b.t - a.b));
+        }
+        const float reach = a.radius + b.radius;
+        return dx * dx + dy * dy < reach * reach;
+    }
+
+    bool IsAttachableType(int t)
+    {
+        return t == FixtureType_Trigger || t == FixtureType_Trigger_SpawnArea || t == FixtureType_Trigger_GabrielButton ||
+               t == FixtureType_Trigger_ChaseEnemyAreaSensor || t == FixtureType_Trigger_RollAreaSensor ||
+               t == FixtureType_EnemyAI || t == FixtureType_EnemyAIMeleeSensor || t == FixtureType_EnemyAIDuckMeleeSensor ||
+               t == FixtureType_EnemyAIRangedSensor || t == FixtureType_EnemyAIDuckRangedSensor ||
+               t == FixtureType_EnemyAIDiveAreaSensor || t == FixtureType_DamageAura;
+    }
+
+    struct AttachedQuery : b2QueryCallback
+    {
+        std::vector<b2Fixture*>* pOut;
+        bool ReportFixture(b2Fixture* f) override { pOut->push_back(f); return true; }
+    };
+}
+
+bool ClawPhysics::TryAttachSensor(b2Body* pBody, const ActorFixtureDef* d)
+{
+    if (pBody->GetType() != b2_dynamicBody || !d->isSensor || !IsAttachableType((int)d->fixtureType)) return false;
+    Actor* pActor = static_cast<Actor*>(pBody->GetUserData());
+    if (!pActor) return false;
+    AttachedSensor a{};
+    a.ownerId = pActor->GetGUID();
+    a.pBody = pBody;
+    a.category = d->collisionFlag;
+    a.mask = d->collisionMask;
+    a.type = (uint8_t)d->fixtureType;
+    if (d->collisionShape == "Circle")
+    {
+        a.circle = true;
+        a.l = (float)d->offset.x; a.t = (float)d->offset.y; a.r = (float)d->size.x / 2;
+    }
+    else if (d->collisionShape == "Rectangle")
+    {
+        const float hw = (float)d->size.x / 2, hh = (float)d->size.y / 2;
+        a.l = (float)d->offset.x - hw; a.r = (float)d->offset.x + hw;
+        a.t = (float)d->offset.y - hh; a.b = (float)d->offset.y + hh;
+    }
+    else return false;
+    if (!m_AttachedFree.empty())
+    {
+        m_Attached[m_AttachedFree.back()] = a;
+        m_AttachedFree.pop_back();
+    }
+    else m_Attached.push_back(a);
+    return true;
+}
+
+void ClawPhysics::DetachSensors(b2Body* pBody)
+{
+    for (uint32_t i = 0; i < (uint32_t)m_Attached.size(); ++i)
+    {
+        AttachedSensor& a = m_Attached[i];
+        if (a.removed || a.pBody != pBody) continue;
+        a.removed = true;
+        a.pBody = NULL;
+        m_AttachedFree.push_back(i);
+        // (the body's user data is already cleared: its contacts end silently)
+        m_AttachedPairs.erase(std::remove_if(m_AttachedPairs.begin(), m_AttachedPairs.end(),
+                                             [i](const AttachedPair& p) { return p.sensor == i; }),
+                              m_AttachedPairs.end());
+    }
+    // pairs of other sensors with this body's fixtures go when the step finds them gone
+}
+
+void ClawPhysics::UpdateAttachedSensors()
+{
+    m_AttachedPairsNew.clear();
+    std::vector<b2Fixture*> found;
+    AttachedQuery query;
+    query.pOut = &found;
+    for (uint32_t i = 0; i < (uint32_t)m_Attached.size(); ++i)
+    {
+        const AttachedSensor& s = m_Attached[i];
+        if (s.removed || !s.pBody->IsActive() || !s.pBody->GetUserData()) continue;
+        const b2Vec2 bp = s.pBody->GetPosition();
+        const float px = bp.x * METERS_TO_PIXELS, py = bp.y * METERS_TO_PIXELS;
+        Core sc{};
+        if (s.circle)
+        {
+            sc.circle = true; sc.cx = px + s.l; sc.cy = py + s.t; sc.radius = s.r;
+            sc.l = sc.cx - s.r; sc.r = sc.cx + s.r; sc.t = sc.cy - s.r; sc.b = sc.cy + s.r;
+        }
+        else
+        {
+            sc.l = px + s.l; sc.r = px + s.r; sc.t = py + s.t; sc.b = py + s.b; sc.radius = kSensorSkin;
+        }
+        const float reach = sc.circle ? 0.0f : kSensorSkin;
+
+        // Box2D fixtures of other bodies (any type: the owner is dynamic)
+        found.clear();
+        b2AABB box;
+        box.lowerBound = PixelsToMeters(b2Vec2(sc.l - reach, sc.t - reach));
+        box.upperBound = PixelsToMeters(b2Vec2(sc.r + reach, sc.b + reach));
+        m_pWorld->QueryAABB(&query, box);
+        for (b2Fixture* f : found)
+        {
+            b2Body* pOther = f->GetBody();
+            if (pOther == s.pBody || !pOther->IsActive()) continue;
+            const b2Filter& filter = f->GetFilterData();
+            if (!(s.mask & filter.categoryBits) || !(filter.maskBits & s.category)) continue;
+            if (!CoresTouch(sc, FixtureCore(f, pOther->GetTransform()))) continue;
+            Actor* pOtherActor = static_cast<Actor*>(pOther->GetUserData());
+            m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, f, 0,
+                                                      (int)reinterpret_cast<intptr_t>(f->GetUserData()),
+                                                      pOther->GetType() == b2_staticBody });
+        }
+
+        // sensor actors (static sensors meet dynamic bodies' sensors too)
+        if (!m_SensorActors.empty())
+        {
+            m_SensorGrid.Query(sc.l - reach, sc.t - reach, sc.r + reach, sc.b + reach, [&](const TileWorld::Rect& rc) {
+                const SensorFix& sf = m_SensorFixes[rc.id];
+                const SensorActor& sa = m_SensorActors[sf.actor];
+                if (sa.removed || !sa.active) return;
+                if (!(s.mask & sf.category) || !(sf.mask & s.category)) return;
+                Core oc{};
+                oc.l = rc.l + kSensorSkin; oc.t = rc.t + kSensorSkin; oc.r = rc.r - kSensorSkin; oc.b = rc.b - kSensorSkin;
+                oc.radius = kSensorSkin;
+                if (!CoresTouch(sc, oc)) return;
+                m_AttachedPairsNew.push_back(AttachedPair{ i, sa.id, (const void*)(uintptr_t)(rc.id + 1), 1, sf.type, true });
+            });
+        }
+    }
+    std::sort(m_AttachedPairsNew.begin(), m_AttachedPairsNew.end());
+
+    std::vector<AttachedPair> ended, begun;
+    std::set_difference(m_AttachedPairs.begin(), m_AttachedPairs.end(), m_AttachedPairsNew.begin(), m_AttachedPairsNew.end(),
+                        std::back_inserter(ended));
+    std::set_difference(m_AttachedPairsNew.begin(), m_AttachedPairsNew.end(), m_AttachedPairs.begin(), m_AttachedPairs.end(),
+                        std::back_inserter(begun));
+    m_AttachedPairs.swap(m_AttachedPairsNew);
+    if (ended.empty() && begun.empty()) return;
+
+    auto call = [&](const AttachedPair& p, bool begin) {
+        if (p.sensor >= m_Attached.size()) return;
+        const AttachedSensor& s = m_Attached[p.sensor];
+        if (s.removed || !s.pBody) return;
+        Actor* pOwner = static_cast<Actor*>(s.pBody->GetUserData());
+        if (!pOwner) return;
+        const int sensorType = s.type;
+        Actor* pOther = NULL;
+        if (p.kind == 0)
+        {
+            // (an actor only while it still has its body; a body with no actor: tiles' leftovers, ladders)
+            if (p.otherId)
+            {
+                b2Body* pOtherBody = FindBox2DBody(p.otherId);
+                if (!pOtherBody || !pOtherBody->GetUserData()) return;
+                pOther = static_cast<Actor*>(pOtherBody->GetUserData());
+            }
+        }
+        else
+        {
+            SensorActor* pSensorActor = FindSensorActor(p.otherId);
+            if (!pSensorActor || !pSensorActor->pActor) return;
+            pOther = pSensorActor->pActor;
+        }
+        ReclawDispatchSensorContact(begin, sensorType, pOwner, false, p.otherType, pOther, p.otherStatic);
+    };
+    for (const AttachedPair& p : ended) call(p, false);
+    for (const AttachedPair& p : begun) call(p, true);
 }
