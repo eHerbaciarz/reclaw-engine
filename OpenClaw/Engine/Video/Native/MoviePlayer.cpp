@@ -28,6 +28,8 @@ extern "C" {
 #include "../../Platform/Input/BlockingInput.h"
 #include "../../UserInterface/Subtitles.h"
 #include "../../Platform/Platform.h"
+#include "../../GameApp/GameLanguages.h"
+#include "../../UserInterface/Lang.h"
 #include "RemasterDecoder.h"
 
 namespace
@@ -215,7 +217,16 @@ namespace
     {
         if (g_Indexed) return;
         g_Indexed = true;
-        for (const std::string& root : g_Roots)
+        // Options > Language > movies: that language's data/<code>/ first
+        std::vector<std::string> roots = g_Roots;
+        std::string chosen = GameLanguages::MovieDataFolder();
+        if (!chosen.empty())
+        {
+            if (chosen.back() == '/') chosen.pop_back();
+            roots.insert(roots.begin(), chosen);
+            LOG_WARNING("Movies: language " + GameLanguages::MovieLanguage() + " (" + chosen + ")");
+        }
+        for (const std::string& root : roots)
         {
             if (!IsDir(root)) continue;
             std::string fec = FindChild(root, "claw.fec");
@@ -616,21 +627,32 @@ namespace
     std::string RemasterPath(int index, bool* isMp4)
     {
         if (!Platform::SupportsRemasteredMovies()) return "";
-        std::string dir = Platform::RootDir() + "movies";
-        if (!IsDir(dir)) return "";
+        std::string base = Platform::RootDir() + "movies";
+        if (!IsDir(base)) return "";
+        // movies/<language>/ first (the movie language of Options > Language,
+        // else the game's), then movies/
+        std::string lang = GameLanguages::MovieLanguage();
+        if (lang.empty()) lang = Lang::Code();
+        std::vector<std::string> dirs;
+        std::string sub = FindChild(base, lang);
+        if (!sub.empty() && IsDir(sub)) dirs.push_back(sub);
+        dirs.push_back(base);
         char name[32];
-        if (RemasterMovies::HasFfmpeg())
+        for (const std::string& dir : dirs)
         {
-            for (const char* ext : { "mp4", "avi" })
+            if (RemasterMovies::HasFfmpeg())
             {
-                snprintf(name, sizeof(name), "movie_%02d.%s", index, ext);
-                std::string p = FindChild(dir, name);
-                if (!p.empty() && IsFile(p)) { *isMp4 = true; return p; }
+                for (const char* ext : { "mp4", "avi" })
+                {
+                    snprintf(name, sizeof(name), "movie_%02d.%s", index, ext);
+                    std::string p = FindChild(dir, name);
+                    if (!p.empty() && IsFile(p)) { *isMp4 = true; return p; }
+                }
             }
+            snprintf(name, sizeof(name), "movie_%02d.mpg", index);
+            std::string p = FindChild(dir, name);
+            if (!p.empty() && IsFile(p)) { *isMp4 = false; return p; }
         }
-        snprintf(name, sizeof(name), "movie_%02d.mpg", index);
-        std::string p = FindChild(dir, name);
-        if (!p.empty() && IsFile(p)) { *isMp4 = false; return p; }
         return "";
     }
 
@@ -921,6 +943,13 @@ namespace MoviePlayer
         return MovieCount() > 0;
     }
 
+    void LanguageChanged()
+    {
+        g_Movies.clear();
+        g_Indexed = false;
+        g_RemasterCount = -1;
+    }
+
     int GetMovieCount()
     {
         BuildIndex();
@@ -980,6 +1009,7 @@ namespace MoviePlayer
 {
     void SetSearchRoots(const std::vector<std::string>&, const std::string&) { }
     bool IsAvailable() { return false; }
+    void LanguageChanged() { }
     void PlayStartupMovies(SDL_Renderer*) { }
     void PlayAfterLevel(SDL_Renderer*, int) { }
     void PlayReplay(SDL_Renderer*, int) { }

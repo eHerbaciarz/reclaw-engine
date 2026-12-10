@@ -158,6 +158,9 @@ private:
 
 public:
     void RefreshActivePageVisibility();
+    // Focus the shown item whose name starts with namePrefix (a switch of
+    // several items, one per value, after its value changed).
+    void FocusVisibleItem(const std::string& namePrefix);
     void SetMenuItemVisibleOnAllPages(const std::string& menuItemName, bool visible);
 private:
     void ModifyMenuItemVisibilityDelegate(IEventDataPtr pEventData);
@@ -230,6 +233,8 @@ public:
 
     shared_ptr<ScreenElementMenuItem> FindMenuItemByName(std::string name);
     const MenuItemList& GetMenuItems() const { return m_MenuItems; }
+    // Focus one item (by its index in GetMenuItems()).
+    bool FocusItem(int idx) { return FocusMenuItemAtIdx(idx, false); }
 
 private:
     void DeactivateAllMenuItems();

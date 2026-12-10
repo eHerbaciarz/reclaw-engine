@@ -525,6 +525,13 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
     {
         pEventData.reset(new EventData_Menu_Open_Language());
     }
+    else if (eventType == "CycleLanguage")
+    {
+        // Options > Language: <Setting>game / subtitles / movies</Setting>
+        std::string setting;
+        ParseValueFromXmlElem(&setting, pElem->FirstChildElement("Setting"));
+        pEventData.reset(new EventData_Menu_Open_Language("cycle:" + setting));
+    }
     else if (eventType == "SetLanguage")
     {
         std::string code;
@@ -1150,6 +1157,21 @@ void ScreenElementMenu::RefreshActivePageVisibility()
         pItem->ReEvaluateVisibilityCondition();
     }
     m_pActiveMenuPage->ApplyAutoLayout();
+}
+
+void ScreenElementMenu::FocusVisibleItem(const std::string& namePrefix)
+{
+    if (!m_pActiveMenuPage)
+        return;
+    const auto& items = m_pActiveMenuPage->GetMenuItems();
+    for (size_t i = 0; i < items.size(); ++i)
+    {
+        if (items[i]->GetName().compare(0, namePrefix.size(), namePrefix) == 0 && items[i]->VIsVisible())
+        {
+            m_pActiveMenuPage->FocusItem((int)i);
+            return;
+        }
+    }
 }
 
 void ScreenElementMenu::SetMenuItemVisibleOnAllPages(const std::string& menuItemName, bool visible)
@@ -3075,6 +3097,14 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         m_bVisible = CheatCode::IsOn(m_VisibilityConditionType.substr(8));
     else if (m_VisibilityConditionType.compare(0, 9, "CheatOff:") == 0)
         m_bVisible = !CheatCode::IsOn(m_VisibilityConditionType.substr(9));
+    else if (m_VisibilityConditionType.compare(0, 15, "LanguageChoice:") == 0)
+    {
+        // LanguageChoice:<game|subtitles|movies>:<code>: the switch showing the current choice
+        const std::string rest = m_VisibilityConditionType.substr(15);
+        const size_t colon = rest.find(':');
+        if (colon != std::string::npos)
+            m_bVisible = GameLanguages::Choice(rest.substr(0, colon)) == rest.substr(colon + 1);
+    }
     else if (m_VisibilityConditionType.compare(0, 18, "LanguageAvailable:") == 0)
     {
         // Options > Language: one item per data/<code>/ folder

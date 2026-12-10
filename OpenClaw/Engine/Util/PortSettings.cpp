@@ -72,4 +72,18 @@ namespace PortSettings
         g_Values[key] = std::to_string(value);
         Save();
     }
+
+    std::string GetString(const std::string& key, const std::string& defaultValue)
+    {
+        Load();
+        auto it = g_Values.find(key);
+        return (it == g_Values.end() || it->second.empty()) ? defaultValue : it->second;
+    }
+
+    void SetString(const std::string& key, const std::string& value)
+    {
+        Load();
+        g_Values[key] = value;
+        Save();
+    }
 }

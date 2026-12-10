@@ -11,6 +11,9 @@
 #include "../Platform/Platform.h"
 #include "../Race/RaceUi.h"
 #include "../UserInterface/Lang.h"
+#include "../UserInterface/Subtitles.h"
+#include "../Util/PortSettings.h"
+#include "../Video/Native/MoviePlayer.h"
 
 namespace
 {
@@ -199,5 +202,157 @@ namespace GameLanguages
         if (!g_pApp) return;
         if (g_pApp->GetGameConfig()) g_pApp->GetGameConfig()->language = code;
         SaveChoice(code);
+    }
+
+    // ---------------------------------------------------- subtitles / movies
+    namespace
+    {
+        // Languages the menus know (texts on the Language page)
+        const char* kKnownCodes[] = { "pl", "en", "de", "fr", "es", "it", "pt", "ru", "jp" };
+
+        bool HasChild(const std::string& dir, const std::string& lowerName, bool wantDir)
+        {
+            DIR* d = opendir(dir.c_str());
+            if (!d) return false;
+            bool found = false;
+            while (struct dirent* e = readdir(d))
+            {
+                if (Lower(e->d_name) != lowerName) continue;
+                std::string p = dir + e->d_name;
+                if (wantDir ? IsDir(p) : IsFile(p)) { found = true; break; }
+            }
+            closedir(d);
+            return found;
+        }
+
+        // movies/ next to the game has movie_XX_<code>.srt
+        bool HasMovieSubtitles(const std::string& code)
+        {
+            DIR* d = opendir(Platform::MoviesDir().c_str());
+            if (!d) return false;
+            bool found = false;
+            const std::string end = "_" + code + ".srt";
+            while (struct dirent* e = readdir(d))
+            {
+                std::string n = Lower(e->d_name);
+                if (n.size() > end.size() && n.compare(n.size() - end.size(), end.size(), end) == 0) { found = true; break; }
+            }
+            closedir(d);
+            return found;
+        }
+
+        bool HasSubtitles(const std::string& code)
+        {
+#ifndef __EMSCRIPTEN__
+            if (IsDir(Platform::LangDir(code) + "subtitles")) return true;
+            if (IsDir(Platform::BundlePath("lang/" + code + "/subtitles"))) return true;
+            return HasMovieSubtitles(code);
+#else
+            return false;
+#endif
+        }
+
+        // data/<code>/ of a language entry (the folder of its CLAW.REZ / Assets)
+        std::string EntryFolder(const Entry& e)
+        {
+            std::string p = e.data;
+            while (!p.empty() && p.back() == '/') p.pop_back();
+            size_t slash = p.find_last_of('/');
+            return slash == std::string::npos ? std::string() : p.substr(0, slash + 1);
+        }
+
+        bool HasMovies(const std::string& code)
+        {
+#ifndef __EMSCRIPTEN__
+            for (const Entry& e : g_Languages)
+            {
+                if (e.code != code) continue;
+                std::string dir = EntryFolder(e);
+                if (HasChild(dir, "claw.fec", false) || HasChild(dir, "movies", true)) return true;
+            }
+            return IsDir(Platform::MoviesDir() + code);
+#else
+            return false;
+#endif
+        }
+
+        std::string SettingKey(const std::string& setting)
+        {
+            return setting == "subtitles" ? "subtitle_language" : "movie_language";
+        }
+    }
+
+    std::vector<std::string> Choices(const std::string& setting)
+    {
+        std::vector<std::string> out;
+        if (setting == "game")
+        {
+            for (const Entry& e : g_Languages) out.push_back(e.code);
+            if (out.empty()) out.push_back(Lang::Code());
+            return out;
+        }
+        out.push_back("auto");
+        std::vector<std::string> codes(std::begin(kKnownCodes), std::end(kKnownCodes));
+        for (const Entry& e : g_Languages)
+            if (std::find(codes.begin(), codes.end(), e.code) == codes.end()) codes.push_back(e.code);
+        for (const std::string& c : codes)
+        {
+            if (setting == "subtitles" ? HasSubtitles(c) : HasMovies(c)) out.push_back(c);
+        }
+        return out;
+    }
+
+    std::string Choice(const std::string& setting)
+    {
+        if (setting == "game")
+        {
+            std::string chosen = g_pApp && g_pApp->GetGameConfig() ? Lower(g_pApp->GetGameConfig()->language) : g_Current;
+            if (chosen.empty() || chosen == "auto") chosen = g_Current.empty() ? Lang::Code() : g_Current;
+            return chosen;
+        }
+        std::string c = Lower(PortSettings::GetString(SettingKey(setting), "auto"));
+        // a language whose files are gone: as the game again
+        std::vector<std::string> all = Choices(setting);
+        if (std::find(all.begin(), all.end(), c) == all.end()) c = "auto";
+        return c;
+    }
+
+    void Cycle(const std::string& setting)
+    {
+        std::vector<std::string> all = Choices(setting);
+        if (all.empty()) return;
+        std::string cur = Choice(setting);
+        auto it = std::find(all.begin(), all.end(), cur);
+        std::string next = (it == all.end() || it + 1 == all.end()) ? all.front() : *(it + 1);
+        LOG("Language page: " + setting + " " + cur + " -> " + next);
+        if (setting == "game")
+        {
+            Choose(next);
+            return;
+        }
+        PortSettings::SetString(SettingKey(setting), next);
+        if (setting == "subtitles") Subtitles::LanguageChanged();
+        else MoviePlayer::LanguageChanged();
+    }
+
+    std::string SubtitleLanguage()
+    {
+        std::string c = Lower(PortSettings::GetString("subtitle_language", "auto"));
+        return (c.empty() || c == "auto") ? Lang::Code() : c;
+    }
+
+    std::string MovieLanguage()
+    {
+        std::string c = Lower(PortSettings::GetString("movie_language", "auto"));
+        return (c.empty() || c == "auto") ? std::string() : c;
+    }
+
+    std::string MovieDataFolder()
+    {
+        const std::string code = MovieLanguage();
+        if (code.empty()) return "";
+        for (const Entry& e : g_Languages)
+            if (e.code == code) return EntryFolder(e);
+        return "";
     }
 }

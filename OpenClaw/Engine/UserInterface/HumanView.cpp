@@ -39,6 +39,7 @@
 #include "GameFont.h"
 #include "../Graphics2D/Stereo3D.h"
 #include "../GameApp/GameLanguages.h"
+#include <algorithm>
 #include "Minimap.h"
 #include "SecondScreen.h"
 #include "Subtitles.h"
@@ -2070,6 +2071,20 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Open_Language> pEvent =
         static_pointer_cast<EventData_Menu_Open_Language>(pEventData);
+    if (pEvent->GetCode().compare(0, 6, "cycle:") == 0)
+    {
+        // A switch of the Language page: the next choice, the page shows it
+        const std::string setting = pEvent->GetCode().substr(6);
+        GameLanguages::Cycle(setting);
+        if (m_pMenu)
+        {
+            m_pMenu->RefreshActivePageVisibility();
+            std::string prefix = "LANG_" + setting + "_";
+            std::transform(prefix.begin(), prefix.end(), prefix.begin(), ::toupper);
+            m_pMenu->FocusVisibleItem(prefix);
+        }
+        return;
+    }
     if (!pEvent->GetCode().empty())
     {
         // An item of the Language page: saved for the next start, back to Options.
@@ -2077,13 +2092,9 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
         IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_SwitchPage("MenuPage_Options")));
         return;
     }
-    // The menu page in the game's letters; other releases keep the list.
-    if (GameFont::Available())
-    {
-        IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_SwitchPage("MenuPage_Options_Language")));
-        return;
-    }
-    GameLanguages::RunMenu();
+    // The menu page (in the game's letters, or an ordinary font for releases
+    // without them)
+    IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_SwitchPage("MenuPage_Options_Language")));
 }
 
 // Loads a level for a race or a boss mode (no save game).
