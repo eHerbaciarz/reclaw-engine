@@ -25,7 +25,7 @@ Brak wpisu = `box2d`. Na PC tester może też wybrać fizykę zmienną
 | 2a | Nieruchome aktory z samych czujników (skarby, zdrowie, warpy, wyzwalacze dźwięków) poza Box2D: lista prostokątów + siatka, co krok sprawdzane z ruchomymi ciałami, wywołania wyzwalaczy jak z kontaktów Box2D | zrobione, do testu |
 | 2b | Czujniki ruchomych ciał poza Box2D: strefa trafienia wroga, zasięgi ataku (wręcz, z daleka, kucając, nurkowanie), aury obrażeń, wyzwalacze skarbów wypadających ze skrzyń i z wrogów; kapsuła wroga (3 fixture) → jedno pudełko | zrobione, do testu |
 | 2c | **Eksperymentalny, `<PhysicsEngine>tiles2</PhysicsEngine>`**: ciała wrogów i wypadających skarbów bez fixture w Box2D (Box2D liczy już tylko ich ruch); ich pudełko zatrzymują kafelki i platformy (windy, kołki, szczyty drabin), platformy je wiozą | zrobione, do testu |
-| 2d | Skrzynie, beczki, pociski bez Box2D | |
+| 2d | **Eksperymentalny, `<PhysicsEngine>tiles3</PhysicsEngine>`** (= `tiles2` + 2d): skrzynie, beczki, pociski (kule, magia, dynamit, pociski wrogów) i strefy obrażeń (cios mieczem, wybuch) bez fixture w Box2D; ich czujniki sprawdzane z innymi czujnikami i ciałami bez fixture; skrzynie stoją na skrzyniach, dynamit odbija się i hamuje jak w Box2D | zrobione, do testu |
 | 3 | Windy, ruchome i kruszące się platformy, trampoliny, beczki | |
 | 4 | Liny i reszta | |
 | 5 | Bossowie; Box2D znika z PS2/DC | |
@@ -105,6 +105,12 @@ dokładnie.
 Etap 2c (`tiles2`): Box2D poziom 1 / 2 / 3 / 4: 369 → 369, 441 → 353, 555 → 523,
 699 → 571 KB; fixture 485 → 431, 528 → 455, 903 → 813, 1045 → 956. Wszystkie
 testy (bieg, drabina, kolce, walka z oficerem) identyczne z `tiles` (0,0 px).
+
+Etap 2d (`tiles3`): Box2D poziom 1 / 2 / 3 / 4: 369 → 321, 353 → 337, 523 → 523,
+571 → 555 KB; fixture na poziomie 1 431 → 295. Testy identyczne z `tiles2`
+(walki, strzelanie pistoletem po poziomie 1: te same punkty); dynamit
+(test 14) teraz jak w `box2d` – w `tiles`/`tiles2` zatrzymywał się na
+podłodze w miejscu zamiast odbić.
 
 Co jeszcze zostało w Box2D (poziom 2: 441 KB): świat ze stosem (~100 KB),
 drabiny, windy, kołki, armaty, checkpointy, skrzynie, beczki, ciała wrogów
