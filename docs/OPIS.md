@@ -205,8 +205,8 @@ Language** – saved in `save/config.xml`, applied when the game is started
 again. CLAW.REZ put straight into `data/` also works (as the only language).
 
 The port's own texts (its menus, cheats, boss modes, race screens) come in
-Polish, English, German (`de`), French (`fr`), Spanish (`es`), Italian (`it`)
-and Portuguese (`pt`). They follow the language folder in `data/`, or
+Polish, English, German (`de`), French (`fr`), Spanish (`es`), Italian (`it`),
+Portuguese (`pt`) and Russian (`ru`). They follow the language folder in `data/`, or
 `<Language>de</Language>` in `<Assets>` of `save/config.xml` with any
 release. A file `lang/<code>/menu/strings.txt` in the ReClaw folder replaces
 single texts (template: `Build_Release/lang/xx/`; the list is made by

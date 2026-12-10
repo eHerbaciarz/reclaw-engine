@@ -26,6 +26,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 
 | Funkcja | Co sprawdzić | Stan |
 |---|---|---|
+| Litery menu ES/PT/RU, rosyjski (10.12, 284f9898) | REZ w data/es/, data/pt/, data/ru/: nowe pozycje menu (Zarządzaj zapisami, Grafika, Język…) literami gry z małymi literami, równa linia bazowa (g, j, p, у pod linią), brak „dziur”; pozycje z brakującą literą (ES: f, h, b) zwykłym fontem; RU: wyścig, bossowie, Kody i font ReClaw z cyrylicą | nieprzetestowane |
 | Litery menu DE i JP (10.12, 377d9329, 5f489dde) | niemiecki REZ w data/de/: nowe pozycje (Zarządzaj zapisami, Grafika, Język…) literami gry, czy litery są czyste (bez kawałków sąsiednich), Ä Ö Ü; japoński REZ w data/jp/: to samo po angielsku; reclaw.log: „GameFont: building the menu letters” | nieprzetestowane |
 | Języki de/fr/es/it/pt (10.12, f0dfc660) | `<Language>de</Language>` w `<Assets>` w save/config.xml (angielski REZ): menu portu, Kody, tryby bossów, wyścig po niemiecku; czy znaki ä ö ü ß é ñ się rysują; czy długie teksty mieszczą się na ekranie (3DS!); czy PL i EN wyglądają jak przedtem | nieprzetestowane (zbudowane na Linuksie) |
 | Ruch jak w oryginale (27.11, `docs/FIZYKA_ORYGINALU.md`) | chód wolniejszy (225 px/s), rozpęd po 1,5 s biegu (285, nogi szybciej: klatki ×0,9; z kocimiętką ×0,8), skok rośnie z trzymaniem (45–145 px, po rozpędzie 170), wolnieje ku górze, w powietrzu 225; czy wszystkie znane skoki na poziomach wychodzą | sprawdzone skryptem na PC, nie na konsoli |
