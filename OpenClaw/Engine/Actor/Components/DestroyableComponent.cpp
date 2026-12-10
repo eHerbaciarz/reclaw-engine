@@ -1,3 +1,4 @@
+#include "../../Util/Autoplay.h"
 #include "DestroyableComponent.h"
 #include "../../GameApp/BaseGameApp.h"
 #include "../../GameApp/BaseGameLogic.h"
@@ -144,7 +145,7 @@ void DestroyableComponent::VOnHealthBelowZero(DamageType damageType, int sourceA
     if (!m_PossibleDestructionSounds.empty())
     {
         // Pick random death sound
-        srand((long)this + (long)&m_PossibleDestructionSounds);
+        Autoplay::Srand((long)this + (long)&m_PossibleDestructionSounds);
         int soundToPlayIdx = rand() % m_PossibleDestructionSounds.size();
 
         // And play it

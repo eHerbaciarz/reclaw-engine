@@ -137,7 +137,7 @@ private:
     struct SensorActor { uint32_t id; Actor* pActor; float x, y; bool active, removed; };
     struct SensorPair
     {
-        uint32_t fix; uint32_t otherId; const void* pFixture;
+        uint32_t fix; uint32_t otherId; const void* pFixture; int otherType;
         bool operator<(const SensorPair& o) const
         { return fix != o.fix ? fix < o.fix : (otherId != o.otherId ? otherId < o.otherId : pFixture < o.pFixture); }
         bool operator==(const SensorPair& o) const { return fix == o.fix && otherId == o.otherId && pFixture == o.pFixture; }
@@ -155,6 +155,39 @@ private:
     void RemoveSensorActor(uint32_t actorId);
     void PromoteSensorActor(uint32_t actorId);
     void UpdateSensors();
+
+    // Stage 2b: sensor boxes of moving bodies (enemy hit box and attack
+    // ranges, damage auras, triggers of falling treasure) are not Box2D
+    // fixtures; they follow their body and are checked every step against
+    // the Box2D fixtures and the sensor actors.
+    struct AttachedSensor
+    {
+        uint32_t ownerId; b2Body* pBody;
+        float l, t, r, b;          // box relative to the body (circle: centre l,t, radius r)
+        uint32_t category, mask;
+        uint8_t type; bool circle, removed;
+    };
+    struct AttachedPair
+    {
+        uint32_t sensor; uint32_t otherId; const void* pOther; uint8_t kind;   // kind 0: Box2D fixture, 1: sensor actor box
+        int otherType; bool otherStatic;
+        bool operator<(const AttachedPair& o) const
+        {
+            if (sensor != o.sensor) return sensor < o.sensor;
+            if (kind != o.kind) return kind < o.kind;
+            if (otherId != o.otherId) return otherId < o.otherId;
+            return pOther < o.pOther;
+        }
+        bool operator==(const AttachedPair& o) const
+        { return sensor == o.sensor && kind == o.kind && otherId == o.otherId && pOther == o.pOther; }
+    };
+    bool m_UseAttached = false;
+    std::vector<AttachedSensor> m_Attached;
+    std::vector<uint32_t> m_AttachedFree;
+    std::vector<AttachedPair> m_AttachedPairs, m_AttachedPairsNew;
+    bool TryAttachSensor(b2Body* pBody, const ActorFixtureDef* pDef);
+    void DetachSensors(b2Body* pBody);
+    void UpdateAttachedSensors();
 };
 
 class KinematicComponent;
