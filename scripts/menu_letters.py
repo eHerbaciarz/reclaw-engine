@@ -6,7 +6,9 @@ Put it next to your CLAW.REZ (e.g. data/pl/) and double-click it, or:
 
 Releases with the data unpacked (a 1 KB CLAW.REZ and an Assets folder) work
 too: without menu pictures in CLAW.REZ it reads the Assets folder, then
-Custom. The result is menu_letters_<folder>.txt (e.g. menu_letters_de.txt).
+Custom. The result is menu_letters_<folder>.txt (e.g. menu_letters_de.txt)
+and menu_png_<folder>.zip: the same pictures as PNG, for reading the texts
+of a release (only for measuring; nothing of the game goes into the port).
 
 For every menu picture (main menu .PCX and pause menu .PID) it writes
 menu_letters.txt with numbers only: the picture size, the text lines (rows)
@@ -17,6 +19,8 @@ game will cut the letters out of your own CLAW.REZ using these numbers.
 import os
 import struct
 import sys
+import zipfile
+import zlib
 
 
 # ---------------------------------------------------------------- REZ archive
@@ -201,6 +205,32 @@ def find_dir(where, name):
     return None
 
 
+# ---------------------------------------------------------------- PNG export
+def png_bytes(w, h, rgb_rows):
+    """RGB rows (bytes of 3*w) -> PNG file contents (stdlib only)."""
+    def chunk(tag, body):
+        c = struct.pack(">I", len(body)) + tag + body
+        return c + struct.pack(">I", zlib.crc32(tag + body) & 0xFFFFFFFF)
+    raw = b"".join(b"\0" + bytes(r) for r in rgb_rows)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def picture_png(kind, data):
+    """A menu picture as PNG: PCX in its own colours, PID (no palette in the
+    file) as grey levels on black."""
+    if kind == "pcx":
+        w, h, rows = decode_pcx(data)
+        pal = data[-768:] if len(data) > 769 and data[-769] == 12 else bytes(range(256)) * 3
+        if len(pal) != 768 or data[-769] != 12:
+            pal = b"".join(bytes((i, i, i)) for i in range(256))
+        out = [b"".join(pal[v * 3:v * 3 + 3] for v in r) + b"\0\0\0" * (w - len(r)) for r in rows]
+    else:
+        w, h, rows = decode_pid(data)
+        out = [b"".join(bytes((v, v, v)) if v > 0 else b"\0\0\0" for v in r) for r in rows]
+    return png_bytes(w, h, out)
+
+
 def main():
     here = os.path.dirname(os.path.abspath(sys.argv[0]))
     arg = sys.argv[1] if len(sys.argv) > 1 else None
@@ -274,6 +304,22 @@ def main():
     with open(path, "w", encoding="utf-8") as fo:
         fo.write("\n".join(out) + "\n")
     print("Written: " + path)
+    # The same pictures as PNG in one ZIP (menu_png_<folder>.zip), to read the
+    # texts and letter positions of a release that the numbers alone do not
+    # make clear. Only for measuring - nothing of it goes into the port.
+    zpath = os.path.join(where, "menu_png_%s.zip" % folder)
+    count = 0
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(pictures):
+            if "/cursor/" in p:
+                continue
+            try:
+                png = picture_png("pcx" if p.endswith(".pcx") else "pid", pictures[p]())
+            except Exception:
+                continue
+            z.writestr(p.strip("/").replace("/", "_")[:-4] + ".png", png)
+            count += 1
+    print("Written: %s (%d pictures)" % (zpath, count))
     if len(sys.argv) <= 1:
         input("Enter...")
 
