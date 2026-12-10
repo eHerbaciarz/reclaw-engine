@@ -15,7 +15,7 @@ was in the recording.
 import argparse, glob, os, re, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LOG_RE = re.compile(r"\[autoplay\] t=(\d+) log pos=([-\d.]+),([-\d.]+) vel=([-\d.]+),([-\d.]+) st=(-?\d+) air=(-?\d+) climb=(-?\d+) ground=(-?\d+) hp=(-?\d+) anim=(\S+)")
+LOG_RE = re.compile(r"\[autoplay\] t=(\d+) log pos=([-\d.]+),([-\d.]+) vel=([-\d.]+),([-\d.]+) st=(-?\d+) air=(-?\d+) climb=(-?\d+) ground=(-?\d+) hp=(-?\d+) anim=(\S+)(?: score=(-?\d+))?")
 
 
 def run(game, script, mode, timeout, extra_env=None):
@@ -107,8 +107,9 @@ def main():
         for mode in modes:
             out, rc, samples = res[mode]
             last = samples[-1] if samples else None
-            line += "  %s: rc=%s n=%d end=%s hp=%s" % (mode, rc, len(samples),
-                    ("%s,%s" % (last[1], last[2])) if last else "-", last[9] if last else "-")
+            line += "  %s: rc=%s n=%d end=%s hp=%s score=%s" % (mode, rc, len(samples),
+                    ("%s,%s" % (last[1], last[2])) if last else "-", last[9] if last else "-",
+                    last[11] if last else "-")
             for p in problems(out):
                 line += "\n      ! " + p
         if len(modes) == 2:

@@ -411,6 +411,11 @@ void PhysicsContactListener::BeginContact(b2Contact* pContact)
                 assert(pActor);
 
                 shared_ptr<TriggerComponent> pTriggerComponent = GetTriggerComponentFromB2Body(pFixtureA->GetBody());
+#if !defined(__EMSCRIPTEN__) && !defined(_EE)
+                if (pTriggerComponent && getenv("RECLAW_DBG_TRIG") && pFixtureA->GetBody()->GetType() == b2_staticBody)
+                    fprintf(stderr, "[trig] %s <- %s fix=%d cat=0x%x\n", static_cast<Actor*>(pFixtureA->GetBody()->GetUserData())->GetName().c_str(), pActor->GetName().c_str(),
+                            (int)reinterpret_cast<intptr_t>(pFixtureB->GetUserData()), (unsigned)pFixtureB->GetFilterData().categoryBits);
+#endif
                 if (pTriggerComponent)
                 {
                     pTriggerComponent->OnActorEntered(pActor, fixtureType);

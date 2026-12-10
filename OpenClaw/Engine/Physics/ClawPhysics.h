@@ -8,6 +8,8 @@
 
 #include <Box2D/Box2D.h>
 #include "TileWorld.h"
+#include <algorithm>
+#include <iterator>
 
 typedef std::map<uint32, b2Body*> ActorIDToBox2DBodyMap;
 typedef std::map<b2Body*, uint32> Box2DBodyToActorIDMap;
@@ -81,7 +83,7 @@ public:
 private:
     virtual void VSerializeBodyState(uint32_t actorId, class StateArchive& ar) override;
     virtual void VFlushPendingChanges() override;
-    virtual bool VHasBody(uint32_t actorId) override { return FindBox2DBody(actorId) != NULL; }
+    virtual bool VHasBody(uint32_t actorId) override { return FindBox2DBody(actorId) != NULL || FindSensorActor(actorId) != NULL; }
 
     b2Body* FindBox2DBody(uint32 actorId);
     void ProcessPendingChanges();
@@ -117,6 +119,7 @@ private:
     // after every step each moving body is moved against them here.
     bool m_UseTiles = false;
     bool m_StatsLogged = false;
+    bool m_UseSensors = false;     // stage 2: still sensor actors outside Box2D
     TileWorld m_TileWorld;
     struct TileBodyStart { uint32_t actorId; b2Body* pBody; b2Vec2 position; };
     std::vector<TileBodyStart> m_TileBodies;
@@ -124,6 +127,33 @@ private:
     void ResolveTiles();
     void ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2& startPosition);
     void UpdateTileContacts(uint32_t actorId, b2Body* pBody, uint8_t now);
+
+    // Tiles physics, stage 2: static actors made only of sensor boxes
+    // (treasure, health, warps, sound triggers) are not Box2D bodies either;
+    // every step the moving bodies are checked against them here and the
+    // trigger callbacks Box2D's contacts gave are called.
+    struct SensorFix { float l, t, r, b; uint32_t category, mask; uint8_t type; uint32_t actor; };   // (box relative to the actor)
+    struct SensorActor { uint32_t id; Actor* pActor; float x, y; bool active, removed; };
+    struct SensorPair
+    {
+        uint32_t fix; uint32_t otherId; const void* pFixture;
+        bool operator<(const SensorPair& o) const
+        { return fix != o.fix ? fix < o.fix : (otherId != o.otherId ? otherId < o.otherId : pFixture < o.pFixture); }
+        bool operator==(const SensorPair& o) const { return fix == o.fix && otherId == o.otherId && pFixture == o.pFixture; }
+    };
+    std::vector<SensorFix> m_SensorFixes;
+    std::vector<SensorActor> m_SensorActors;
+    std::map<uint32_t, uint32_t> m_SensorIndex;   // actor -> m_SensorActors
+    TileWorld m_SensorGrid;
+    bool m_SensorGridDirty = false;
+    std::vector<SensorPair> m_SensorPairs, m_SensorPairsNew;
+    int m_SensorMoves = 0;
+    SensorActor* FindSensorActor(uint32_t actorId);
+    bool TryAddSensorActor(const ActorBodyDef* pDef);
+    void AddSensorFix(uint32_t actorIndex, const Point& size, const Point& offset, uint32_t category, uint32_t mask, int type);
+    void RemoveSensorActor(uint32_t actorId);
+    void PromoteSensorActor(uint32_t actorId);
+    void UpdateSensors();
 };
 
 class KinematicComponent;

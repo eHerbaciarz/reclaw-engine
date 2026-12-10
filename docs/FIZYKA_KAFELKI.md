@@ -22,7 +22,8 @@ Brak wpisu = `box2d`. Na PC tester może też wybrać fizykę zmienną
 | Etap | Co | Stan |
 |---|---|---|
 | 1 | Kafelki poziomu poza Box2D: pełne, jednostronne (platformy), śmiertelne. Każde ciało po kroku Box2D przesuwane po kafelkach (najpierw w bok, potem w pionie); stopa na ziemi, stanie na platformie, kafelki śmierci, pocisk w ścianę, promienie (raycast wrogów) – z kafelków | zrobione, do testu |
-| 2 | Wrogowie, pociski, skarby, wyzwalacze, checkpointy bez Box2D (prostokąty aktorów + własne „kontakty”) | |
+| 2a | Nieruchome aktory z samych czujników (skarby, zdrowie, warpy, wyzwalacze dźwięków) poza Box2D: lista prostokątów + siatka, co krok sprawdzane z ruchomymi ciałami, wywołania wyzwalaczy jak z kontaktów Box2D | zrobione, do testu |
+| 2b | Wrogowie, pociski, skarby wypadające ze skrzyń, checkpointy bez Box2D | |
 | 3 | Windy, ruchome i kruszące się platformy, trampoliny, beczki | |
 | 4 | Liny i reszta | |
 | 5 | Bossowie; Box2D znika z PS2/DC | |
@@ -55,6 +56,16 @@ Pomiar (Linux, pierwszy krok poziomu):
 | 1 | 946 / 4177 | 917 / 1815 + 2362 (109 KB z siatką) |
 | 2 | 1198 / 4930 | 886 / 2113 + 2817 (107 KB) |
 | 3 | 1166 / 6099 | 1046 / 2523 + 3576 (122 KB) |
+
+Etap 2a (poziom 1 / 2 / 3): ciała Box2D 917 → 383, 886 → 312, 1046 → 499;
+fixture 1815 → 813, 2113 → 980, 2523 → 1456; aktorów-czujników 534 / 574 / 547
+(ok. 1000–1130 prostokątów, kilkanaście KB).
+
+Czujniki: dotknięcie jak w Box2D (rdzenie kształtów bliżej niż obie „skóry”;
+koło liczone dokładnie), sprawdzane na początku kroku, tak jak Box2D szuka
+nowych kontaktów – na tej samej drodze Clawa punkty i chwile zebrania skarbów
+są identyczne jak z czujnikami w Box2D. `RECLAW_TILE_SENSORS=0` (tester) –
+sam etap 1.
 
 Fixture w Box2D (z kształtem, proxy i węzłem drzewa) to szacunkowo ~250 B,
 więc na PS2 to ok. 0,5–0,8 MB mniej na poziom i o połowę mniejsze drzewo

@@ -14,7 +14,7 @@ void TileWorld::Clear()
     m_Dirty = false;
 }
 
-void TileWorld::Add(float x, float y, float w, float h, Type type, uint16_t category)
+void TileWorld::Add(float x, float y, float w, float h, Type type, uint16_t category, uint32_t id)
 {
     if (w <= 0 || h <= 0) return;
     if (m_Count == m_Chunks.size() * kChunk)
@@ -23,7 +23,7 @@ void TileWorld::Add(float x, float y, float w, float h, Type type, uint16_t cate
         if (!c) return;
         m_Chunks.push_back(c);
     }
-    At((uint32_t)m_Count++) = Rect{ x, y, x + w, y + h, category, (uint8_t)type };
+    At((uint32_t)m_Count++) = Rect{ x, y, x + w, y + h, category, (uint8_t)type, id };
     m_Dirty = true;
 }
 

@@ -18,10 +18,11 @@ public:
         float l, t, r, b;
         uint16_t category;   // CollisionFlag_Solid / _Ground / _Death
         uint8_t type;
+        uint32_t id;         // (sensors: index of the sensor)
     };
 
     void Clear();
-    void Add(float x, float y, float w, float h, Type type, uint16_t category);
+    void Add(float x, float y, float w, float h, Type type, uint16_t category, uint32_t id = 0);
     size_t Count() const { return m_Count; }
     size_t MemoryBytes() const;
     void Prepare() { if (m_Dirty && m_Count) Build(); }   // (the grid, else on the first query)

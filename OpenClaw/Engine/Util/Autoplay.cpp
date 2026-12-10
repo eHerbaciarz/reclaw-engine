@@ -57,6 +57,7 @@
 #include "../Actor/Components/AnimationComponent.h"
 #include "../Actor/Components/ControllableComponent.h"
 #include "../Actor/Components/ControllerComponents/HealthComponent.h"
+#include "../Actor/Components/ControllerComponents/ScoreComponent.h"
 #include "../Platform/Events/AppEvent.h"
 #include "InputRecorder.h"
 #include <cmath>
@@ -165,8 +166,10 @@ namespace
         int st = -1, hp = -1;
         if (auto cc = MakeStrongPtr(c->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name))) st = cc->GetClawStateId();
         if (auto hc = MakeStrongPtr(c->GetComponent<HealthComponent>(HealthComponent::g_Name))) hp = hc->GetHealth();
-        fprintf(stderr, "[autoplay] t=%lld %s pos=%.1f,%.1f vel=%.2f,%.2f st=%d air=%d climb=%d ground=%d hp=%d anim=%s\n",
-                (long long)s_TimeMs, why, p.x, p.y, v.x, v.y, st, air, climb, ground, hp, anim.c_str());
+        long score = -1;
+        if (auto sc = MakeStrongPtr(c->GetComponent<ScoreComponent>(ScoreComponent::g_Name))) score = (long)sc->GetScore();
+        fprintf(stderr, "[autoplay] t=%lld %s pos=%.1f,%.1f vel=%.2f,%.2f st=%d air=%d climb=%d ground=%d hp=%d anim=%s score=%ld\n",
+                (long long)s_TimeMs, why, p.x, p.y, v.x, v.y, st, air, climb, ground, hp, anim.c_str(), score);
     }
 
     void Run1(const std::string &line)
