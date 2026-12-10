@@ -166,10 +166,11 @@ private:
         float l, t, r, b;          // box relative to the body (circle: centre l,t, radius r)
         uint32_t category, mask;
         uint8_t type; bool circle, removed;
+        bool converted;            // tiles3: made from a fixture of the body itself (projectiles, damage areas)
     };
     struct AttachedPair
     {
-        uint32_t sensor; uint32_t otherId; const void* pOther; uint8_t kind;   // kind 0: Box2D fixture, 1: sensor actor box
+        uint32_t sensor; uint32_t otherId; const void* pOther; uint8_t kind;   // kind 0: Box2D fixture, 1: sensor actor box, 2: body without fixtures, 3: attached sensor
         int otherType; bool otherStatic;
         bool operator<(const AttachedPair& o) const
         {
@@ -200,8 +201,16 @@ private:
         uint32_t category, mask;
         uint32_t platformId;       // actor of the platform it stands on (0: none / not an actor)
         b2Vec2 platformStart;      // where that platform was before the step
+        uint8_t type;              // fixture type of its solid fixture (tiles3: Crate, PowderKeg, Projectile)
+        float restitution, friction;
     };
     bool m_UseLite = false;
+    // Stage 2d (<PhysicsEngine>tiles3, experimental): projectiles, crates,
+    // powder kegs and damage areas without fixtures too. Their sensors become
+    // attached sensors (m_Converted), checked also against the other attached
+    // sensors; crates and kegs stand on each other, bounce and slide here.
+    bool m_UseLite3 = false;
+    std::vector<uint32_t> m_Converted;        // m_Attached indices made from a body's own fixtures
     std::map<b2Body*, LiteShape> m_Lite;
     void TryMakeLite(b2Body* pBody);
     struct PlatRect { float l, t, r, b; bool oneWay; uint32_t actorId; };
