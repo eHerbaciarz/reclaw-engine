@@ -1348,6 +1348,12 @@ void HumanView::RequestPlaySoundDelegate(IEventDataPtr pEventData)
                 (path.compare(path.size() - 4, 4, ".XMI") == 0 ||
                  path.compare(path.size() - 4, 4, ".xmi") == 0);
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+            // Pre-rendered music (music/*.WAV, made on a PC from the player's
+            // CLAW.REZ): streamed from the disc
+            if (g_pApp->GetAudio()->PlayMusicStream(path, pSoundInfo->loops != 0))
+            {
+                return;
+            }
             // No sound font here (no memory for one; MusicOn may still be true
             // in an older saved config.xml): the XMI is not read and converted
             // at all (a powerup's music ran the PS2 out of memory)
@@ -1394,6 +1400,15 @@ void HumanView::RequestPlaySoundDelegate(IEventDataPtr pEventData)
 #endif
         }
 
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        // The treasure map's music (MAPLOOP.WAV, 650 KB - it did not fit after
+        // level 1) is a sound, not music: pre-rendered, it streams as music
+        if (g_pApp->GetAudio()->HasMusicStream(pSoundInfo->soundToPlay) &&
+            g_pApp->GetAudio()->PlayMusicStream(pSoundInfo->soundToPlay, pSoundInfo->loops != 0))
+        {
+            return;
+        }
+#endif
         // Handle WAV files (including music files on WASM like MENUBED.WAV)
         {
             SoundProperties soundProperties;

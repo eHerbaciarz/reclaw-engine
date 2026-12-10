@@ -604,6 +604,29 @@ bool SDL2MixerSystem::PlayMusic(const std::string &name, bool looping)
     return true;
 }
 
+bool SDL2MixerSystem::PlayMusicFile(const std::string &path, bool looping)
+{
+    StopMusic();
+    if (m_HookInstalled)
+    {
+        Mix_HookMusic(nullptr, nullptr);
+        m_HookInstalled = false;
+    }
+    m_pStreamMusic = Mix_LoadMUS(path.c_str());
+    if (!m_pStreamMusic)
+    {
+        LOG_ERROR("Mix_LoadMUS failed for " + path + ": " + std::string(Mix_GetError()));
+        return false;
+    }
+    ApplyMusicVolume();
+    if (Mix_PlayMusic(m_pStreamMusic, looping ? -1 : 1) != 0)
+    {
+        LOG_ERROR("Mix_PlayMusic failed: " + std::string(Mix_GetError()));
+        return false;
+    }
+    return true;
+}
+
 bool SDL2MixerSystem::PlayMusicChunk(Mix_Chunk *pChunk, bool looping)
 {
     StopMusic();
@@ -874,5 +897,192 @@ void SDL2MixerSystem::RenderMidi(Uint8 *stream, int len)
         }
     }
 }
+
+
+//=====================================================================================================================
+// Pre-rendered music (consoles without the soundfont synth: PS2, Dreamcast)
+//
+// RECLAW_RENDER_MUSIC=<folder> (desktop): every XMI of the given CLAW.REZ is
+// played through the soundfont exactly as the music synth above plays it,
+// and written with the two big WAV music pieces (menu, treasure map) as
+// 8-bit u-law mono WAV (1.3 MB a minute at 22050 Hz) - SDL_mixer streams it
+// from the disc with almost no work and only a small buffer. streams.txt
+// lists what is there. The files come from the player's own CLAW.REZ and
+// stay on his disc (nothing of the game in the repository).
+//=====================================================================================================================
+#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST) && !defined(__SWITCH__) && !defined(__vita__) && \
+    !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__WIIU__) && !defined(__ORBIS__) && !defined(__ANDROID__)
+#include <libwap.h>
+#include <cstdio>
+
+namespace
+{
+    uint8_t LinearToULaw(int sample)
+    {
+        const int kBias = 0x84, kClip = 32635;
+        int sign = (sample >> 8) & 0x80;
+        if (sign) sample = -sample;
+        if (sample > kClip) sample = kClip;
+        sample += kBias;
+        int exponent = 7;
+        for (int mask = 0x4000; (sample & mask) == 0 && exponent > 0; mask >>= 1) --exponent;
+        const int mantissa = (sample >> (exponent + 3)) & 0x0F;
+        return (uint8_t)~(sign | (exponent << 4) | mantissa);
+    }
+
+    bool WriteULawWav(const std::string &file, const std::vector<short> &pcm, int rate)
+    {
+        FILE *f = std::fopen(file.c_str(), "wb");
+        if (!f) return false;
+        auto u32 = [&](uint32_t v) { uint8_t b[4] = { (uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16), (uint8_t)(v >> 24) }; std::fwrite(b, 1, 4, f); };
+        auto u16 = [&](uint16_t v) { uint8_t b[2] = { (uint8_t)v, (uint8_t)(v >> 8) }; std::fwrite(b, 1, 2, f); };
+        const uint32_t n = (uint32_t)pcm.size();
+        std::fwrite("RIFF", 1, 4, f); u32(36 + n + (n & 1));
+        std::fwrite("WAVEfmt ", 1, 8, f); u32(16);
+        u16(7);            // u-law
+        u16(1);            // mono
+        u32((uint32_t)rate); u32((uint32_t)rate); u16(1); u16(8);
+        std::fwrite("data", 1, 4, f); u32(n);
+        std::vector<uint8_t> out(n + (n & 1), 0xFF);
+        for (uint32_t i = 0; i < n; ++i) out[i] = LinearToULaw(pcm[i]);
+        std::fwrite(out.data(), 1, out.size(), f);
+        return std::fclose(f) == 0;
+    }
+
+    // as SDL2MixerSystem::RenderMidi / ResetSynthChannels, at full music volume
+    void RenderMidiToPcm(tsf *pFont, tml_message *pMidi, int rate, std::vector<short> &pcm)
+    {
+        tsf_reset(pFont);
+        for (int ch = 0; ch < 16; ++ch)
+        {
+            tsf_channel_set_presetnumber(pFont, ch, 0, ch == kDrumChannel);
+            tsf_channel_midi_control(pFont, ch, 121, 0);
+        }
+        tsf_set_volume(pFont, ToSynthVolume(1.0f));
+        const double msPerFrame = 1000.0 / (double)rate;
+        double timeMs = 0.0;
+        short block[TSF_RENDER_EFFECTSAMPLEBLOCK];
+        for (const tml_message *cursor = pMidi; cursor;)
+        {
+            const int n = TSF_RENDER_EFFECTSAMPLEBLOCK;
+            timeMs += n * msPerFrame;
+            for (; cursor && timeMs >= cursor->time; cursor = cursor->next)
+            {
+                switch (cursor->type)
+                {
+                case TML_PROGRAM_CHANGE: tsf_channel_set_presetnumber(pFont, cursor->channel, cursor->program, cursor->channel == kDrumChannel); break;
+                case TML_NOTE_ON: tsf_channel_note_on(pFont, cursor->channel, cursor->key, cursor->velocity / 127.0f); break;
+                case TML_NOTE_OFF: tsf_channel_note_off(pFont, cursor->channel, cursor->key); break;
+                case TML_PITCH_BEND: tsf_channel_set_pitchwheel(pFont, cursor->channel, cursor->pitch_bend); break;
+                case TML_CONTROL_CHANGE: tsf_channel_midi_control(pFont, cursor->channel, cursor->control, cursor->control_value); break;
+                default: break;
+                }
+            }
+            tsf_render_short(pFont, block, n, 0);
+            pcm.insert(pcm.end(), block, block + n);
+        }
+        // (the engine restarts a looping song right at its last event, held notes cut)
+        tsf_note_off_all(pFont);
+    }
+
+    std::string NormalizeRezPath(const char *p)
+    {
+        std::string s;
+        for (; *p; ++p)
+        {
+            char c = *p == '\\' ? '/' : (char)toupper((unsigned char)*p);
+            if (c == '/' && s.empty()) continue;
+            s += c;
+        }
+        return s;
+    }
+}
+
+// The pre-rendered music's file name for a game path ("/LEVEL1/MUSIC/PLAY.XMI"
+// -> "LEVEL1_MUSIC_PLAY.WAV").
+std::string ReclawMusicStreamName(const std::string &gamePath);
+
+int ReclawRenderMusic(const std::string &outDir, const std::string &rezPath, const std::string &soundFontPath, int rate)
+{
+    RezArchive *pRez = WAP_LoadRezArchive(rezPath.c_str());
+    if (!pRez) { fprintf(stderr, "render music: cannot open %s\n", rezPath.c_str()); return 1; }
+    SDL_RWops *rw = SDL_RWFromFile(soundFontPath.c_str(), "rb");
+    if (!rw) { fprintf(stderr, "render music: cannot open %s\n", soundFontPath.c_str()); return 1; }
+    struct tsf_stream stream = {
+        rw,
+        [](void *data, void *ptr, unsigned int n) -> int { return (int)SDL_RWread((SDL_RWops *)data, ptr, 1, n); },
+        [](void *data, unsigned int n) -> int { return SDL_RWseek((SDL_RWops *)data, n, RW_SEEK_CUR) >= 0 ? 1 : 0; },
+    };
+    tsf *pFont = tsf_load(&stream);
+    SDL_RWclose(rw);
+    if (!pFont) { fprintf(stderr, "render music: cannot read the soundfont %s\n", soundFontPath.c_str()); return 1; }
+    tsf_set_output(pFont, TSF_MONO, rate, 0.0f);
+    tsf_set_max_voices(pFont, 256);
+
+    std::string index;
+    double totalSec = 0.0;
+    const uint32_t count = WAP_GetRezFilesCount(pRez);
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        RezFile *pFile = WAP_GetRezFileFromFileIdx(pRez, i);
+        if (!pFile || !pFile->fullPathAndName) continue;
+        const std::string path = NormalizeRezPath(pFile->fullPathAndName);
+        const bool xmi = path.size() > 4 && path.compare(path.size() - 4, 4, ".XMI") == 0;
+        const bool wavMusic = path == "STATES/MENU/SOUNDS/MENUBED.WAV" || path == "STATES/BOOTY/SOUNDS/MAPLOOP.WAV";
+        if (!xmi && !wavMusic) continue;
+        // (PLAY0.XMI, BOSS0.XMI ...: copies the game never plays; MONOLITH.XMI: unused)
+        if (xmi && (path.compare(path.size() - 5, 5, "0.XMI") == 0 || path == "GAME/MUSIC/MONOLITH.XMI")) continue;
+        char *data = WAP_GetRezFileData(pFile);
+        if (!data) continue;
+        std::vector<short> pcm;
+        if (xmi)
+        {
+            MidiFile *pMidiFile = WAP_XmiToMidiFromData(data, pFile->size);
+            tml_message *pMidi = pMidiFile ? tml_load_memory(pMidiFile->data, (int)pMidiFile->size) : NULL;
+            if (pMidi) RenderMidiToPcm(pFont, pMidi, rate, pcm);
+            if (pMidi) tml_free(pMidi);
+            if (pMidiFile) WAP_MidiDestroy(pMidiFile);
+        }
+        else
+        {
+            SDL_AudioSpec spec;
+            Uint8 *buf = NULL;
+            Uint32 len = 0;
+            if (SDL_LoadWAV_RW(SDL_RWFromConstMem(data, (int)pFile->size), 1, &spec, &buf, &len))
+            {
+                SDL_AudioCVT cvt;
+                if (SDL_BuildAudioCVT(&cvt, spec.format, spec.channels, spec.freq, AUDIO_S16SYS, 1, rate) >= 0)
+                {
+                    std::vector<Uint8> work((size_t)len * (cvt.len_mult > 0 ? cvt.len_mult : 1) + 16);
+                    std::memcpy(work.data(), buf, len);
+                    cvt.buf = work.data();
+                    cvt.len = (int)len;
+                    if (cvt.needed == 0 || SDL_ConvertAudio(&cvt) == 0)
+                    {
+                        const int bytes = cvt.needed ? cvt.len_cvt : (int)len;
+                        pcm.assign((short *)work.data(), (short *)work.data() + bytes / 2);
+                    }
+                }
+                SDL_FreeWAV(buf);
+            }
+        }
+        WAP_FreeFileData(pFile);
+        if (pcm.empty()) { fprintf(stderr, "render music: %s - nothing\n", path.c_str()); continue; }
+        const std::string name = ReclawMusicStreamName("/" + path);
+        if (!WriteULawWav(outDir + "/" + name, pcm, rate)) { fprintf(stderr, "render music: cannot write %s\n", name.c_str()); continue; }
+        index += "/" + path + "\n";
+        totalSec += (double)pcm.size() / rate;
+        fprintf(stderr, "render music: %s -> %s (%.1f s)\n", path.c_str(), name.c_str(), (double)pcm.size() / rate);
+    }
+    tsf_close(pFont);
+    WAP_DestroyRezArchive(pRez);
+    FILE *f = std::fopen((outDir + "/streams.txt").c_str(), "wb");
+    if (!f) { fprintf(stderr, "render music: cannot write streams.txt\n"); return 1; }
+    std::fwrite(index.data(), 1, index.size(), f);
+    std::fclose(f);
+    fprintf(stderr, "render music: done, %.0f s of music (%.1f MB) in %s\n", totalSec, totalSec * rate / 1048576.0, outDir.c_str());
+    return 0;
+}
+#endif
 
 #endif // !__EMSCRIPTEN__
