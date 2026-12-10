@@ -32,6 +32,7 @@ namespace
     SDL_Texture* g_pBackground = nullptr;
     TTF_Font* g_pFontBig = nullptr;
     TTF_Font* g_pFontSmall = nullptr;
+    int g_FontGeneration = 0;   // (ReloadFonts: the kept picture of the panel made again)
     int g_Width = 0, g_Height = 0;
     std::string g_LastState;
     Uint32 g_LastDraw = 0;
@@ -350,7 +351,7 @@ namespace
             {
                 static SDL_Texture* s_pBase = nullptr;
                 static std::string s_BaseKey;
-                const std::string baseKey = level + (g_pBackground ? "|b" : "|");
+                const std::string baseKey = level + (g_pBackground ? "|b" : "|") + std::to_string(g_FontGeneration);
                 auto drawBase = [&]() {
                     backdrop();
                     SDL_SetRenderDrawBlendMode(g_pRenderer, SDL_BLENDMODE_BLEND);
@@ -597,6 +598,22 @@ namespace SecondScreen
     }
 
     bool IsActive() { return g_pRenderer != nullptr; }
+
+    void ReloadFonts()
+    {
+        if (!g_pRenderer) return;
+        // (the drawing thread waits: it may be drawing with the old fonts)
+        if (g_pDrawLock) SDL_LockMutex(g_pDrawLock);
+        if (g_pFontBig) TTF_CloseFont(g_pFontBig);
+        if (g_pFontSmall) TTF_CloseFont(g_pFontSmall);
+        const std::string font = Lang::TextFont();
+        g_pFontBig = TTF_OpenFont(font.c_str(), g_Height / 12);
+        g_pFontSmall = TTF_OpenFont(font.c_str(), g_Height / 18);
+        g_FontGeneration++;
+        g_LastState.clear();   // drawn again on the next update
+        if (g_pDrawLock) SDL_UnlockMutex(g_pDrawLock);
+        LOG("Second screen: fonts " + font);
+    }
 
     bool ShowsHud()
     {

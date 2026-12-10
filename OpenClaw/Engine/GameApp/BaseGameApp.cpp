@@ -2313,6 +2313,7 @@ bool BaseGameApp::SwitchGameData(const std::string& rezPath) {
   GameFont::Reset();
   Subtitles::LanguageChanged();
   RaceUi::FreeTextCache();
+  SecondScreen::ReloadFonts();   // (3DS bottom screen, Wii U GamePad)
 #if !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
   m_pResourceMgr->VPreload("/STATES/MENU/*", NULL, ORIGINAL_RESOURCE);
 #endif
