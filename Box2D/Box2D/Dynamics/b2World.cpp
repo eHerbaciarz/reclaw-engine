@@ -962,6 +962,91 @@ void b2World::Step(float32 dt, int32 velocityIterations, int32 positionIteration
 	m_profile.step = stepTimer.GetMilliseconds();
 }
 
+void b2World::IntegrateOnly(float32 h)
+{
+	if (m_flags & e_newFixture)
+	{
+		m_contactManager.FindNewContacts();
+		m_flags &= ~e_newFixture;
+	}
+
+	m_flags |= e_locked;
+	m_contactManager.Collide();
+
+	if (h > 0.0f)
+	{
+		const float32 linTolSqr = b2_linearSleepTolerance * b2_linearSleepTolerance;
+		const float32 angTolSqr = b2_angularSleepTolerance * b2_angularSleepTolerance;
+		for (b2Body* b = m_bodyList; b; b = b->m_next)
+		{
+			if (b->m_type == b2_staticBody || !b->IsAwake() || !b->IsActive())
+			{
+				continue;
+			}
+
+			// (b2Island::Solve, one body)
+			b2Vec2 c = b->m_sweep.c;
+			float32 a = b->m_sweep.a;
+			b2Vec2 v = b->m_linearVelocity;
+			float32 w = b->m_angularVelocity;
+			b->m_sweep.c0 = b->m_sweep.c;
+			b->m_sweep.a0 = b->m_sweep.a;
+			if (b->m_type == b2_dynamicBody)
+			{
+				v += h * (b->m_gravityScale * m_gravity + b->m_invMass * b->m_force);
+				w += h * b->m_invI * b->m_torque;
+				v *= 1.0f / (1.0f + h * b->m_linearDamping);
+				w *= 1.0f / (1.0f + h * b->m_angularDamping);
+			}
+			b2Vec2 translation = h * v;
+			if (b2Dot(translation, translation) > b2_maxTranslationSquared)
+			{
+				float32 ratio = b2_maxTranslation / translation.Length();
+				v *= ratio;
+			}
+			float32 rotation = h * w;
+			if (rotation * rotation > b2_maxRotationSquared)
+			{
+				float32 ratio = b2_maxRotation / b2Abs(rotation);
+				w *= ratio;
+			}
+			c += h * v;
+			a += h * w;
+			b->m_sweep.c = c;
+			b->m_sweep.a = a;
+			b->m_linearVelocity = v;
+			b->m_angularVelocity = w;
+			b->SynchronizeTransform();
+
+			if (m_allowSleep)
+			{
+				if ((b->m_flags & b2Body::e_autoSleepFlag) == 0 || w * w > angTolSqr || b2Dot(v, v) > linTolSqr)
+				{
+					b->m_sleepTime = 0.0f;
+				}
+				else
+				{
+					b->m_sleepTime += h;
+					if (b->m_sleepTime >= b2_timeToSleep)
+					{
+						b->SetAwake(false);
+					}
+				}
+			}
+			b->SynchronizeFixtures();
+		}
+		m_contactManager.FindNewContacts();
+		m_inv_dt0 = 1.0f / h;
+	}
+
+	if (m_flags & e_clearForces)
+	{
+		ClearForces();
+	}
+
+	m_flags &= ~e_locked;
+}
+
 void b2World::ClearForces()
 {
 	for (b2Body* body = m_bodyList; body; body = body->GetNext())

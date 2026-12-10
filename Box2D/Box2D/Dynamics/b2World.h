@@ -104,6 +104,12 @@ public:
 	/// @see SetAutoClearForces
 	void ClearForces();
 
+	/// ReClaw (tile physics, tiles5): a step with no contact solver - every
+	/// awake moving body is integrated alone (gravity, forces, damping, the
+	/// translation limit, sleeping) as b2Island::Solve does for a body with
+	/// no contacts; contacts are still updated (sensors of the bodies left).
+	void IntegrateOnly(float32 timeStep);
+
 	/// Call this to draw shapes and other debug draw data. This is intentionally non-const.
 	void DrawDebugData();
     void DrawDebugDataInAABB(b2AABB &screenAABB);
