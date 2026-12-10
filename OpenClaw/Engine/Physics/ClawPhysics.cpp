@@ -240,8 +240,15 @@ bool ClawPhysics::VInitialize()
     if (const char* env = getenv("RECLAW_PHYSICS")) engine = env;
 #endif
     m_UseTiles = (engine == "tiles");
+    m_UseSensors = m_UseTiles;
+#if !defined(__EMSCRIPTEN__)
+    // (tester: stage 1 alone, RECLAW_TILE_SENSORS=0)
+    if (const char* env = getenv("RECLAW_TILE_SENSORS")) m_UseSensors = m_UseTiles && *env != '0';
+#endif
     m_TileWorld.Clear();
     m_TileContacts.clear();
+    m_SensorFixes.clear(); m_SensorActors.clear(); m_SensorIndex.clear();
+    m_SensorGrid.Clear(); m_SensorPairs.clear(); m_SensorGridDirty = false;
     LOG(std::string("Physics: ") + (m_UseTiles ? "tiles (TileWorld + Box2D for actors)" : "Box2D"));
 
     return true;
@@ -443,10 +450,35 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
         int fixtures = 0;
         for (b2Body* b = m_pWorld->GetBodyList(); b; b = b->GetNext())
             for (b2Fixture* f = b->GetFixtureList(); f; f = f->GetNext()) ++fixtures;
+#if !defined(__EMSCRIPTEN__) && !defined(_EE)
+        if (getenv("RECLAW_PHYS_BREAKDOWN"))
+        {
+            // which actors hold the bodies: name, body type, fixture types
+            std::map<std::string, int> counts;
+            for (b2Body* b = m_pWorld->GetBodyList(); b; b = b->GetNext())
+            {
+                Actor* a = static_cast<Actor*>(b->GetUserData());
+                std::string key = std::string(b->GetType() == b2_staticBody ? "S " : b->GetType() == b2_dynamicBody ? "D " : "K ") +
+                                  (a ? a->GetName() : std::string("(none)")) + " :";
+                for (b2Fixture* f = b->GetFixtureList(); f; f = f->GetNext())
+                    key += " " + ToStr((int)reinterpret_cast<intptr_t>(f->GetUserData())) + (f->IsSensor() ? "s" : "");
+                counts[key]++;
+            }
+            for (auto& c : counts) fprintf(stderr, "[bodies] %5d %s\n", c.second, c.first.c_str());
+        }
+#endif
         LOG_WARNING("Physics " + std::string(m_UseTiles ? "tiles" : "Box2D") + ": Box2D bodies " + ToStr(m_pWorld->GetBodyCount()) +
                     ", fixtures " + ToStr(fixtures) + ", broad-phase proxies " + ToStr(m_pWorld->GetProxyCount()) +
                     (m_UseTiles ? ", tile rectangles " + ToStr((int)m_TileWorld.Count()) + " (" +
-                                  ToStr((int)(m_TileWorld.MemoryBytes() / 1024)) + " KB with the grid)" : std::string()));
+                                  ToStr((int)(m_TileWorld.MemoryBytes() / 1024)) + " KB with the grid), sensor actors " +
+                                  ToStr((int)m_SensorActors.size()) + " / boxes " + ToStr((int)m_SensorFixes.size()) : std::string()));
+    }
+
+    if (m_UseSensors)
+    {
+        // (Box2D finds new contacts at the start of a step, from where the
+        // bodies ended the last one)
+        UpdateSensors();
     }
 
     if (m_UseTiles)
@@ -509,6 +541,21 @@ void ClawPhysics::VFlushPendingChanges()
 // begin/end contact callbacks bring trigger lists etc. up to date.
 void ClawPhysics::VSerializeBodyState(uint32_t actorId, StateArchive& ar)
 {
+    if (SensorActor* pSensor = FindSensorActor(actorId))
+    {
+        // sensor actor: where it is and whether it is on
+        uint8_t present = 2;
+        ar(present);
+        float px = pSensor->x, py = pSensor->y;
+        uint8_t active = pSensor->active;
+        ar(px); ar(py); ar(active);
+        if (ar.IsLoading() && !ar.Failed())
+        {
+            VSetPosition(actorId, Point(px, py));
+            pSensor->active = active != 0;
+        }
+        return;
+    }
     b2Body* pBody = FindBox2DBody(actorId);
     uint8_t present = pBody ? 1 : 0;
     ar(present);
@@ -946,6 +993,12 @@ void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
         return;
     }
 
+    // Tiles physics: an actor of sensor boxes only, standing still
+    if (m_UseSensors && TryAddSensorActor(actorBodyDef))
+    {
+        return;
+    }
+
     // Cannot add bodies while the world is stepping, we need to schedule it
     if (m_pWorld->IsLocked())
     {
@@ -1111,6 +1164,18 @@ void ClawPhysics::AddActorFixtureToBody(b2Body* pBody, const ActorFixtureDef* pF
 
 void ClawPhysics::VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef* pFixtureDef)
 {
+    if (FindSensorActor(actorId))
+    {
+        if (pFixtureDef->isSensor && pFixtureDef->collisionShape == "Rectangle")
+        {
+            AddSensorFix(m_SensorIndex[actorId], pFixtureDef->size, pFixtureDef->offset,
+                         (uint32_t)pFixtureDef->collisionFlag, (uint32_t)pFixtureDef->collisionMask, (int)pFixtureDef->fixtureType);
+            return;
+        }
+        // something solid or round: the actor becomes a Box2D body after all
+        PromoteSensorActor(actorId);
+    }
+
     if (m_pWorld->IsLocked())
     {
         m_FixturesToBeCreated.push_back(std::make_pair(actorId, pFixtureDef));
@@ -1134,6 +1199,11 @@ void ClawPhysics::VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef
 //
 void ClawPhysics::VRemoveActor(uint32_t actorId)
 {
+    if (FindSensorActor(actorId))
+    {
+        RemoveSensorActor(actorId);
+        return;
+    }
     // Clear any user data
     if (b2Body* pBody = FindBox2DBody(actorId))
     {
@@ -1185,6 +1255,15 @@ void ClawPhysics::VCreateTrigger(WeakActorPtr pActor, const Point& pos, Point& s
     StrongActorPtr pStrongActor = MakeStrongPtr(pActor);
     if (!pStrongActor)
     {
+        return;
+    }
+
+    if (m_UseSensors && isStatic && !FindBox2DBody(pStrongActor->GetGUID()) && !FindSensorActor(pStrongActor->GetGUID()))
+    {
+        // a still trigger box: sensor list (default Box2D filter: category 1, mask all)
+        m_SensorIndex[pStrongActor->GetGUID()] = (uint32_t)m_SensorActors.size();
+        m_SensorActors.push_back(SensorActor{ pStrongActor->GetGUID(), pStrongActor.get(), (float)pos.x, (float)pos.y, true, false });
+        AddSensorFix((uint32_t)m_SensorActors.size() - 1, size, Point(0, 0), 0x0001, 0xFFFF, (int)FixtureType_Trigger);
         return;
     }
 
@@ -1397,6 +1476,16 @@ void ClawPhysics::VSetPosition(uint32_t actorId, const Point& position)
     {
         pBody->SetTransform(b2Position, 0);
     }
+    else if (SensorActor* pSensor = FindSensorActor(actorId))
+    {
+        if (pSensor->x != (float)position.x || pSensor->y != (float)position.y)
+        {
+            pSensor->x = (float)position.x;
+            pSensor->y = (float)position.y;
+            m_SensorGridDirty = true;
+            ++m_SensorMoves;
+        }
+    }
 }
 
 //-----------------------------------------------------------------------------
@@ -1426,6 +1515,10 @@ void ClawPhysics::VActivate(uint32_t actorId)
     {
         pBody->SetActive(true);
     }
+    else if (SensorActor* pSensor = FindSensorActor(actorId))
+    {
+        pSensor->active = true;
+    }
 }
 
 //-----------------------------------------------------------------------------
@@ -1443,6 +1536,10 @@ void ClawPhysics::VDeactivate(uint32_t actorId)
     if (b2Body* pBody = FindBox2DBody(actorId))
     {
         pBody->SetActive(false);
+    }
+    else if (SensorActor* pSensor = FindSensorActor(actorId))
+    {
+        pSensor->active = false;   // (the next step ends what it touched)
     }
 }
 
@@ -1479,6 +1576,18 @@ bool ClawPhysics::VIsAwake(uint32_t actorId)
 
 void ClawPhysics::VChangeCollisionFlag(uint32_t actorId, uint32 fromFlag, uint32 toFlag)
 {
+    if (FindSensorActor(actorId))
+    {
+        const uint32_t a = m_SensorIndex[actorId];
+        for (SensorFix& f : m_SensorFixes)
+        {
+            if (f.actor == a && (f.category & fromFlag))
+            {
+                f.category = (f.category & ~fromFlag) | toFlag;
+            }
+        }
+        return;
+    }
     if (b2Body* pBody = FindBox2DBody(actorId))
     {
         b2Fixture* pFixture = pBody->GetFixtureList();
@@ -1519,6 +1628,27 @@ SDL_Rect ClawPhysics::VGetAABB(uint32_t actorId, bool discardSensors)
         aabbRect.w = (int)(pointUpperBound.x - pointLowerBound.x);
         aabbRect.h = (int)(pointUpperBound.y - pointLowerBound.y);
         
+        return aabbRect;
+    }
+    if (SensorActor* pSensor = FindSensorActor(actorId))
+    {
+        // (all sensors: with discardSensors nothing, as Box2D gave)
+        if (discardSensors) return aabbRect;
+        const uint32_t a = m_SensorIndex[actorId];
+        float l = FLT_MAX, t = FLT_MAX, r = -FLT_MAX, b = -FLT_MAX;
+        for (const SensorFix& f : m_SensorFixes)
+        {
+            if (f.actor != a) continue;
+            l = std::min(l, f.l); t = std::min(t, f.t); r = std::max(r, f.r); b = std::max(b, f.b);
+        }
+        if (l <= r)
+        {
+            // (Box2D's boxes have a 0.75 px skin)
+            aabbRect.x = (int)(pSensor->x + l - 0.75f);
+            aabbRect.y = (int)(pSensor->y + t - 0.75f);
+            aabbRect.w = (int)(r - l + 1.5f);
+            aabbRect.h = (int)(b - t + 1.5f);
+        }
         return aabbRect;
     }
 
@@ -2031,4 +2161,207 @@ void ClawPhysics::UpdateTileContacts(uint32_t actorId, b2Body* pBody, uint8_t no
             pHealth->AddHealth(-1 * (pHealth->GetHealth() + 1), DamageType_DeathTile, Point(0, 0), INVALID_ACTOR_ID);
         }
     }
+}
+
+//=====================================================================================================================
+// Tiles physics, stage 2: static sensor actors (treasure, health, warps, sound triggers)
+//=====================================================================================================================
+
+namespace
+{
+    bool IsTriggerFixtureType(int t)
+    {
+        return t == FixtureType_Trigger || t == FixtureType_Trigger_SpawnArea || t == FixtureType_Trigger_GabrielButton ||
+               t == FixtureType_Trigger_ChaseEnemyAreaSensor || t == FixtureType_Trigger_RollAreaSensor;
+    }
+    // what a sensor actor may be made of: triggers, and the pickup box nothing reacts to
+    bool IsPlainSensorType(int t) { return IsTriggerFixtureType(t) || t == FixtureType_Pickup; }
+    const float kSensorSkin = 0.75f;   // b2_polygonRadius in px
+}
+
+ClawPhysics::SensorActor* ClawPhysics::FindSensorActor(uint32_t actorId)
+{
+    if (m_SensorIndex.empty()) return NULL;
+    auto it = m_SensorIndex.find(actorId);
+    return it == m_SensorIndex.end() ? NULL : &m_SensorActors[it->second];
+}
+
+bool ClawPhysics::TryAddSensorActor(const ActorBodyDef* d)
+{
+    if (d->bodyType != b2_staticBody || !d->makeSensor || d->makeCapsule || d->addFootSensor ||
+        d->collisionShape != "Rectangle" || !IsPlainSensorType((int)d->fixtureType))
+        return false;
+    for (const ActorFixtureDef& f : d->fixtureList)
+    {
+        if (!f.isSensor || f.collisionShape != "Rectangle" || !IsPlainSensorType((int)f.fixtureType)) return false;
+    }
+    StrongActorPtr pActor = MakeStrongPtr(d->pActor);
+    if (!pActor || FindBox2DBody(pActor->GetGUID()) || FindSensorActor(pActor->GetGUID())) return false;
+
+    const uint32_t index = (uint32_t)m_SensorActors.size();
+    m_SensorIndex[pActor->GetGUID()] = index;
+    m_SensorActors.push_back(SensorActor{ pActor->GetGUID(), pActor.get(), (float)d->position.x, (float)d->position.y, true, false });
+    AddSensorFix(index, d->size, d->positionOffset, (uint32_t)d->collisionFlag, (uint32_t)d->collisionMask, (int)d->fixtureType);
+    for (const ActorFixtureDef& f : d->fixtureList)
+    {
+        AddSensorFix(index, f.size.IsZeroXY() ? d->size : f.size, f.offset, (uint32_t)f.collisionFlag, (uint32_t)f.collisionMask, (int)f.fixtureType);
+    }
+    return true;
+}
+
+void ClawPhysics::AddSensorFix(uint32_t actorIndex, const Point& size, const Point& offset, uint32_t category, uint32_t mask, int type)
+{
+    const float hw = (float)size.x / 2, hh = (float)size.y / 2;
+    m_SensorFixes.push_back(SensorFix{ (float)offset.x - hw, (float)offset.y - hh, (float)offset.x + hw, (float)offset.y + hh,
+                                       category, mask, (uint8_t)type, actorIndex });
+    m_SensorGridDirty = true;
+}
+
+void ClawPhysics::RemoveSensorActor(uint32_t actorId)
+{
+    auto it = m_SensorIndex.find(actorId);
+    if (it == m_SensorIndex.end()) return;
+    const uint32_t a = it->second;
+    m_SensorActors[a].removed = true;
+    m_SensorActors[a].pActor = NULL;
+    m_SensorIndex.erase(it);
+    // (Box2D: the body's user data is cleared first, so its contacts end without callbacks)
+    m_SensorPairs.erase(std::remove_if(m_SensorPairs.begin(), m_SensorPairs.end(),
+                                       [&](const SensorPair& p) { return m_SensorFixes[p.fix].actor == a; }),
+                        m_SensorPairs.end());
+}
+
+void ClawPhysics::PromoteSensorActor(uint32_t actorId)
+{
+    SensorActor* pSensor = FindSensorActor(actorId);
+    if (!pSensor || !pSensor->pActor) return;
+    LOG_WARNING("Physics tiles: sensor actor " + pSensor->pActor->GetName() + " gets a Box2D body");
+    const uint32_t a = m_SensorIndex[actorId];
+    b2BodyDef bodyDef;
+    bodyDef.type = b2_staticBody;
+    bodyDef.position = PixelsToMeters(b2Vec2(pSensor->x, pSensor->y));
+    bodyDef.fixedRotation = true;
+    b2Body* pBody = m_pWorld->CreateBody(&bodyDef);
+    pBody->SetUserData(pSensor->pActor);
+    for (const SensorFix& f : m_SensorFixes)
+    {
+        if (f.actor != a) continue;
+        b2PolygonShape shape;
+        shape.SetAsBox(PixelsToMeters((f.r - f.l) / 2), PixelsToMeters((f.b - f.t) / 2),
+                       PixelsToMeters(b2Vec2((f.l + f.r) / 2, (f.t + f.b) / 2)), 0);
+        b2FixtureDef fd;
+        fd.shape = &shape;
+        fd.isSensor = true;
+        fd.userData = (void*)(intptr_t)f.type;
+        fd.filter.categoryBits = f.category;
+        fd.filter.maskBits = f.mask;
+        pBody->CreateFixture(&fd);
+    }
+    pBody->SetActive(pSensor->active);
+    RemoveSensorActor(actorId);
+    m_ActorToBodyMap.insert(std::make_pair(actorId, pBody));
+    m_BodyToActorMap.insert(std::make_pair(pBody, actorId));
+    m_ActorIdAndBodyList.push_back(std::make_pair(actorId, pBody));
+}
+
+void ClawPhysics::UpdateSensors()
+{
+    if (m_SensorActors.empty()) return;
+    if (m_SensorGridDirty)
+    {
+        m_SensorGridDirty = false;
+        m_SensorGrid.Clear();
+        for (uint32_t i = 0; i < (uint32_t)m_SensorFixes.size(); ++i)
+        {
+            const SensorFix& f = m_SensorFixes[i];
+            const SensorActor& a = m_SensorActors[f.actor];
+            if (a.removed) continue;
+            m_SensorGrid.Add(a.x + f.l - kSensorSkin, a.y + f.t - kSensorSkin, f.r - f.l + 2 * kSensorSkin, f.b - f.t + 2 * kSensorSkin,
+                             TileWorld::Solid, 0, i);
+        }
+    }
+
+    // What the moving bodies overlap now (Box2D: static sensors touch dynamic bodies only)
+    m_SensorPairsNew.clear();
+    for (const std::pair<uint32, b2Body*>& it : m_ActorIdAndBodyList)
+    {
+        b2Body* pBody = it.second;
+        if (pBody->GetType() != b2_dynamicBody || !pBody->IsActive() || !pBody->GetUserData()) continue;
+        const b2Transform& xf = pBody->GetTransform();
+        for (b2Fixture* f = pBody->GetFixtureList(); f; f = f->GetNext())
+        {
+            const b2Filter& filter = f->GetFilterData();
+            const PxBox fb = FixtureBox(f, xf);
+            // the shape's core (Box2D: shapes touch when their cores are closer
+            // than both skins: 0.75 px a box, the radius a circle)
+            float cx = 0, cy = 0, radius = 0;
+            PxBox core = fb;
+            const bool circle = f->GetShape()->GetType() == b2Shape::e_circle;
+            if (circle)
+            {
+                const b2CircleShape* c = static_cast<const b2CircleShape*>(f->GetShape());
+                const b2Vec2 p = b2Mul(xf, c->m_p);
+                cx = p.x * METERS_TO_PIXELS; cy = p.y * METERS_TO_PIXELS; radius = c->m_radius * METERS_TO_PIXELS;
+            }
+            else
+            {
+                const float skin = f->GetShape()->m_radius * METERS_TO_PIXELS;
+                core = PxBox{ fb.l + skin, fb.t + skin, fb.r - skin, fb.b - skin };
+                radius = skin;
+            }
+            m_SensorGrid.Query(fb.l, fb.t, fb.r, fb.b, [&](const TileWorld::Rect& rc) {
+                const SensorFix& sf = m_SensorFixes[rc.id];
+                const SensorActor& sa = m_SensorActors[sf.actor];
+                if (sa.removed || !sa.active) return;
+                if (!(sf.mask & filter.categoryBits) || !(filter.maskBits & sf.category)) return;
+                // the sensor's core box (the grid holds it with its skin)
+                const float l = rc.l + kSensorSkin, t = rc.t + kSensorSkin, r = rc.r - kSensorSkin, b = rc.b - kSensorSkin;
+                float dx, dy;
+                if (circle)
+                {
+                    dx = cx < l ? l - cx : (cx > r ? cx - r : 0.0f);
+                    dy = cy < t ? t - cy : (cy > b ? cy - b : 0.0f);
+                }
+                else
+                {
+                    dx = std::max(0.0f, std::max(l - core.r, core.l - r));
+                    dy = std::max(0.0f, std::max(t - core.b, core.t - b));
+                }
+                const float reach = kSensorSkin + radius;
+                if (dx * dx + dy * dy >= reach * reach) return;
+                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, f });
+            });
+        }
+    }
+    std::sort(m_SensorPairsNew.begin(), m_SensorPairsNew.end());
+
+    // ended / begun, as Box2D's EndContact / BeginContact (the trigger branch)
+    std::vector<SensorPair> ended, begun;
+    std::set_difference(m_SensorPairs.begin(), m_SensorPairs.end(), m_SensorPairsNew.begin(), m_SensorPairsNew.end(),
+                        std::back_inserter(ended));
+    std::set_difference(m_SensorPairsNew.begin(), m_SensorPairsNew.end(), m_SensorPairs.begin(), m_SensorPairs.end(),
+                        std::back_inserter(begun));
+    m_SensorPairs.swap(m_SensorPairsNew);
+    if (ended.empty() && begun.empty()) return;
+
+    auto call = [&](const SensorPair& p, bool enter) {
+        const SensorFix& sf = m_SensorFixes[p.fix];
+        if (!IsTriggerFixtureType(sf.type)) return;
+        const SensorActor& sa = m_SensorActors[sf.actor];
+        if (sa.removed || !sa.pActor) return;
+        // (the other one: only while it still has its body, as Box2D's user data)
+        b2Body* pOtherBody = FindBox2DBody(p.otherId);
+        if (!pOtherBody || !pOtherBody->GetUserData()) return;
+        Actor* pOther = static_cast<Actor*>(pOtherBody->GetUserData());
+        shared_ptr<TriggerComponent> pTrigger = MakeStrongPtr(sa.pActor->GetComponent<TriggerComponent>(TriggerComponent::g_Name));
+        if (!pTrigger) return;
+#if !defined(__EMSCRIPTEN__) && !defined(_EE)
+        if (getenv("RECLAW_DBG_TRIG") && enter) fprintf(stderr, "[trig] %s <- %s fix=%d cat=0x%x\n", sa.pActor->GetName().c_str(), pOther->GetName().c_str(),
+            (int)reinterpret_cast<intptr_t>(static_cast<const b2Fixture*>(p.pFixture)->GetUserData()), (unsigned)static_cast<const b2Fixture*>(p.pFixture)->GetFilterData().categoryBits);
+#endif
+        if (enter) pTrigger->OnActorEntered(pOther, (FixtureType)sf.type);
+        else pTrigger->OnActorLeft(pOther, (FixtureType)sf.type);
+    };
+    for (const SensorPair& p : ended) call(p, false);
+    for (const SensorPair& p : begun) call(p, true);
 }
