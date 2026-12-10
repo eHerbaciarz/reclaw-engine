@@ -2,7 +2,11 @@
 """ReClaw: where the letters are in the game's menu pictures (stdlib only).
 
 Put it next to your CLAW.REZ (e.g. data/pl/) and double-click it, or:
-    python menu_letters.py [CLAW.REZ]
+    python menu_letters.py [CLAW.REZ or the game's folder]
+
+Releases with the data unpacked (a 1 KB CLAW.REZ and an Assets folder) work
+too: without menu pictures in CLAW.REZ it reads the Assets folder, then
+Custom. The result is menu_letters_<folder>.txt (e.g. menu_letters_de.txt).
 
 For every menu picture (main menu .PCX and pause menu .PID) it writes
 menu_letters.txt with numbers only: the picture size, the text lines (rows)
@@ -159,27 +163,114 @@ def describe(path, kind, data):
     return lines
 
 
+MENU_ROOTS = ("states/menu/images/", "game/images/ingamemenu/")
+
+
+def is_menu_picture(p):
+    return ((p.startswith("/states/menu/images/") and p.endswith(".pcx"))
+            or (p.startswith("/game/images/ingamemenu/") and p.endswith(".pid")))
+
+
+def folder_index(root):
+    """Unpacked game data (Assets, Custom): the same paths as in CLAW.REZ.
+
+    Paths are taken from STATES/MENU/IMAGES or GAME/IMAGES/INGAMEMENU on, so
+    an extra folder level (Assets/CLAW/STATES/...) does not matter."""
+    index = {}
+    for base, dirs, files in os.walk(root):
+        dirs.sort()
+        for name in files:
+            full = os.path.join(base, name)
+            rel = os.path.relpath(full, root).replace(os.sep, "/").lower()
+            for r in MENU_ROOTS:
+                k = rel.find(r)
+                if k == 0 or (k > 0 and rel[k - 1] == "/"):
+                    index.setdefault("/" + rel[k:], full)
+                    break
+    return index
+
+
+def find_dir(where, name):
+    """A sub-folder of <where> by name, any letter case."""
+    try:
+        for entry in os.listdir(where):
+            if entry.lower() == name.lower() and os.path.isdir(os.path.join(where, entry)):
+                return os.path.join(where, entry)
+    except OSError:
+        pass
+    return None
+
+
 def main():
     here = os.path.dirname(os.path.abspath(sys.argv[0]))
-    rez = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "CLAW.REZ")
-    if not os.path.exists(rez):
-        sys.exit("CLAW.REZ not found: " + rez)
-    index = rez_index(rez)
-    wanted = sorted(p for p in index
-                    if (p.startswith("/states/menu/images/") and p.endswith(".pcx"))
-                    or (p.startswith("/game/images/ingamemenu/") and p.endswith(".pid")))
-    out = ["Source: %s (%d pictures)" % (os.path.basename(rez), len(wanted)), ""]
-    with open(rez, "rb") as f:
-        for p in wanted:
-            off, size = index[p]
-            f.seek(off)
-            data = f.read(size)
-            try:
-                out += describe(p, "pcx" if p.endswith(".pcx") else "pid", data)
-            except Exception as e:
-                out.append("== %s  error: %s" % (p, e))
-            out.append("")
-    path = os.path.join(here, "menu_letters.txt")
+    arg = sys.argv[1] if len(sys.argv) > 1 else None
+    if arg and os.path.isdir(arg):
+        where, rez = os.path.abspath(arg), os.path.join(os.path.abspath(arg), "CLAW.REZ")
+    else:
+        rez = os.path.abspath(arg) if arg else os.path.join(here, "CLAW.REZ")
+        where = os.path.dirname(rez)
+    folder = os.path.basename(where)
+
+    out = []
+    pictures = {}          # path -> bytes reader
+    source = None
+    if os.path.isfile(rez):
+        try:
+            index = rez_index(rez)
+        except Exception as e:     # a stub REZ (1 KB) next to unpacked data
+            index = {}
+            out.append("CLAW.REZ could not be read (%s)" % e)
+        wanted = [p for p in index if is_menu_picture(p)]
+        out.append("CLAW.REZ: %d bytes, %d files, %d menu pictures"
+                   % (os.path.getsize(rez), len(index), len(wanted)))
+        if wanted:
+            source = "CLAW.REZ"
+            for p in wanted:
+                off, size = index[p]
+                def read(off=off, size=size):
+                    with open(rez, "rb") as f:
+                        f.seek(off)
+                        return f.read(size)
+                pictures[p] = read
+    else:
+        out.append("No CLAW.REZ in " + where)
+
+    # Unpacked data: Assets (the game's own files), then Custom
+    if not pictures:
+        for name in ("Assets", "Custom"):
+            d = find_dir(where, name)
+            if not d:
+                out.append("No %s folder" % name)
+                continue
+            index = folder_index(d)
+            wanted = [p for p in index if is_menu_picture(p)]
+            out.append("%s folder: %d menu pictures" % (name, len(wanted)))
+            if wanted:
+                source = name + " folder"
+                for p in wanted:
+                    pictures[p] = (lambda f=index[p]: open(f, "rb").read())
+                break
+
+    head = ["Source: %s in %s (%d pictures)" % (source or "nothing", folder, len(pictures))]
+    head += out + [""]
+    out = head
+    if not pictures:
+        out.append("No menu pictures found (looked for STATES/MENU/IMAGES/*.PCX and")
+        out.append("GAME/IMAGES/INGAMEMENU/*.PID in CLAW.REZ, Assets and Custom).")
+        out.append("Folders next to the script:")
+        try:
+            out += ["  " + e for e in sorted(os.listdir(where)) if os.path.isdir(os.path.join(where, e))]
+        except OSError:
+            pass
+        out.append("")
+    for p in sorted(pictures):
+        try:
+            out += describe(p, "pcx" if p.endswith(".pcx") else "pid", pictures[p]())
+        except Exception as e:
+            out.append("== %s  error: %s" % (p, e))
+        out.append("")
+    # menu_letters_<folder>.txt, e.g. menu_letters_de.txt next to data/de/CLAW.REZ
+    path = os.path.join(where, "menu_letters_%s.txt" % folder)
     with open(path, "w", encoding="utf-8") as fo:
         fo.write("\n".join(out) + "\n")
     print("Written: " + path)
