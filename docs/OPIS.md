@@ -204,6 +204,14 @@ that language and Options → Language is greyed out. With several: English
 Language** – saved in `save/config.xml`, applied when the game is started
 again. CLAW.REZ put straight into `data/` also works (as the only language).
 
+The port's own texts (its menus, cheats, boss modes, race screens) come in
+Polish, English, German (`de`), French (`fr`), Spanish (`es`), Italian (`it`)
+and Portuguese (`pt`). They follow the language folder in `data/`, or
+`<Language>de</Language>` in `<Assets>` of `save/config.xml` with any
+release. A file `lang/<code>/menu/strings.txt` in the ReClaw folder replaces
+single texts (template: `Build_Release/lang/xx/`; the list is made by
+`scripts/make_lang_strings.py`).
+
 **Controls (Switch):** B – jump, Y – sword, A – pistol/magic/dynamite,
 X – lift/throw a keg, L – change weapon, + – pause, − – level map,
 ZL/ZR – save/load state, hold R – rewind (both experimental). The full chart is in

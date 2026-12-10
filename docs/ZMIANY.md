@@ -79,6 +79,10 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Nowe języki tekstów portu: niemiecki, francuski, hiszpański, włoski, portugalski (`lang/<kod>/menu/strings.txt`, 254 teksty, wbudowane w paczki). Działa z `data/de/` itd. albo z `<Language>de</Language>` w config.xml | f0dfc660 |
+| [ ] | Inne języki niż PL/EN: nowe pozycje menu portu (Zarządzaj zapisami, Grafika, Kody…) nie są już puste – tekst z tłumaczenia; font ReClaw i nazwy poziomów w trybach bossów też tłumaczone | f0dfc660 |
+| [ ] | Nierozpoznane wydanie gry (ani polskie, ani angielskie obrazki menu): teksty portu po angielsku zamiast po polsku | f0dfc660 |
+| [ ] | Tryb bossów, przegrana: po angielsku „You lost!” (było „Defeat”, ten sam klucz co „Pokonaj” przed walką); po polsku bez zmian | f0dfc660 |
 | [ ] | Koniec gry → menu: poziom ściemnia się do czerni (~0,5 s), a menu rozwija się wałkiem od środka jak przy starcie (bez wyścigu, trybów bossów, PS2 / DC) | c002c1fb |
 | [ ] | Tryby bossów: między poziomami czarny ekran zamiast mignięcia menu głównego (bez jego muzyki) | 73b14f7 |
 | [ ] | Opcje > Grafika: przednia warstwa wł./wył.; wygładzanie na PC | 8ca3c9e |
