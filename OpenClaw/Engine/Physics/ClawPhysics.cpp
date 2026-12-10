@@ -25,6 +25,9 @@
 #include "PhysicsContactListener.h"
 #include "../UserInterface/HumanView.h"
 
+// PhysicsContactListener.cpp: the listener's one-way ground branch (tiles4: Claw on a platform)
+extern void ReclawDispatchGroundContact(bool begin, b2Fixture* pGround, b2Body* pBody, b2Contact* pTopLadder, b2Contact* pMoving);
+
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
 #include <cstdlib>
 namespace
@@ -219,7 +222,7 @@ bool ClawPhysics::VInitialize()
     if (const char* env = getenv("RECLAW_PHYSICS")) engine = env;
 #endif
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
-    if ((engine == "tiles" || engine == "tiles2" || engine == "tiles3") && b2_treeStaticBuffer)
+    if ((engine == "tiles" || engine == "tiles2" || engine == "tiles3" || engine == "tiles4") && b2_treeStaticBuffer)
     {
         // Tiles physics: ~1000 fixtures at most, not 8000 - the 576 KB
         // reserve goes back to the heap, the tree starts at 4096 nodes (144 KB)
@@ -248,7 +251,7 @@ bool ClawPhysics::VInitialize()
     bodyDef.type = b2_staticBody;
     m_pTiles = m_pWorld->CreateBody(&bodyDef);
 
-    m_UseTiles = (engine == "tiles" || engine == "tiles2" || engine == "tiles3");
+    m_UseTiles = (engine == "tiles" || engine == "tiles2" || engine == "tiles3" || engine == "tiles4");
     m_UseSensors = m_UseTiles;
 #if !defined(__EMSCRIPTEN__)
     // (tester: stage 1 alone, RECLAW_TILE_SENSORS=0)
@@ -259,15 +262,17 @@ bool ClawPhysics::VInitialize()
     if (const char* env = getenv("RECLAW_TILE_ATTACHED")) m_UseAttached = m_UseSensors && *env != '0';
 #endif
     m_Attached.clear(); m_AttachedFree.clear(); m_AttachedPairs.clear();
-    m_UseLite = m_UseAttached && (engine == "tiles2" || engine == "tiles3");
-    m_UseLite3 = m_UseLite && engine == "tiles3";
+    m_UseLite = m_UseAttached && (engine == "tiles2" || engine == "tiles3" || engine == "tiles4");
+    m_UseLite3 = m_UseLite && (engine == "tiles3" || engine == "tiles4");
+    m_UseLite4 = m_UseLite && engine == "tiles4";
+    m_Ctrl.clear();
     m_Lite.clear();
     m_Converted.clear();
     m_TileWorld.Clear();
     m_TileContacts.clear();
     m_SensorFixes.clear(); m_SensorActors.clear(); m_SensorIndex.clear();
     m_SensorGrid.Clear(); m_SensorPairs.clear(); m_SensorGridDirty = false;
-    LOG(std::string("Physics: ") + (m_UseLite3 ? "tiles3 (stage 2d, experimental)" : m_UseLite ? "tiles2 (stage 2c, experimental)" : m_UseTiles ? "tiles (TileWorld + Box2D for actors)" : "Box2D"));
+    LOG(std::string("Physics: ") + (m_UseLite4 ? "tiles4 (stage 2e, experimental)" : m_UseLite3 ? "tiles3 (stage 2d, experimental)" : m_UseLite ? "tiles2 (stage 2c, experimental)" : m_UseTiles ? "tiles (TileWorld + Box2D for actors)" : "Box2D"));
 
     return true;
 }
@@ -711,9 +716,22 @@ void ClawPhysics::ProcessPendingChanges()
             assert(m_pWorld->IsLocked() == false);
 
             pBody->SetActive(false);
+            // (tiles4: Claw standing on it - the contact ends, as Box2D's would)
+            for (auto& c : m_Ctrl)
+            {
+                std::vector<b2Fixture*>& g = c.second.ground;
+                for (size_t gi = 0; gi < g.size();)
+                {
+                    if (g[gi]->GetBody() != pBody) { ++gi; continue; }
+                    b2Fixture* f = g[gi];
+                    g.erase(g.begin() + gi);
+                    if (c.first->GetUserData()) ReclawDispatchGroundContact(false, f, c.first, &c.second.top, &c.second.moving);
+                }
+            }
             pBody->SetUserData(NULL);
             DetachSensors(pBody);
             m_Lite.erase(pBody);
+            m_Ctrl.erase(pBody);
             m_pWorld->DestroyBody(pBody);
             m_ActorToBodyMap.erase(actorId);
             m_BodyToActorMap.erase(pBody);
@@ -978,6 +996,12 @@ void ClawPhysics::VAddDynamicActor(WeakActorPtr pActor)
     fixtureDef.isSensor = true;
     fixtureDef.userData = (void*)FixtureType_FootSensor;
     pBody->CreateFixture(&fixtureDef);
+
+    if (m_UseLite4)
+    {
+        // tiles4: Claw without fixtures (his fixtures: attached parts)
+        TryMakeLite(pBody);
+    }
 
     m_ActorToBodyMap.insert(std::make_pair(pStrongActor->GetGUID(), pBody));
     m_BodyToActorMap.insert(std::make_pair(pBody, pStrongActor->GetGUID()));
@@ -1829,6 +1853,34 @@ bool ClawPhysics::VIsActorOverlap(uint32_t actorId, FixtureType overlapType)
 {
     if (b2Body* pBody = FindBox2DBody(actorId))
     {
+        auto lite = m_Lite.find(pBody);
+        if (lite != m_Lite.end())
+        {
+            // a body without fixtures: its box against the fixtures of that type
+            const b2Vec2 bp = pBody->GetPosition();
+            const LiteShape& L = lite->second;
+            const float l = bp.x * METERS_TO_PIXELS + L.l, t = bp.y * METERS_TO_PIXELS + L.t;
+            const float r = bp.x * METERS_TO_PIXELS + L.r, b = bp.y * METERS_TO_PIXELS + L.b;
+            m_PlatFound.clear();
+            struct Q : b2QueryCallback
+            {
+                std::vector<b2Fixture*>* pFound;
+                bool ReportFixture(b2Fixture* f) override { pFound->push_back(f); return true; }
+            } q;
+            q.pFound = &m_PlatFound;
+            b2AABB a;
+            a.lowerBound = PixelsToMeters(b2Vec2(l, t));
+            a.upperBound = PixelsToMeters(b2Vec2(r, b));
+            m_pWorld->QueryAABB(&q, a);
+            for (b2Fixture* f : m_PlatFound)
+            {
+                if (f->GetBody() == pBody || f->GetUserData() != (void*)overlapType) continue;
+                const b2AABB fa = ReclawFixtureAABB(f);
+                if (fa.lowerBound.x * METERS_TO_PIXELS < r && fa.upperBound.x * METERS_TO_PIXELS > l &&
+                    fa.lowerBound.y * METERS_TO_PIXELS < b && fa.upperBound.y * METERS_TO_PIXELS > t) return true;
+            }
+            return false;
+        }
         CheckOverlapCallback callback(pBody, overlapType);
         b2AABB aabb = GetBodyAABB(pBody, true);
         m_pWorld->QueryAABB(&callback, aabb);
@@ -1939,6 +1991,24 @@ void ClawPhysics::VScaleActor(uint32_t actorId, double scale)
     if (m_pWorld->IsLocked()) { m_PendingCalls.push_back([=]() mutable { VScaleActor(actorId, scale); }); return; }
     if (b2Body* pBody = FindBox2DBody(actorId))
     {
+        if (m_Ctrl.count(pBody))
+        {
+            // tiles4, Claw: his parts - ducking, the body box and the head
+            // circle meet nothing (the box for tiles is made from the rest)
+            AttachedSensor* pRect = NULL;
+            AttachedSensor* pHead = NULL;
+            for (uint32_t ci : m_Converted)
+            {
+                AttachedSensor& a = m_Attached[ci];
+                if (a.removed || a.pBody != pBody || !a.solid) continue;
+                if (scale >= 1.0) { a.mask = 0xFFFFFFFF; continue; }
+                if (!a.circle) { if (!pRect || a.t < pRect->t) pRect = &a; }
+                else if (!pHead || a.t < pHead->t) pHead = &a;
+            }
+            if (pRect) pRect->mask = 0;
+            if (pHead) pHead->mask = 0;
+            return;
+        }
         if (scale < 1.0)
         {
             b2Fixture* pBodyRectangleFixture = NULL;
@@ -2165,6 +2235,26 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         if (it != m_Lite.end()) pLite = &it->second;
     }
     b2Vec2 start = startPosition;
+    ControllerLite* pCtrl = NULL;
+    if (pLite && pLite->parts)
+    {
+        // tiles4 (Claw): the box of his solid parts that meet tiles now (ducking: fewer)
+        auto c = m_Ctrl.find(pBody);
+        if (c != m_Ctrl.end()) pCtrl = &c->second;
+        float l = FLT_MAX, t = FLT_MAX, r = -FLT_MAX, b = -FLT_MAX;
+        uint32_t m = 0;
+        for (uint32_t ci : m_Converted)
+        {
+            const AttachedSensor& a = m_Attached[ci];
+            if (a.removed || a.pBody != pBody || !a.solid || !(a.mask & kTileFlags)) continue;
+            const float al = a.circle ? a.l - a.r : a.l - 0.75f, at = a.circle ? a.t - a.r : a.t - 0.75f;
+            const float ar = a.circle ? a.l + a.r : a.r + 0.75f, ab = a.circle ? a.t + a.r : a.b + 0.75f;
+            l = std::min(l, al); t = std::min(t, at); r = std::max(r, ar); b = std::max(b, ab);
+            m |= a.mask;
+        }
+        if (l <= r) { pLite->l = l; pLite->t = t; pLite->r = r; pLite->b = b; }
+        pLite->mask = m;
+    }
     if (pLite)
     {
         // carried by the platform it stood on: as far as the platform went
@@ -2172,7 +2262,9 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         {
             if (b2Body* pPlatform = FindBox2DBody(pLite->platformId))
             {
-                const b2Vec2 moved = pPlatform->GetPosition() - pLite->platformStart;
+                b2Vec2 moved = pPlatform->GetPosition() - pLite->platformStart;
+                // (Claw walking on an elevator: friction 0, his own speed carries him sideways)
+                if (pCtrl && pCtrl->moving.GetFriction() < 50.0f && pPlatform->GetType() == b2_kinematicBody) moved.x = 0.0f;
                 if (moved.x != 0.0f || moved.y != 0.0f)
                 {
                     start += moved;
@@ -2228,8 +2320,9 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             const float skin = pf->GetShape()->m_radius * METERS_TO_PIXELS;
             const int type = (int)reinterpret_cast<intptr_t>(pf->GetUserData());
             Actor* pa = static_cast<Actor*>(pb->GetUserData());
+            if (pCtrl && type == FixtureType_TopLadderGround && !pCtrl->top.IsEnabled()) continue;   // (climbing through it)
             plats.push_back(PlatRect{ fb.l + skin, fb.t + skin, fb.r - skin, fb.b - skin,
-                                      type == FixtureType_Ground || type == FixtureType_TopLadderGround, pa ? pa->GetGUID() : 0u });
+                                      type == FixtureType_Ground || type == FixtureType_TopLadderGround, pa ? pa->GetGUID() : 0u, pf, (uint8_t)type });
         }
         if (m_UseLite3)
         {
@@ -2245,7 +2338,7 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                 const float orr = op.x * METERS_TO_PIXELS + L.r - 0.75f, ob = op.y * METERS_TO_PIXELS + L.b - 0.75f;
                 if (orr < l || ol > r || ob < t || ot > b) continue;
                 Actor* pa = static_cast<Actor*>(pb->GetUserData());
-                plats.push_back(PlatRect{ ol, ot, orr, ob, false, pa ? pa->GetGUID() : 0u });
+                plats.push_back(PlatRect{ ol, ot, orr, ob, false, pa ? pa->GetGUID() : 0u, NULL, L.type });
             }
         }
     };
@@ -2318,7 +2411,7 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             const b2Vec2 p(start.x + mx / METERS_TO_PIXELS, start.y + my / METERS_TO_PIXELS);
             pBody->SetTransform(mx == 0.0f && my == 0.0f ? start : p, pBody->GetAngle());
             b2Vec2 v = pBody->GetLinearVelocity();
-            if (m_UseLite3 && pLite)
+            if (m_UseLite3 && pLite && !pLite->parts)
             {
                 // tiles3: Box2D's bounce (restitution, from 1 m/s) and the
                 // floor's friction (tiles 0.18, mixed as Box2D: sqrt)
@@ -2372,9 +2465,23 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         for (uint32_t ci : m_Converted)
         {
             const AttachedSensor& a = m_Attached[ci];
-            if (a.removed || a.pBody != pBody || a.type != FixtureType_Projectile) continue;
+            if (a.removed || a.pBody != pBody) continue;
             const uint16 m = (uint16)(a.mask & kTileFlags);
             if (!m) continue;
+            if (a.part)
+            {
+                // tiles4, Claw's fixtures: the foot sensor on a solid / death tile, any of them on a death tile
+                const float x = p.x * METERS_TO_PIXELS, y = p.y * METERS_TO_PIXELS;
+                const PxBox fb = a.circle ? PxBox{ x + a.l - a.r, y + a.t - a.r, x + a.l + a.r, y + a.t + a.r }
+                                          : PxBox{ x + a.l - 0.75f, y + a.t - 0.75f, x + a.r + 0.75f, y + a.b + 0.75f };
+                m_TileWorld.Query(fb.l - kTouch, fb.t - kTouch, fb.r + kTouch, fb.b + kTouch, [&](const TileWorld::Rect& rc) {
+                    if (!(rc.category & m)) return;
+                    if (a.type == FixtureType_FootSensor && rc.type != TileWorld::Ground) now |= TileContact_Foot;
+                    if (rc.type == TileWorld::Death) now |= TileContact_Death;
+                });
+                continue;
+            }
+            if (a.type != FixtureType_Projectile) continue;
             const float x = p.x * METERS_TO_PIXELS, y = p.y * METERS_TO_PIXELS;
             PxBox fb = a.circle ? PxBox{ x + a.l - a.r, y + a.t - a.r, x + a.l + a.r, y + a.t + a.r }
                                 : PxBox{ x + a.l - 0.75f, y + a.t - 0.75f, x + a.r + 0.75f, y + a.b + 0.75f };
@@ -2406,7 +2513,44 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             });
         }
         pLite->platformId = 0;
-        if (pBody->GetLinearVelocity().y > -2.0f)
+        if (pCtrl)
+        {
+            // tiles4, Claw: every platform he stands on (Box2D: its contact with
+            // his lowest fixture), and the ladder top he climbs through
+            std::vector<b2Fixture*>& ground = m_GroundScratch;
+            ground.clear();
+            if (pBody->GetLinearVelocity().y > -2.0f || !pCtrl->top.IsEnabled())
+            {
+                const bool through = !pCtrl->top.IsEnabled();
+                if (through) pCtrl->top.SetEnabled(true);           // (findPlatforms: the ladder tops too)
+                findPlatforms(nb.l - 1, through ? nb.t : nb.b - kOneWayCatch, nb.r + 1, nb.b + kTouch + 1);
+                bool onTop = false;
+                for (const PlatRect& rc : plats)
+                {
+                    if (!rc.pFixture || rc.l >= nb.r - eps || rc.r <= nb.l + eps) continue;
+                    if (through && rc.type == FixtureType_TopLadderGround)
+                    {
+                        // climbing through it: kept until he is off it (Box2D: the disabled contact)
+                        if (nb.b >= rc.t - gap - kTouch && nb.t <= rc.b + kTouch)
+                        {
+                            onTop = true;
+                            if (std::find(pCtrl->ground.begin(), pCtrl->ground.end(), rc.pFixture) != pCtrl->ground.end())
+                                ground.push_back(rc.pFixture);
+                        }
+                        continue;
+                    }
+                    if (pBody->GetLinearVelocity().y <= -2.0f) continue;
+                    if (nb.b >= rc.t - gap - kTouch && nb.b <= rc.t + kOneWayCatch)
+                    {
+                        ground.push_back(rc.pFixture);
+                        if (!pLite->platformId) pLite->platformId = rc.actorId;
+                    }
+                }
+                if (through && onTop) pCtrl->top.SetEnabled(false);
+            }
+            UpdateControllerGround(pBody, *pCtrl, ground);
+        }
+        else if (pBody->GetLinearVelocity().y > -2.0f)
         {
             findPlatforms(nb.l - 1, nb.b - kOneWayCatch, nb.r + 1, nb.b + kTouch + 1);
             for (const PlatRect& rc : plats)
@@ -2651,7 +2795,7 @@ void ClawPhysics::UpdateSensors()
         {
             // tiles3: a body without fixtures - its box
             auto lite = m_Lite.find(pBody);
-            if (lite == m_Lite.end()) continue;
+            if (lite == m_Lite.end() || lite->second.parts) continue;
             const LiteShape& L = lite->second;
             const b2Vec2 bp = pBody->GetPosition();
             const PxBox lb{ bp.x * METERS_TO_PIXELS + L.l, bp.y * METERS_TO_PIXELS + L.t, bp.x * METERS_TO_PIXELS + L.r, bp.y * METERS_TO_PIXELS + L.b };
@@ -2862,7 +3006,7 @@ void ClawPhysics::UpdateAttachedSensors()
             {
                 b2Body* pOther = lp.first;
                 const LiteShape& L = lp.second;
-                if (pOther == s.pBody || !pOther->IsActive()) continue;
+                if (pOther == s.pBody || !pOther->IsActive() || L.parts) continue;   // (Claw: his parts meet it)
                 if (!(s.mask & L.category) || !(L.mask & s.category)) continue;
                 const b2Vec2 op = pOther->GetPosition();
                 Core oc{};
@@ -2951,6 +3095,29 @@ void ClawPhysics::UpdateAttachedSensors()
             if (!pSensorActor || !pSensorActor->pActor) return;
             pOther = pSensorActor->pActor;
         }
+        if (s.part && p.kind == 0)
+        {
+            // tiles4: Claw's fixtures - the listener's foot, ladder and death branches
+            b2Fixture* pFixture = const_cast<b2Fixture*>(static_cast<const b2Fixture*>(p.pOther));
+            if (shared_ptr<PhysicsComponent> pPhysics = pOwner->GetPhysicsComponent())
+            {
+                if (sensorType == FixtureType_FootSensor && (p.otherType == FixtureType_Solid || p.otherType == FixtureType_Death))
+                {
+                    if (begin) pPhysics->OnBeginFootContact(); else pPhysics->OnEndFootContact();
+                }
+                if (p.otherType == FixtureType_Climb)
+                {
+                    if (begin) pPhysics->AddOverlappingLadder(pFixture); else pPhysics->RemoveOverlappingLadder(pFixture);
+                }
+            }
+            if (begin && p.otherType == FixtureType_Death)
+            {
+                if (shared_ptr<HealthComponent> pHealth = MakeStrongPtr(pOwner->GetComponent<HealthComponent>(HealthComponent::g_Name)))
+                    pHealth->AddHealth(-1 * (pHealth->GetHealth() + 1), DamageType_DeathTile, Point(0, 0), INVALID_ACTOR_ID);
+            }
+            // (the platforms: UpdateControllerGround)
+            if (p.otherType == FixtureType_Ground || p.otherType == FixtureType_TopLadderGround) return;
+        }
         ReclawDispatchSensorContact(begin, sensorType, pOwner, false, p.otherType, pOther, p.otherStatic);
     };
     for (const AttachedPair& p : ended) call(p, false);
@@ -2964,6 +3131,13 @@ void ClawPhysics::UpdateAttachedSensors()
 void ClawPhysics::TryMakeLite(b2Body* pBody)
 {
     if (pBody->GetType() != b2_dynamicBody || !pBody->GetUserData()) return;
+    bool controller = false;
+    if (m_UseLite4)
+    {
+        // tiles4: Claw - every fixture becomes an attached part
+        for (b2Fixture* f = pBody->GetFixtureList(); f; f = f->GetNext())
+            if (!f->IsSensor() && (f->GetFilterData().categoryBits & CollisionFlag_Controller)) controller = true;
+    }
     // Only bodies whose solid fixtures meet nothing but tiles and platforms
     // ("all" = category 1: elevators, pegs) and that no one else's solid or
     // projectile fixtures look for: what Box2D would do with them is then
@@ -2978,7 +3152,7 @@ void ClawPhysics::TryMakeLite(b2Body* pBody)
                                   (m_UseLite3 ? (CollisionFlag_Crate | CollisionFlag_PowderKeg | CollisionFlag_Bullet | CollisionFlag_Magic |
                                                  CollisionFlag_Explosion | CollisionFlag_EnemyAIProjectile) : 0u);
     int solids = 0, sensors = 0;
-    for (b2Fixture* f = pBody->GetFixtureList(); f; f = f->GetNext())
+    for (b2Fixture* f = controller ? NULL : pBody->GetFixtureList(); f; f = f->GetNext())
     {
         const b2Filter& fl = f->GetFilterData();
         const int type = (int)reinterpret_cast<intptr_t>(f->GetUserData());
@@ -2994,9 +3168,13 @@ void ClawPhysics::TryMakeLite(b2Body* pBody)
         if (!(fl.categoryBits & kSolidCategory)) return;
         ++solids;
     }
+    if (controller)
+    {
+        for (b2Fixture* f = pBody->GetFixtureList(); f; f = f->GetNext()) (f->IsSensor() ? sensors : solids)++;
+    }
     if (!solids && !sensors) return;
 
-    LiteShape lite{ FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX, 0, 0, 0, b2Vec2(0, 0), 0, 0.0f, 0.0f };
+    LiteShape lite{ FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX, 0, 0, 0, b2Vec2(0, 0), 0, 0.0f, 0.0f, controller };
     const b2Vec2 bp = pBody->GetPosition();
     const float bx = bp.x * METERS_TO_PIXELS, by = bp.y * METERS_TO_PIXELS;
     Actor* pActor = static_cast<Actor*>(pBody->GetUserData());
@@ -3004,10 +3182,12 @@ void ClawPhysics::TryMakeLite(b2Body* pBody)
     {
         const b2Filter& fl = f->GetFilterData();
         const int type = (int)reinterpret_cast<intptr_t>(f->GetUserData());
-        if (f->IsSensor())
+        if (f->IsSensor() || controller)
         {
             // an attached sensor (its core, as TryAttachSensor keeps them)
             AttachedSensor a{};
+            a.part = controller;
+            a.solid = controller && !f->IsSensor();
             a.ownerId = pActor->GetGUID();
             a.pBody = pBody;
             a.category = fl.categoryBits;
@@ -3030,7 +3210,7 @@ void ClawPhysics::TryMakeLite(b2Body* pBody)
             if (!m_AttachedFree.empty()) { index = m_AttachedFree.back(); m_AttachedFree.pop_back(); m_Attached[index] = a; }
             else { index = (uint32_t)m_Attached.size(); m_Attached.push_back(a); }
             m_Converted.push_back(index);
-            continue;
+            if (!a.solid) continue;
         }
         const PxBox fb = FixtureBox(f, pBody->GetTransform());
         lite.l = std::min(lite.l, fb.l - bx); lite.t = std::min(lite.t, fb.t - by);
@@ -3048,4 +3228,31 @@ void ClawPhysics::TryMakeLite(b2Body* pBody)
     while (b2Fixture* f = pBody->GetFixtureList()) pBody->DestroyFixture(f);
     pBody->SetMassData(&mass);
     if (solids) m_Lite[pBody] = lite;
+    if (controller) m_Ctrl[pBody];
+}
+
+//=====================================================================================================================
+// Tiles physics, stage 2e (tiles4, experimental): Claw without fixtures - the platforms he stands on
+//=====================================================================================================================
+
+
+void ClawPhysics::UpdateControllerGround(b2Body* pBody, ControllerLite& c, const std::vector<b2Fixture*>& now)
+{
+    if (now == c.ground) return;
+    std::vector<b2Fixture*> old = c.ground;
+    c.ground = now;
+    for (b2Fixture* f : old)
+    {
+        if (std::find(now.begin(), now.end(), f) != now.end()) continue;
+        if (!pBody->GetUserData()) return;
+        ReclawDispatchGroundContact(false, f, pBody, &c.top, &c.moving);
+    }
+    for (b2Fixture* f : now)
+    {
+        if (std::find(old.begin(), old.end(), f) != old.end()) continue;
+        if (!pBody->GetUserData()) return;
+        if (reinterpret_cast<intptr_t>(f->GetUserData()) == FixtureType_TopLadderGround) c.top.SetEnabled(true);
+        if (f->GetBody()->GetType() == b2_kinematicBody) c.moving.SetFriction(100.0f);
+        ReclawDispatchGroundContact(true, f, pBody, &c.top, &c.moving);
+    }
 }

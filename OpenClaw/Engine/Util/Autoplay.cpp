@@ -9,6 +9,8 @@
 //   down KEY / up KEY     press / release a key (SDL key name: Left, Space, Left Ctrl, z ...)
 //   tap KEY MS            press, wait MS, release
 //   log MS                every MS ms log Claw: position, velocity, state, animation (0 = off)
+//   tpto NAME ID DX DY    teleport Claw to that actor (+ DX, DY)
+//   list NAME             log every actor whose name has NAME (anywhere)
 //   watch NAME [MS]       every MS ms (default 250, 0 = off) log actors whose name has NAME
 //                         within 800 px of Claw: position, visibility, alpha, animation
 //   mark TEXT             a line in the log
@@ -225,6 +227,32 @@ namespace
             std::istringstream in(rest); in >> s_Watch; s_WatchEvery = 250; in >> s_WatchEvery; s_WatchAcc = 0;
             if (!s_WatchEvery) s_Watch.clear();
             LogWatch();
+        }
+        else if (!strcmp(cmd, "tpto"))
+        {
+            // tpto NAME ID DX DY: Claw teleported to that actor (+ DX, DY) ("#" starts a comment)
+            char name[128] = {0}; unsigned id = 0; double dx = 0, dy = 0;
+            sscanf(rest.c_str(), "%127s %u %lf %lf", name, &id, &dx, &dy);
+            StrongActorPtr c = g_pApp && g_pApp->GetGameLogic() ? g_pApp->GetGameLogic()->GetClawActor() : nullptr;
+            if (c)
+                for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())
+                {
+                    const StrongActorPtr &a = kv.second;
+                    if (!a || !a->GetPositionComponent() || a->GetName() != name || a->GetGUID() != id) continue;
+                    const Point p = a->GetPositionComponent()->GetPosition() + Point(dx, dy);
+                    IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Teleport_Actor(c->GetGUID(), p)));
+                    fprintf(stderr, "[autoplay] tpto %s -> %.1f,%.1f\n", name, p.x, p.y);
+                    break;
+                }
+        }
+        else if (!strcmp(cmd, "list"))
+        {
+            // list NAME: every actor whose name has NAME, wherever it is
+            if (g_pApp && g_pApp->GetGameLogic())
+                for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())
+                    if (kv.second && kv.second->GetName().find(rest) != std::string::npos && kv.second->GetPositionComponent())
+                        fprintf(stderr, "[autoplay] list %s#%u pos=%.1f,%.1f\n", kv.second->GetName().c_str(), (unsigned)kv.second->GetGUID(),
+                                kv.second->GetPositionComponent()->GetX(), kv.second->GetPositionComponent()->GetY());
         }
         else if (!strcmp(cmd, "log")) { s_LogEvery = atoi(rest.c_str()); s_LogAcc = 0; LogClaw("log"); }
         else if (!strcmp(cmd, "mark")) LogClaw(rest.c_str());
