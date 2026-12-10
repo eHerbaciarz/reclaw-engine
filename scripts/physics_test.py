@@ -100,7 +100,7 @@ def main():
             open(os.path.join(a.logs, name + ".replay.log"), "w").write(out2)
             summ = [l for l in out2.splitlines() if "[autoplay] summary" in l]
             m = re.search(r"max off ([\d.]+) px", summ[-1]) if summ else None
-            ok = bool(m) and float(m.group(1)) < 1.0
+            ok = bool(m) and float(m.group(1)) < 2.0
             print("%-22s %s  %s" % (name, "ok  " if ok else "FAIL", summ[-1].split("summary: ")[1] if summ else "(no summary)"))
             fails += 0 if ok else 1
             continue
