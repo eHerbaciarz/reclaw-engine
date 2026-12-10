@@ -24,14 +24,25 @@
 b2Version b2_version = {2, 3, 2};
 
 // Memory allocators. Modify these to use your own allocator.
+// Live bytes Box2D holds (ReClaw: physics memory in the level log).
+int32 b2_allocBytes = 0;
+
 void* b2Alloc(int32 size)
 {
-	return malloc(size);
+	// (a 16-byte header keeps the size for b2Free and the alignment)
+	char* p = (char*)malloc(size + 16);
+	if (!p) return NULL;
+	*(int32*)p = size;
+	b2_allocBytes += size;
+	return p + 16;
 }
 
 void b2Free(void* mem)
 {
-	free(mem);
+	if (!mem) return;
+	char* p = (char*)mem - 16;
+	b2_allocBytes -= *(int32*)p;
+	free(p);
 }
 
 // You can modify this to use your logging facility.
