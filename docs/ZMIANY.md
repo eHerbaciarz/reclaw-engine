@@ -29,6 +29,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Wrogowie na patrolu stoją na końcu ścieżki losowo 1–4,5 s (było zawsze ~4,5 s), więc oficerowie przy drabinie na poziomie 1 nie chodzą już w tym samym rytmie | 90f383e9 |
 | [ ] | Podnoszenie wroga jak w oryginale: najpierw trzymany pionowo przed Clawem, potem w poprzek nad głową; rzucony leży na podłodze ~1,5 s (łup zostaje), zamiast odlatywać jak zabity mieczem | 0f15d783 |
 | [ ] | Nowa fizyka „na kafelkach”, etap 1 (`docs/FIZYKA_KAFELKI.md`): kafelki poziomu (pełne, platformy, śmiertelne) poza Box2D, ciała przesuwane po nich po każdym kroku; włączana w config.xml `<PhysicsEngine>tiles</PhysicsEngine>` (domyślnie `box2d` – bez zmian). Poziomy 1–3: o 55–60 % mniej obiektów Box2D | 6075dae7, 1f7ea1bd, 65716c4a |
+| [ ] | Nowa fizyka, etap 2a: skarby, zdrowie, warpy i wyzwalacze dźwięków poza Box2D (lista czujników); poziom 2: 886 → 312 ciał Box2D | 7f75e5a7 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
