@@ -81,6 +81,32 @@ nowych kontaktów – na tej samej drodze Clawa punkty i chwile zebrania skarbó
 są identyczne jak z czujnikami w Box2D. `RECLAW_TILE_SENSORS=0` (tester) –
 sam etap 1.
 
+## Ile to odchudza (pamięć fizyki na poziom)
+
+Pomiar (Linux 64-bit, linia `Physics memory` w logu, pierwszy krok poziomu):
+Box2D = wszystko, co Box2D zaalokował + jego świat (stos 100 KB);
+kafelki = prostokąty kafelków, czujniki, siatki.
+
+| Poziom | Box2D (stara) | etap 1 | etap 2a | etap 2b (Box2D + kafelki/czujniki) |
+|---|---|---|---|---|
+| 1 | 2127 KB | 959 + 101 | 491 + 186 | 369 + 198 = 567 KB |
+| 2 | 2367 KB | 1215 + 99 | 539 + 218 | 441 + 242 = 683 KB |
+| 3 | 2711 KB | 1351 + 138 | 783 + 256 | 555 + 280 = 835 KB |
+| 4 | 2503 KB | 1543 + 70 | 815 + 198 | 699 + 222 = 921 KB |
+
+Czyli 3–4× mniej: 1,5–1,9 MB mniej na PC. PS2 jest 32-bitowe (wskaźniki
+o połowę mniejsze), więc liczby są tam ok. 1/3 mniejsze, ale dochodzi
+rezerwa drzewa kolizji: w trybie `box2d` 576 KB zajęte od startu gry,
+w `tiles` oddawane (drzewo 4096 węzłów, 144 KB). Na PS2 to razem
+ok. 1,4–1,7 MB z ~26 MB sterty – linia `Physics memory` w emulogu pokaże
+dokładnie.
+
+Co jeszcze zostało w Box2D (poziom 2: 441 KB): świat ze stosem (~100 KB),
+drabiny, windy, kołki, armaty, checkpointy, skrzynie, beczki, ciała wrogów
+i pocisków, Claw. Etap 2c (ciała wrogów, skrzyń, beczek, pocisków) zabrałby
+z tego ok. 100–150 KB na PC (na PS2 mniej); cały Box2D – jeszcze ok. 80 KB
+kodu na PS2 i stos świata.
+
 Fixture w Box2D (z kształtem, proxy i węzłem drzewa) to szacunkowo ~250 B,
 więc na PS2 to ok. 0,5–0,8 MB mniej na poziom i o połowę mniejsze drzewo
 kolizji (mniej liczenia w każdym kroku).

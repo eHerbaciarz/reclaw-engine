@@ -137,6 +137,7 @@ typedef double float64;
 
 /// Implement this function to use your own memory allocator.
 void* b2Alloc(int32 size);
+extern int32 b2_allocBytes;   // live bytes from b2Alloc
 
 /// If you implement b2Alloc, you should also implement this function.
 void b2Free(void* mem);

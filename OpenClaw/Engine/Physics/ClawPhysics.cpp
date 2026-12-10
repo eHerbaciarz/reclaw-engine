@@ -213,13 +213,27 @@ ClawPhysics::~ClawPhysics()
 bool ClawPhysics::VInitialize()
 {
     b2Vec2 gravity(0, 9.8f);
+    std::string engine = g_pApp ? g_pApp->GetGlobalOptions()->physicsEngine : std::string("box2d");
+#if !defined(__EMSCRIPTEN__)
+    // the tester (desktop) picks it without touching config.xml
+    if (const char* env = getenv("RECLAW_PHYSICS")) engine = env;
+#endif
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    if (engine == "tiles" && b2_treeStaticBuffer)
+    {
+        // Tiles physics: ~1000 fixtures at most, not 8000 - the 576 KB
+        // reserve goes back to the heap, the tree starts at 4096 nodes (144 KB)
+        m_pWorld.reset();
+        std::free(b2_treeStaticBuffer);
+        b2_treeStaticBuffer = NULL;
+        b2_treeStaticBytes = 0;
+    }
     // The broad-phase tree's node array (16384 nodes, 36 B each): growing to
     // it during loading failed on PS2 in level 2 (a 576 KB block, heap in
     // pieces), and so did taking it here after the map screen. It is taken
     // once at program start (s_TreeReserve below) and reused by every level.
     m_pWorld.reset();   // (the old level's tree goes first)
-    b2_treeInitialCapacity = 16384;
+    b2_treeInitialCapacity = b2_treeStaticBuffer ? 16384 : 4096;
 #endif
     m_pWorld.reset(new b2World(gravity));
     m_pDebugDrawer.reset(new PhysicsDebugDrawer());
@@ -234,11 +248,6 @@ bool ClawPhysics::VInitialize()
     bodyDef.type = b2_staticBody;
     m_pTiles = m_pWorld->CreateBody(&bodyDef);
 
-    std::string engine = g_pApp ? g_pApp->GetGlobalOptions()->physicsEngine : std::string("box2d");
-#if !defined(__EMSCRIPTEN__)
-    // the tester (desktop) picks it without touching config.xml
-    if (const char* env = getenv("RECLAW_PHYSICS")) engine = env;
-#endif
     m_UseTiles = (engine == "tiles");
     m_UseSensors = m_UseTiles;
 #if !defined(__EMSCRIPTEN__)
@@ -466,12 +475,25 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
                 std::string key = std::string(b->GetType() == b2_staticBody ? "S " : b->GetType() == b2_dynamicBody ? "D " : "K ") +
                                   (a ? a->GetName() : std::string("(none)")) + " :";
                 for (b2Fixture* f = b->GetFixtureList(); f; f = f->GetNext())
-                    key += " " + ToStr((int)reinterpret_cast<intptr_t>(f->GetUserData())) + (f->IsSensor() ? "s" : "");
+                {
+                    char buf[48];
+                    snprintf(buf, sizeof(buf), " %d%s[%x/%x]", (int)reinterpret_cast<intptr_t>(f->GetUserData()), f->IsSensor() ? "s" : "",
+                             (unsigned)f->GetFilterData().categoryBits, (unsigned)f->GetFilterData().maskBits);
+                    key += buf;
+                }
                 counts[key]++;
             }
             for (auto& c : counts) fprintf(stderr, "[bodies] %5d %s\n", c.second, c.first.c_str());
         }
 #endif
+        // memory: Box2D's allocations (+ its tree reserve and the world with its
+        // 100 KB stack), the tiles' and sensors' arrays
+        const int box2dKB = (b2_allocBytes + b2_treeStaticBytes + (int)sizeof(b2World)) / 1024;
+        const size_t ownBytes = m_TileWorld.MemoryBytes() + m_SensorGrid.MemoryBytes() +
+                                m_SensorFixes.capacity() * sizeof(SensorFix) + m_SensorActors.capacity() * sizeof(SensorActor) +
+                                m_Attached.capacity() * sizeof(AttachedSensor) + m_SensorIndex.size() * 40;
+        LOG_WARNING("Physics memory: Box2D " + ToStr(box2dKB) + " KB" +
+                    (m_UseTiles ? ", tiles and sensors " + ToStr((int)(ownBytes / 1024)) + " KB" : std::string()));
         LOG_WARNING("Physics " + std::string(m_UseTiles ? "tiles" : "Box2D") + ": Box2D bodies " + ToStr(m_pWorld->GetBodyCount()) +
                     ", fixtures " + ToStr(fixtures) + ", broad-phase proxies " + ToStr(m_pWorld->GetProxyCount()) +
                     (m_UseTiles ? ", tile rectangles " + ToStr((int)m_TileWorld.Count()) + " (" +
