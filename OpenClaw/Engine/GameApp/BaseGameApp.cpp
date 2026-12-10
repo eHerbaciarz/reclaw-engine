@@ -259,7 +259,7 @@ static void ShowStartupProgress(SDL_Renderer* r, int percent)
   static int s_TitleW = 0, s_TitleH = 0;
   if (!s_pTitle) {
     if (!TTF_WasInit()) TTF_Init();
-    if (TTF_Font* font = TTF_OpenFont(Platform::SplashFont().c_str(), std::max(16, h / 12))) {
+    if (TTF_Font* font = TTF_OpenFont(Lang::TextFont().c_str(), std::max(16, h / 12))) {
       if (SDL_Surface* sf = TTF_RenderUTF8_Blended(font, "ReClaw", SDL_Color{ 236, 196, 98, 255 })) {
         s_pTitle = SDL_CreateTextureFromSurface(r, sf);
         s_TitleW = sf->w; s_TitleH = sf->h;

@@ -12,7 +12,8 @@
 // for names Í Ö Š Č; ':' '.' '·' '–' and space; no digits. English release:
 // A-Z without Q X, Ö Ż, the same marks; other marked letters are drawn plain. German
 // release: the English letters (V, J, Z… put together the same way) and Ä Ö Ü. Lower case is drawn as
-// upper case. L, H, V and the extra marks are put together from other letters.
+// upper case, except in the Spanish, Portuguese and Russian releases, whose menus
+// have small letters (both cases are cut; a missing letter takes the other case). L, H, V and the extra marks are put together from other letters.
 
 #include <cstdint>
 #include <memory>
@@ -34,6 +35,9 @@ namespace GameFont
     bool Available();
     // True when every letter of the text can be drawn (no digits, no '!').
     bool Covers(const std::string& utf8);
+    // Spanish, Portuguese, Russian releases: menu letters in both cases
+    // (texts keep their case; some letters are missing - see Covers).
+    bool MixedCase();
 
     // Rows the pictures have above the top of an original 35-pixel menu
     // picture (room for accents); menu items draw them that much higher.

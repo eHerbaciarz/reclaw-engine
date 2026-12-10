@@ -170,7 +170,7 @@ namespace
                                         // translations (scripts/stage_bundle.sh)
                                         "lang/de/menu/strings.txt", "lang/fr/menu/strings.txt",
                                         "lang/es/menu/strings.txt", "lang/it/menu/strings.txt",
-                                        "lang/pt/menu/strings.txt" };
+                                        "lang/pt/menu/strings.txt", "lang/ru/menu/strings.txt" };
         const std::string stamp = std::string(__DATE__ " " __TIME__);
         {
             std::ifstream in(to + "bundle.stamp");

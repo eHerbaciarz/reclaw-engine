@@ -572,7 +572,7 @@ namespace SecondScreen
             return;
         }
         if (!TTF_WasInit()) TTF_Init();
-        std::string font = Platform::SplashFont();
+        std::string font = Lang::TextFont();
         g_pFontBig = TTF_OpenFont(font.c_str(), g_Height / 12);
         g_pFontSmall = TTF_OpenFont(font.c_str(), g_Height / 18);
         LOG("Second screen ready: " + ToStr(g_Width) + "x" + ToStr(g_Height));

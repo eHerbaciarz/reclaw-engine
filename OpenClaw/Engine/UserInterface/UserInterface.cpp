@@ -2541,6 +2541,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     {
         const char* t = Lang::Code() == "pl" ? pFontElem->GetText() : pFontElem->Attribute("en");
         usesGameFont = t && GameFont::Available();
+        // menus with small letters lack some letters: then the pictures stay
+        if (usesGameFont && GameFont::MixedCase()) usesGameFont = GameFont::Covers(Lang::Tr(t, t));
     }
     if (!usesGameFont)
     {
@@ -2622,7 +2624,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
                 }
             }
         }
-        else if (fontText && m_Images.empty())
+        if (fontText && m_Images.empty())
         {
             // The game's letters could not be made (an unknown release of
             // the game): the text in an ordinary font, so the menu still works

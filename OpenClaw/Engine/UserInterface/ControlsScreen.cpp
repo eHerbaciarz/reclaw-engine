@@ -79,7 +79,9 @@ namespace ControlsScreen
 {
     std::shared_ptr<Image> Build()
     {
-        if (!GameFont::Available()) return nullptr;
+        // (menus with small letters - Spanish, Portuguese, Russian - lack
+        // some of the letters this screen needs: the ordinary screen then)
+        if (!GameFont::Available() || GameFont::MixedCase()) return nullptr;
 
         std::string styleName = Platform::ControlsStyle();
         const Style* style = &kStyles[0];

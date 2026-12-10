@@ -32,4 +32,10 @@ namespace Lang
     // text is the key; \n for a new line; "quotes" keep spaces at the ends;
     // # starts a comment). scripts/make_lang_strings.py writes the list.
     const char* Tr(const char* polish, const char* english);
+
+    // The font file for the port's own texts (screens, lists, the ReClaw
+    // menu font): the splash font (Cinzel, Latin letters only), or for a
+    // language in another script (Russian) the subtitles font (Droid Sans,
+    // with Cyrillic).
+    std::string TextFont();
 }

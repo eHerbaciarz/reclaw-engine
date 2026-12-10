@@ -96,6 +96,17 @@ namespace Lang
         return g_Language == Polish ? polish : english;
     }
 
+    std::string TextFont()
+    {
+        const std::string code = Code();
+        if (code == "ru" || code == "uk" || code == "bg" || code == "sr" || code == "be")
+        {
+            const std::string droid = Platform::BundlePath("subtitles.ttf");
+            if (std::ifstream(droid).good()) return droid;
+        }
+        return Platform::SplashFont();
+    }
+
     void Detect(const std::string& config)
     {
         std::string value = config;

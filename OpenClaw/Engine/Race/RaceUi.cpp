@@ -55,7 +55,7 @@ namespace
         auto it = s_Fonts.find(px);
         if (it != s_Fonts.end()) return it->second;
         if (!TTF_WasInit() && TTF_Init() != 0) return nullptr;
-        const std::string fontPath = Platform::SplashFont();
+        const std::string fontPath = Lang::TextFont();
         const char* paths[] = { fontPath.c_str() };
         TTF_Font* font = nullptr;
         for (const char* p : paths)

@@ -46,7 +46,9 @@ namespace CreditsScreen
 {
     std::shared_ptr<Image> Build()
     {
-        if (!GameFont::Available()) return nullptr;
+        // (menus with small letters - Spanish, Portuguese, Russian - lack
+        // some of the letters this screen needs: the ordinary screen then)
+        if (!GameFont::Available() || GameFont::MixedCase()) return nullptr;
         typedef GameFont::Pixels Pixels;
         const bool english = std::string(Lang::Code()) == "en";
         std::vector<Block> kBlocks(english ? std::begin(kBlocksEn) : std::begin(kBlocksPl),

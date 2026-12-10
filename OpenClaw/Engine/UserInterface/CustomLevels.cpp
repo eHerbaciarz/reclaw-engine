@@ -214,7 +214,7 @@ namespace
 
     TTF_Font* OpenFont(int px)
     {
-        const std::string fontPath = Platform::SplashFont();
+        const std::string fontPath = Lang::TextFont();
         const char* paths[] = { fontPath.c_str() };
         for (const char* p : paths)
             if (TTF_Font* f = TTF_OpenFont(p, px)) return f;

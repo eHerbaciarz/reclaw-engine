@@ -2267,7 +2267,7 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
         static TTF_Font* s_pFont = nullptr;
         if (!s_pFont)
         {
-            s_pFont = TTF_OpenFont(Platform::SplashFont().c_str(), 22);
+            s_pFont = TTF_OpenFont(Lang::TextFont().c_str(), 22);
             if (!s_pFont) { m_ToastText.clear(); return; }
         }
         SDL_Color gold = { 236, 196, 98, 255 }, edge = { 30, 15, 2, 255 };
