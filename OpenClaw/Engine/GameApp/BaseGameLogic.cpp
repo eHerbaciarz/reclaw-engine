@@ -4,6 +4,7 @@
 #include "../PortFeatures.h"
 #include <map>
 #include <cstdio>
+#include "../Actor/Components/PowderKegComponent.h"
 #include "../Actor/ActorFactory.h"
 #include "../UserInterface/HumanView.h"
 #include "../Util/StartupTrace.h"
@@ -383,6 +384,35 @@ static shared_ptr<Image> LoadOriginalLoadingScreen(const std::string& path)
     return pImage;
 }
 
+// Fading like CLAW.EXE: the loading screen comes up from black (0.75 s,
+// no bar yet) and goes back to black when the level is ready (0.27 s).
+static float s_LoadingBrightness = 1.0f;
+static bool s_LoadingShowBar = true;
+static bool s_LoadingFading = false;
+static uint32 s_LoadingLastShownMs = 0;
+
+void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress);
+
+static void FadeLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress,
+                              float from, float to, uint32 ms, bool showBar)
+{
+    const uint32 start = SDL_GetTicks();
+    s_LoadingShowBar = showBar;
+    s_LoadingFading = true;
+    for (;;)
+    {
+        const uint32 t = SDL_GetTicks() - start;
+        const float k = t >= ms ? 1.0f : t / (float)ms;
+        s_LoadingBrightness = from + (to - from) * k;
+        RenderLoadingScreen(pBackground, renderRect, scale, progress);
+        if (t >= ms) break;
+        Util::Sleep(10);
+    }
+    s_LoadingBrightness = 1.0f;
+    s_LoadingShowBar = true;
+    s_LoadingFading = false;
+}
+
 void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress)
 {
     WATCH_FRAME();   // (loading is not a stall)
@@ -391,6 +421,19 @@ void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Po
     while (SDL_PollEvent(&evt))
     {
         g_pApp->OnEvent(evt);
+    }
+
+    // The bar is drawn at most every 50 ms while the level loads: each
+    // picture shown waits for the screen's refresh (vsync, ~16 ms), and the
+    // bar moving by 1 % ~100 times took ~1.5 s of level 1's ~2.8 s.
+    if (!s_LoadingFading && progress > 0.0f && progress < 100.0f)
+    {
+        const uint32 now = SDL_GetTicks();
+        if (now - s_LoadingLastShownMs < 50)
+        {
+            return;
+        }
+        s_LoadingLastShownMs = now;
     }
 
     SDL_Renderer* pRenderer = g_pApp->GetRenderer();
@@ -497,28 +540,36 @@ void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Po
         SDL_SetTextureAlphaMod(pTexture, 255);
     }
 
-    // Progress bar (centered within the 4:3 content area)
-    int progressFullLength = (int)(640.0 * uniformScale / 2);
-    int progressCurrLength = (int)((progressFullLength * progress) / 100.0f);
-    int progressHeight = (int)(3 * uniformScale);
-    int progressX = contentOffsetX + (int)(640.0 * uniformScale / 4);
-    int progressY = (int)(DESIGN_HEIGHT * uniformScale * 0.75);
+    // Progress bar as in CLAW.EXE: 180 x 10 (in 640 x 480) under "loading",
+    // dark red on black, no frame.
+    if (s_LoadingShowBar)
+    {
+        const double s = uniformScale;
+        const int x0 = contentOffsetX + (int)(230 * s + 0.5);
+        const int x1 = contentOffsetX + (int)(410 * s + 0.5);
+        const int y0 = (int)(347 * s + 0.5);
+        const int y1 = std::max(y0 + 2, (int)(357 * s + 0.5));
+        const float p = std::max(0.0f, std::min(100.0f, progress));
+        const int xf = x0 + (int)((x1 - x0) * p / 100.0f);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+        SDL_Rect empty = { xf, y0, x1 - xf, y1 - y0 };
+        SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, 255);
+        if (empty.w > 0) SDL_RenderFillRect(pRenderer, &empty);
+        SDL_Rect filled = { x0, y0, xf - x0, y1 - y0 };
+        SDL_SetRenderDrawColor(pRenderer, 93, 7, 0, 255);
+        if (filled.w > 0) SDL_RenderFillRect(pRenderer, &filled);
+    }
 
-    SDL_Rect totalProgressBarRect = { progressX, progressY, progressFullLength, progressHeight };
-    SDL_Rect remainingProgressBarRect = { progressX, progressY, progressCurrLength, progressHeight };
-
-    SDL_Texture* pTotalProgressBar = Util::CreateSDLTextureRect(
-        progressFullLength, progressHeight, COLOR_BLACK, pRenderer);
-    SDL_Texture* pRemainingProgressBar = Util::CreateSDLTextureRect(
-        remainingProgressBarRect.w, remainingProgressBarRect.h, COLOR_RED, pRenderer);
-
-    SDL_RenderCopy(pRenderer, pTotalProgressBar, NULL, &totalProgressBarRect);
-    SDL_RenderCopy(pRenderer, pRemainingProgressBar, NULL, &remainingProgressBarRect);
+    if (s_LoadingBrightness < 1.0f)
+    {
+        const float b = std::max(0.0f, s_LoadingBrightness);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, (Uint8)(255.0f * (1.0f - b) + 0.5f));
+        SDL_RenderFillRect(pRenderer, NULL);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+    }
 
     Util::RenderForcePresent(pRenderer);
-
-    SDL_DestroyTexture(pTotalProgressBar);
-    SDL_DestroyTexture(pRemainingProgressBar);
 
     SDL_RenderSetScale(pRenderer, savedScaleX, savedScaleY);
 }
@@ -641,6 +692,18 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     ActorFactory::SetRecordCreationData(Platform::SupportsSaveStates() || Race::IsActive());
 #endif
 
+    // Time of each loading step, in reclaw.log (CLAW.EXE loads a level in
+    // about half the time - what takes it is seen here)
+    const uint32 loadStartMs = SDL_GetTicks();
+    uint32 loadStepMs = loadStartMs;
+    std::string loadSteps;
+    auto LoadStep = [&](const char* name)
+    {
+        const uint32 now = SDL_GetTicks();
+        loadSteps += std::string(loadSteps.empty() ? "" : ", ") + name + " " + ToStr((int)(now - loadStepMs));
+        loadStepMs = now;
+    };
+
     float loadingProgress = 0.0f;
     float lastProgress = 0.0f;
 
@@ -673,7 +736,8 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     s_pLoadingScreenOverlay = LoadOriginalLoadingScreen(backgroundPath);
 #endif
 
-    RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
+    FadeLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress, 0.0f, 1.0f, 750, false);
+    LoadStep("fade-in");
 
     // Preload the level's pictures and sounds - after the loading screen is
     // up (it used to happen before it: the menu froze for seconds on the
@@ -697,6 +761,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     }
 #endif
     TraceLevel("preload done");
+    LoadStep("preload");
 
     // ============== LEVEL LOADING ==============
 
@@ -821,6 +886,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 10.0f;
     TraceLevel("tiles described");
+    LoadStep("level file");
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
 
     // Get number of actors to estimate loading progress
@@ -987,6 +1053,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 95.0f;
     TraceLevel("actors created");
+    LoadStep("actors");
 #if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
     ActorMemByType::Report("all actors");
     ActorMemByType::s_Types.clear();
@@ -1031,6 +1098,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         const size_t soundBytes = g_pApp->GetResourceCache()->KeepFiles(sounds, 6u * 1024 * 1024);
         soundsLoaded = soundBytes / 1024;
         RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, 99.0f);
+    LoadStep("pictures+sounds");
         LOG_WARNING("Level preload: " + ToStr((int)imagesLoaded) + " of " + ToStr((int)images.size()) + " pictures" +
                     (imagesStopped ? " (stopped: GPU memory)" : "") + ", " + ToStr((int)sounds.size()) + " sound files, " +
                     ToStr((int)soundsLoaded) + " KB kept" + (soundsStopped ? "" : "") +
@@ -1126,6 +1194,11 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 100.0f;   
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
+    LoadStep("rest");
+    FadeLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress, 1.0f, 0.0f, 270, true);
+    LoadStep("fade-out");
+    LOG_WARNING("Level " + ToStr(m_pCurrentLevel->GetLevelNumber()) + " loaded in " + ToStr((int)(SDL_GetTicks() - loadStartMs)) +
+                " ms (" + loadSteps + ")");
 
     LOG("Level loaded !");
     LOG("Level name: " + m_pCurrentLevel->m_LevelName);
@@ -1600,6 +1673,7 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
                 {
                     m_pPhysics->VOnUpdate(msDiff);
                     m_pPhysics->VSyncVisibleScene();
+                    PowderKegComponent::FollowCarriersAfterPhysics();
                 }
                 else
                 {

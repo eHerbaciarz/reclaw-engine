@@ -681,7 +681,7 @@ set_velocity:
             else if (dir == 0 && grounded) { m_RunMs = 0; m_RunDir = 0; }
         }
 
-        // CLAW.EXE: carrying a keg Claw shuffles at 30 px/s, stands still
+        // CLAW.EXE: carrying a keg Claw walks slowly (60 px/s), stands still
         // while winding up a throw and cannot jump.
         bool carrying = false, windingUp = false;
         if (original)
@@ -712,6 +712,9 @@ set_velocity:
                 m_OrigJumpTarget = 45.0f;
                 m_OrigJumpLastHeight = m_HeightInAir;
                 m_OrigJumpFrames = 0;
+                // where he took off from: the height of the jump is counted
+                // from here (see below)
+                m_OrigJumpStartY = m_pOwner->GetPositionComponent()->GetY() + m_HeightInAir;
                 m_MaxJumpHeight = (int)(250 * m_OrigJumpRate) + 4;
                 if (g_pApp->GetGameCheats()->clawInfiniteJump) m_MaxJumpHeight = 100000;
             }
@@ -723,13 +726,19 @@ set_velocity:
                 {
                     m_OrigJumpHoldMs = std::min(250, m_OrigJumpHoldMs + (int)msDiff);
                     m_OrigJumpTarget = std::max(m_OrigJumpTarget, m_OrigJumpHoldMs * m_OrigJumpRate);
-                    if (unlimited) m_OrigJumpTarget = std::max(m_OrigJumpTarget, (float)m_HeightInAir + 60.0f);
+                    if (unlimited) m_OrigJumpTarget = std::max(m_OrigJumpTarget, (float)(m_OrigJumpStartY - m_pOwner->GetPositionComponent()->GetY()) + 60.0f);
                 }
-                const float left = m_OrigJumpTarget - m_HeightInAir;
+                // Height above the take-off, not m_HeightInAir: rising along a
+                // wall the foot sensor brushes the wall's tiles, a "landing"
+                // resets m_HeightInAir to 0 and the jump went on as if it had
+                // just started - a second 145 px rise from 127 px up, onto a
+                // step 192 px high the original cannot reach (MK 07.12).
+                const float risen = (float)(m_OrigJumpStartY - m_pOwner->GetPositionComponent()->GetY());
+                const float left = m_OrigJumpTarget - risen;
                 // a ceiling stops the rise: the height did not grow last step
-                const bool blocked = m_OrigJumpFrames > 2 && m_NumFootContacts == 0 &&
-                                     m_HeightInAir - m_OrigJumpLastHeight < 0.05f;
-                m_OrigJumpLastHeight = m_HeightInAir;
+                const bool blocked = m_OrigJumpFrames > 2 &&
+                                     risen - m_OrigJumpLastHeight < 0.05f;
+                m_OrigJumpLastHeight = risen;
                 m_OrigJumpFrames++;
                 if (left <= 0.5f || blocked || m_IsFalling || m_IsClimbing ||
                     m_pControllableComponent->VIsAttachedToRope())
@@ -762,24 +771,43 @@ set_velocity:
             double runSpeed = g_pApp->GetGlobalOptions()->runSpeed;
             if (original)
             {
-                // Running as before the original-movement change (MK: the
-                // CLAW.EXE numbers felt too slow): RunSpeed (4.5 m/s = 337
-                // px/s) on the ground and in the air, PowerupRunSpeed (5.5 =
-                // 412) with catnip, no build-up. (CLAW.EXE's code: 225 px/s,
-                // 285 after 1.5 s, 300 with catnip, 225 in the air; MK's
-                // recordings of it: 261 / 321 / 338.) The build-up still
-                // sets the jump (m_RunMs above).
-                double px = (hasCatnip ? g_pApp->GetGlobalOptions()->powerupRunSpeed
-                                       : g_pApp->GetGlobalOptions()->runSpeed) * 75.0;
+                // CLAW.EXE: 225 px/s, 285 after the build-up, 300 with catnip;
+                // in the air always 225.
+                double px = 225.0;
+                if (IsOnGround() && !IsInAir())
+                {
+                    px = hasCatnip ? 300.0 : (m_RunMs >= 1500 ? 285.0 : 225.0);
+                }
                 if (carrying)
                 {
-                    px = windingUp ? 0.0 : 30.0;
+                    // 30 px/s in the code we read; MK's recording 07.12
+                    // (CLAW.EXE side by side) measures ~60 px/s walking
+                    // with a keg - the ground speeds measure faster than
+                    // the code too (above)
+                    px = windingUp ? 0.0 : 60.0;
                     m_RunMs = 0;
+                    // winding up he stands, but still turns to the arrow
+                    // pressed (CLAW.EXE; he could not turn: the way he faces
+                    // comes from his speed)
+                    if (windingUp)
+                    {
+                        SetDirection(m_CurrentSpeed.x < 0 ? Direction_Left : Direction_Right);
+                    }
                 }
-                // the legs move faster with catnip (frame times x0.8)
+                // ...and the legs move faster (frame times x0.9 / x0.8)
                 if (auto pAnim = MakeStrongPtr(m_pOwner->GetComponent<AnimationComponent>()))
                 {
-                    pAnim->SetFrameTimeScale(hasCatnip && !carrying ? 0.8f : 1.0f);
+                    pAnim->SetFrameTimeScale(px == 300.0 ? 0.8f : (px == 285.0 ? 0.9f : 1.0f));
+                }
+                // On the ground the original moves faster than its code
+                // says: MK's side-by-side recordings measure 261 px/s walking
+                // and 321 after the build-up (catnip scaled alike: 338).
+                // The air speed (jumps) stays as in the code.
+                if (IsOnGround() && !IsInAir() && !carrying)
+                {
+                    if (px == 225.0) px = 261.0;
+                    else if (px == 285.0) px = 321.0;
+                    else if (px == 300.0) px = 338.0;
                 }
                 runSpeed = px / 75.0;
             }

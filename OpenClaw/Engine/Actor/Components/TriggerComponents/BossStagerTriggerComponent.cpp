@@ -11,6 +11,10 @@
 
 #include "../../../Events/EventMgr.h"
 #include "../../../Events/Events.h"
+#include "../RenderComponent.h"
+
+// HumanView.cpp: "Pokonaj <boss>" in the game's letters
+namespace BossTitle { void Start(int level); }
 
 //=====================================================================================================================
 //
@@ -154,6 +158,22 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
             assert(pPopup != nullptr);
 
             m_pPopupTitleActor = pPopup.get();
+
+            // The level's own "Defeat <boss>" picture. Some CLAW.REZ editions
+            // (or a level without PopupTitleImageSet) have none: then the
+            // same two lines are drawn in the game's own letters instead.
+            ActorRenderComponent* pPopupRender = pPopup->GetRawComponent<ActorRenderComponent>();
+            if (!pPopupRender || pPopupRender->GetImagesCount() == 0)
+            {
+                int level = g_pApp->GetGameLogic()->GetCurrentLevelData() ?
+                    g_pApp->GetGameLogic()->GetCurrentLevelData()->GetLevelNumber() : 0;
+                LOG_WARNING("Boss stager: no picture in " + m_PopupTitleImageSet + ", drawing the boss title in game letters");
+                BossTitle::Start(level);
+            }
+            else
+            {
+                LOG("Boss stager: popup " + m_PopupTitleImageSet + " (" + ToStr((int)pPopupRender->GetImagesCount()) + " picture(s))");
+            }
             
             SoundInfo sound("/GAME/SOUNDS/SDPT1.WAV");
             IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(sound)));

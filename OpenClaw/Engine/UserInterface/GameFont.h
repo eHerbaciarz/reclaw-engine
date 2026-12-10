@@ -10,8 +10,10 @@
 //
 // Letters available (Polish release): A-Z without Q X, Ą Ć Ę Ó Ś Ź Ż Ń, and
 // for names Í Ö Š Č; ':' '.' '·' '–' and space; no digits. English release:
-// A-Z without Q X, Ö Ż, the same marks; other marked letters are drawn plain. Lower case is drawn as
-// upper case. L, H, V and the extra marks are put together from other letters.
+// A-Z without Q X, Ö Ż, the same marks; other marked letters are drawn plain. German
+// release: the English letters (V, J, Z… put together the same way) and Ä Ö Ü. Lower case is drawn as
+// upper case, except in the Spanish, Portuguese and Russian releases, whose menus
+// have small letters (both cases are cut; a missing letter takes the other case). L, H, V and the extra marks are put together from other letters.
 
 #include <cstdint>
 #include <memory>
@@ -33,6 +35,12 @@ namespace GameFont
     bool Available();
     // True when every letter of the text can be drawn (no digits, no '!').
     bool Covers(const std::string& utf8);
+    // Spanish, Portuguese, Russian releases: menu letters in both cases
+    // (texts keep their case; some letters are missing - see Covers).
+    bool MixedCase();
+    // Forget the letters (other game data: Options > Language); they are cut
+    // again from the new menu pictures when next needed.
+    void Reset();
 
     // Rows the pictures have above the top of an original 35-pixel menu
     // picture (room for accents); menu items draw them that much higher.
@@ -60,6 +68,12 @@ namespace GameFont
     // in the original menu pictures (for small texts, where the letters'
     // own shadow shrinks away). The picture grows by dx, dy.
     Pixels WithShadow(const Pixels& p, int dx, int dy, int alpha);
+
+    // The selected look of one of the game's own menu pictures, made from its
+    // normal picture the way the letters above are (a light glow instead of
+    // the release's red rim), so all selected items look alike. Paths of
+    // the two .PCX files; nullptr when they cannot be read.
+    std::shared_ptr<Image> ActivePicture(const std::string& inactivePath, const std::string& activePath);
 }
 
 // Options > Graphics > Font: "Classic" (the game's own menu pictures and the
@@ -69,6 +83,10 @@ namespace MenuFont
 {
     bool IsReclaw();
     void SetReclaw(bool on);
+    // Options > Graphics > Font: "Shaded" - the game's letters (made by
+    // GameFont) with a shadow like the menu pictures of the game have
+    bool IsShaded();
+    void SetShaded(bool on);
 
     // The text of one of the game's menu pictures (by its path), for drawing
     // it in the ReClaw font; nullptr for pictures that are not texts.

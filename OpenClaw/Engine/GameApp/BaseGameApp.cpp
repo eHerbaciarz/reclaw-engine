@@ -62,6 +62,8 @@ static void DrawRefilterProgress(int done, int total);
 
 #include "BaseGameApp.h"
 #include "../Race/RaceUi.h"
+#include "../UserInterface/GameFont.h"
+#include "../UserInterface/Subtitles.h"
 #if !defined(__EMSCRIPTEN__)
 #include "../Audio/Native/SoundFontTrim.h"
 #endif
@@ -259,7 +261,7 @@ static void ShowStartupProgress(SDL_Renderer* r, int percent)
   static int s_TitleW = 0, s_TitleH = 0;
   if (!s_pTitle) {
     if (!TTF_WasInit()) TTF_Init();
-    if (TTF_Font* font = TTF_OpenFont(Platform::SplashFont().c_str(), std::max(16, h / 12))) {
+    if (TTF_Font* font = TTF_OpenFont(Lang::TextFont().c_str(), std::max(16, h / 12))) {
       if (SDL_Surface* sf = TTF_RenderUTF8_Blended(font, "ReClaw", SDL_Color{ 236, 196, 98, 255 })) {
         s_pTitle = SDL_CreateTextureFromSurface(r, sf);
         s_TitleW = sf->w; s_TitleH = sf->h;
@@ -1403,6 +1405,12 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     ParseValueFromXmlElem(
         &m_GlobalOptions.lookUpOrDownSpeed,
         pGlobalOptionsRootElem->FirstChildElement("LookUpOrDownSpeed"));
+    // Looking up / down as CLAW.EXE does (MK's recording 07.12): the view
+    // starts moving after 1 s of ducking or looking up (it was 1.5 s) and
+    // goes 200 px (it was 250). A config.xml saved before has the old
+    // defaults - they are taken as "default", other values as chosen.
+    if (m_GlobalOptions.startLookUpOrDownTime == 1500) m_GlobalOptions.startLookUpOrDownTime = 1000;
+    if (m_GlobalOptions.maxLookUpOrDownDistance == 250) m_GlobalOptions.maxLookUpOrDownDistance = 200;
     ParseValueFromXmlElem(
         &m_GlobalOptions.scoreScreenPalPath,
         pGlobalOptionsRootElem->FirstChildElement("ScoreScreenPalPath"));
@@ -1816,7 +1824,8 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
     // config.xml <AudioDriver>dummy</AudioDriver>: the whole mixer runs, but
     // nothing reaches the sound hardware (PS2: no audsrv / SPU2 - to check
     // whether PCSX2's crash comes from there)
-    SDL_SetHint(SDL_HINT_AUDIODRIVER, gameOptions.audioDriver.c_str());
+    // (older SDL2: no SDL_HINT_AUDIODRIVER; the environment variable works everywhere)
+    SDL_setenv("SDL_AUDIODRIVER", gameOptions.audioDriver.c_str(), 1);
     LOG_WARNING("Audio driver from config.xml: " + gameOptions.audioDriver);
   }
   STARTUP_TRACE("SDL_Init");
@@ -2261,6 +2270,59 @@ bool BaseGameApp::InitializeResources(GameOptions &gameOptions) {
 
   LOG("Resource cache successfully initialized");
 
+  return true;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// BaseGameApp::SwitchGameData - Options > Language, the game data of another
+// language without restarting
+//---------------------------------------------------------------------------------------------------------------------
+bool BaseGameApp::SwitchGameData(const std::string& rezPath) {
+  if (!m_pResourceMgr || rezPath.empty()) return false;
+  LOG_WARNING("Switching the game data to " + rezPath);
+  const Uint32 t0 = SDL_GetTicks();
+
+  // Nothing may play or keep the old data's bytes
+  if (m_pAudio) {
+    m_pAudio->StopAllSounds();
+    m_pAudio->StopMusic();
+  }
+  PidResourceLoader::ClearKept();
+  WavResourceLoader::ClearKept();
+  if (std::shared_ptr<ResourceCache> pCache = GetResourceCache()) pCache->ClearKeptFiles();
+  m_pResourceMgr->VFlush();
+
+  IResourceMgr *pOld = m_pResourceMgr;
+  const std::string oldRez = m_GameOptions.rezArchive;
+  const std::string oldFolder = m_GameOptions.assetsFolder;
+  m_pResourceMgr = nullptr;
+  m_GameOptions.assetsFolder = "";
+  m_GameOptions.rezArchive = rezPath;
+  if (!InitializeResources(m_GameOptions)) {
+    LOG_ERROR("Could not open the game data " + rezPath + " - keeping " + oldRez);
+    if (m_pResourceMgr) m_RetiredResourceMgrs.push_back(m_pResourceMgr);
+    m_pResourceMgr = pOld;
+    m_GameOptions.rezArchive = oldRez;
+    m_GameOptions.assetsFolder = oldFolder;
+    Lang::Detect(m_GameOptions.language);
+    return false;
+  }
+  m_RetiredResourceMgrs.push_back(pOld);
+
+  // The language follows: the menu letters, subtitles, the menu's assets
+  GameFont::Reset();
+  Subtitles::LanguageChanged();
+  RaceUi::FreeTextCache();
+  SecondScreen::ReloadFonts();   // (3DS bottom screen, Wii U GamePad)
+#if !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+  m_pResourceMgr->VPreload("/STATES/MENU/*", NULL, ORIGINAL_RESOURCE);
+#endif
+  m_pResourceMgr->VPreload("/GAME/FONTS/*", NULL, ORIGINAL_RESOURCE);
+  m_pResourceMgr->VPreload("/GAME/IMAGES/MENU/*", NULL, ORIGINAL_RESOURCE);
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+  m_pResourceMgr->VPreload("*", NULL, CUSTOM_RESOURCE);
+#endif
+  LOG_WARNING("Game data switched in " + ToStr((int)(SDL_GetTicks() - t0)) + " ms (language " + Lang::Code() + ")");
   return true;
 }
 

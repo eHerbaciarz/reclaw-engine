@@ -132,6 +132,36 @@ void ClawControllableComponent::VPostInit()
     m_AnimCarryJump = FindAnimation({ "liftjump", "carryjump", "jumplift", "lift2" });
     m_AnimCarryFall = FindAnimation({ "liftfall", "carryfall", "falllift", "lift2" });
     m_AnimDuckLift = FindAnimation({ "ducklift" });
+    // Winding up a throw (the button held): CLAW.EXE leans Claw back with the
+    // keg, frame044 - between holding it up (043) and the throw (045). The
+    // REZ has no animation with it, so it is made here from that frame.
+    if (m_pClawAnimationComponent && !m_AnimCarryStand.empty())
+    {
+        std::string windup = "reclaw_liftwindup";
+        if (!m_pClawAnimationComponent->HasAnimation(windup))
+        {
+            std::shared_ptr<Animation> pStand = m_pClawAnimationComponent->FindAnimation(m_AnimCarryStand);
+            if (pStand && !pStand->GetAnimFrames().empty())
+            {
+                AnimationFrame frame = pStand->GetAnimFrames()[0];
+                frame.imageId = 44;
+                frame.imageName = "frame044";
+                frame.duration = 100;
+                frame.hasEvent = false;
+                frame.eventName = "";
+                std::vector<AnimationFrame> frames(1, frame);
+                std::shared_ptr<Animation> pWindup = Animation::CreateAnimation(frames, windup.c_str(), m_pClawAnimationComponent);
+                if (pWindup && m_pClawAnimationComponent->AddAnimation(windup, pWindup))
+                {
+                    m_AnimWindup = windup;
+                }
+            }
+        }
+        else
+        {
+            m_AnimWindup = windup;
+        }
+    }
     LOG("Keg animations: lift='" + m_AnimLift + "' throw='" + m_AnimThrow + "' stand='" + m_AnimCarryStand +
         "' walk='" + m_AnimCarryWalk + "' jump='" + m_AnimCarryJump + "' fall='" + m_AnimCarryFall + "'");
     m_pExclamationMark = MakeStrongPtr(m_pOwner->GetComponent<FollowableComponent>()).get();
@@ -442,12 +472,26 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
             double dir = vx < -0.01 ? -1.0 : (vx > 0.01 ? 1.0 : 0.0);
             m_bLiftHeld = false;
             m_LiftChargeMs = 0;
-            Point start(m_pPositionComponent->GetX(), m_pPositionComponent->GetY() + PowderKegComponent::GetCarryOffset().y);
+            Point start(m_pPositionComponent->GetX(), m_pPositionComponent->GetY() + PowderKegComponent::GetThrowHeight());
             ReleaseCarried(start, Point(dir * 225.0, 0), (float)(2000.0 / (9.8 * 75.0)));
+        }
+        else if (m_bLiftHeld && m_LiftChargeMs + (int)msDiff >= 3000)
+        {
+            // CLAW.EXE: held to full strength (3 s), he throws by himself
+            // (MK 07.12: ReClaw let him hold it for ever)
+            m_LiftChargeMs = 3000;
+            OnLiftReleased();
         }
         else if (m_bLiftHeld)
         {
             m_LiftChargeMs += msDiff;
+            // leaning back with the keg while the throw is held (standing)
+            if (!m_AnimWindup.empty() && m_OneShotAnimLeftMs <= 0 &&
+                (m_State == ClawState_Standing || m_State == ClawState_Idle) &&
+                m_pClawAnimationComponent->GetCurrentAnimationName() != m_AnimWindup)
+            {
+                m_pClawAnimationComponent->SetAnimation(m_AnimWindup);
+            }
         }
     }
 
@@ -487,7 +531,8 @@ bool ClawControllableComponent::SetClawAnimation(const std::string& animName)
     if (m_CarriedKegId != 0)
     {
         const std::string* pReplacement = nullptr;
-        if (animName == "stand" || animName == "idle" || animName == "lookup" || animName == "land") pReplacement = &m_AnimCarryStand;
+        if (animName == "stand" || animName == "idle" || animName == "lookup" || animName == "land")
+            pReplacement = (m_bLiftHeld && !m_AnimWindup.empty()) ? &m_AnimWindup : &m_AnimCarryStand;
         else if (animName == "walk") pReplacement = &m_AnimCarryWalk;
         else if (animName == "jump") pReplacement = &m_AnimCarryJump;
         else if (animName == "fall" || animName == "highfall") pReplacement = &m_AnimCarryFall;
@@ -701,7 +746,7 @@ void ClawControllableComponent::ThrowKeg()
     }
 
     double facing = (m_Direction == Direction_Left) ? -1.0 : 1.0;
-    Point start(m_pPositionComponent->GetX() + facing * 35, m_pPositionComponent->GetY() + PowderKegComponent::GetCarryOffset().y);
+    Point start(m_pPositionComponent->GetX() + facing * 35, m_pPositionComponent->GetY() + PowderKegComponent::GetThrowHeight());
     Point velocity;
     float gravityScale = -1.0f;
     if (g_pApp->GetGlobalOptions()->originalMovement)
@@ -753,6 +798,7 @@ void ClawControllableComponent::DropKeg()
 // Interface for subclasses
 void ClawControllableComponent::VOnStartFalling()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (m_State == ClawState_JumpShooting ||
         m_State == ClawState_JumpAttacking)
     {
@@ -765,6 +811,7 @@ void ClawControllableComponent::VOnStartFalling()
 
 void ClawControllableComponent::VOnLandOnGround(float fromHeight)
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (fromHeight > g_pApp->GetGlobalOptions()->clawMinFallHeight)
     {
         // High fall — Claw crouches on landing. Strong feedback.
@@ -789,6 +836,7 @@ void ClawControllableComponent::VOnLandOnGround(float fromHeight)
 
 void ClawControllableComponent::VOnStartJumping()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (m_State == ClawState_JumpShooting ||
         m_State == ClawState_JumpAttacking ||
         m_bFrozen)
@@ -817,6 +865,7 @@ bool ClawControllableComponent::VOnDirectionChange(Direction direction)
 
 void ClawControllableComponent::VOnStopMoving()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (m_State == ClawState_Shooting ||
         m_State == ClawState_Idle ||
         IsDucking())
@@ -888,6 +937,7 @@ bool ClawControllableComponent::ShouldTeeter(Direction& outGapDir)
 
 void ClawControllableComponent::VOnRun()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (m_State == ClawState_Shooting ||
         m_pClawAnimationComponent->GetCurrentAnimationName() == "land")
     {
@@ -901,6 +951,7 @@ void ClawControllableComponent::VOnRun()
 
 void ClawControllableComponent::VOnClimb(bool bIsClimbingUp, bool bIsOnTopEdge)
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     // TODO: Decide whether to keep it
     static bool useAlternativeClimbAnim = true;
     m_bLastClimbUp = bIsClimbingUp;
@@ -1728,6 +1779,7 @@ bool ClawControllableComponent::IsDucking()
 
 void ClawControllableComponent::OnDuck()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     if (m_CarriedKegId != 0)
     {
         return;
@@ -1741,6 +1793,7 @@ void ClawControllableComponent::OnDuck()
 
 void ClawControllableComponent::OnStand()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     m_State = ClawState_Standing;
     SetCurrentPhysicsState();
 }
@@ -1753,6 +1806,7 @@ bool ClawControllableComponent::IsClimbing()
 
 void ClawControllableComponent::VOnAttachedToRope()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     SetClawAnimation("swing");
     m_pPhysicsComponent->SetGravityScale(0.0f);
 
@@ -1763,6 +1817,7 @@ void ClawControllableComponent::VOnAttachedToRope()
 
 void ClawControllableComponent::VDetachFromRope()
 {
+    if (m_State == ClawState_Dying) return;   // (dead: a landing in the same step must not stand him up)
     m_State = ClawState_Jumping;
     m_pPhysicsComponent->RestoreGravityScale();
 

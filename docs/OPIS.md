@@ -201,8 +201,21 @@ Each sub-folder of `data/` with CLAW.REZ is one language (the folder name is
 the language code, `de/`, `fr/`... work too). With one folder the game uses
 that language and Options → Language is greyed out. With several: English
 (`en`) on the first start, then the language chosen in **Options →
-Language** – saved in `save/config.xml`, applied when the game is started
-again. CLAW.REZ put straight into `data/` also works (as the only language).
+Language** – saved in `save/config.xml`, applied at once. CLAW.REZ put straight into `data/` also works (as the only language).
+
+The port's own texts (its menus, cheats, boss modes, race screens) come in
+Polish, English, German (`de`), French (`fr`), Spanish (`es`), Italian (`it`),
+Portuguese (`pt`) and Russian (`ru`). They follow the language folder in `data/`, or
+`<Language>de</Language>` in `<Assets>` of `save/config.xml` with any
+release. A file `lang/<code>/menu/strings.txt` in the ReClaw folder replaces
+single texts (template: `Build_Release/lang/xx/`; the list is made by
+`scripts/make_lang_strings.py`).
+
+**Options → Language** has three switches: the game language (the data/
+folders), the subtitle language and the movie language (both "as the game"
+or another language that has subtitles / movies). All of them change at
+once - the menu is made again from the other game data. So the game can run in Polish with the English
+movies, or with English subtitles.
 
 **Controls (Switch):** B – jump, Y – sword, A – pistol/magic/dynamite,
 X – lift/throw a keg, L – change weapon, + – pause, − – level map,

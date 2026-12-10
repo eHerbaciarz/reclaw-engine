@@ -167,7 +167,7 @@ static shared_ptr<Image> TryLoadPcxImageFromXmlElement(TiXmlElement* pElem)
     return PcxResourceLoader::LoadAndReturnImage(imagePath.c_str(), true, Image::ColorKeyFromTopLeft());
 }
 
-static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem)
+static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem, std::string* pResolvedPath = nullptr)
 {
     if (pElem == NULL)
     {
@@ -245,6 +245,7 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem)
     }
     LOWMEM_TRACE(pImage ? "menu:       picture ok" : "menu:       picture MISSING");
 
+    if (pResolvedPath) *pResolvedPath = imagePath;
     return pImage;
 }
 
@@ -479,9 +480,10 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
     else if (eventType == "SetMenuFont")
     {
         // <IsReclaw>true</IsReclaw>: set at once (drawing reads it every frame)
-        bool reclaw = false;
+        bool reclaw = false, shadow = false;
         ParseValueFromXmlElem(&reclaw, pElem->FirstChildElement("IsReclaw"));
-        pEventData.reset(new EventData_Menu_Set_Menu_Font(reclaw));
+        ParseValueFromXmlElem(&shadow, pElem->FirstChildElement("IsShadow"));
+        pEventData.reset(new EventData_Menu_Set_Menu_Font(reclaw, shadow));
     }
     else if (eventType == "SetFpsCounter")
     {
@@ -522,6 +524,13 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
     else if (eventType == "OpenLanguage")
     {
         pEventData.reset(new EventData_Menu_Open_Language());
+    }
+    else if (eventType == "CycleLanguage")
+    {
+        // Options > Language: <Setting>game / subtitles / movies</Setting>
+        std::string setting;
+        ParseValueFromXmlElem(&setting, pElem->FirstChildElement("Setting"));
+        pEventData.reset(new EventData_Menu_Open_Language("cycle:" + setting));
     }
     else if (eventType == "SetLanguage")
     {
@@ -1148,6 +1157,21 @@ void ScreenElementMenu::RefreshActivePageVisibility()
         pItem->ReEvaluateVisibilityCondition();
     }
     m_pActiveMenuPage->ApplyAutoLayout();
+}
+
+void ScreenElementMenu::FocusVisibleItem(const std::string& namePrefix)
+{
+    if (!m_pActiveMenuPage)
+        return;
+    const auto& items = m_pActiveMenuPage->GetMenuItems();
+    for (size_t i = 0; i < items.size(); ++i)
+    {
+        if (items[i]->GetName().compare(0, namePrefix.size(), namePrefix) == 0 && items[i]->VIsVisible())
+        {
+            m_pActiveMenuPage->FocusItem((int)i);
+            return;
+        }
+    }
 }
 
 void ScreenElementMenu::SetMenuItemVisibleOnAllPages(const std::string& menuItemName, bool visible)
@@ -2183,6 +2207,16 @@ void ScreenElementMenuItem::VOnRender(uint32 msDiff)
         greyed = true;
     }
     shared_ptr<Image> pCurrImage = greyed ? m_Images[MenuItemState_Inactive] : m_Images[m_State];
+    bool shadowPass = false;
+    if (MenuFont::IsShaded())
+    {
+        // Font: Shaded - the game's letters with a shadow (made beside them)
+        auto it = m_ShadedImages.find(greyed ? MenuItemState_Inactive : m_State);
+        if (it != m_ShadedImages.end() && it->second) pCurrImage = it->second;
+        // the release's own pictures (STEROWANIE, POWROT...): the shadow is
+        // the same picture in black, drawn first, 3 px down and right
+        else shadowPass = !m_bTextFallback;
+    }
     if (pCurrImage == nullptr)
     {
         // (a picture that could not be made: another state's, or nothing -
@@ -2200,6 +2234,18 @@ void ScreenElementMenuItem::VOnRender(uint32 msDiff)
     renderRect.w = (int)(pCurrImage->GetWidth() * g_MenuScale.x);
     renderRect.h = (int)(pCurrImage->GetHeight() * g_MenuScale.y);
 
+    if (shadowPass && pCurrImage->GetTexture())
+    {
+        SDL_Texture* t = pCurrImage->GetTexture();
+        SDL_Rect shadow = renderRect;
+        shadow.x += (int)(3 * g_MenuScale.x + 0.5);
+        shadow.y += (int)(3 * g_MenuScale.y + 0.5);
+        SDL_SetTextureColorMod(t, 0, 0, 0);
+        SDL_SetTextureAlphaMod(t, 210);
+        SDL_RenderCopy(m_pRenderer, t, NULL, &shadow);
+        SDL_SetTextureColorMod(t, 255, 255, 255);
+        SDL_SetTextureAlphaMod(t, 255);
+    }
     if (greyed)
     {
         SDL_SetTextureColorMod(pCurrImage->GetTexture(), 95, 95, 95);
@@ -2420,7 +2466,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             m_bVisible = false;
         }
         else if (conditionTypeStr == "GraphicsOptions" || conditionTypeStr == "AspectWide" || conditionTypeStr == "AspectClassic" ||
-                 conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff")
+                 conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff" ||
+                 conditionTypeStr == "PcOnly")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -2496,7 +2543,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr.compare(0, 18, "LanguageAvailable:") == 0 ||
                  conditionTypeStr.compare(0, 5, "Cheat") == 0 || conditionTypeStr == "SpecialModeUnlocked" ||
-                 conditionTypeStr == "FrontOn" || conditionTypeStr == "FrontOff")
+                 conditionTypeStr == "FrontOn" || conditionTypeStr == "FrontOff" ||
+                 conditionTypeStr == "PcFullscreenOn" || conditionTypeStr == "PcFullscreenOff")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -2513,8 +2561,10 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     bool usesGameFont = false;
     if (TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText"))
     {
-        const char* t = Lang::Code() == "en" ? pFontElem->Attribute("en") : (Lang::Code() == "pl" ? pFontElem->GetText() : nullptr);
+        const char* t = Lang::Code() == "pl" ? pFontElem->GetText() : pFontElem->Attribute("en");
         usesGameFont = t && GameFont::Available();
+        // menus with small letters lack some letters: then the pictures stay
+        if (usesGameFont && GameFont::MixedCase()) usesGameFont = GameFont::Covers(Lang::Tr(t, t));
     }
     if (!usesGameFont)
     {
@@ -2522,12 +2572,25 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         {
             m_Images.insert(std::make_pair(MenuItemState_Disabled, pImage));
         }
-        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("InactiveImage")))
+        std::string inactivePath, activePath;
+        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("InactiveImage"), &inactivePath))
         {
             m_Images.insert(std::make_pair(MenuItemState_Inactive, pImage));
         }
-        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("ActiveImage")))
+        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("ActiveImage"), &activePath))
         {
+            // The release's selected pictures have a red rim; made from the
+            // normal picture instead, with the same light glow as the items
+            // drawn in the game's letters (one look in the whole menu)
+            auto isPcx = [](const std::string& p) { return p.size() > 4 && p.compare(p.size() - 4, 4, ".pcx") == 0; };
+            if (isPcx(inactivePath) && isPcx(activePath) && inactivePath != activePath)
+            {
+                if (shared_ptr<Image> pGlow = GameFont::ActivePicture(inactivePath, activePath))
+                {
+                    pGlow->SetOffset(pImage->GetOffsetX(), pImage->GetOffsetY());
+                    pImage = pGlow;
+                }
+            }
             m_Images.insert(std::make_pair(MenuItemState_Active, pImage));
         }
     }
@@ -2540,10 +2603,16 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     if (TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText"))
     {
         // The element's text is Polish; en="..." gives the English one (items
-        // without it keep their pictures in the English release).
+        // without it keep their pictures in the English release). Other
+        // languages: the English text through lang/<code>/menu/strings.txt
+        // (the English one when it is not translated).
+        std::string translated;
         const char* fontText = pFontElem->GetText();
-        if (Lang::Code() == "en") fontText = pFontElem->Attribute("en");
-        else if (Lang::Code() != "pl") fontText = nullptr;
+        if (Lang::Code() != "pl")
+        {
+            fontText = pFontElem->Attribute("en");
+            if (fontText && Lang::Code() != "en") fontText = (translated = Lang::Tr(fontText, fontText)).c_str();
+        }
         if (fontText && GameFont::Available())
         {
             int underline = 0;
@@ -2561,7 +2630,15 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
                 ParseValueFromXmlElem(&scale, pElem->FirstChildElement("GameFontScale"));
                 GameFont::Pixels px;
                 if (!GameFont::RenderPixels(text, l.second, underline, px)) continue;
-                if (scale != 100) px = GameFont::WithShadow(GameFont::Scale(px, scale), 2, 2, 200);
+                // the shadow only for Font: Shaded (Classic is the game's letters
+                // as they are - smaller items too, e.g. POZIOM TRUDNOŚCI)
+                if (scale != 100) px = GameFont::Scale(px, scale);
+                {
+                    const int d = scale != 100 ? 2 : 3;
+                    GameFont::Pixels shaded = GameFont::WithShadow(px, d, d, scale != 100 ? 200 : 210);
+                    if (shared_ptr<Image> pShaded = GameFont::ToImage(shaded))
+                        m_ShadedImages[l.first] = pShaded;   // Font: Shaded
+                }
                 if (shared_ptr<Image> pImage = GameFont::ToImage(px))
                 {
                     m_Images[l.first] = pImage;
@@ -2569,7 +2646,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
                 }
             }
         }
-        else if (fontText && m_Images.empty())
+        if (fontText && m_Images.empty())
         {
             // The game's letters could not be made (an unknown release of
             // the game): the text in an ordinary font, so the menu still works
@@ -2624,14 +2701,18 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     ITEM_STEP("credits/controls");
     // Options > Graphics > Font: ReClaw - the text this item shows
     if ((m_Type == MenuItemType_Button || m_Type == MenuItemType_Text) &&
-        !pElem->FirstChildElement("GameFontCredits") && !pElem->FirstChildElement("GameFontControls") &&
-        (Lang::Code() == "pl" || Lang::Code() == "en"))
+        !pElem->FirstChildElement("GameFontCredits") && !pElem->FirstChildElement("GameFontControls"))
     {
-        const bool polish = Lang::Code() == "pl";
+        const std::string code = Lang::Code();
+        const bool polish = code == "pl";
+        // Sentence case ("Nowa gra", "Nouvelle partie"); Title Case only in
+        // English and German ("New Game", "Neues Spiel").
+        const bool sentenceCase = code != "en" && code != "de";
         if (TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText"))
         {
             const char* t = polish ? pFontElem->GetText() : pFontElem->Attribute("en");
-            if (t) m_ReclawText = MenuFont::Prettify(t, polish);
+            if (t && !polish && code != "en") t = Lang::Tr(t, t);
+            if (t) m_ReclawText = MenuFont::Prettify(t, sentenceCase);
         }
         if (m_ReclawText.empty())
         {
@@ -2945,9 +3026,32 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     {
         m_bVisible = Difficulty::Get() == m_VisibilityConditionType[10] - '0';
     }
-    else if (m_VisibilityConditionType == "FontReclaw" || m_VisibilityConditionType == "FontClassic")
+    else if (m_VisibilityConditionType == "FontReclaw" || m_VisibilityConditionType == "FontClassic" ||
+             m_VisibilityConditionType == "FontShaded")
     {
-        m_bVisible = MenuFont::IsReclaw() == (m_VisibilityConditionType == "FontReclaw");
+        // three: Classic (the game's letters), Shaded (with a shadow), ReClaw
+        const char* now = MenuFont::IsReclaw() ? "FontReclaw" : MenuFont::IsShaded() ? "FontShaded" : "FontClassic";
+        m_bVisible = m_VisibilityConditionType == now;
+    }
+    else if (m_VisibilityConditionType == "PcOnly")
+    {
+        // Main menu > Quit: PC only, as in CLAW.EXE (the browser tab is
+        // just closed, consoles go back with the system's own button)
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = true;
+#else
+        m_bVisible = false;
+#endif
+    }
+    else if (m_VisibilityConditionType == "PcFullscreenOn" || m_VisibilityConditionType == "PcFullscreenOff")
+    {
+        // Options > Graphics > fullscreen: PC only (consoles are always
+        // fullscreen, the browser has the Display page)
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = g_pApp->IsFullscreen() == (m_VisibilityConditionType == "PcFullscreenOn");
+#else
+        m_bVisible = false;
+#endif
     }
     else if (m_VisibilityConditionType == "FrontOn" || m_VisibilityConditionType == "FrontOff")
     {
@@ -2993,6 +3097,14 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         m_bVisible = CheatCode::IsOn(m_VisibilityConditionType.substr(8));
     else if (m_VisibilityConditionType.compare(0, 9, "CheatOff:") == 0)
         m_bVisible = !CheatCode::IsOn(m_VisibilityConditionType.substr(9));
+    else if (m_VisibilityConditionType.compare(0, 15, "LanguageChoice:") == 0)
+    {
+        // LanguageChoice:<game|subtitles|movies>:<code>: the switch showing the current choice
+        const std::string rest = m_VisibilityConditionType.substr(15);
+        const size_t colon = rest.find(':');
+        if (colon != std::string::npos)
+            m_bVisible = GameLanguages::Choice(rest.substr(0, colon)) == rest.substr(colon + 1);
+    }
     else if (m_VisibilityConditionType.compare(0, 18, "LanguageAvailable:") == 0)
     {
         // Options > Language: one item per data/<code>/ folder

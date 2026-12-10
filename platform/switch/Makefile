@@ -98,6 +98,9 @@ endif
 #---------------------------------------------------------------------------------
 ROMFS_FILES := $(ROMFS)/config.xml $(ROMFS)/ASSETS.ZIP $(ROMFS)/clacon.ttf \
                $(ROMFS)/console02.tga $(ROMFS)/music/soundfont.sf3 $(ROMFS)/splash.ttf $(ROMFS)/subtitles.ttf
+# Translations of the port's texts (pl/en are built in, xx is the template)
+LANG_SRC    := $(filter-out lang/pl/% lang/en/% lang/xx/%,$(shell cd $(REPO)/Build_Release && find lang -name strings.txt 2>/dev/null))
+ROMFS_FILES += $(addprefix $(ROMFS)/,$(LANG_SRC))
 
 ASSETS_SRC := $(shell cd $(REPO)/Build_Release && find ASSETS -type f 2>/dev/null)
 
@@ -160,6 +163,10 @@ $(ROMFS)/clacon.ttf $(ROMFS)/console02.tga: $(ROMFS)/%: $(REPO)/Build_Release/%
 	@cp $< $@
 
 $(ROMFS)/music/soundfont.sf3: $(REPO)/Build_Release/music/soundfont.sf3
+	@mkdir -p $(dir $@)
+	@cp $< $@
+
+$(ROMFS)/lang/%: $(REPO)/Build_Release/lang/%
 	@mkdir -p $(dir $@)
 	@cp $< $@
 

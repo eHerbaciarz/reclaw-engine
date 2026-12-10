@@ -195,6 +195,7 @@ private:
     float m_OrigJumpRate = 0.58f;  // px of height per ms held
     float m_OrigJumpTarget = 0;    // height the jump will reach (px)
     float m_OrigJumpLastHeight = 0;
+    double m_OrigJumpStartY = 0;   // Claw's y when the jump began
     int m_OrigJumpFrames = 0;
 };
 

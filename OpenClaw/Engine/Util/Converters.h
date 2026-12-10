@@ -187,6 +187,7 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         if (logic == "BehindCandy" || logic == "BehindAniCandy") { wwdObject->z = 990; }
         else if (logic == "FrontCandy" || logic == "FrontAniCandy") { wwdObject->z = 5100; }
         else if (logic == "GooCoverup") { wwdObject->z = 8010; }
+        else if (logic == "CrumblingPeg") { wwdObject->z = 2000; }     // CLAW.EXE 0x4a155c
     }
 
     bool bIsMirrored = wwdObject->drawFlags & WAP_OBJECT_DRAW_FLAG_MIRROR;

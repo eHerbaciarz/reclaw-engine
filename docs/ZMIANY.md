@@ -18,6 +18,21 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Ruch, drabiny, śmierć i otwarcie poziomu jak w oryginale; własne poziomy | 4c21e6f |
 | [ ] | Kocimiętka i drabina jak w oryginale | d0b512f |
 | [ ] | Noszenie i rzucanie beczek; beczka obraca się nad głową i kręci w locie | db08b6c, ce0b6b0 |
+| [ ] | Beczka przy podnoszeniu jak w oryginale (w przysiadzie pionowo przed piersią, z rękami w górze na boku nad głową); w locie mniejszy prostokąt kolizji – nie wybucha już o belkę pod sufitem | 155708c5 |
+| [ ] | Zamach przy rzucie beczki: przy przytrzymanym przycisku rzutu Claw odchyla się do tyłu (frame044), beczka idzie za rękami | 7d8a4ecd |
+| [ ] | Wczytywanie poziomu ~1,3 s krótsze (pasek rysowany najwyżej co 50 ms zamiast ~100 razy z czekaniem na odświeżenie ekranu); w reclaw.log czasy etapów „Level N loaded in …” | 80ac6e4f |
+| [ ] | Wałek: obraz na nim to kopia ekranu – przy pełnym ekranie nie jest już pomniejszony (też efekt śmierci / teleportu); w czasie wałka poziom stoi (pochodnie, przeciwnicy i Claw ruszają po odsłonięciu) | 8cbaf7d7 |
+| [ ] | Beczka: chód z nią 60 px/s (było 30); nie drga przy chodzeniu; obraca się z Clawem; przy zamachu Claw może się obrócić; po 3 s zamachu rzuca sam; odbija się od sufitu (wybucha na podłodze, ścianie, przeciwniku) | 7eae3520 |
+| [ ] | Plany tła i pierwszego planu w tym samym miejscu co w oryginale (paralaksa liczona od środka ekranu; pierwszy plan był 60 px niżej, tło przesunięte) | e43cd4ae |
+| [ ] | Skok nie rośnie już przy ścianie: Claw nie wskakuje na półkę na poziomie 1, na którą w oryginale się nie da (szczyt 145 px); w powietrzu przy ścianie bez animacji chodu | 0a660266 |
+| [ ] | Patrzenie w górę / w dół (góra, przysiad): kamera rusza po 1 s (było 1,5 s) i przesuwa się o 200 px (było 250); stare ustawienia z config.xml zamieniane same | 9a45ab3f |
+| [ ] | Wrogowie na patrolu stoją na końcu ścieżki losowo 1–4,5 s (było zawsze ~4,5 s), więc oficerowie przy drabinie na poziomie 1 nie chodzą już w tym samym rytmie | 90f383e9 |
+| [ ] | Podnoszenie wroga jak w oryginale: najpierw trzymany pionowo przed Clawem, potem w poprzek nad głową; rzucony leży na podłodze ~1,5 s (łup zostaje), zamiast odlatywać jak zabity mieczem | 0f15d783 |
+| [ ] | Nowa fizyka „na kafelkach”, etap 1 (`docs/FIZYKA_KAFELKI.md`): kafelki poziomu (pełne, platformy, śmiertelne) poza Box2D, ciała przesuwane po nich po każdym kroku; włączana w config.xml `<PhysicsEngine>tiles</PhysicsEngine>` (domyślnie `box2d` – bez zmian). Poziomy 1–3: o 55–60 % mniej obiektów Box2D | 6075dae7, 1f7ea1bd, 65716c4a |
+| [ ] | Nowa fizyka, etap 2a: skarby, zdrowie, warpy i wyzwalacze dźwięków poza Box2D (lista czujników); poziom 2: 886 → 312 ciał Box2D | 7f75e5a7 |
+| [ ] | Nowa fizyka, etap 2b: czujniki wrogów (strefa trafienia, zasięgi ataku, aury) i wyzwalacze wypadających skarbów poza Box2D; kapsuła wroga = jedno pudełko; poziom 2: 980 → 528 fixture | dbda1cd4, 20160606 |
+| [ ] | Pamięć fizyki w logu (`Physics memory`); w trybie `tiles` PS2/DC oddaje 576 KB rezerwy drzewa kolizji (zostaje 144 KB). Box2D → kafelki: poziom 2 2367 → 683 KB (PC) | dcd32d68 |
+| [ ] | Nowa fizyka, etap 2c – eksperymentalny (`<PhysicsEngine>tiles2</PhysicsEngine>`): wrogowie i wypadające skarby bez fixture Box2D, zatrzymywani przez kafelki i platformy, wiezieni przez windy | a569c64d |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
@@ -46,6 +61,11 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Obrażenia bossów jak w CLAW.EXE: Le Rauxe 5 (i mniejszy zasięg cięcia), Omar 30, macki Aquatisa 5, bomby Gabriela 5 | 0df5141 |
 | [ ] | Poziom 13: tło w drugiej połowie poziomu | 5788fe3 |
 | [ ] | Bieganie jak przed zmianą „ruch jak w oryginale”: 337 px/s (z kocimiętką 412), bez rozpędu, w powietrzu tak samo | 0538994 |
+| [ ] | Cofnięte 0538994: znowu prędkości z CLAW.EXE (225 px/s, po rozpędzie 285, w powietrzu zawsze 225) – nie wskakuje na stopnie nieosiągalne w oryginale | 820ee73 |
+| [ ] | Obiekty mają głębokość (Z) z poziomu jak w CLAW.EXE: na poz. 14 liny i kruszące się kołki przed lawospadami (nie za nimi); skarby za Kapitanem | ee71985 |
+| [ ] | Śmierć w lawie: Kapitan nie „wstaje” niewidzialny z zerowym zdrowiem – ginie i odradza się (albo koniec gry) | b2b0728 |
+| [ ] | Kod „skok bez ograniczeń” znowu działa (z ruchem jak w oryginale kapitan wznosi się, dopóki trzymasz skok) | f5734bc |
+| [ ] | Kruszące się kołki/krzaki mają prostokąt kolizji z CLAW.EXE: na liście u Katarzyny (poz. 4) wskakuje się z miejsca | a89045d |
 
 ## Filmy [wspólne]
 
@@ -59,6 +79,18 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Drugi ekran (3DS, GamePad Wii U): po zmianie języka gry fonty otwierane od nowa – cyrylica dla rosyjskiego od razu, bez restartu | 5d25be41 |
+| [ ] | Opcje → Język: Język gry zmienia się od razu (bez restartu) – menu wczytuje się z danych wybranego języka i wraca na stronę Język; gdy danych nie da się otworzyć, nic się nie zmienia, a wybór działa po restarcie | 6a13c613 |
+| [ ] | Opcje → Język: trzy przełączniki – Język gry (foldery data/<kod>/, po ponownym uruchomieniu), Język napisów (jak gra / każdy język z napisami w lang/<kod>/subtitles/ lub movies/*_<kod>.srt) i Język filmów (jak gra / data/<kod>/ z CLAW.FEC lub movies/<kod>/ z odnowionymi filmami); napisy i filmy zmieniają się od razu; pozycja Język zawsze dostępna | 2c3fc8f9 |
+| [ ] | Wydania hiszpańskie, portugalskie, rosyjskie: nowe pozycje menu literami z ich obrazków menu, z małymi literami (GameFont w trybie mieszanej wielkości liter); napis z literą, której w menu nie ma, idzie zwykłym fontem; ekrany Sterowanie / Twórcy jak dla innych wydań | 284f9898 |
+| [ ] | Teksty portu po rosyjsku (`lang/ru/`); ES/PT teksty menu zwykłą pisownią zamiast WIELKICH LITER; dla rosyjskiego ekrany portu (wyścig, bossowie, Kody, font ReClaw) fontem Droid Sans z cyrylicą zamiast Cinzel | 284f9898 |
+| [ ] | Wydanie niemieckie: nowe pozycje menu portu literami z niemieckich obrazków menu (jak przy PL/EN), z Ä Ö Ü; wydanie rozpoznawane też bez folderu data/de/ (obrazek SCHWIERIGKEIT 400 px) | 377d9329 |
+| [ ] | Wydanie japońskie (angielskie menu SINGLE PLAY, OPTION…): litery z obrazków wspólnych z wersją angielską (bez W); folder data/jp/ lub data/ja/ | 5f489dde |
+| [ ] | Nowe języki tekstów portu: niemiecki, francuski, hiszpański, włoski, portugalski (`lang/<kod>/menu/strings.txt`, 254 teksty, wbudowane w paczki). Działa z `data/de/` itd. albo z `<Language>de</Language>` w config.xml | f0dfc660 |
+| [ ] | Inne języki niż PL/EN: nowe pozycje menu portu (Zarządzaj zapisami, Grafika, Kody…) nie są już puste – tekst z tłumaczenia; font ReClaw i nazwy poziomów w trybach bossów też tłumaczone | f0dfc660 |
+| [ ] | Nierozpoznane wydanie gry (ani polskie, ani angielskie obrazki menu): teksty portu po angielsku zamiast po polsku | f0dfc660 |
+| [ ] | Tryb bossów, przegrana: po angielsku „You lost!” (było „Defeat”, ten sam klucz co „Pokonaj” przed walką); po polsku bez zmian | f0dfc660 |
+| [ ] | Koniec gry → menu: poziom ściemnia się do czerni (~0,5 s), a menu rozwija się wałkiem od środka jak przy starcie (bez wyścigu, trybów bossów, PS2 / DC) | c002c1fb |
 | [ ] | Tryby bossów: między poziomami czarny ekran zamiast mignięcia menu głównego (bez jego muzyki) | 73b14f7 |
 | [ ] | Opcje > Grafika: przednia warstwa wł./wył.; wygładzanie na PC | 8ca3c9e |
 | [ ] | Filmy, mapa tytułowa i ekran startowy bez podwójnego powiększenia | 20ff627 |
@@ -67,20 +99,36 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Błąd przy budowaniu pozycji menu: złapany i zapisany w logu z nazwą pozycji | 340446e, 9975e29 |
 | [ ] | Konsola: `konamicode` (i każda komenda) działa za pierwszym razem – znak ` / ~ z otwarcia konsoli nie trafia już do wpisywanego tekstu | 17010e8 |
 | [ ] | Konsola: ciemne, półprzezroczyste tło zamiast czerwonego wzoru | 3807df3 |
+| [ ] | Listy (Skrzyżuj szpady ponownie itd.): tło na całą szerokość, wszystkie pozycje jedną czcionką (litery X i Q w czcionce menu) | a670aa7 |
+| [ ] | Wczytaj poziom (własne poziomy): tło na całą szerokość; ekran nie powiększa się razem ze skalą gry | 5c7e96a |
+| [ ] | Wygładzanie: obrazki PCX z menu (np. „POWRÓT”) bez różowej obwódki, wygładzone tak jak reszta | 9ebf1cb |
+| [ ] | Czcionka menu w trzech rodzajach: Klasyczna (bez cienia), Cieniowana (cień pod każdą pozycją), ReClaw | 552cd1c |
+| [ ] | Kursor-miecz także na liście bossów („Skrzyżuj szpady ponownie”) i w „Wczytaj poziom” | 552cd1c |
+| [ ] | Wygładzanie działa też na pozycje menu pisane literami z gry (nie tylko na „POWRÓT”) | 759a34b |
+| [ ] | Font Cieniowany: cień także pod oryginalnymi obrazkami menu (STEROWANIE, DŹWIĘK, POWRÓT…); „CZCIONKA” → „FONT: KLASYCZNY / CIENIOWANY / RECLAW” | 095f85d |
+| [ ] | Font Klasyczny: także mniejsze pozycje (POZIOM TRUDNOŚCI, kody, tryby eksperymentalne, lista własnych poziomów) bez cienia | 4e6ac39 |
+| [ ] | Menu: zaznaczone oryginalne obrazki (STEROWANIE, DŹWIĘK, POWRÓT…) bez czerwonej obwódki – ta sama jasna poświata co przy pozycjach z liter gry (GRAFIKA…) | 54c53cc |
+| [ ] | Wczytaj poziom: nazwy poziomów, komunikat o pustym folderze i ścieżka literami z gry (przy foncie ReClaw – fontem ReClaw) | 8323e98, 759a34b |
+| [ ] | Tryby bossów: stoper staje, gdy boss pada, a walka kończy się dopiero po złapaniu klejnotu („zbierz klejnot!”) | 7d687c7 |
+| [ ] | Napis „Pokonaj <boss>” literami z gry, gdy CLAW.REZ nie ma obrazka BOSSNAME dla poziomu | 7d687c7 |
 | [ ] | Switch (i inne buildy ze śledzeniem startu): gra nie wywala się zaraz po starcie („begin InitializeFont”) | d74512a |
 | [ ] | PS2 / Dreamcast bez FFmpeg (filmy tylko .mpg): na PS2 brakowało pamięci i po wczytywaniu był czarny ekran | 5fbc710 |
+| [ ] | Wczytywanie poziomu jak w oryginale: menu gaśnie (0,5 s), ekran wczytywania rozjaśnia się z czerni (0,75 s) i gaśnie po wczytaniu (0,27 s); pasek jak w oryginale (180×10, ciemnoczerwony na czarnym); wałek odsłaniający poziom pokazuje dalszy kawałek poziomu w lustrze, ze światłem pośrodku (bez zdublowanych pasów) | 2e0a869 |
+| [ ] | Wałek otwierający poziom: obraz na wałku w pełnej wielkości przy pełnym ekranie (był pomniejszony, bo zrzut poziomu miał rozmiar okna); w reclaw.log linia „Level opening: …” z rozmiarami | 3764620 |
+| [ ] | Wałek rusza dopiero, gdy Claw stoi (poziom działa chwilę za czarnym ekranem, ~10 klatek) – na wałku nie ma już Clawa w pozie wspinania / spadania | b65a167d |
 
 ## Windows / macOS [PC]
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Menu główne: WYJŚCIE na końcu listy (jak w oryginale), z pytaniem „Czy chcesz wyjść?” Tak / Nie – tylko na PC (Windows, Linux, macOS) | 17d16cfd |
 | [ ] | Lustrzane klawisze do nagrań obok oryginału; okno 4:3 z Enterem | acb881d, 0fb977b |
 | [ ] | Spokojny komunikat o braku CLAW.REZ | 0fb977b |
 | [ ] | Klawisze czytane po scancode; log w save\reclaw.log | 9591c2f |
 | [ ] | Ostry obraz na ekranach ze skalowaniem (np. 150%) | 323d916 |
 | [ ] | Obszar gry: klawisze + i − (więcej / mniej poziomu) i „Widok” w Opcje > Grafika | 20e7f92 |
 | [ ] | Wygładzanie działa też w menu (tła i przyciski PCX/PNG) | e868154 |
-| [ ] | Opcje > Grafika > Pełny ekran wł./wył. działa (zapamiętany); bez awarii przy wyjściu z gry po wygładzaniu menu | 7d212ad |
+| [ ] | Opcje > Grafika > Pełny ekran wł./wył. działa (zapamiętany); bez awarii przy wyjściu z gry po wygładzaniu menu | 7d212ad, bddc120 |
 | [x] | libwap: IO.h → WapIO.h (kompilacja na Windows) – **w claw-main-test** (9976b6c) | 2741c1b |
 
 ## PS2 i Dreamcast [PS2/DC]
@@ -114,11 +162,37 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | PS2: pasek wczytywania wraca (łatka SDL nie wybiera formatu z paletą dla zwykłych tekstur), XMI nie wczytywane przy wyłączonej muzyce, pamięć podręczna 2 MB (licznik = prawdziwa zawartość), dalekie obiekty i wrogowie wstrzymani, lżejsza fizyka (jak 3DS/PS3) | b08b544 |
 | [ ] | PS2/DC: strażnik w logu – gdy przez 3 s nie ma klatki, zapisuje gdzie stoi gra (faza, ostatni aktor, ostatni plik) | b7c0314 |
 | [ ] | PS2: nieudany assert, nieobsłużony wyjątek i exit() zapisywane w reclaw.log (z fazą gry, aktorem, plikiem) | a3c530c |
+| [ ] | [PS2/DC] Muzyka XMI nigdy nie wczytywana (brak banku dźwięków – tylko zajmowała pamięć) | e26f5d1 |
+| [ ] | [PS2] Tekstury 8-bitowe uzupełnione pikselami krawędzi (kolorowe kropki/kreski przy krawędziach grafik); przełącznik `<PalettedTextures>` w config.xml (false = wszystko 16-bit, test crasha emulatora) | 9cf0983 |
+| [ ] | [PS2] Nieudane malloc/calloc/realloc/memalign w kodzie C (SDL, gsKit, Box2D) zapisywane w reclaw.log – szukanie cichego crasha w poziomie 1 | c92f1f8 |
+| [ ] | [PS2] Efekt śmierci/teleportu bez zapamiętanego obrazu poziomu (560 KB, przy każdej śmierci brakowało pamięci; renderer PS2 i tak nie rysuje do tekstur) | 6bef78d |
+| [ ] | [PS2] Błędy procesora (zły adres, błąd szyny, dzielenie przez zero…) zapisywane w reclaw.log z adresem w programie zamiast cichego zawieszenia | 017bba2 |
+| [ ] | [PS2] Watchdog, błędy procesora i „ReClaw alive” co 20 s także na port szeregowy EE (log PCSX2) – działa nawet gdy IOP/zapis reclaw.log stoi | b9f220f |
+| [ ] | [PS2] Wątek watchdoga ponad głównym wątkiem gry (priorytet 0 zamiast 32 – wcześniej nie działał, gdy gra kręciła się w pętli) | 8d13da3 |
+| [ ] | [wspólne] `<AudioDriver>` w config.xml (sekcja Audio): wybór sterownika dźwięku SDL, np. `dummy` = cisza bez sprzętu dźwiękowego (test crasha PCSX2) | dbba414 |
+| [ ] | [PS2] Plik `save/log_serial.txt` = log tylko na port szeregowy EE (emulog.txt PCSX2), gra nic nie zapisuje przez host: | d6c4f88 |
+| [ ] | [PS2/DC] Przed ekranem mapy (koniec poziomu) opróżniane pamięci podręczne grafik, dźwięków i plików – na PS2 brak pamięci = czarny ekran po kawałku mapy | 6243aee |
+| [ ] | [PS2/DC] Ekran mapy czyta kopię swojego XML (opróżnienie pamięci podręcznych zwalniało go w trakcie – znowu czarny ekran) | 3ad9c35 |
+| [ ] | [wspólne] Pamięć podręczna zasobów: plik, który nie mieści się w pamięci, jest pomijany zamiast wywalać grę (PS2: muzyka mapy 650 KB po poziomie 1) | 1d81a40 |
+| [ ] | [PS2/DC] Przed zbudowaniem strony menu opróżniana pamięć podręczna plików (Kody w menu pauzy w poziomie 1: brak pamięci, czarny ekran) | 698c686 |
+| [ ] | [wspólne] Muzyka, która nie mieści się w pamięci, jest pomijana zamiast wywalać grę (PS2: mapa po poziomie 1, druga próba) | bb085b7 |
+| [ ] | [PS2] Renderer: pamięć tekstury zwalniana dopiero po wysłaniu klatki do GS (wcześniej śmieci w VRAM: kropki przy skarbach, znikające cyfry HUD) | 14f18cc |
+| [ ] | [PS2/DC] Zdarzenie, którego obsłudze brakuje pamięci, jest pomijane zamiast restartu gry (dźwięk tła mapy po poziomie 1) | 598dfe1 |
+| [ ] | [PS2] `new (std::nothrow)` zwraca NULL bez rzucania wyjątku (rzucony wyjątek nie docierał do catch – każdy brak pamięci kończył grę, także mapę po poziomie 1) | 2633307 |
+| [ ] | [PS2/DC] Drzewo kolizji Box2D od razu na 16384 węzły (576 KB) przy tworzeniu świata – rośnięcie w trakcie ładowania poziomu 2 kończyło się crashem | 99b88f9 |
+| [ ] | [PS2/DC] Bieżąca paleta trzymana jako kopia (wskaźnik do pamięci podręcznej po jej opróżnieniu dawał śmieciowe kolory: zielone prostokąty wokół grafik, zepsute cyfry HUD) | 31637e0 |
+| [ ] | [PS2] Zapis stanu / cofanie czasu (tryby eksperymentalne) zablokowane – z experimental=1 poziom 1 zajmował 24 MB i brakowało pamięci (czarny ekran) | 6440a62 |
+| [ ] | [PS2/DC] Tablica drzewa kolizji Box2D (576 KB) rezerwowana raz przy starcie programu i używana przez każdy poziom – po mapie nie było już ciągłego bloku na nią | 4c94b65 |
+| [ ] | [wspólne] Pliki z CLAW.REZ czytane od razu do docelowego bufora (wcześniej każdy plik chwilowo dwa razy w pamięci – PS2: muzyka mapy 2×650 KB, restart) | c77b243 |
+| [ ] | [wspólne] Box2D: kafelki poziomu nie trafiają do bufora ruchu (PS2, poziom 2: 256 KB na ~20000 kafelków nie weszło – zero kolizji, Claw spadał przez podłogę) | daaa1a1 |
 
 ## Skrypty testowe [skrypty]
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Comparision-newphysics.bat: build experimental z nową fizyką (kafelki) obok CrazyHooka, z nagrywaniem przycisków (`builds\reclaw-windows\experimental\save\rec_*.txt`); także klawisze z lustra | 31a3d47d |
+| [ ] | Nagrywanie przycisków w poziomach (`<RecordInput>1</RecordInput>`: `save/rec_*.txt`, na PS2 linie `[rec]` w logu → `scripts/rec_from_log.py`) i tester fizyki u mnie (`scripts/physics_test.py`, `tests/physics/`) – porównuje Box2D z kafelkami i odtwarza nagrania MK | 6075dae7, 1f7ea1bd, 65716c4a |
+| [ ] | Skrypty Windows: gdy nowszy build jeszcze się buduje – pytanie (20 s, domyślnie czekaj) i czekanie na niego zamiast uruchamiania starej paczki; „ostatnia gotowa” zamiast „najnowsza” | 12ae04f, e14c61c |
 | [ ] | Plansze-skróty do bossów (boss-levels.bat): ten sam start przed bossem w oryginale (Load Custom Level) i w ReClaw (Własne poziomy) | 48fe85b |
 | [ ] | Test Switcha w Ryujinxie (pobranie, uruchomienie bez praw administratora, logi) | 1912a03, 4829e8b, 7f3c235, 6ad1194, c830da8 |
 | [ ] | Porównanie z oryginałem jednym kliknięciem | 40a1a3e, b8385d0, 2b2d66e, 71dea9f, 538658f |

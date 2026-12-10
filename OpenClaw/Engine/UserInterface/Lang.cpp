@@ -96,6 +96,17 @@ namespace Lang
         return g_Language == Polish ? polish : english;
     }
 
+    std::string TextFont()
+    {
+        const std::string code = Code();
+        if (code == "ru" || code == "uk" || code == "bg" || code == "sr" || code == "be")
+        {
+            const std::string droid = Platform::BundlePath("subtitles.ttf");
+            if (std::ifstream(droid).good()) return droid;
+        }
+        return Platform::SplashFont();
+    }
+
     void Detect(const std::string& config)
     {
         std::string value = config;
@@ -143,9 +154,13 @@ namespace Lang
                 int w = (d[8] | (d[9] << 8)) - (d[4] | (d[5] << 8)) + 1;   // PCX header, little-endian
                 if (w == 220) { g_Language = English; LOG_WARNING("Language: English (menu pictures of the English release)"); return; }
                 if (w == 363) { g_Language = Polish; LOG_WARNING("Language: Polish (menu pictures of the Polish release)"); return; }
+                // German release: 400-pixel menu pictures ("SCHWIERIGKEIT")
+                if (w == 400) { g_Language = English; g_Code = "de"; LOG_WARNING("Language: German (menu pictures of the German release)"); return; }
             }
         }
-        g_Language = Polish;
-        LOG_WARNING("Language: Polish (default, release not identified)");
+        // Neither the Polish nor the English menu pictures: another release
+        // (German, Italian...), so English is the better base.
+        g_Language = English;
+        LOG_WARNING("Language: English (default, release not identified)");
     }
 }

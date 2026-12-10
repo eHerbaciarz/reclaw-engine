@@ -14,7 +14,10 @@
 # (gh auth login) - paczki z GitHub Actions pobiera się tylko po zalogowaniu.
 #
 # Uruchamiaj przez main*.bat / Comparision-*.bat albo:
-#   powershell -ExecutionPolicy Bypass -File reclaw-windows.ps1 -Galaz claw-main -Nazwa main [-Porownanie] [-BezPobierania]
+#   powershell -ExecutionPolicy Bypass -File reclaw-windows.ps1 -Galaz claw-main -Nazwa main [-Porownanie] [-BezPobierania] [-Fizyka tiles]
+#
+# -Fizyka tiles: nowa fizyka na kafelkach (docs/FIZYKA_KAFELKI.md) bez zmiany
+# config.xml, plus nagrywanie przycisków do save\rec_*.txt (dla testera).
 
 param(
     [string]$Folder = $PSScriptRoot,
@@ -22,7 +25,8 @@ param(
     [string]$Galaz = "claw-experimental",
     [string]$Nazwa = "experimental",
     [switch]$Porownanie,
-    [switch]$BezPobierania
+    [switch]$BezPobierania,
+    [string]$Fizyka = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -72,6 +76,36 @@ if (-not $BezPobierania) {
     $json = cmd /c "gh api `"repos/$Repo/actions/workflows/ports.yml/runs?branch=$Galaz&per_page=15`" 2>nul"
     if ($LASTEXITCODE -ne 0) { throw "gh api nie zadzialalo - czy jestes zalogowany (gh auth login)?" }
     $runs = @(($json | ConvertFrom-Json).workflow_runs | Where-Object { $_.status -eq "completed" })
+    # nowszy build jeszcze trwa (albo czeka w kolejce): paczka bedzie dopiero po nim
+    $wToku = @(($json | ConvertFrom-Json).workflow_runs | Where-Object { $_.status -ne "completed" })
+    if ($wToku.Count -gt 0) {
+        $w = $wToku[0]
+        Write-Host ""
+        Write-Host "Uwaga: nowszy build $($w.head_sha.Substring(0,7)) ($($w.created_at)) jeszcze sie buduje (zwykle 15-25 min)." -ForegroundColor Yellow
+        Write-Host "Ostatnia GOTOWA paczka nie ma jeszcze najnowszych zmian." -ForegroundColor Yellow
+        # C = czekaj na nowy build (domyslnie po 20 s), U = uruchom od razu ostatnia gotowa
+        cmd /c "choice /c CU /t 20 /d C /m `"[C] czekaj na nowy build, [U] uruchom ostatnia gotowa paczke`""
+        if ($LASTEXITCODE -eq 1) {
+            $start = Get-Date
+            while ($true) {
+                Start-Sleep -Seconds 30
+                $rj = cmd /c "gh api `"repos/$Repo/actions/runs/$($w.id)`" 2>nul"
+                if ($LASTEXITCODE -ne 0) { continue }
+                $r = $rj | ConvertFrom-Json
+                $min = [int]((Get-Date) - $start).TotalMinutes
+                if ($r.status -eq "completed") {
+                    Write-Host "Build $($w.head_sha.Substring(0,7)) skonczony ($($r.conclusion)) po $min min." -ForegroundColor Green
+                    break
+                }
+                Write-Host "  ...wciaz sie buduje ($($r.status), czekam $min min; Ctrl+C przerywa)"
+            }
+            $json = cmd /c "gh api `"repos/$Repo/actions/workflows/ports.yml/runs?branch=$Galaz&per_page=15`" 2>nul"
+            if ($LASTEXITCODE -ne 0) { throw "gh api nie zadzialalo - czy jestes zalogowany (gh auth login)?" }
+            $runs = @(($json | ConvertFrom-Json).workflow_runs | Where-Object { $_.status -eq "completed" })
+        } else {
+            Write-Host "Biore ostatnia gotowa paczke." -ForegroundColor Yellow
+        }
+    }
     $art = $null; $bezPaczki = @()
     foreach ($run in $runs) {
         $aj = cmd /c "gh api `"repos/$Repo/actions/runs/$($run.id)/artifacts?per_page=50`" 2>nul"
@@ -94,7 +128,7 @@ if (-not $BezPobierania) {
     $obecna = if (Test-Path $znacznik) { (Get-Content $znacznik -Raw).Trim() } else { "" }
     $nowa = "$($art.id) $($art.workflow_run.head_sha.Substring(0,7)) $($art.created_at)"
     if ($obecna -eq $nowa) {
-        Write-Host "Masz juz najnowsza paczke ($nowa)."
+        Write-Host "Masz juz ostatnia gotowa paczke ($nowa)."
     } else {
         Krok "Pobieram paczke $nowa"
         if (Test-Path $Tmp) { Remove-Item $Tmp -Recurse -Force }
@@ -176,6 +210,12 @@ if ($customSrc -and -not (Test-Path $customDst)) {
 }
 
 # --- 4. Uruchomienie -----------------------------------------------------------
+# fizyka i nagrywanie przez zmienne srodowiskowe (config.xml bez zmian)
+if ($Fizyka) {
+    $env:RECLAW_PHYSICS = $Fizyka
+    $env:RECLAW_RECORD = "1"
+    Write-Host "Fizyka: $Fizyka (nagrania przyciskow: $ReClawDir\save\rec_*.txt)" -ForegroundColor Yellow
+}
 if (-not $Porownanie) {
     Krok "Uruchamiam ReClaw ($Galaz)"
     Zamknij-TenReClaw

@@ -52,9 +52,9 @@
     <PlatformSpeedModifier>0.015</PlatformSpeedModifier>
     <MaxJumpHeight>155</MaxJumpHeight>
     <PowerupMaxJumpHeight>205</PowerupMaxJumpHeight>
-    <StartLookUpOrDownTime>1500</StartLookUpOrDownTime>
+    <StartLookUpOrDownTime>1000</StartLookUpOrDownTime>
     <FreezeTime>2000</FreezeTime>
-    <MaxLookUpOrDownDistance>250</MaxLookUpOrDownDistance>
+    <MaxLookUpOrDownDistance>200</MaxLookUpOrDownDistance>
     <LookUpOrDownSpeed>250</LookUpOrDownSpeed>
     <ClawRunningSpeed>4.5</ClawRunningSpeed>
     <SpringBoardSpringHeight>UNUSED</SpringBoardSpringHeight>
@@ -64,7 +64,7 @@
     <ShowFps>false</ShowFps>
     <ShowPosition>false</ShowPosition>
     <GameLogicFps>60</GameLogicFps>
-    <!-- box2d (default) or tiles: new tile physics, stage 1 (docs/FIZYKA_KAFELKI.md) -->
+    <!-- box2d (default), tiles (new tile physics) or tiles2 (tiles + stage 2c, experimental) - docs/FIZYKA_KAFELKI.md -->
     <PhysicsEngine>box2d</PhysicsEngine>
     <!-- 1: keys / pad buttons pressed in levels saved for the tester (save/rec_*.txt, [rec] lines in the log) -->
     <RecordInput>0</RecordInput>

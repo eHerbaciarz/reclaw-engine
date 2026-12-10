@@ -39,16 +39,19 @@
 #include "GameFont.h"
 #include "../Graphics2D/Stereo3D.h"
 #include "../GameApp/GameLanguages.h"
+#include <algorithm>
 #include "Minimap.h"
 #include "SecondScreen.h"
 #include "Subtitles.h"
 #include "CheatCode.h"
 #include "../Platform/Platform.h"
+#include "../Util/Watchdog.h"
 #include "../Race/RaceLobby.h"
 #include "../Scene/HUDSceneNode.h"
 #include "TouchPad.h"
 #include "GameHUD.h"
 #include "../Graphics2D/CrtEffect.h"
+#include "../Actor/Components/PhysicsComponent.h"
 
 const uint32 g_InvalidGameViewId = 0xFFFFFFFF;
 
@@ -795,6 +798,12 @@ bool HumanView::EnterMenu(TiXmlElement* pMenuData)
     m_ScreenElements.clear();
     VPushElement(m_pMenu);
 
+    if (m_bUnrollMenuOnEnter)
+    {
+        m_bUnrollMenuOnEnter = false;
+        TitleScroll::StartMenuUnroll();
+    }
+
     return true;
 }
 
@@ -1505,6 +1514,8 @@ void HumanView::LoadGameDelegate(IEventDataPtr pEventData)
         int levelNumber = pCastEventData->GetLevelNumber();
         int checkpointNumber = pCastEventData->GetCheckpointNumber();
 
+        FadeOutMenu(500);
+
         // Reset Graphical representation of level
         m_ScreenElements.clear();
         m_pMenu.reset();
@@ -1743,6 +1754,17 @@ void HumanView::TeleportActorDelegate(IEventDataPtr pEventData)
 
 void HumanView::IngameMenuEndGameDelegate(IEventDataPtr pEventData)
 {
+    // CLAW.EXE (MK's recording 08.12): "Koniec gry" > Tak fades the level
+    // (with the question still on it) to black in about half a second, and
+    // the main menu then unrolls from the middle, as when the game starts.
+    // ReClaw cut straight to the menu.
+#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+    if (!Race::IsActive() && !BossModes::IsActive())
+    {
+        FadeOutScreen(500);
+        m_bUnrollMenuOnEnter = true;
+    }
+#endif
     IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Enter_Menu()));
 }
 
@@ -1872,6 +1894,7 @@ void HumanView::StartCustomLevel(const CustomLevels::Entry& level)
     LOG_WARNING("Loading custom level " + level.path + " (assets of level " + ToStr(level.baseLevel) +
                 ", start " + ToStr(level.startX) + "," + ToStr(level.startY) + ")");
 
+    FadeOutMenu(500);
     m_ScreenElements.clear();
     m_pMenu.reset();
     m_pScene.reset(new ScreenElementScene(g_pApp->GetRenderer()));
@@ -1994,7 +2017,11 @@ void HumanView::SetDifficultyDelegate(IEventDataPtr pEventData)
 void HumanView::SetMenuFontDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Set_Menu_Font> pCast = static_pointer_cast<EventData_Menu_Set_Menu_Font>(pEventData);
-    if (pCast) MenuFont::SetReclaw(pCast->IsReclaw());
+    if (pCast)
+    {
+        MenuFont::SetReclaw(pCast->IsReclaw());
+        MenuFont::SetShaded(pCast->IsShadow());
+    }
 }
 
 void HumanView::StartRaceDelegate(IEventDataPtr pEventData)
@@ -2044,6 +2071,33 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Open_Language> pEvent =
         static_pointer_cast<EventData_Menu_Open_Language>(pEventData);
+    if (pEvent->GetCode().compare(0, 6, "cycle:") == 0)
+    {
+        // A switch of the Language page: the next choice, the page shows it
+        const std::string setting = pEvent->GetCode().substr(6);
+        const std::string before = GameLanguages::Current();
+        GameLanguages::Cycle(setting);
+        if (setting == "game" && GameLanguages::Current() != before && g_pApp->GetGameLogic())
+        {
+            // Other game data now: the menu made again from it, back on this page
+            m_ScreenElements.clear();
+            m_pMenu.reset();
+            if (g_pApp->GetGameLogic()->VEnterMenu("MENU.XML") && m_pMenu)
+            {
+                IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Menu_SwitchPage("MenuPage_Options_Language")));
+                m_pMenu->FocusVisibleItem("LANG_GAME_");
+            }
+            return;
+        }
+        if (m_pMenu)
+        {
+            m_pMenu->RefreshActivePageVisibility();
+            std::string prefix = "LANG_" + setting + "_";
+            std::transform(prefix.begin(), prefix.end(), prefix.begin(), ::toupper);
+            m_pMenu->FocusVisibleItem(prefix);
+        }
+        return;
+    }
     if (!pEvent->GetCode().empty())
     {
         // An item of the Language page: saved for the next start, back to Options.
@@ -2051,13 +2105,9 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
         IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_SwitchPage("MenuPage_Options")));
         return;
     }
-    // The menu page in the game's letters; other releases keep the list.
-    if (GameFont::Available())
-    {
-        IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_SwitchPage("MenuPage_Options_Language")));
-        return;
-    }
-    GameLanguages::RunMenu();
+    // The menu page (in the game's letters, or an ordinary font for releases
+    // without them)
+    IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_SwitchPage("MenuPage_Options_Language")));
 }
 
 // Loads a level for a race or a boss mode (no save game).
@@ -2241,7 +2291,7 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
         static TTF_Font* s_pFont = nullptr;
         if (!s_pFont)
         {
-            s_pFont = TTF_OpenFont(Platform::SplashFont().c_str(), 22);
+            s_pFont = TTF_OpenFont(Lang::TextFont().c_str(), 22);
             if (!s_pFont) { m_ToastText.clear(); return; }
         }
         SDL_Color gold = { 236, 196, 98, 255 }, edge = { 30, 15, 2, 255 };
@@ -2279,6 +2329,9 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
 void HumanView::WorldFinishedLoadingDelegate(IEventDataPtr pEventData)
 {
     m_bLevelRevealPending = true;
+    // (the level runs behind black until Claw stands; it is held still while
+    // the roll goes - see RenderLevelReveal)
+    if (g_pApp->GetGameLogic()) g_pApp->GetGameLogic()->SetRunning(true);
 }
 
 // The original game opens every level like a map being unrolled (CLAW.EXE,
@@ -2296,14 +2349,59 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     const uint32 now = SDL_GetTicks();
     if (m_bLevelRevealPending)
     {
+        // CLAW.EXE unrolls a level that is already at rest. Here Claw's first
+        // frames are not: the first one shows his default animation (climb),
+        // then he stands and drops ~12 px onto the floor (about 130 ms). The
+        // level runs behind black until Claw has stood still for a few frames
+        // (at most ~1 s: a level may start with him in the air), and only then
+        // is the picture for the roll taken.
+        static int s_Frames = 0, s_Still = 0;
+        if (s_Frames == 0) s_Still = 0;
+        ++s_Frames;
+        bool still = false;
+        if (StrongActorPtr pClaw = g_pApp->GetGameLogic() ? g_pApp->GetGameLogic()->GetClawActor() : StrongActorPtr())
+        {
+            if (shared_ptr<PhysicsComponent> pPhys = MakeStrongPtr(pClaw->GetComponent<PhysicsComponent>(PhysicsComponent::g_Name)))
+            {
+                const Point v = pPhys->GetVelocity();
+                still = pPhys->IsOnGround() && std::fabs(v.x) < 0.05 && std::fabs(v.y) < 0.05;
+            }
+        }
+        s_Still = still ? s_Still + 1 : 0;
+        if ((s_Still < 4 || s_Frames < 6) && s_Frames < 60)
+        {
+            float bx = 1.0f, by = 1.0f;
+            SDL_RenderGetScale(pRenderer, &bx, &by);
+            SDL_RenderSetScale(pRenderer, 1.0f, 1.0f);
+            SDL_RenderSetViewport(pRenderer, NULL);
+            SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+            SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, 255);
+            SDL_RenderFillRect(pRenderer, NULL);
+            SDL_RenderSetScale(pRenderer, bx, by);
+            return;
+        }
+        LOG_WARNING("Level opening after " + ToStr(s_Frames) + " frames behind black (Claw " +
+                    std::string(still ? "standing" : "not settled") + ")");
+        s_Frames = 0;
         m_bLevelRevealPending = false;
         m_LevelRevealStart = now ? now : 1;
         s_LastTick = now;
         s_Elapsed = 0;
         // the level as it is now: what the roll carries
         CaptureEffectFrame();
+        {
+            int tw = 0, th = 0, fw = 0, fh = 0;
+            if (SDL_Texture* pT = SDL_GetRenderTarget(pRenderer)) SDL_QueryTexture(pT, NULL, NULL, &tw, &th);
+            else SDL_GetRendererOutputSize(pRenderer, &tw, &th);
+            if (m_pEffectFrame) SDL_QueryTexture(m_pEffectFrame, NULL, NULL, &fw, &fh);
+            LOG_WARNING("Level opening: drawing " + ToStr(tw) + "x" + ToStr(th) + ", level picture " +
+                        ToStr(fw) + "x" + ToStr(fh) + ", scale " + ToStr(g_pApp->GetScale().x));
+        }
         SoundInfo soundInfo(SOUND_GAME_FLAG_WAVE);
         IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(soundInfo)));
+        // CLAW.EXE holds the level still while it unrolls: the torches, the
+        // enemies and Claw start moving once the roll is gone (MK 07.12)
+        if (g_pApp->GetGameLogic()) g_pApp->GetGameLogic()->SetRunning(false);
     }
     if (m_LevelRevealStart == 0)
     {
@@ -2316,6 +2414,7 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     {
         m_LevelRevealStart = 0;
         DropEffectFrame();
+        if (g_pApp->GetGameLogic()) g_pApp->GetGameLogic()->SetRunning(true);
         return;
     }
 
@@ -2342,27 +2441,49 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
 
     if (m_pEffectFrame)
     {
-        // The paper still on the roll: the strip of the level right after
-        // its edge, wrapped round a cylinder (each column of the roll shows
-        // the paper at the arc under it), shaded towards the rims.
+        // The paper still on the roll, as CLAW.EXE draws it (measured from a
+        // recording): the roll lies on the level and the paper goes up round
+        // its far side, so the front shows the level AFTER the roll mirrored -
+        // at its left rim the paper about 1.5 roll widths ahead, in the middle
+        // a quarter turn ahead, at its right rim the roll's own edge. Lit from
+        // the front: about 1.25x brighter with a highlight in the middle,
+        // about 0.7x at the rims.
+        const double kPi = 3.14159265358979;
         const double radius = rollD / 2.0;
         int fw = w, fh = h;
         SDL_QueryTexture(m_pEffectFrame, NULL, NULL, &fw, &fh);
         const double fx = fw / (double)w;
-        SDL_SetTextureBlendMode(m_pEffectFrame, SDL_BLENDMODE_NONE);
         for (int x = 0; x < rollD; ++x)
         {
-            const double u = ((x + 0.5) / rollD) * 2.0 - 1.0;
-            const double theta = std::asin(std::max(-1.0, std::min(1.0, u)));
-            int srcX = rollX + (int)(radius + theta * radius);
+            const double u = std::max(-1.0, std::min(1.0, ((x + 0.5) / rollD) * 2.0 - 1.0));
+            const double theta = std::asin(u);
+            int srcX = rollX + (int)(radius * (kPi / 2.0 - theta) - 0.06 * rollD);
             srcX = std::max(0, std::min(w - 1, srcX));
-            const double light = 0.22 + 0.78 * std::cos(theta) * (1.0 - 0.2 * std::max(0.0, u));
-            const Uint8 l = (Uint8)std::max(0.0, std::min(255.0, 255.0 * light));
-            SDL_SetTextureColorMod(m_pEffectFrame, l, l, l);
+            const double c = std::cos(theta);
+            const double gain = 0.62 + 0.62 * c;
+            const int add = (int)(16.0 * std::max(0.0, (c - 0.8) / 0.2) + 0.5);
             SDL_Rect src = { std::min(fw - 1, (int)(srcX * fx)), 0, std::max(1, (int)fx), fh };
             SDL_Rect dst = { rollX + x, 0, 1, h };
+            const Uint8 base = (Uint8)(255.0 * std::min(1.0, gain));
+            SDL_SetTextureBlendMode(m_pEffectFrame, SDL_BLENDMODE_NONE);
+            SDL_SetTextureColorMod(m_pEffectFrame, base, base, base);
             SDL_RenderCopy(pRenderer, m_pEffectFrame, &src, &dst);
+            if (gain > 1.0)
+            {
+                const Uint8 more = (Uint8)(255.0 * std::min(1.0, gain - 1.0));
+                SDL_SetTextureBlendMode(m_pEffectFrame, SDL_BLENDMODE_ADD);
+                SDL_SetTextureColorMod(m_pEffectFrame, more, more, more);
+                SDL_RenderCopy(pRenderer, m_pEffectFrame, &src, &dst);
+            }
+            if (add > 0)
+            {
+                SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_ADD);
+                SDL_SetRenderDrawColor(pRenderer, add, add, add, 255);
+                SDL_RenderFillRect(pRenderer, &dst);
+                SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+            }
         }
+        SDL_SetTextureBlendMode(m_pEffectFrame, SDL_BLENDMODE_NONE);
         SDL_SetTextureColorMod(m_pEffectFrame, 255, 255, 255);
     }
     else
@@ -2372,6 +2493,63 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     }
 
     SDL_RenderSetScale(pRenderer, scaleX, scaleY);
+}
+
+void HumanView::FadeOutMenu(uint32 ms)
+{
+    // Only from the menu itself (boss modes and the next level after the
+    // score screen go to black their own way).
+    if (!m_pMenu || !g_pApp->GetGameLogic() || g_pApp->GetGameLogic()->GetGameState() != GameState_Menu)
+    {
+        return;
+    }
+    FadeOutScreen(ms);
+}
+
+void HumanView::FadeOutScreen(uint32 ms)
+{
+    SDL_Renderer* pRenderer = g_pApp->GetRenderer();
+    if (!pRenderer || !m_bRendering)
+    {
+        return;
+    }
+    const bool savedPostpone = m_bPostponeRenderPresent;
+    m_bPostponeRenderPresent = true;
+    bool quit = false;
+    const uint32 start = SDL_GetTicks();
+    for (;;)
+    {
+        WATCH_FRAME();
+        // Input is dropped meanwhile (the menu must not pick something else
+        // while it fades); only a request to quit is kept.
+        SDL_Event evt;
+        while (SDL_PollEvent(&evt))
+        {
+            if (evt.type == SDL_QUIT) quit = true;
+        }
+        const uint32 t = SDL_GetTicks() - start;
+        const float k = t >= ms ? 1.0f : t / (float)ms;
+        m_LastDraw = 0;
+        VOnRender(16);
+        float sx = 1.0f, sy = 1.0f;
+        SDL_RenderGetScale(pRenderer, &sx, &sy);
+        SDL_RenderSetScale(pRenderer, 1.0f, 1.0f);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, (Uint8)(255.0f * k + 0.5f));
+        SDL_RenderFillRect(pRenderer, NULL);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+        SDL_RenderSetScale(pRenderer, sx, sy);
+        Util::RenderForcePresent(pRenderer);
+        if (t >= ms) break;
+        Util::Sleep(10);
+    }
+    m_bPostponeRenderPresent = savedPostpone;
+    if (quit)
+    {
+        SDL_Event evt;
+        evt.type = SDL_QUIT;
+        SDL_PushEvent(&evt);
+    }
 }
 
 void HumanView::StartNewGameDelegate(IEventDataPtr pEventData)
@@ -2412,8 +2590,16 @@ void HumanView::CaptureEffectFrame()
 #endif
     SDL_Renderer* pRenderer = g_pApp->GetRenderer();
     if (!pRenderer || !m_pScene) return;
+    // As large as what the game draws into: with a render target (PC
+    // fullscreen, consoles) that is the target, not the window. A window-sized
+    // picture held the level in its corner, and the roll and the death effect
+    // showed it shrunk.
     int w = 0, h = 0;
-    SDL_GetRendererOutputSize(pRenderer, &w, &h);
+    if (SDL_Texture* pTarget = SDL_GetRenderTarget(pRenderer))
+    {
+        if (SDL_QueryTexture(pTarget, NULL, NULL, &w, &h) != 0) w = h = 0;
+    }
+    if (w <= 0 || h <= 0) SDL_GetRendererOutputSize(pRenderer, &w, &h);
     if (w <= 0 || h <= 0) return;
     if (m_pEffectFrame)
     {
@@ -2427,6 +2613,29 @@ void HumanView::CaptureEffectFrame()
     SDL_Texture* previous = SDL_GetRenderTarget(pRenderer);
     float sx = 1.0f, sy = 1.0f;
     SDL_RenderGetScale(pRenderer, &sx, &sy);
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__vita__) && !defined(__SWITCH__) && !defined(RECLAW_DREAMCAST)
+    // PC with a render target (fullscreen=1): the picture is a copy of what
+    // the game drew into it last - the pixels on the screen. Drawing the
+    // level again into the picture came out at scale 1 there (MK's Windows,
+    // scale 1.195; the same on Linux with that config): the roll (and the
+    // death / warp effect) showed the level 0.84x, smaller round the middle
+    // of the screen (recording 07.12).
+    if (previous)
+    {
+        if (SDL_SetRenderTarget(pRenderer, m_pEffectFrame) != 0) { DropEffectFrame(); return; }
+        SDL_RenderSetScale(pRenderer, 1.0f, 1.0f);
+        SDL_RenderSetViewport(pRenderer, NULL);
+        SDL_BlendMode blend = SDL_BLENDMODE_NONE;
+        SDL_GetTextureBlendMode(previous, &blend);
+        SDL_SetTextureBlendMode(previous, SDL_BLENDMODE_NONE);
+        SDL_RenderCopy(pRenderer, previous, NULL, NULL);
+        SDL_SetTextureBlendMode(previous, blend);
+        SDL_SetRenderTarget(pRenderer, previous);
+        SDL_RenderSetScale(pRenderer, sx, sy);
+        STARTUP_TRACE("effect: level picture copied from the screen");
+        return;
+    }
+#endif
     if (SDL_SetRenderTarget(pRenderer, m_pEffectFrame) != 0) { DropEffectFrame(); return; }
     // the same view as the screen's (a target starts at scale 1: on the PS3
     // the level came out half-size in a corner, shrinking as it closed)

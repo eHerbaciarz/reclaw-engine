@@ -33,7 +33,8 @@ namespace
     };
 
     const uint32_t kNoTime = 0xffffffff;
-    const int kAfterWinMs = 3000;
+    const int kAfterGemMs = 1000;      // gem picked -> results
+    const int kGemFallbackMs = 60000;  // no gem picked up in a minute -> results anyway
     const int kAfterLossMs = 2500;
     const int kPracticeRetryShownMs = 2000;
     const int kRushRegen = 20;
@@ -58,6 +59,7 @@ namespace
     bool g_PendingList = false;         // reopen the boss list once in the menu
     uint32_t g_FightMs = 0;
     int g_PhaseMs = 0;
+    bool g_GemPicked = false;
     int g_Attempts = 0;                 // practice
     int g_RetryShownMs = 0;             // practice: "try again" message
     uint32_t g_LastPracticeMs = kNoTime;
@@ -89,12 +91,25 @@ namespace
     // In words: the list is drawn in the game's menu letters (no digits)
     std::string LevelWords(int level)
     {
-        static const char* pl[] = { "", "pierwszy", "drugi", "trzeci", "czwarty", "piąty", "szósty", "siódmy",
-                                    "ósmy", "dziewiąty", "dziesiąty", "jedenasty", "dwunasty", "trzynasty", "czternasty" };
-        static const char* en[] = { "", "one", "two", "three", "four", "five", "six", "seven",
-                                    "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen" };
         if (level < 1 || level > 14) return LevelText(level);
-        return Lang::Code() == "pl" ? std::string("poziom ") + pl[level] : std::string("level ") + en[level];
+        // (literal pairs, so scripts/make_lang_strings.py lists them)
+        const char* words[] = { "",
+            Lang::Tr("poziom pierwszy", "level one"),
+            Lang::Tr("poziom drugi", "level two"),
+            Lang::Tr("poziom trzeci", "level three"),
+            Lang::Tr("poziom czwarty", "level four"),
+            Lang::Tr("poziom piąty", "level five"),
+            Lang::Tr("poziom szósty", "level six"),
+            Lang::Tr("poziom siódmy", "level seven"),
+            Lang::Tr("poziom ósmy", "level eight"),
+            Lang::Tr("poziom dziewiąty", "level nine"),
+            Lang::Tr("poziom dziesiąty", "level ten"),
+            Lang::Tr("poziom jedenasty", "level eleven"),
+            Lang::Tr("poziom dwunasty", "level twelve"),
+            Lang::Tr("poziom trzynasty", "level thirteen"),
+            Lang::Tr("poziom czternasty", "level fourteen"),
+        };
+        return words[level];
     }
 
     std::string FormatTime(uint32_t ms)
@@ -256,6 +271,7 @@ namespace
             {
                 g_Phase = Phase::Won;
                 g_PhaseMs = 0;
+                g_GemPicked = false;
                 if (g_Mode == BossModes::Mode::Practice) g_LastPracticeMs = g_FightMs;
                 else g_RushTimes.push_back(g_FightMs);
                 LOG_WARNING("Boss modes: boss defeated in " + FormatTime(g_FightMs));
@@ -528,8 +544,13 @@ namespace BossModes
                 g_FightMs += msDiff;
                 break;
             case Phase::Won:
+                // The fight ends only when the Captain picks up the gem the
+                // boss dropped (OnLevelEndPickup); the timer stopped already
+                // when the boss went down. kGemFallbackMs only guards against
+                // a gem lost out of reach.
                 g_PhaseMs += (int)msDiff;
-                if (g_PhaseMs < kAfterWinMs) break;
+                if (!g_GemPicked && g_PhaseMs < kGemFallbackMs) break;
+                if (g_GemPicked && g_PhaseMs < kAfterGemMs) break;
                 if (g_Mode == Mode::Practice)
                 {
                     PracticeResult();
@@ -582,7 +603,11 @@ namespace BossModes
     bool OnLevelEndPickup()
     {
         if (!IsActive()) return false;
-        if (g_Phase == Phase::Won) g_PhaseMs = kAfterWinMs;
+        if (g_Phase == Phase::Won && !g_GemPicked)
+        {
+            g_GemPicked = true;
+            g_PhaseMs = 0;
+        }
         return true;
     }
 
@@ -618,10 +643,11 @@ namespace BossModes
         {
             big = Lang::Tr("Pokonany!", "Defeated!");
             small = FormatTime(g_Mode == Mode::Practice ? g_LastPracticeMs : g_RushTimes.back());
+            if (!g_GemPicked) small += Lang::Tr(" - zbierz klejnot!", " - grab the gem!");
         }
         else if (g_Phase == Phase::Lost)
         {
-            big = Lang::Tr("Porażka", "Defeat");
+            big = Lang::Tr("Porażka", "You lost!");
         }
         else if (g_RetryShownMs > 0)
         {

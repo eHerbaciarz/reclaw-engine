@@ -84,12 +84,161 @@ namespace
         { 'V', 14, 51, 72 }, { 'W', 4, 54, 84 }, { 'Y', 15, 4, 26 }, { ':', 16, 127, 134 },
     };
 
+    // English menus of other releases (the Japanese one: SINGLE PLAY,
+    // OPTION, CREDIT...): only the pictures they share with the English
+    // release (checked: the same pixels), the missing letters cut from them
+    // the same way. No V W (V is put together; W stays out).
+    const Source kSourcesEnShared[] = {
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/007_AUDIO.PCX", 120, 35 },                   // 0 AUDIO
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/012_PREVIOUSMENU.PCX", 108, 35 },            // 1 BACK
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/003_DIFFICULTY.PCX", 220, 35 },              // 2 DIFFICULTY
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/003_GAMELOBBY.PCX", 244, 35 },           // 3 GAME LOBBY
+        { "/STATES/MENU/IMAGES/MAIN/010_HELP.PCX", 100, 35 },                            // 4 HELP
+        { "/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX", 96, 41 },                             // 5 QUIT
+        { "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/009_UPLOADSCORES.PCX", 304, 35 },       // 6 UPLOAD SCORES
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/GAMELOBBY/001_YES.PCX", 76, 35 },        // 7 YES
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/001_SOUNDON.PCX", 544, 35 },           // 8 SOUND: ON
+    };
+    const GlyphRef kGlyphsEnShared[] = {
+        { 'A', 0, 4, 29 }, { 'B', 1, 5, 27 }, { 'C', 2, 100, 121 }, { 'D', 2, 4, 28 }, { 'E', 4, 31, 53 },
+        { 'F', 2, 42, 63 }, { 'G', 3, 5, 28 }, { 'H', 4, 4, 30 }, { 'I', 2, 30, 41 }, { 'K', 1, 76, 102 },
+        { 'L', 4, 55, 74 }, { 'M', 3, 55, 84 }, { 'N', 8, 174, 196 }, { 'O', 0, 92, 115 }, { 'P', 4, 76, 95 },
+        { 'R', 6, 231, 255 }, { 'S', 6, 159, 179 }, { 'T', 5, 68, 89 }, { 'U', 6, 4, 27 }, { 'Y', 7, 4, 26 },
+        { ':', 8, 127, 134 },
+    };
+
+    // German release: the same letters as the English one, in 400-pixel
+    // pictures with the text centred (columns from the release's menu
+    // pictures, cut at the narrowest points between the letters).
+    const Source kSourcesDe[] = {
+        { "/STATES/MENU/IMAGES/MAIN/001_SINGLEPLAYER.PCX", 400, 36 },                   // 0 EIN SPIELER
+        { "/STATES/MENU/IMAGES/MAIN/003_MULTIPLAYER.PCX", 400, 36 },                    // 1 MEHRERE SPIELER
+        { "/STATES/MENU/IMAGES/MAIN/005_REPLAYMOVIES.PCX", 400, 36 },                   // 2 FILME ANSEHEN
+        { "/STATES/MENU/IMAGES/MAIN/008_OPTIONS.PCX", 400, 36 },                        // 3 OPTIONEN
+        { "/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX", 400, 36 },                           // 4 BEENDEN
+        { "/STATES/MENU/IMAGES/MAIN/015_CREDITS.PCX", 400, 36 },                        // 5 NACHSPANN
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/003_DIFFICULTY.PCX", 400, 36 },             // 6 SCHWIERIGKEIT
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/005_CONTROLS.PCX", 400, 36 },               // 7 STEUERUNG
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/012_PREVIOUSMENU.PCX", 400, 36 },           // 8 ZURÜCK
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/001_SOUNDON.PCX", 544, 35 },          // 9 KLANG: AN
+    };
+    const GlyphRef kGlyphsDe[] = {
+        { 'E', 0, 104, 122 }, { 'I', 0, 124, 134 }, { 'N', 0, 136, 157 }, { 'S', 0, 167, 181 }, { 'P', 0, 183, 199 },
+        { 'R', 0, 273, 292 }, { 'M', 1, 54, 80 }, { 'H', 1, 102, 125 }, { 'F', 2, 74, 92 }, { 'A', 2, 181, 200 },
+        { 'O', 3, 121, 141 }, { 'T', 3, 162, 179 }, { 'B', 4, 127, 145 }, { 'D', 4, 209, 229 }, { 'C', 5, 150, 169 },
+        { 'W', 6, 135, 162 }, { 'G', 6, 230, 251 }, { 'K', 6, 253, 274 }, { 'U', 7, 163, 183 }, { 'Z', 8, 135, 152 },
+        { 0x00DC, 8, 198, 219 }, { ':', 9, 102, 106 },
+    };
+
+    // Spanish release: its own menu font, small letters too (mixed case).
+    const Source kSourcesEs[] = {
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/001_SOUNDON.PCX", 548, 23 },    // 0 Sonido:
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/007_AUDIO.PCX", 100, 26 },            // 1 Audio
+        { "/STATES/MENU/IMAGES/MAIN/015_CREDITS.PCX", 144, 26 },                  // 2 Créditos
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/005_DETAIL.PCX", 280, 26 },   // 3 Detalle: mínimo
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/006_CHATMACROS.PCX", 240, 26 },   // 4 Editar macros
+        { "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/007_SAVEGAME.PCX", 280, 33 },    // 5 Guardar el juego
+        { "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/001_NEWGAME.PCX", 216, 31 },     // 6 Juego nuevo
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/013_MUSICON.PCX", 548, 23 },    // 7 Música:
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/001_LEVELRACING.PCX", 256, 26 },  // 8 Nivelar carrera
+        { "/STATES/MENU/IMAGES/MAIN/008_OPTIONS.PCX", 156, 32 },                  // 9 Opciones
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/008_PREVIOUSMENU.PCX", 152, 31 }, // 10 Regresar
+        { "/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX", 304, 33 },                     // 11 Terminar el juego
+        { "/STATES/MENU/IMAGES/MAIN/001_SINGLEPLAYER.PCX", 188, 33 },             // 12 Un jugador
+        { "/STATES/MENU/IMAGES/MAIN/003_MULTIPLAYER.PCX", 284, 33 },              // 13 Varios jugadores
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/009_AMBIENTON.PCX", 344, 23 },  // 14 Ambiente: activado
+        { "/STATES/MENU/IMAGES/MAIN/005_REPLAYMOVIES.PCX", 368, 33 },             // 15 Volver a ver películas
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/006_DETAIL.PCX", 280, 26 },   // 16 Detalle: máximo
+        { "/STATES/MENU/IMAGES/MAIN/010_HELP.PCX", 108, 33 },                     // 17 Ayuda
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/010_DISPLAY.PCX", 228, 26 },          // 18 Visualización
+    };
+    const GlyphRef kGlyphsEs[] = {
+        { ':', 0, 105, 111 }, { 'A', 1, 0, 23 }, { 'C', 2, 0, 22 }, { 'D', 3, 1, 25 }, { 'E', 4, 0, 22 },
+        { 'G', 5, 0, 24 }, { 'J', 6, 0, 20 }, { 'M', 7, 1, 25 }, { 'N', 8, 1, 23 }, { 'O', 9, 0, 24 },
+        { 'R', 10, 1, 25 }, { 'S', 0, 1, 18 }, { 'T', 11, 0, 22 }, { 'U', 12, 1, 24 }, { 'V', 13, 0, 24 },
+        { 'a', 13, 26, 43 }, { 'b', 14, 51, 66 }, { 'c', 15, 280, 297 }, { 'd', 12, 130, 149 }, { 'e', 13, 247, 263 },
+        { 'g', 12, 91, 110 }, { 'i', 13, 60, 69 }, { 'j', 12, 54, 67 }, { 'l', 15, 46, 54 }, { 'm', 11, 58, 88 },
+        { 'n', 12, 26, 44 }, { 'o', 12, 151, 169 }, { 'p', 15, 217, 236 }, { 'r', 12, 171, 183 }, { 's', 13, 91, 106 },
+        { 't', 2, 91, 104 }, { 'u', 12, 69, 89 }, { 'v', 15, 56, 75 }, { 'x', 16, 195, 213 }, { 'y', 17, 24, 43 },
+        { 'z', 18, 119, 135 }, { 0x00E1, 16, 176, 193 }, { 0x00E9, 2, 39, 56 }, { 0x00ED, 15, 269, 278 }, { 0x00F3, 18, 187, 205 },
+        { 0x00FA, 7, 27, 45 },
+    };
+
+    // Portuguese release: its own menu font, small letters too (mixed case).
+    const Source kSourcesPt[] = {
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/001_SOUNDON.PCX", 500, 33 },    // 0 Som: ligado
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/007_AUDIO.PCX", 100, 26 },            // 1 Audio
+        { "/STATES/MENU/IMAGES/MAIN/015_CREDITS.PCX", 144, 26 },                  // 2 Créditos
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/005_DETAIL.PCX", 244, 26 },   // 3 Detalhe: baixo
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/006_CHATMACROS.PCX", 240, 26 },   // 4 Editar macros
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/009_FRONT.PCX", 296, 33 },    // 5 Frente: ligada
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/013_MUSICON.PCX", 544, 33 },    // 6 Música: ligada
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/001_LEVELRACING.PCX", 340, 26 },  // 7 Nível de dificuldade
+        { "/STATES/MENU/IMAGES/MAIN/008_OPTIONS.PCX", 124, 32 },                  // 8 Opções
+        { "/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX", 68, 25 },                     // 9 Sair
+        { "/STATES/MENU/IMAGES/MAIN/001_SINGLEPLAYER.PCX", 196, 33 },             // 10 Um jogador
+        { "/STATES/MENU/IMAGES/MAIN/003_MULTIPLAYER.PCX", 284, 33 },              // 11 Vários jogadores
+        { "/STATES/MENU/IMAGES/MAIN/005_REPLAYMOVIES.PCX", 420, 26 },             // 12 Exibir filmes novamente
+        { "/STATES/MENU/IMAGES/MAIN/010_HELP.PCX", 100, 33 },                     // 13 Ajuda
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/005_VOICEON.PCX", 248, 33 },    // 14 Voz: ligada
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/010_DISPLAY.PCX", 148, 33 },          // 15 Exibição
+    };
+    const GlyphRef kGlyphsPt[] = {
+        { ':', 0, 75, 82 }, { 'A', 1, 0, 23 }, { 'C', 2, 0, 22 }, { 'D', 3, 0, 24 }, { 'E', 4, 0, 22 },
+        { 'F', 5, 1, 21 }, { 'M', 6, 1, 30 }, { 'N', 7, 1, 24 }, { 'O', 8, 1, 25 }, { 'S', 9, 0, 20 },
+        { 'U', 10, 1, 25 }, { 'V', 11, 2, 26 }, { 'a', 12, 293, 311 }, { 'b', 12, 56, 75 }, { 'c', 7, 206, 224 },
+        { 'd', 10, 139, 158 }, { 'e', 11, 247, 263 }, { 'f', 12, 116, 124 }, { 'g', 10, 100, 119 }, { 'h', 3, 90, 109 },
+        { 'i', 11, 62, 71 }, { 'j', 10, 65, 78 }, { 'l', 12, 139, 150 }, { 'm', 10, 27, 55 }, { 'n', 12, 231, 250 },
+        { 'o', 10, 80, 98 }, { 'p', 8, 27, 45 }, { 'r', 10, 180, 192 }, { 's', 11, 93, 108 }, { 't', 12, 386, 399 },
+        { 'u', 13, 36, 55 }, { 'v', 12, 272, 291 }, { 'x', 3, 203, 222 }, { 'z', 14, 47, 64 }, { 0x00E1, 11, 28, 45 },
+        { 0x00E3, 15, 108, 125 }, { 0x00E7, 8, 47, 65 }, { 0x00E9, 2, 39, 56 }, { 0x00ED, 7, 26, 34 }, { 0x00F5, 8, 67, 84 },
+        { 0x00FA, 6, 32, 51 },
+    };
+
+    // Russian release: its own menu font, small letters too (mixed case).
+    const Source kSourcesRu[] = {
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/001_SOUNDON.PCX", 544, 35 },    // 0 Звук: Вкл
+        { "/STATES/MENU/IMAGES/MAIN/015_CREDITS.PCX", 164, 35 },                  // 1 Авторы
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/010_DISPLAY.PCX", 160, 35 },          // 2 Графика
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/009_FRONT.PCX", 352, 35 },    // 3 Передний план: Да
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/007_AUDIO.PCX", 120, 35 },            // 4 Звук
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/001_EDITPLAYERS.PCX", 264, 35 },      // 5 Игроки
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/006_CHATMACROS.PCX", 256, 35 },   // 6 Макросы
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/005_DETAIL.PCX", 252, 35 },   // 7 Графика: Низкая
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/016_MOVIES.PCX", 396, 35 },   // 8 Видео: Обычное
+        { "/STATES/MENU/IMAGES/MAIN/005_REPLAYMOVIES.PCX", 300, 36 },             // 9 Повтор видео
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/013_AREA.PCX", 548, 35 },     // 10 Размер игрового поля:
+        { "/STATES/MENU/IMAGES/MAIN/003_MULTIPLAYER.PCX", 260, 38 },              // 11 Сетевая игра
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/015_MOVIES.PCX", 396, 35 },   // 12 Видео: Упрощенное
+        { "/STATES/MENU/IMAGES/MAIN/001_SINGLEPLAYER.PCX", 292, 37 },             // 13 Одиночная игра
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/003_DIFFICULTY.PCX", 220, 35 },       // 14 Сложность игры
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/008_PREVIOUSMENU.PCX", 108, 35 }, // 15 Назад
+        { "/STATES/MENU/IMAGES/MAIN/008_OPTIONS.PCX", 164, 35 },                  // 16 Установки
+        { "/STATES/MENU/IMAGES/MAIN/010_HELP.PCX", 100, 35 },                     // 17 Помощь
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/005_CONTROLS.PCX", 200, 35 },         // 18 Управление
+        { "/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX", 96, 41 },                     // 19 Выход
+    };
+    const GlyphRef kGlyphsRu[] = {
+        { ':', 0, 54, 57 }, { 0x0410, 1, 36, 53 }, { 0x0412, 0, 75, 90 }, { 0x0413, 2, 30, 44 }, { 0x0414, 3, 193, 209 },
+        { 0x0417, 4, 33, 44 }, { 0x0418, 5, 88, 104 }, { 0x041C, 6, 73, 93 }, { 0x041D, 7, 122, 138 }, { 0x041E, 8, 93, 109 },
+        { 0x041F, 9, 66, 82 }, { 0x0420, 10, 2, 15 }, { 0x0421, 11, 61, 76 }, { 0x0423, 12, 93, 109 }, { 0x0430, 13, 149, 159 },
+        { 0x0431, 8, 111, 122 }, { 0x0432, 11, 115, 126 }, { 0x0433, 13, 195, 204 }, { 0x0434, 13, 66, 78 }, { 0x0435, 11, 78, 88 },
+        { 0x0436, 14, 59, 76 }, { 0x0437, 15, 47, 56 }, { 0x0438, 13, 80, 92 }, { 0x0439, 3, 98, 109 }, { 0x043A, 16, 116, 127 },
+        { 0x043B, 14, 33, 44 }, { 0x043C, 17, 34, 51 }, { 0x043D, 13, 94, 106 }, { 0x043E, 13, 108, 119 }, { 0x043F, 18, 50, 62 },
+        { 0x0440, 13, 206, 217 }, { 0x0441, 16, 39, 49 }, { 0x0442, 11, 90, 101 }, { 0x0443, 4, 58, 69 }, { 0x0444, 2, 71, 87 },
+        { 0x0445, 19, 45, 56 }, { 0x0447, 13, 121, 133 }, { 0x0449, 17, 66, 83 }, { 0x044B, 19, 28, 43 }, { 0x044C, 17, 85, 95 },
+        { 0x044F, 13, 161, 171 },
+    };
+
     // The tables of the release in use (Build()).
     const Source* kSources = kSourcesPl;
     int kSourceCount = 0;
     const GlyphRef* kGlyphs = kGlyphsPl;
     int kGlyphCount = 0;
     bool g_English = false;
+    // Releases whose menus use small letters too (Spanish, Portuguese,
+    // Russian): texts keep their case, letters hang below the line.
+    bool g_MixedCase = false;
 
     // The baseline sits on row 27 of a text picture, like in the original
     // 35-pixel menu pictures, so new items line up with the original ones.
@@ -444,13 +593,44 @@ namespace
             kSources = kSourcesPl; kSourceCount = (int)(sizeof(kSourcesPl) / sizeof(kSourcesPl[0]));
             kGlyphs = kGlyphsPl; kGlyphCount = (int)(sizeof(kGlyphsPl) / sizeof(kGlyphsPl[0]));
         }
-        else if (Lang::Code() == "en")
+        else if (Lang::Code() == "en" || Lang::Code() == "jp" || Lang::Code() == "ja")
         {
             kSources = kSourcesEn; kSourceCount = (int)(sizeof(kSourcesEn) / sizeof(kSourcesEn[0]));
             kGlyphs = kGlyphsEn; kGlyphCount = (int)(sizeof(kGlyphsEn) / sizeof(kGlyphsEn[0]));
             g_English = true;
             kUnderlineSource = 9;   // the O of OPTIONS
             kUnderlineX0 = 5; kUnderlineX1 = 31;
+        }
+        else if (Lang::Code() == "de")
+        {
+            kSources = kSourcesDe; kSourceCount = (int)(sizeof(kSourcesDe) / sizeof(kSourcesDe[0]));
+            kGlyphs = kGlyphsDe; kGlyphCount = (int)(sizeof(kGlyphsDe) / sizeof(kGlyphsDe[0]));
+            g_English = true;   // touching letters, no hotkey underline
+            kUnderlineSource = 3;   // (the German pictures have no underline)
+            kUnderlineX0 = 121; kUnderlineX1 = 141;
+        }
+        else if (Lang::Code() == "es" || Lang::Code() == "pt" || Lang::Code() == "ru")
+        {
+            const std::string code = Lang::Code();
+            if (code == "es")
+            {
+                kSources = kSourcesEs; kSourceCount = (int)(sizeof(kSourcesEs) / sizeof(kSourcesEs[0]));
+                kGlyphs = kGlyphsEs; kGlyphCount = (int)(sizeof(kGlyphsEs) / sizeof(kGlyphsEs[0]));
+            }
+            else if (code == "pt")
+            {
+                kSources = kSourcesPt; kSourceCount = (int)(sizeof(kSourcesPt) / sizeof(kSourcesPt[0]));
+                kGlyphs = kGlyphsPt; kGlyphCount = (int)(sizeof(kGlyphsPt) / sizeof(kGlyphsPt[0]));
+            }
+            else
+            {
+                kSources = kSourcesRu; kSourceCount = (int)(sizeof(kSourcesRu) / sizeof(kSourcesRu[0]));
+                kGlyphs = kGlyphsRu; kGlyphCount = (int)(sizeof(kGlyphsRu) / sizeof(kGlyphsRu[0]));
+            }
+            g_English = true;     // baseline from the whole picture
+            g_MixedCase = true;
+            kUnderlineSource = 0;
+            kUnderlineX0 = 0; kUnderlineX1 = 0;
         }
         else
         {
@@ -461,6 +641,26 @@ namespace
         g_Pics.resize(kSourceCount);
         for (int i = 0; i < kSourceCount; ++i)
         {
+            // English menus with other pictures (the Japanese release): the
+            // letters from the pictures it shares with the English release
+            if (kSources == kSourcesEn)
+            {
+                Resource probe(kSources[i].path);
+                shared_ptr<ResourceHandle> ph = g_pApp->GetResourceMgr()->VGetHandle(&probe);
+                Pic pp;
+                if (ph && ph->GetDataBuffer() && DecodePcx(ph->GetDataBuffer(), ph->GetSize(), pp) &&
+                    (pp.w != kSources[i].w || pp.h != kSources[i].h))
+                {
+                    LOG_WARNING(std::string("GameFont: English menus of another release (") + kSources[i].path + "), shared pictures only");
+                    kSources = kSourcesEnShared; kSourceCount = (int)(sizeof(kSourcesEnShared) / sizeof(kSourcesEnShared[0]));
+                    kGlyphs = kGlyphsEnShared; kGlyphCount = (int)(sizeof(kGlyphsEnShared) / sizeof(kGlyphsEnShared[0]));
+                    kUnderlineSource = 0;   // the A of AUDIO
+                    kUnderlineX0 = 4; kUnderlineX1 = 29;
+                    g_Pics.assign(kSourceCount, Pic());
+                    i = -1;
+                    continue;
+                }
+            }
             Resource res(kSources[i].path);
             shared_ptr<ResourceHandle> h = g_pApp->GetResourceMgr()->VGetHandle(&res);
             if (!h || !h->GetDataBuffer() || !DecodePcx(h->GetDataBuffer(), h->GetSize(), g_Pics[i]))
@@ -479,9 +679,32 @@ namespace
         for (int gi = 0; gi < kGlyphCount; ++gi)
         {
             const GlyphRef& r = kGlyphs[gi];
-            bool below = r.code == 'J' || r.code == 0x0118;   // J, Ę go under the line
+            // J, Ę go under the line; with small letters any letter may (g, j, p, у...)
+            bool below = g_MixedCase || r.code == 'J' || r.code == 0x0118;
             g_Glyphs[r.code] = Cut(g_Pics[r.src], r.x0, r.x1, below);
             if (r.code != ':') RemoveSpecks(g_Glyphs[r.code], 8);
+        }
+
+        // Releases with small letters: the letters as they are. The shapes
+        // put together below (L from E, J from U...) are capitals of the
+        // other font; the hotkey underline is not used by these menus.
+        if (g_MixedCase)
+        {
+            g_Underline.w = 1;
+            g_Underline.px.assign(kBelow, 0);
+            if (g_Glyphs.count(':'))
+            {
+                // '.' from the colon's lower dot
+                const Glyph& colon = g_Glyphs[':'];
+                auto parts = RowParts(colon);
+                if (parts.size() >= 2 && !Has('.'))
+                    g_Glyphs['.'] = Crop(Rows(colon, parts.back().first, parts.back().second));
+            }
+            for (auto it = g_Glyphs.begin(); it != g_Glyphs.end();)
+                it = it->second.w > 0 ? std::next(it) : g_Glyphs.erase(it);
+            g_Ok = true;
+            LOG_WARNING("GameFont: menu letters of the game ready, small letters too (" + ToStr((int)g_Glyphs.size()) + ")");
+            return;
         }
 
         // English menus have no J and Z. J: the right part of U (a stem
@@ -761,11 +984,48 @@ namespace
             o = Combine(o, dot, mid - dot.w - 2, dy);
             o = Combine(o, dot, mid + 2, dy);
             g_Glyphs[0x00D6] = o;
+            // Ä, Ü: the same dots over A and U (German texts of the port;
+            // the German release has its own Ü)
+            if (Has('A') && !Has(0x00C4))
+            {
+                Glyph a = g_Glyphs['A'];
+                int am = a.w / 2;
+                a = Combine(a, dot, am - dot.w - 2, dy);
+                g_Glyphs[0x00C4] = Combine(a, dot, am + 2, dy);
+            }
+            if (Has('U') && !Has(0x00DC))
+            {
+                Glyph u = g_Glyphs['U'];
+                int um = u.w / 2;
+                u = Combine(u, dot, um - dot.w - 2, dy);
+                g_Glyphs[0x00DC] = Combine(u, dot, um + 2, dy);
+            }
             // middle dot (between names): the colon's top dot at half height
             Glyph mdot = blank(dotTop.w + 8);
             int ddy = capMid - (colonParts[0].first + colonParts[0].second) / 2;
             g_Glyphs[0x00B7] = Combine(mdot, dotTop, 4, ddy);
         }
+
+        // Slashes (folder paths): the I, slanted (each row moved sideways);
+        // zero: the O (the menu letters have no digits).
+        if (Has('I'))
+        {
+            Glyph i = Crop(g_Glyphs['I']);
+            const int top = TopRow(i), bottom = kAbove;
+            const int lean = std::max(1, (bottom - top) * 2 / 5);
+            for (int back = 0; back < 2; ++back)
+            {
+                Glyph g = blank(i.w + lean + 2);
+                for (int y = 0; y < H; ++y)
+                {
+                    int t = std::min(std::max(y - top, 0), bottom - top);
+                    int dx = back ? t * lean / std::max(1, bottom - top) : (bottom - top - t) * lean / std::max(1, bottom - top);
+                    for (int x = 0; x < i.w; ++x) g.px[(size_t)y * g.w + x + dx + 1] = i.px[(size_t)y * i.w + x];
+                }
+                g_Glyphs[back ? '\\' : '/'] = g;
+            }
+        }
+        if (Has('O') && !Has('0')) g_Glyphs['0'] = g_Glyphs['O'];
 
         // Underline: one column from the middle of the original one.
         const Pic& u = g_Pics[kUnderlineSource];
@@ -809,8 +1069,38 @@ namespace
             case 0x00D3: case 0x00D6: return 'O';
             case 0x015A: case 0x0160: return 'S';
             case 0x0179: case 0x017B: return 'Z';
+            // Spanish / Portuguese marks (small letters keep their case)
+            case 0x00E0: case 0x00E1: case 0x00E2: case 0x00E3: case 0x00E4: return 'a';
+            case 0x00C0: case 0x00C1: case 0x00C2: case 0x00C3: case 0x00C4: return 'A';
+            case 0x00E7: return 'c';
+            case 0x00C7: return 'C';
+            case 0x00E8: case 0x00E9: case 0x00EA: return 'e';
+            case 0x00C8: case 0x00C9: case 0x00CA: return 'E';
+            case 0x00EC: case 0x00ED: case 0x00EE: return 'i';
+            case 0x00F1: return 'n';
+            case 0x00D1: return 'N';
+            case 0x00F2: case 0x00F3: case 0x00F4: case 0x00F5: case 0x00F6: return 'o';
+            case 0x00D2: case 0x00D4: case 0x00D5: return 'O';
+            case 0x00F9: case 0x00FA: case 0x00FB: case 0x00FC: return 'u';
+            case 0x00D9: case 0x00DA: case 0x00DB: case 0x00DC: return 'U';
+            case 0x0451: return 0x0435;   // ё -> е
+            case 0x0401: return 0x0415;   // Ё -> Е
             default: return cp;
         }
+    }
+
+    // The same letter in the other case (Latin, Latin-1, Cyrillic); 0: none.
+    uint32_t OtherCase(uint32_t cp)
+    {
+        if (cp >= 'a' && cp <= 'z') return cp - 32;
+        if (cp >= 'A' && cp <= 'Z') return cp + 32;
+        if (cp >= 0xE0 && cp <= 0xFE && cp != 0xF7) return cp - 32;
+        if (cp >= 0xC0 && cp <= 0xDE && cp != 0xD7) return cp + 32;
+        if (cp >= 0x0430 && cp <= 0x044F) return cp - 32;
+        if (cp >= 0x0410 && cp <= 0x042F) return cp + 32;
+        if (cp >= 0x0450 && cp <= 0x045F) return cp - 80;
+        if (cp >= 0x0400 && cp <= 0x040F) return cp + 80;
+        return 0;
     }
 
     std::vector<uint32_t> Decode(const std::string& s)
@@ -827,6 +1117,12 @@ namespace
             else { cp = c & 0x07; n = 4; }
             for (int k = 1; k < n && i + k < s.size(); ++k) cp = (cp << 6) | ((uint8_t)s[i + k] & 0x3F);
             i += n;
+            if (g_MixedCase)
+            {
+                // the case stays (FindGlyph falls back to the other one)
+                out.push_back(cp);
+                continue;
+            }
             // upper case
             if (cp >= 'a' && cp <= 'z') cp -= 32;
             switch (cp)
@@ -858,6 +1154,15 @@ namespace
     {
         auto it = g_Glyphs.find(cp);
         if (it == g_Glyphs.end()) it = g_Glyphs.find(BaseLetter(cp));
+        if (it == g_Glyphs.end() && g_MixedCase)
+        {
+            // a letter the menus have only in the other case
+            if (uint32_t o = OtherCase(cp))
+            {
+                it = g_Glyphs.find(o);
+                if (it == g_Glyphs.end()) it = g_Glyphs.find(BaseLetter(o));
+            }
+        }
         return it == g_Glyphs.end() ? nullptr : &it->second;
     }
 
@@ -883,9 +1188,10 @@ namespace
         return best;
     }
 
+    int s_Gap = -1;   // (GameFont::Reset)
+
     int NormalGap()
     {
-        static int s_Gap = -1;
         if (s_Gap >= 0) return s_Gap;
         const char* letters = "ABCDEFGHIKMNOPRSTUWYZ";
         std::vector<int> gaps;
@@ -930,11 +1236,76 @@ namespace
         }
         return out;
     }
+
+    // Selected item: a light glow around the letters, then the letters a
+    // bit brighter (px: W x H RGBA, the letters on a transparent ground).
+    void ActiveLook(std::vector<uint32_t>& px, int W, int H)
+    {
+        std::vector<uint8_t> a((size_t)W * H), glow((size_t)W * H, 0);
+        for (size_t i = 0; i < px.size(); ++i) a[i] = (uint8_t)(px[i] >> 24);
+        for (int y = 0; y < H; ++y)
+            for (int x = 0; x < W; ++x)
+            {
+                int m = 0;
+                for (int dy = -2; dy <= 2; ++dy)
+                    for (int dx = -2; dx <= 2; ++dx)
+                    {
+                        int xx = x + dx, yy = y + dy;
+                        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+                        int v = a[(size_t)yy * W + xx];
+                        if (dx * dx + dy * dy > 5) v = v / 2;
+                        m = std::max(m, v);
+                    }
+                glow[(size_t)y * W + x] = (uint8_t)m;
+            }
+        std::vector<uint32_t> out((size_t)W * H, 0);
+        for (size_t i = 0; i < px.size(); ++i)
+        {
+            uint32_t g = glow[i] * 85 / 100;
+            uint32_t halo = (g << 24) | (0xD8u << 16) | (0xF4u << 8) | 0xFFu;   // RGBA little end: R=FF G=F4 B=D8
+            uint32_t c = px[i];
+            if (c >> 24)
+            {
+                uint32_t r = std::min<uint32_t>(255, (c & 0xFF) * 115 / 100 + 30);
+                uint32_t gg = std::min<uint32_t>(255, ((c >> 8) & 0xFF) * 115 / 100 + 30);
+                uint32_t b = std::min<uint32_t>(255, ((c >> 16) & 0xFF) * 115 / 100 + 25);
+                c = (c & 0xFF000000u) | (b << 16) | (gg << 8) | r;
+            }
+            out[i] = Blend(halo, c);
+        }
+        px.swap(out);
+    }
+
+    bool LoadPcx(const std::string& path, Pic& pic)
+    {
+        if (!g_pApp || !g_pApp->GetResourceMgr()) return false;
+        Resource res(path);
+        shared_ptr<ResourceHandle> h = g_pApp->GetResourceMgr()->VGetHandle(&res);
+        return h && h->GetDataBuffer() && DecodePcx(h->GetDataBuffer(), h->GetSize(), pic);
+    }
 }
 
 namespace GameFont
 {
     int ExtraTop() { return kAbove - kOriginalAbove; }
+
+    bool MixedCase() { return Available() && g_MixedCase; }
+
+    void Reset()
+    {
+        g_Tried = false;
+        g_Ok = false;
+        g_English = false;
+        g_MixedCase = false;
+        g_Pics.clear();
+        g_Glyphs.clear();
+        g_Underline = Glyph();
+        s_Gap = -1;
+        kSources = kSourcesPl; kSourceCount = 0;
+        kGlyphs = kGlyphsPl; kGlyphCount = 0;
+        kUnderlineSource = 0;
+        kUnderlineX0 = 3; kUnderlineX1 = 39;
+    }
 
     bool Available()
     {
@@ -945,6 +1316,9 @@ namespace GameFont
     bool RenderPixels(const std::string& utf8, Look look, int underline, Pixels& out)
     {
         if (!Available()) return false;
+        // Menus with small letters lack some letters altogether: no text
+        // with holes in it (the callers use an ordinary font then).
+        if (g_MixedCase && !Covers(utf8)) return false;
 
         // Lines of glyph codes.
         std::vector<std::vector<uint32_t>> lines(1);
@@ -958,9 +1332,8 @@ namespace GameFont
             uint32_t prev = 0;
             for (uint32_t cp : l)
             {
-                auto it = g_Glyphs.find(cp);
-                if (it == g_Glyphs.end()) it = g_Glyphs.find(BaseLetter(cp));
-                w += (it != g_Glyphs.end()) ? it->second.w - Kern(prev, cp) : kSpace;
+                const Glyph* g = FindGlyph(cp);
+                w += g ? g->w - Kern(prev, cp) : kSpace;
                 prev = cp;
             }
             return w;
@@ -981,12 +1354,11 @@ namespace GameFont
             uint32_t prev = 0;
             for (uint32_t cp : lines[li])
             {
-                auto it = g_Glyphs.find(cp);
-                if (it == g_Glyphs.end()) it = g_Glyphs.find(BaseLetter(cp));
-                if (it == g_Glyphs.end()) { x += kSpace; prev = cp; continue; }
+                const Glyph* pg = FindGlyph(cp);
+                if (!pg) { x += kSpace; prev = cp; continue; }
                 x -= Kern(prev, cp);
                 prev = cp;
-                const Glyph& g = it->second;
+                const Glyph& g = *pg;
                 for (int y = 0; y < GH; ++y)
                     for (int gx = 0; gx < g.w; ++gx)
                     {
@@ -1030,40 +1402,7 @@ namespace GameFont
         }
         else if (look == Look::Active)
         {
-            // Light glow around the letters, then the letters a bit brighter.
-            std::vector<uint8_t> a((size_t)W * H), glow((size_t)W * H, 0);
-            for (size_t i = 0; i < px.size(); ++i) a[i] = (uint8_t)(px[i] >> 24);
-            for (int y = 0; y < H; ++y)
-                for (int x = 0; x < W; ++x)
-                {
-                    int m = 0;
-                    for (int dy = -2; dy <= 2; ++dy)
-                        for (int dx = -2; dx <= 2; ++dx)
-                        {
-                            int xx = x + dx, yy = y + dy;
-                            if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-                            int v = a[(size_t)yy * W + xx];
-                            if (dx * dx + dy * dy > 5) v = v / 2;
-                            m = std::max(m, v);
-                        }
-                    glow[(size_t)y * W + x] = (uint8_t)m;
-                }
-            std::vector<uint32_t> out((size_t)W * H, 0);
-            for (size_t i = 0; i < px.size(); ++i)
-            {
-                uint32_t g = glow[i] * 85 / 100;
-                uint32_t halo = (g << 24) | (0xD8u << 16) | (0xF4u << 8) | 0xFFu;   // RGBA little end: R=FF G=F4 B=D8
-                uint32_t c = px[i];
-                if (c >> 24)
-                {
-                    uint32_t r = std::min<uint32_t>(255, (c & 0xFF) * 115 / 100 + 30);
-                    uint32_t gg = std::min<uint32_t>(255, ((c >> 8) & 0xFF) * 115 / 100 + 30);
-                    uint32_t b = std::min<uint32_t>(255, ((c >> 16) & 0xFF) * 115 / 100 + 25);
-                    c = (c & 0xFF000000u) | (b << 16) | (gg << 8) | r;
-                }
-                out[i] = Blend(halo, c);
-            }
-            px.swap(out);
+            ActiveLook(px, W, H);
         }
 
         out.w = W;
@@ -1163,6 +1502,10 @@ namespace GameFont
         if (gpuScales) SDL_SetTextureScaleMode(texture, SDL_ScaleModeLinear);
 #endif
         std::shared_ptr<Image> image(new Image(texture));
+#if defined(RECLAW_SDL_SMOOTH)
+        // menu letters: smoothed like the menu's PCX pictures ("POWROT")
+        image->FollowSmoothing();
+#endif
 #if defined(__PSL1GHT__) || defined(__3DS__)
         if (rescale) image->SetLogicalSize(p.w, p.h);
 #endif
@@ -1175,7 +1518,7 @@ namespace GameFont
         for (uint32_t cp : Decode(utf8))
         {
             if (cp == ' ' || cp == '|' || cp == '\n') continue;
-            if (g_Glyphs.count(cp) || g_Glyphs.count(BaseLetter(cp))) continue;
+            if (FindGlyph(cp)) continue;
             return false;
         }
         return true;
@@ -1264,6 +1607,24 @@ namespace GameFont
         Paste(out, p, 0, 0);
         return out;
     }
+
+    std::shared_ptr<Image> ActivePicture(const std::string& inactivePath, const std::string& activePath)
+    {
+        Pic in, act;
+        if (!LoadPcx(inactivePath, in) || !LoadPcx(activePath, act)) return nullptr;
+        if (in.w > act.w || in.h > act.h) return nullptr;
+        // the normal picture's letters, where they are in the selected one
+        // (the same size in the game's menus; otherwise centred)
+        const int ox = (act.w - in.w) / 2, oy = (act.h - in.h) / 2;
+        Pixels p;
+        p.w = act.w; p.h = act.h;
+        p.px.assign((size_t)p.w * p.h, 0);
+        for (int y = 0; y < in.h; ++y)
+            for (int x = 0; x < in.w; ++x)
+                p.px[(size_t)(y + oy) * p.w + x + ox] = in.px[(size_t)y * in.w + x];
+        ActiveLook(p.px, p.w, p.h);
+        return ToImage(p);
+    }
 }
 
 // ---------------------------------------------------------------- MenuFont
@@ -1289,6 +1650,9 @@ namespace MenuFont
             { "MAIN/015_CREDITS.PCX", "Twórcy", "Credits" },
             { "MAIN/010_HELP.PCX", "Pomoc", "Help" },
             { "MAIN/012_QUIT.PCX", "Wyjście", "Quit" },
+            { "QUIT/005_AREYOUSURE.PCX", "Na pewno wyjść?", "Are You Sure?" },
+            { "QUIT/001_YES.PCX", "Tak", "Yes" },
+            { "QUIT/003_NO.PCX", "Nie", "No" },
             { "REPLAYMOVIES/033_TITLE.PCX", "Odtwórz film", "Replay Movies" },
             { "REPLAYMOVIES/001_MOVIEONE.PCX", "1. Wstęp", "1. Intro" },
             { "REPLAYMOVIES/004_MOVIETWO.PCX", "2. Wstęp, część 2", "2. Intro, Part 2" },
@@ -1383,6 +1747,8 @@ namespace MenuFont
             if (c >= 0xC0 && c <= 0xDE && c != 0xD7) return c + 32;
             if ((c >= 0x100 && c <= 0x137) || (c >= 0x14A && c <= 0x177)) return (c % 2 == 0) ? c + 1 : c;
             if ((c >= 0x139 && c <= 0x148) || (c >= 0x179 && c <= 0x17E)) return (c % 2 == 1) ? c + 1 : c;
+            if (c >= 0x410 && c <= 0x42F) return c + 32;   // Cyrillic
+            if (c >= 0x400 && c <= 0x40F) return c + 80;
             return c;
         }
 
@@ -1424,12 +1790,14 @@ namespace MenuFont
 
         TTF_Font* FontOfSize(int px)
         {
-            static std::map<int, TTF_Font*> s_Fonts;
-            auto it = s_Fonts.find(px);
+            // (by font file too: it changes with the language, Options > Language)
+            static std::map<std::pair<std::string, int>, TTF_Font*> s_Fonts;
+            const std::string path = Lang::TextFont();
+            auto it = s_Fonts.find({ path, px });
             if (it != s_Fonts.end()) return it->second;
             if (!TTF_WasInit() && TTF_Init() != 0) return nullptr;
-            TTF_Font* pFont = TTF_OpenFont(Platform::SplashFont().c_str(), px);
-            s_Fonts[px] = pFont;
+            TTF_Font* pFont = TTF_OpenFont(path.c_str(), px);
+            s_Fonts[{ path, px }] = pFont;
             return pFont;
         }
     }
@@ -1444,6 +1812,18 @@ namespace MenuFont
     {
         g_Reclaw = on ? 1 : 0;
         PortSettings::SetInt("menu_font", g_Reclaw);
+    }
+
+    bool IsShaded()
+    {
+        static int s_Shaded = -1;
+        if (s_Shaded < 0) s_Shaded = PortSettings::GetInt("menu_font_shadow", 0) != 0 ? 1 : 0;
+        return !IsReclaw() && PortSettings::GetInt("menu_font_shadow", s_Shaded) != 0;
+    }
+
+    void SetShaded(bool on)
+    {
+        PortSettings::SetInt("menu_font_shadow", on ? 1 : 0);
     }
 
     const char* PictureText(const std::string& path, bool polish)
@@ -1462,7 +1842,9 @@ namespace MenuFont
             }
         }
         if (!pBest) return nullptr;
-        return polish ? pBest->pl : pBest->en;
+        if (polish) return pBest->pl;
+        // Other languages: lang/<code>/menu/strings.txt (English when missing)
+        return Lang::Code() == "en" ? pBest->en : Lang::Tr(pBest->pl, pBest->en);
     }
 
     std::string Prettify(const std::string& upperUtf8, bool polish)

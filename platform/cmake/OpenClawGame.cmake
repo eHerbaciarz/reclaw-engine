@@ -114,6 +114,17 @@ function(openclaw_stage_bundle name dir config)
     set(outputs
         "${dir}/config.xml" "${dir}/ASSETS.ZIP" "${dir}/clacon.ttf" "${dir}/console02.tga"
         "${dir}/splash.ttf" "${dir}/subtitles.ttf" "${dir}/music/soundfont.sf3")
+    # translations of the port's texts (pl/en are built in, xx is the template)
+    file(GLOB lang_files CONFIGURE_DEPENDS "${OPENCLAW_REPO}/Build_Release/lang/*/menu/strings.txt")
+    foreach(f ${lang_files})
+        get_filename_component(code_dir "${f}" DIRECTORY)
+        get_filename_component(code_dir "${code_dir}" DIRECTORY)
+        get_filename_component(code "${code_dir}" NAME)
+        if(NOT code MATCHES "^(pl|en|xx)$")
+            list(APPEND outputs "${dir}/lang/${code}/menu/strings.txt")
+            list(APPEND assets "${f}")
+        endif()
+    endforeach()
     add_custom_command(OUTPUT ${outputs}
         COMMAND bash "${OPENCLAW_REPO}/scripts/stage_bundle.sh" "${dir}" "${config}"
         DEPENDS ${assets} "${config}" "${OPENCLAW_REPO}/scripts/stage_bundle.sh"

@@ -967,9 +967,11 @@ void ClawPhysics::VAddDynamicActor(WeakActorPtr pActor)
     fixtureDef.shape = &polygonShape;
     pBody->CreateFixture(&fixtureDef);
 
-    // Add foot sensor
+    // Add foot sensor - 2 px narrower each side than the body: as wide as it,
+    // it brushed a wall Claw rose along, and each tile of the wall counted as
+    // ground (walk animation in the air; MK 07.12)
     float sensorHeight = PixelsToMeters(24);
-    polygonShape.SetAsBox(b2BodySize.x / 2 - PixelsToMeters(2), sensorHeight / 2, b2Vec2(0, (b2BodySize.y / 2) + PixelsToMeters(10)), 0);
+    polygonShape.SetAsBox(b2BodySize.x / 2 - PixelsToMeters(4), sensorHeight / 2, b2Vec2(0, (b2BodySize.y / 2) + PixelsToMeters(10)), 0);
     fixtureDef.shape = &polygonShape;
     fixtureDef.isSensor = true;
     fixtureDef.userData = (void*)FixtureType_FootSensor;
@@ -1914,6 +1916,22 @@ RaycastResult ClawPhysics::VRayCast(const Point& fromPoint, const Point& toPoint
 
 // HACK: THIS WHOLE METHOD IS A HACK AND IT DOES NOT DO WHAT IT SHOULD DO
 // THIS IS TIGHTLY COUPLED TO CLAW'S CROUCHING
+void ClawPhysics::VSetBoxSize(uint32_t actorId, const Point& size)
+{
+    if (m_pWorld->IsLocked()) { m_PendingCalls.push_back([=]() mutable { VSetBoxSize(actorId, size); }); return; }
+    b2Body* pBody = FindBox2DBody(actorId);
+    if (!pBody) return;
+    for (b2Fixture* pFixture = pBody->GetFixtureList(); pFixture; pFixture = pFixture->GetNext())
+    {
+        if (pFixture->IsSensor() || pFixture->GetShape()->GetType() != b2Shape::e_polygon) continue;
+        b2PolygonShape* pShape = static_cast<b2PolygonShape*>(pFixture->GetShape());
+        const b2Vec2 center = pShape->m_centroid;
+        pShape->SetAsBox(PixelsToMeters((float)size.x) / 2, PixelsToMeters((float)size.y) / 2, center, 0);
+    }
+    pBody->ResetMassData();
+    pBody->SetAwake(true);
+}
+
 void ClawPhysics::VScaleActor(uint32_t actorId, double scale)
 {
     if (m_pWorld->IsLocked()) { m_PendingCalls.push_back([=]() mutable { VScaleActor(actorId, scale); }); return; }

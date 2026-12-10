@@ -1,3 +1,4 @@
+#include <cmath>
 #include "../Graphics2D/Stereo3D.h"
 #include <SDL2/SDL.h>
 #include "Scene.h"
@@ -47,18 +48,22 @@ void SDL2TilePlaneSceneNode::VRender(Scene* pScene)
     float movementRatioX = pProperties->movementPercentX / 100.0f;
     float movementRatioY = pProperties->movementPercentY / 100.0f;
 
-    // Planes that scroll slower (background) are placed by the middle of the
-    // view, so a wider or narrower view (widescreen / classic 4:3, zoom) shows
-    // more or less round the same spot instead of moving them; at the game's
-    // own 640x480 this is exactly the original x * ratio. (Not before the
-    // plane's start: there is nothing left of it.)
-    float parallaxCameraPosX = (float) cameraRect.x * movementRatioX + (movementRatioX - 1.0f) * (cameraRect.w - 640) / 2.0f;
-    float parallaxCameraPosY = (float) cameraRect.y * movementRatioY + (movementRatioY - 1.0f) * (cameraRect.h - 480) / 2.0f;
-    if (movementRatioX != 1.0f && parallaxCameraPosX < 0.0f) parallaxCameraPosX = 0.0f;
-    if (movementRatioY != 1.0f && parallaxCameraPosY < 0.0f) parallaxCameraPosY = 0.0f;
+    // Planes that scroll at another speed (background, front) move with the
+    // middle of the view, as in CLAW.EXE: the plane's point under the middle
+    // of the screen is the middle's level position times the plane's speed.
+    // (It was the top-left corner's: in level 1 the front plane (125 %
+    // vertically) came 60 px lower and the background (50 %) 160 px further
+    // left than in the original - MK's recording 07.12; a wider or narrower
+    // view keeps the same spot in the middle.) A plane that does not wrap
+    // has nothing before its start.
+    float parallaxCameraPosX = ((float) cameraRect.x + cameraRect.w / 2.0f) * movementRatioX - cameraRect.w / 2.0f;
+    float parallaxCameraPosY = ((float) cameraRect.y + cameraRect.h / 2.0f) * movementRatioY - cameraRect.h / 2.0f;
+    if (movementRatioX != 1.0f && !pProperties->isWrappedX && parallaxCameraPosX < 0.0f) parallaxCameraPosX = 0.0f;
+    if (movementRatioY != 1.0f && !pProperties->isWrappedY && parallaxCameraPosY < 0.0f) parallaxCameraPosY = 0.0f;
 
-    int32_t startCol = (int32_t)(parallaxCameraPosX / tilePixelWidth) - numTilesPadding;
-    int32_t startRow = (int32_t)(parallaxCameraPosY / tilePixelHeight) - numTilesPadding;
+    // (floor: the position can be negative on a wrapping plane)
+    int32_t startCol = (int32_t)std::floor(parallaxCameraPosX / tilePixelWidth) - numTilesPadding;
+    int32_t startRow = (int32_t)std::floor(parallaxCameraPosY / tilePixelHeight) - numTilesPadding;
 
     // We need to add 2 due to startCol/startRow + colTilesToRender/rowTilesToRender float->int casting
     int32_t colTilesToRender = (uint32_t)(cameraRect.w / tilePixelWidth) + 2 + numTilesPadding;
@@ -70,16 +75,16 @@ void SDL2TilePlaneSceneNode::VRender(Scene* pScene)
     int32_t maxTileIdxY = pProperties->tilesOnAxisY;
     int32_t minTileIdxX = 0;
     int32_t minTileIdxY = 0;
-    // TODO: Wrap even when when out of bounds on the negative side
+    // (a wrapping plane repeats on the negative side too)
     if (pProperties->isWrappedX)
     {
         maxTileIdxX = INT32_MAX;
-        minTileIdxX = 0;
+        minTileIdxX = INT32_MIN;
     }
     if (pProperties->isWrappedY)
     {
         maxTileIdxY = INT32_MAX;
-        minTileIdxY = 0;
+        minTileIdxY = INT32_MIN;
     }
 
     // 3DS 3D slider: planes behind the action plane sink into the screen
@@ -99,7 +104,7 @@ void SDL2TilePlaneSceneNode::VRender(Scene* pScene)
         {
             continue;
         }
-        const int rowTileIndex = row % pProperties->tilesOnAxisY;
+        const int rowTileIndex = ((row % pProperties->tilesOnAxisY) + pProperties->tilesOnAxisY) % pProperties->tilesOnAxisY;
 
         for (col = startCol; col < (startCol + colTilesToRender) && col <= maxTileIdxX; col++)
         {
@@ -108,7 +113,7 @@ void SDL2TilePlaneSceneNode::VRender(Scene* pScene)
             {
                 continue;
             }
-            const int colTileIndex = col % pProperties->tilesOnAxisX;
+            const int colTileIndex = ((col % pProperties->tilesOnAxisX) + pProperties->tilesOnAxisX) % pProperties->tilesOnAxisX;
 
             Image* image = (*pImageList)[rowTileIndex * pProperties->tilesOnAxisX + colTileIndex];
 

@@ -174,6 +174,14 @@ void InputRecorder::OnSdlEvent(const SDL_Event& e)
     Event(std::string(e.type == SDL_KEYDOWN ? "down " : "up ") + SDL_GetKeyName(e.key.keysym.sym));
 }
 
+void InputRecorder::OnKeyThisStep(SDL_Keycode key, bool down)
+{
+    if (!s_Recording && !s_Armed) return;
+    const std::string what = std::string(down ? "down " : "up ") + SDL_GetKeyName(key);
+    if (s_Recording) Line("@" + std::to_string(s_Tick - s_Origin) + " " + what);
+    else s_Early.push_back("@0 " + what);
+}
+
 void InputRecorder::OnAppEvent(const AppEvent& e)
 {
     if (!s_Recording && !s_Armed) return;

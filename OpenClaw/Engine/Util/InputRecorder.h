@@ -17,6 +17,7 @@ namespace InputRecorder
     void Tick();                            // once per logic step, before the update
     void OnSdlEvent(const SDL_Event& e);    // keyboard events from the player
     void OnAppEvent(const AppEvent& e);     // pad events from the player
+    void OnKeyThisStep(SDL_Keycode key, bool down);   // a key used in the step running now (Windows mirror)
     void Flush();
 
     // The level runs with Claw in it and has finished opening (the roll):

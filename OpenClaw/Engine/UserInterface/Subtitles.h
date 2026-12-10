@@ -41,4 +41,7 @@ namespace Subtitles
 
     // Forget cached textures (the renderer changes / shuts down).
     void FreeTextures();
+
+    // Options > Language > subtitles: the tracks are looked for again.
+    void LanguageChanged();
 }
