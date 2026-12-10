@@ -176,8 +176,27 @@ static void ShowFatalErrorScreen(const std::vector<std::string>& lines,
 extern "C" void ReclawBootMark(const char* step);
 #endif
 
+#if !defined(__EMSCRIPTEN__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST) && !defined(__SWITCH__) && !defined(__vita__) && \
+    !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__WIIU__) && !defined(__ORBIS__) && !defined(__ANDROID__)
+int ReclawRenderMusic(const std::string& outDir, const std::string& rezPath, const std::string& soundFontPath, int rate);
+#define RECLAW_CAN_RENDER_MUSIC 1
+#endif
+
 int RunGameEngine(int argc, char** argv)
 {
+#ifdef RECLAW_CAN_RENDER_MUSIC
+    // Music for the PS2 / Dreamcast (no soundfont synth there):
+    //   RECLAW_RENDER_MUSIC=<folder> [RECLAW_REZ=data/en/CLAW.REZ]
+    //   [RECLAW_SOUNDFONT=music/soundfont.sf3] [RECLAW_MUSIC_RATE=22050]
+    // writes music/*.WAV and streams.txt there, then quits.
+    if (const char* out = getenv("RECLAW_RENDER_MUSIC"))
+    {
+        const char* rez = getenv("RECLAW_REZ");
+        const char* sf = getenv("RECLAW_SOUNDFONT");
+        const char* rate = getenv("RECLAW_MUSIC_RATE");
+        return ReclawRenderMusic(out, rez ? rez : "data/en/CLAW.REZ", sf ? sf : "music/soundfont.sf3", rate ? atoi(rate) : 22050);
+    }
+#endif
 #if defined(__PS3__) || defined(__PSL1GHT__)
     ReclawBootMark("3 RunGameEngine");
 #endif

@@ -64,6 +64,9 @@ public:
     // Native-only: play an already decoded chunk (e.g. MENUBED.WAV) as music
     // on a dedicated channel. The caller keeps the chunk alive while it plays.
     bool PlayMusicChunk(Mix_Chunk *pChunk, bool looping);
+    // Music streamed from a file on disk (PS2: pre-rendered level music,
+    // music/*.WAV - only a small buffer in memory).
+    bool PlayMusicFile(const std::string &path, bool looping);
 
     void SetSoundVolume(float volume) override;
     void SetMusicVolume(float volume) override;

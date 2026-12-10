@@ -1,9 +1,12 @@
 #include <SDL2/SDL.h>
 #include <fstream>
 #include <vector>
+#include <algorithm>
+#include <cctype>
 
 #include "Audio.h"
 #include "../Platform/Platform.h"
+#include "../Logger/Logger.h"
 #include "../Events/EventMgr.h"
 #include "../Events/Events.h"
 #include "AudioSystemFactory.h"
@@ -214,6 +217,76 @@ void Audio::PlayMusicChunk(std::shared_ptr<Mix_Chunk> pChunk, bool looping)
     pMixer->PlayMusicChunk(m_pMusicChunk.get(), looping);
 #else
     (void)pChunk; (void)looping;
+#endif
+}
+
+// "/LEVEL1/MUSIC/PLAY.XMI" -> "LEVEL1_MUSIC_PLAY.WAV" (SDL2MixerSystem.cpp: the renderer uses it too)
+std::string ReclawMusicStreamName(const std::string& gamePath)
+{
+    std::string s;
+    for (char c : gamePath)
+    {
+        c = (c == '\\') ? '/' : (char)toupper((unsigned char)c);
+        if (c == '/' && s.empty()) continue;
+        s += (c == '/') ? '_' : c;
+    }
+    const size_t dot = s.rfind('.');
+    if (dot != std::string::npos) s = s.substr(0, dot);
+    return s + ".WAV";
+}
+
+namespace
+{
+    // music/streams.txt: the game paths with a pre-rendered file (read once)
+    std::vector<std::string>* MusicStreams()
+    {
+        static std::vector<std::string>* s_Streams = NULL;
+        if (s_Streams) return s_Streams;
+        s_Streams = new std::vector<std::string>();
+        SDL_RWops* rw = SDL_RWFromFile((Platform::RootDir() + "music/streams.txt").c_str(), "rb");
+        if (!rw) return s_Streams;
+        std::string text;
+        char buf[1024];
+        size_t n;
+        while ((n = SDL_RWread(rw, buf, 1, sizeof(buf))) > 0) text.append(buf, n);
+        SDL_RWclose(rw);
+        size_t start = 0;
+        while (start < text.size())
+        {
+            size_t end = text.find_first_of("\r\n", start);
+            if (end == std::string::npos) end = text.size();
+            if (end > start) s_Streams->push_back(ReclawMusicStreamName(text.substr(start, end - start)));
+            start = end + 1;
+        }
+        std::sort(s_Streams->begin(), s_Streams->end());
+        LOG_WARNING("Music: " + std::to_string((int)s_Streams->size()) + " pre-rendered pieces (music/streams.txt)");
+        return s_Streams;
+    }
+}
+
+bool Audio::HasMusicStream(const std::string& gamePath)
+{
+#if !defined(__EMSCRIPTEN__) && !defined(OPENCLAW_MIDI_RPC)
+    const std::vector<std::string>* pStreams = MusicStreams();
+    return std::binary_search(pStreams->begin(), pStreams->end(), ReclawMusicStreamName(gamePath));
+#else
+    (void)gamePath;
+    return false;
+#endif
+}
+
+bool Audio::PlayMusicStream(const std::string& gamePath, bool looping)
+{
+#if !defined(__EMSCRIPTEN__) && !defined(OPENCLAW_MIDI_RPC)
+    if (!HasMusicStream(gamePath)) return false;
+    SDL2MixerSystem* pMixer = static_cast<SDL2MixerSystem*>(m_audioSystem.get());
+    if (!pMixer) return false;
+    pMixer->StopMusic();
+    m_pMusicChunk.reset();
+    return pMixer->PlayMusicFile(Platform::RootDir() + "music/" + ReclawMusicStreamName(gamePath), looping);
+#else
+    (void)gamePath; (void)looping;
+    return false;
 #endif
 }
 
