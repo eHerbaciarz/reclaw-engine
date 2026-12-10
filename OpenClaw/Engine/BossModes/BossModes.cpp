@@ -91,12 +91,25 @@ namespace
     // In words: the list is drawn in the game's menu letters (no digits)
     std::string LevelWords(int level)
     {
-        static const char* pl[] = { "", "pierwszy", "drugi", "trzeci", "czwarty", "piąty", "szósty", "siódmy",
-                                    "ósmy", "dziewiąty", "dziesiąty", "jedenasty", "dwunasty", "trzynasty", "czternasty" };
-        static const char* en[] = { "", "one", "two", "three", "four", "five", "six", "seven",
-                                    "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen" };
         if (level < 1 || level > 14) return LevelText(level);
-        return Lang::Code() == "pl" ? std::string("poziom ") + pl[level] : std::string("level ") + en[level];
+        // (literal pairs, so scripts/make_lang_strings.py lists them)
+        const char* words[] = { "",
+            Lang::Tr("poziom pierwszy", "level one"),
+            Lang::Tr("poziom drugi", "level two"),
+            Lang::Tr("poziom trzeci", "level three"),
+            Lang::Tr("poziom czwarty", "level four"),
+            Lang::Tr("poziom piąty", "level five"),
+            Lang::Tr("poziom szósty", "level six"),
+            Lang::Tr("poziom siódmy", "level seven"),
+            Lang::Tr("poziom ósmy", "level eight"),
+            Lang::Tr("poziom dziewiąty", "level nine"),
+            Lang::Tr("poziom dziesiąty", "level ten"),
+            Lang::Tr("poziom jedenasty", "level eleven"),
+            Lang::Tr("poziom dwunasty", "level twelve"),
+            Lang::Tr("poziom trzynasty", "level thirteen"),
+            Lang::Tr("poziom czternasty", "level fourteen"),
+        };
+        return words[level];
     }
 
     std::string FormatTime(uint32_t ms)
@@ -634,7 +647,7 @@ namespace BossModes
         }
         else if (g_Phase == Phase::Lost)
         {
-            big = Lang::Tr("Porażka", "Defeat");
+            big = Lang::Tr("Porażka", "You lost!");
         }
         else if (g_RetryShownMs > 0)
         {

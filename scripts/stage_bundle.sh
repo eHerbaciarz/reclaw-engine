@@ -1,6 +1,8 @@
 #!/bin/bash
 # Copies the files that ship with the port (no game data) into a folder:
 #   config.xml ASSETS.ZIP clacon.ttf console02.tga splash.ttf subtitles.ttf music/soundfont.sf3
+#   lang/<code>/menu/strings.txt (translations of the port's texts; not pl/en,
+#   which are built in, nor the empty template xx)
 # Usage: scripts/stage_bundle.sh <out dir> [config.xml to use]
 set -e
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -13,6 +15,12 @@ cp "$REPO/Build_Release/clacon.ttf" "$REPO/Build_Release/console02.tga" "$OUT/"
 cp "$REPO/ThirdParty/Fonts/CinzelDecorative/CinzelDecorative-Bold.ttf" "$OUT/splash.ttf"
 cp "$REPO/Box2D/Data/DroidSans.ttf" "$OUT/subtitles.ttf"   # subtitles (Apache 2.0)
 cp "$REPO/Build_Release/music/soundfont.sf3" "$OUT/music/"
+for f in "$REPO"/Build_Release/lang/*/menu/strings.txt; do
+    code="$(basename "$(dirname "$(dirname "$f")")")"
+    case "$code" in pl|en|xx) continue ;; esac
+    mkdir -p "$OUT/lang/$code/menu"
+    cp "$f" "$OUT/lang/$code/menu/strings.txt"
+done
 rm -f "$OUT/ASSETS.ZIP"
 ZIPOUT="$(cd "$OUT" && pwd)/ASSETS.ZIP"
 if command -v zip >/dev/null 2>&1; then

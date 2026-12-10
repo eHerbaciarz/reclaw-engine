@@ -145,7 +145,9 @@ namespace Lang
                 if (w == 363) { g_Language = Polish; LOG_WARNING("Language: Polish (menu pictures of the Polish release)"); return; }
             }
         }
-        g_Language = Polish;
-        LOG_WARNING("Language: Polish (default, release not identified)");
+        // Neither the Polish nor the English menu pictures: another release
+        // (German, Italian...), so English is the better base.
+        g_Language = English;
+        LOG_WARNING("Language: English (default, release not identified)");
     }
 }

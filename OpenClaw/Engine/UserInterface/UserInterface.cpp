@@ -2539,7 +2539,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     bool usesGameFont = false;
     if (TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText"))
     {
-        const char* t = Lang::Code() == "en" ? pFontElem->Attribute("en") : (Lang::Code() == "pl" ? pFontElem->GetText() : nullptr);
+        const char* t = Lang::Code() == "pl" ? pFontElem->GetText() : pFontElem->Attribute("en");
         usesGameFont = t && GameFont::Available();
     }
     if (!usesGameFont)
@@ -2579,10 +2579,16 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     if (TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText"))
     {
         // The element's text is Polish; en="..." gives the English one (items
-        // without it keep their pictures in the English release).
+        // without it keep their pictures in the English release). Other
+        // languages: the English text through lang/<code>/menu/strings.txt
+        // (the English one when it is not translated).
+        std::string translated;
         const char* fontText = pFontElem->GetText();
-        if (Lang::Code() == "en") fontText = pFontElem->Attribute("en");
-        else if (Lang::Code() != "pl") fontText = nullptr;
+        if (Lang::Code() != "pl")
+        {
+            fontText = pFontElem->Attribute("en");
+            if (fontText && Lang::Code() != "en") fontText = (translated = Lang::Tr(fontText, fontText)).c_str();
+        }
         if (fontText && GameFont::Available())
         {
             int underline = 0;
@@ -2671,14 +2677,18 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     ITEM_STEP("credits/controls");
     // Options > Graphics > Font: ReClaw - the text this item shows
     if ((m_Type == MenuItemType_Button || m_Type == MenuItemType_Text) &&
-        !pElem->FirstChildElement("GameFontCredits") && !pElem->FirstChildElement("GameFontControls") &&
-        (Lang::Code() == "pl" || Lang::Code() == "en"))
+        !pElem->FirstChildElement("GameFontCredits") && !pElem->FirstChildElement("GameFontControls"))
     {
-        const bool polish = Lang::Code() == "pl";
+        const std::string code = Lang::Code();
+        const bool polish = code == "pl";
+        // Sentence case ("Nowa gra", "Nouvelle partie"); Title Case only in
+        // English and German ("New Game", "Neues Spiel").
+        const bool sentenceCase = code != "en" && code != "de";
         if (TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText"))
         {
             const char* t = polish ? pFontElem->GetText() : pFontElem->Attribute("en");
-            if (t) m_ReclawText = MenuFont::Prettify(t, polish);
+            if (t && !polish && code != "en") t = Lang::Tr(t, t);
+            if (t) m_ReclawText = MenuFont::Prettify(t, sentenceCase);
         }
         if (m_ReclawText.empty())
         {

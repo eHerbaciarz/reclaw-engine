@@ -1534,7 +1534,9 @@ namespace MenuFont
             }
         }
         if (!pBest) return nullptr;
-        return polish ? pBest->pl : pBest->en;
+        if (polish) return pBest->pl;
+        // Other languages: lang/<code>/menu/strings.txt (English when missing)
+        return Lang::Code() == "en" ? pBest->en : Lang::Tr(pBest->pl, pBest->en);
     }
 
     std::string Prettify(const std::string& upperUtf8, bool polish)

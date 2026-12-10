@@ -166,7 +166,11 @@ namespace
     void ExtractAndroidBundle(const std::string& to)
     {
         static const char* kFiles[] = { "config.xml", "ASSETS.ZIP", "clacon.ttf", "console02.tga",
-                                        "splash.ttf", "subtitles.ttf", "music/soundfont.sf3" };
+                                        "splash.ttf", "subtitles.ttf", "music/soundfont.sf3",
+                                        // translations (scripts/stage_bundle.sh)
+                                        "lang/de/menu/strings.txt", "lang/fr/menu/strings.txt",
+                                        "lang/es/menu/strings.txt", "lang/it/menu/strings.txt",
+                                        "lang/pt/menu/strings.txt" };
         const std::string stamp = std::string(__DATE__ " " __TIME__);
         {
             std::ifstream in(to + "bundle.stamp");
@@ -183,7 +187,9 @@ namespace
                 SDL_Log("Android bundle: %s not in the APK", name);
                 continue;
             }
-            std::ofstream out(to + name, std::ios::binary);
+            const std::string target = to + name;
+            MakeDirs(target.substr(0, target.find_last_of('/') + 1));
+            std::ofstream out(target, std::ios::binary);
             char buf[64 * 1024];
             size_t n;
             while ((n = SDL_RWread(src, buf, 1, sizeof(buf))) > 0) out.write(buf, n);
