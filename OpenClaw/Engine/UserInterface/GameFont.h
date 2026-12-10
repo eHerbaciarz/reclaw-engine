@@ -38,6 +38,9 @@ namespace GameFont
     // Spanish, Portuguese, Russian releases: menu letters in both cases
     // (texts keep their case; some letters are missing - see Covers).
     bool MixedCase();
+    // Forget the letters (other game data: Options > Language); they are cut
+    // again from the new menu pictures when next needed.
+    void Reset();
 
     // Rows the pictures have above the top of an original 35-pixel menu
     // picture (room for accents); menu items draw them that much higher.

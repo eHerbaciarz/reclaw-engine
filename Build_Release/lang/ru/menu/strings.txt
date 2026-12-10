@@ -309,4 +309,3 @@ MOVIE LANGUAGE: ITALIAN = Язык видео: итальянский
 MOVIE LANGUAGE: PORTUGUESE = Язык видео: португальский
 MOVIE LANGUAGE: RUSSIAN = Язык видео: русский
 MOVIE LANGUAGE: JAPANESE = Язык видео: японский
-THE GAME LANGUAGE CHANGES|AFTER A RESTART OF THE GAME = Язык игры сменится|после перезапуска игры

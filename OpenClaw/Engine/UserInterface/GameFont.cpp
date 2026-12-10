@@ -1188,9 +1188,10 @@ namespace
         return best;
     }
 
+    int s_Gap = -1;   // (GameFont::Reset)
+
     int NormalGap()
     {
-        static int s_Gap = -1;
         if (s_Gap >= 0) return s_Gap;
         const char* letters = "ABCDEFGHIKMNOPRSTUWYZ";
         std::vector<int> gaps;
@@ -1289,6 +1290,22 @@ namespace GameFont
     int ExtraTop() { return kAbove - kOriginalAbove; }
 
     bool MixedCase() { return Available() && g_MixedCase; }
+
+    void Reset()
+    {
+        g_Tried = false;
+        g_Ok = false;
+        g_English = false;
+        g_MixedCase = false;
+        g_Pics.clear();
+        g_Glyphs.clear();
+        g_Underline = Glyph();
+        s_Gap = -1;
+        kSources = kSourcesPl; kSourceCount = 0;
+        kGlyphs = kGlyphsPl; kGlyphCount = 0;
+        kUnderlineSource = 0;
+        kUnderlineX0 = 3; kUnderlineX1 = 39;
+    }
 
     bool Available()
     {
@@ -1773,12 +1790,14 @@ namespace MenuFont
 
         TTF_Font* FontOfSize(int px)
         {
-            static std::map<int, TTF_Font*> s_Fonts;
-            auto it = s_Fonts.find(px);
+            // (by font file too: it changes with the language, Options > Language)
+            static std::map<std::pair<std::string, int>, TTF_Font*> s_Fonts;
+            const std::string path = Lang::TextFont();
+            auto it = s_Fonts.find({ path, px });
             if (it != s_Fonts.end()) return it->second;
             if (!TTF_WasInit() && TTF_Init() != 0) return nullptr;
-            TTF_Font* pFont = TTF_OpenFont(Lang::TextFont().c_str(), px);
-            s_Fonts[px] = pFont;
+            TTF_Font* pFont = TTF_OpenFont(path.c_str(), px);
+            s_Fonts[{ path, px }] = pFont;
             return pFont;
         }
     }

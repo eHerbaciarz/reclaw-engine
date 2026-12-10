@@ -327,12 +327,34 @@ namespace GameLanguages
         LOG("Language page: " + setting + " " + cur + " -> " + next);
         if (setting == "game")
         {
-            Choose(next);
+            if (!SwitchNow(next)) Choose(next);   // (could not open it: on the next start)
             return;
         }
         PortSettings::SetString(SettingKey(setting), next);
         if (setting == "subtitles") Subtitles::LanguageChanged();
         else MoviePlayer::LanguageChanged();
+    }
+
+    bool SwitchNow(const std::string& code)
+    {
+        if (!g_pApp) return false;
+        const Entry* pick = nullptr;
+        for (const Entry& e : g_Languages) if (e.code == code) pick = &e;
+        if (!pick) return false;
+        if (code == g_Current) { Choose(code); return true; }
+        // the language first (the port's texts are picked from it)
+        const std::string before = g_pApp->GetGameConfig() ? g_pApp->GetGameConfig()->language : std::string();
+        if (g_pApp->GetGameConfig()) g_pApp->GetGameConfig()->language = code;
+        if (!g_pApp->SwitchGameData(pick->data))
+        {
+            if (g_pApp->GetGameConfig()) g_pApp->GetGameConfig()->language = before;
+            return false;
+        }
+        g_Current = code;
+        SaveChoice(code);
+        MoviePlayer::LanguageChanged();
+        LOG("Languages: now playing " + code + " (" + pick->data + ")");
+        return true;
     }
 
     std::string SubtitleLanguage()

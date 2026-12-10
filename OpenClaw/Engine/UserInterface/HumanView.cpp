@@ -2075,7 +2075,20 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
     {
         // A switch of the Language page: the next choice, the page shows it
         const std::string setting = pEvent->GetCode().substr(6);
+        const std::string before = GameLanguages::Current();
         GameLanguages::Cycle(setting);
+        if (setting == "game" && GameLanguages::Current() != before && g_pApp->GetGameLogic())
+        {
+            // Other game data now: the menu made again from it, back on this page
+            m_ScreenElements.clear();
+            m_pMenu.reset();
+            if (g_pApp->GetGameLogic()->VEnterMenu("MENU.XML") && m_pMenu)
+            {
+                IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Menu_SwitchPage("MenuPage_Options_Language")));
+                m_pMenu->FocusVisibleItem("LANG_GAME_");
+            }
+            return;
+        }
         if (m_pMenu)
         {
             m_pMenu->RefreshActivePageVisibility();

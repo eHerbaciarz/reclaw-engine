@@ -62,6 +62,8 @@ static void DrawRefilterProgress(int done, int total);
 
 #include "BaseGameApp.h"
 #include "../Race/RaceUi.h"
+#include "../UserInterface/GameFont.h"
+#include "../UserInterface/Subtitles.h"
 #if !defined(__EMSCRIPTEN__)
 #include "../Audio/Native/SoundFontTrim.h"
 #endif
@@ -2268,6 +2270,58 @@ bool BaseGameApp::InitializeResources(GameOptions &gameOptions) {
 
   LOG("Resource cache successfully initialized");
 
+  return true;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// BaseGameApp::SwitchGameData - Options > Language, the game data of another
+// language without restarting
+//---------------------------------------------------------------------------------------------------------------------
+bool BaseGameApp::SwitchGameData(const std::string& rezPath) {
+  if (!m_pResourceMgr || rezPath.empty()) return false;
+  LOG_WARNING("Switching the game data to " + rezPath);
+  const Uint32 t0 = SDL_GetTicks();
+
+  // Nothing may play or keep the old data's bytes
+  if (m_pAudio) {
+    m_pAudio->StopAllSounds();
+    m_pAudio->StopMusic();
+  }
+  PidResourceLoader::ClearKept();
+  WavResourceLoader::ClearKept();
+  if (std::shared_ptr<ResourceCache> pCache = GetResourceCache()) pCache->ClearKeptFiles();
+  m_pResourceMgr->VFlush();
+
+  IResourceMgr *pOld = m_pResourceMgr;
+  const std::string oldRez = m_GameOptions.rezArchive;
+  const std::string oldFolder = m_GameOptions.assetsFolder;
+  m_pResourceMgr = nullptr;
+  m_GameOptions.assetsFolder = "";
+  m_GameOptions.rezArchive = rezPath;
+  if (!InitializeResources(m_GameOptions)) {
+    LOG_ERROR("Could not open the game data " + rezPath + " - keeping " + oldRez);
+    if (m_pResourceMgr) m_RetiredResourceMgrs.push_back(m_pResourceMgr);
+    m_pResourceMgr = pOld;
+    m_GameOptions.rezArchive = oldRez;
+    m_GameOptions.assetsFolder = oldFolder;
+    Lang::Detect(m_GameOptions.language);
+    return false;
+  }
+  m_RetiredResourceMgrs.push_back(pOld);
+
+  // The language follows: the menu letters, subtitles, the menu's assets
+  GameFont::Reset();
+  Subtitles::LanguageChanged();
+  RaceUi::FreeTextCache();
+#if !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+  m_pResourceMgr->VPreload("/STATES/MENU/*", NULL, ORIGINAL_RESOURCE);
+#endif
+  m_pResourceMgr->VPreload("/GAME/FONTS/*", NULL, ORIGINAL_RESOURCE);
+  m_pResourceMgr->VPreload("/GAME/IMAGES/MENU/*", NULL, ORIGINAL_RESOURCE);
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+  m_pResourceMgr->VPreload("*", NULL, CUSTOM_RESOURCE);
+#endif
+  LOG_WARNING("Game data switched in " + ToStr((int)(SDL_GetTicks() - t0)) + " ms (language " + Lang::Code() + ")");
   return true;
 }
 

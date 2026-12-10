@@ -54,7 +54,13 @@ namespace GameLanguages
     // The two last ones are kept in port_settings.txt.
     std::vector<std::string> Choices(const std::string& setting);
     std::string Choice(const std::string& setting);
+    // (game: the next data language is used at once - SwitchNow)
     void Cycle(const std::string& setting);
+
+    // The game data of language `code` now (from the main menu): saved for
+    // the next start too. False when it could not be opened (nothing changes).
+    // The caller rebuilds the menu.
+    bool SwitchNow(const std::string& code);
 
     // The language of the subtitles (the game's when "auto").
     std::string SubtitleLanguage();

@@ -333,6 +333,13 @@ public:
   inline IResourceMgr *GetResourceMgr() const { return m_pResourceMgr; }
 
   BaseGameLogic *GetGameLogic() const { return m_pGame; }
+
+  // Options > Language: the game data of another language at once (from the
+  // main menu only): the resources of rezPath (CLAW.REZ or an Assets folder)
+  // replace the current ones, the port's texts and the menu letters follow.
+  // The caller rebuilds the menu. False (and nothing changed) when the new
+  // data cannot be opened.
+  bool SwitchGameData(const std::string& rezPath);
   HumanView *GetHumanView() const;
 
   // Single source of truth for "is a menu currently active" — the main menu,
@@ -443,6 +450,9 @@ protected:
 
   BaseGameLogic *m_pGame;
   IResourceMgr *m_pResourceMgr = nullptr;
+  // Resource managers of game data switched away from (SwitchGameData):
+  // emptied, but kept, as resources still held somewhere point into them.
+  std::vector<IResourceMgr *> m_RetiredResourceMgrs;
   EventMgr *m_pEventMgr;
   TTF_Font *m_pConsoleFont;
   Audio *m_pAudio;

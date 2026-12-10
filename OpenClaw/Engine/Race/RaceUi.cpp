@@ -51,18 +51,19 @@ namespace
 
     TTF_Font* OpenFont(int px)
     {
-        static std::map<int, TTF_Font*> s_Fonts;
-        auto it = s_Fonts.find(px);
+        // (by font file too: it changes with the language, Options > Language)
+        static std::map<std::pair<std::string, int>, TTF_Font*> s_Fonts;
+        const std::string fontPath = Lang::TextFont();
+        auto it = s_Fonts.find({ fontPath, px });
         if (it != s_Fonts.end()) return it->second;
         if (!TTF_WasInit() && TTF_Init() != 0) return nullptr;
-        const std::string fontPath = Lang::TextFont();
         const char* paths[] = { fontPath.c_str() };
         TTF_Font* font = nullptr;
         for (const char* p : paths)
         {
             if ((font = TTF_OpenFont(p, px)) != nullptr) break;
         }
-        s_Fonts[px] = font;
+        s_Fonts[{ fontPath, px }] = font;
         return font;
     }
 

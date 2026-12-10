@@ -309,4 +309,3 @@ MOVIE LANGUAGE: ITALIAN = Idioma de películas: italiano
 MOVIE LANGUAGE: PORTUGUESE = Idioma de películas: portugués
 MOVIE LANGUAGE: RUSSIAN = Idioma de películas: ruso
 MOVIE LANGUAGE: JAPANESE = Idioma de películas: japonés
-THE GAME LANGUAGE CHANGES|AFTER A RESTART OF THE GAME = El idioma del juego cambiará|al reiniciar el juego
