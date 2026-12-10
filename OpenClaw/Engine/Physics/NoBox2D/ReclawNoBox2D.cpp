@@ -28,7 +28,13 @@ namespace
     }
     const float32 kCell = 4.0f;                        // m (300 px) per index cell
 
-    inline int32 CellOf(float32 v) { return (int32)std::floor(v / kCell); }
+    // floor(v / kCell) without libm's floor (slow on the PS2's EE)
+    inline int32 CellOf(float32 v)
+    {
+        const float32 q = v * (1.0f / kCell);
+        const int32 i = (int32)q;
+        return (q < (float32)i) ? i - 1 : i;
+    }
 
     b2Shape* CloneShape(const b2Shape* shape)
     {
@@ -175,7 +181,8 @@ void b2Body::SynchronizeFixtures()
     {
         f->m_shape->ComputeAABB(&f->m_aabb, m_xf, 0);
     }
-    if (m_type == b2_staticBody && m_fixtureList) m_world->IndexDirty();
+    if (m_type == b2_staticBody) { if (m_fixtureList) m_world->IndexDirty(); }
+    else if (m_fixtureList) m_world->m_movingDirty = true;
 }
 
 void b2Body::SetTransform(const b2Vec2& position, float32 angle)
@@ -499,53 +506,114 @@ void b2World::ClearForces()
 void b2World::BuildIndex() const
 {
     m_indexDirty = false;
-    m_cells.clear();
+    // the still fixtures' fat boxes, in cells
+    int32 x0 = 0x7FFFFFFF, y0 = 0x7FFFFFFF, x1 = -0x7FFFFFFF, y1 = -0x7FFFFFFF;
     for (const b2Body* b = m_bodyList; b; b = b->m_next)
     {
         if (b->m_type != b2_staticBody || !b->m_active) continue;
-        for (b2Fixture* f = const_cast<b2Fixture*>(b->m_fixtureList); f; f = f->m_next)
+        for (const b2Fixture* f = b->m_fixtureList; f; f = f->m_next)
         {
             const b2AABB fat = Fat(f->m_aabb);
-            const int32 x0 = CellOf(fat.lowerBound.x), x1 = CellOf(fat.upperBound.x);
-            const int32 y0 = CellOf(fat.lowerBound.y), y1 = CellOf(fat.upperBound.y);
-            for (int32 y = y0; y <= y1; ++y)
-                for (int32 x = x0; x <= x1; ++x) m_cells.push_back(Cell{ x, y, f });
+            x0 = std::min<int32>(x0, CellOf(fat.lowerBound.x)); x1 = std::max<int32>(x1, CellOf(fat.upperBound.x));
+            y0 = std::min<int32>(y0, CellOf(fat.lowerBound.y)); y1 = std::max<int32>(y1, CellOf(fat.upperBound.y));
         }
     }
-    std::sort(m_cells.begin(), m_cells.end(), [](const Cell& p, const Cell& q) {
-        return p.y != q.y ? p.y < q.y : (p.x != q.x ? p.x < q.x : p.fixture < q.fixture);
-    });
+    m_gridItems.clear();
+    if (x0 > x1)
+    {
+        m_gridW = m_gridH = 0;
+        m_gridStart.assign(1, 0);
+        return;
+    }
+    m_gridX0 = x0; m_gridY0 = y0;
+    m_gridW = x1 - x0 + 1; m_gridH = y1 - y0 + 1;
+    m_gridStart.assign((size_t)m_gridW * m_gridH + 1, 0);
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        for (const b2Body* b = m_bodyList; b; b = b->m_next)
+        {
+            if (b->m_type != b2_staticBody || !b->m_active) continue;
+            for (b2Fixture* f = const_cast<b2Fixture*>(b->m_fixtureList); f; f = f->m_next)
+            {
+                const b2AABB fat = Fat(f->m_aabb);
+                const int32 cx0 = CellOf(fat.lowerBound.x) - x0, cx1 = CellOf(fat.upperBound.x) - x0;
+                const int32 cy0 = CellOf(fat.lowerBound.y) - y0, cy1 = CellOf(fat.upperBound.y) - y0;
+                for (int32 y = cy0; y <= cy1; ++y)
+                    for (int32 x = cx0; x <= cx1; ++x)
+                    {
+                        const size_t c = (size_t)y * m_gridW + x;
+                        if (pass == 0) ++m_gridStart[c + 1];
+                        else m_gridItems[--m_gridStart[c + 1]] = f;     // (filled from the end of its range)
+                    }
+            }
+        }
+        if (pass == 0)
+        {
+            for (size_t c = 1; c < m_gridStart.size(); ++c) m_gridStart[c] += m_gridStart[c - 1];
+            m_gridItems.resize(m_gridStart.back());
+        }
+    }
+    // (pass 1 counted each cell's end, m_gridStart[c + 1], down to its start)
+    const size_t n = (size_t)m_gridW * m_gridH;
+    for (size_t c = 0; c < n; ++c) m_gridStart[c] = m_gridStart[c + 1];
+    m_gridStart[n] = (uint32)m_gridItems.size();
 }
 
 template<typename F>
 void b2World::ForCandidates(const b2AABB& aabb, F&& f) const
 {
     if (m_indexDirty) BuildIndex();
+    if (m_movingDirty)
+    {
+        m_movingDirty = false;
+        m_movingBoxes.clear();
+        m_movingMaxWidth = 0.0f;
+        for (b2Fixture* fx : m_moving)
+        {
+            const b2AABB fat = Fat(fx->m_aabb);
+            m_movingBoxes.push_back(MovingBox{ fat.lowerBound.x, fat.lowerBound.y, fat.upperBound.x, fat.upperBound.y, fx });
+            m_movingMaxWidth = std::max(m_movingMaxWidth, fat.upperBound.x - fat.lowerBound.x);
+        }
+        std::sort(m_movingBoxes.begin(), m_movingBoxes.end(), [](const MovingBox& p, const MovingBox& q) {
+            return p.lx != q.lx ? p.lx < q.lx : p.fixture < q.fixture;
+        });
+    }
     const uint32 stamp = ++m_queryStamp;
     // (a callback may change the world: collect first)
     m_candidates.clear();
-    const int32 x0 = CellOf(aabb.lowerBound.x), x1 = CellOf(aabb.upperBound.x);
-    const int32 y0 = CellOf(aabb.lowerBound.y), y1 = CellOf(aabb.upperBound.y);
-    for (int32 y = y0; y <= y1; ++y)
+    if (m_gridW > 0)
     {
-        Cell key{ x0, y, NULL };
-        auto it = std::lower_bound(m_cells.begin(), m_cells.end(), key, [](const Cell& p, const Cell& q) {
-            return p.y != q.y ? p.y < q.y : p.x < q.x;
-        });
-        for (; it != m_cells.end() && it->y == y && it->x <= x1; ++it)
+        const int32 x0 = std::max<int32>(CellOf(aabb.lowerBound.x) - m_gridX0, 0), x1 = std::min<int32>(CellOf(aabb.upperBound.x) - m_gridX0, m_gridW - 1);
+        const int32 y0 = std::max<int32>(CellOf(aabb.lowerBound.y) - m_gridY0, 0), y1 = std::min<int32>(CellOf(aabb.upperBound.y) - m_gridY0, m_gridH - 1);
+        for (int32 y = y0; y <= y1; ++y)
+            for (int32 x = x0; x <= x1; ++x)
+            {
+                const size_t c = (size_t)y * m_gridW + x;
+                for (uint32 i = m_gridStart[c]; i < m_gridStart[c + 1]; ++i)
+                {
+                    b2Fixture* fx = m_gridItems[i];
+                    if (fx->m_queryStamp == stamp) continue;
+                    fx->m_queryStamp = stamp;
+                    if (b2TestOverlap(Fat(fx->m_aabb), aabb)) m_candidates.push_back(fx);
+                }
+            }
+    }
+    if (!m_movingBoxes.empty())
+    {
+        // boxes whose left edge is within [query left - widest, query right]
+        const float32 from = aabb.lowerBound.x - m_movingMaxWidth;
+        auto it = std::lower_bound(m_movingBoxes.begin(), m_movingBoxes.end(), from,
+                                   [](const MovingBox& p, float32 v) { return p.lx < v; });
+        for (; it != m_movingBoxes.end() && it->lx <= aabb.upperBound.x; ++it)
         {
+            if (it->ux < aabb.lowerBound.x || it->uy < aabb.lowerBound.y || it->ly > aabb.upperBound.y) continue;
             b2Fixture* fx = it->fixture;
-            if (fx->m_queryStamp == stamp) continue;
+            if (!fx->m_body->m_active || fx->m_queryStamp == stamp) continue;
             fx->m_queryStamp = stamp;
-            if (b2TestOverlap(Fat(fx->m_aabb), aabb)) m_candidates.push_back(fx);
+            m_candidates.push_back(fx);
         }
     }
-    for (b2Fixture* fx : m_moving)
-    {
-        if (!fx->m_body->m_active || fx->m_queryStamp == stamp) continue;
-        fx->m_queryStamp = stamp;
-        if (b2TestOverlap(Fat(fx->m_aabb), aabb)) m_candidates.push_back(fx);
-    }
+    if (m_candidates.empty()) return;
     std::vector<b2Fixture*> found;
     found.swap(m_candidates);
     for (b2Fixture* fx : found)

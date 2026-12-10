@@ -906,9 +906,14 @@ void BaseGameApp::StepLoop() {
             {
               extern int g_PerfBodiesMoving, g_PerfBodiesAwake, g_PerfContacts, g_PerfPhysicsSteps;
               const int n = std::max(1, g_PerfPhysicsSteps);
-              char phys[160];
-              snprintf(phys, sizeof(phys), "perf physics: %d moving bodies (%d awake), %d contacts per step",
-                       g_PerfBodiesMoving / n, g_PerfBodiesAwake / n, g_PerfContacts / n);
+              extern Uint64 g_PerfPhysPhase[6];
+              const double pf = 1000.0 / (double)SDL_GetPerformanceFrequency() / n;
+              char phys[300];
+              snprintf(phys, sizeof(phys), "perf physics: %d moving bodies (%d awake), %d contacts per step; ms/step: sensors %.2f, attached %.2f,"
+                       " bodies %.2f, move %.2f, resolve %.2f, pending %.2f",
+                       g_PerfBodiesMoving / n, g_PerfBodiesAwake / n, g_PerfContacts / n, g_PerfPhysPhase[0] * pf, g_PerfPhysPhase[1] * pf,
+                       g_PerfPhysPhase[2] * pf, g_PerfPhysPhase[3] * pf, g_PerfPhysPhase[4] * pf, g_PerfPhysPhase[5] * pf);
+              for (Uint64& t : g_PerfPhysPhase) t = 0;
               g_PerfBodiesMoving = g_PerfBodiesAwake = g_PerfContacts = g_PerfPhysicsSteps = 0;
               STARTUP_TRACE(phys);
               STARTUP_TRACE(std::string("perf memory: ") + MemStats::Report());

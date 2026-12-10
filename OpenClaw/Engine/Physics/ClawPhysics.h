@@ -122,7 +122,15 @@ private:
     bool m_StatsLogged = false;
     bool m_UseSensors = false;     // stage 2: still sensor actors outside Box2D
     TileWorld m_TileWorld;
-    struct TileBodyStart { uint32_t actorId; b2Body* pBody; b2Vec2 position; };
+    struct TileBodyStart { uint32_t actorId; b2Body* pBody; b2Vec2 position; uint32_t order; };
+    uint32_t m_LiteMasks = 0, m_LiteMasksAll = 0;   // (their masks)
+    struct LiteShape;
+    struct LitePeer { b2Body* pBody; LiteShape* pLite; float l, r; };   // (l, r: px at the start of the step)
+    float m_LitePeerWidth = 0.0f;
+    std::vector<LitePeer> m_LiteBits[32];           // bodies without fixtures by category bit (each step)
+    void RefreshLiteLists();
+    uint32_t m_LiteCats = 0, m_LiteCatsAll = 0;     // categories of the bodies without fixtures (not Claw's / all)
+    std::vector<b2Body*> m_ConvBodies;              // (bodies with converted sensors, sorted)
     std::vector<TileBodyStart> m_TileBodies;
     std::map<uint32_t, uint8_t> m_TileContacts;   // actor -> TileContact_* bits
     void ResolveTiles();

@@ -394,7 +394,7 @@ private:
     friend class b2Fixture;
     // Area index of the still bodies' fixtures (rebuilt when they change);
     // the moving ones (elevators) are few and looked through one by one.
-    void IndexDirty() { m_indexDirty = true; }
+    void IndexDirty() { m_indexDirty = true; m_movingDirty = true; }
     void BuildIndex() const;
     template<typename F> void ForCandidates(const b2AABB& aabb, F&& f) const;
 
@@ -409,10 +409,17 @@ private:
     b2Draw* m_debugDraw = NULL;
 
     mutable bool m_indexDirty = true;
+    mutable bool m_movingDirty = true;
     mutable uint32 m_queryStamp = 0;
     mutable std::vector<b2Fixture*> m_moving;          // fixtures of kinematic / dynamic bodies
-    struct Cell { int32 x, y; b2Fixture* fixture; };
-    mutable std::vector<Cell> m_cells;                 // (still fixtures, sorted by cell)
+    // still fixtures: a grid of cells (CSR: cell -> its fixtures)
+    mutable int32 m_gridX0 = 0, m_gridY0 = 0, m_gridW = 0, m_gridH = 0;
+    mutable std::vector<uint32> m_gridStart;           // W*H+1
+    mutable std::vector<b2Fixture*> m_gridItems;
+    // moving fixtures: their fat boxes sorted by left edge (rebuilt after they move)
+    struct MovingBox { float32 lx, ly, ux, uy; b2Fixture* fixture; };
+    mutable std::vector<MovingBox> m_movingBoxes;
+    mutable float32 m_movingMaxWidth = 0.0f;
     mutable std::vector<b2Fixture*> m_candidates;
 };
 
