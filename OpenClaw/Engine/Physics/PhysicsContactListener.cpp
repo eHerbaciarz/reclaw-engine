@@ -848,3 +848,96 @@ void ReclawDispatchSensorContact(bool begin, int typeA, Actor* pActorA, bool sta
         }
     }
 }
+
+//=====================================================================================================================
+// Tiles physics, stage 2e (tiles4): Claw has no fixtures - ClawPhysics finds the
+// platforms he stands on and calls this as the one-way ground branch above did
+// for an enabled contact (pTopLadder / pMoving: stand-ins for the contact).
+//=====================================================================================================================
+
+void ReclawDispatchGroundContact(bool begin, b2Fixture* pGround, b2Body* pBody, b2Contact* pTopLadder, b2Contact* pMoving)
+{
+    shared_ptr<PhysicsComponent> pPhysicsComponent = GetPhysicsComponentFromB2Body(pBody);
+    if (!pPhysicsComponent || !pBody->GetUserData()) return;
+    b2Body* pGroundBody = pGround->GetBody();
+    Actor* pActor = static_cast<Actor*>(pBody->GetUserData());
+    Actor* pGroundActor = static_cast<Actor*>(pGroundBody->GetUserData());
+    if (DbgContacts()) fprintf(stderr, "[contact] %d ground %s %s %s\n", g_ReclawPhysicsStep, begin ? "begin" : "end",
+                               pActor->GetName().c_str(), pGroundActor ? pGroundActor->GetName().c_str() : "(tile)");
+    if (begin)
+    {
+        if (pGround->GetUserData() == (void*)FixtureType_TopLadderGround)
+        {
+            pPhysicsComponent->SetTopLadderContact(pTopLadder);
+        }
+        pPhysicsComponent->AddOverlappingGround(pGround);
+
+        // Moving platform (elevator)
+        if (pGroundBody->GetType() == b2_kinematicBody)
+        {
+            if (shared_ptr<KinematicComponent> pKinematicComponent = GetKinematicComponentFromB2Body(pGroundBody))
+            {
+                pKinematicComponent->AddCarriedBody(pBody);
+            }
+            else if (shared_ptr<PathElevatorComponent> pPathElevatorComponent = GetPathElevatorComponentFromB2Body(pGroundBody))
+            {
+                pPathElevatorComponent->AddCarriedBody(pBody);
+            }
+            pPhysicsComponent->AddOverlappingKinematicBody(pGroundBody);
+            pMoving->SetFriction(100.0f);
+            pPhysicsComponent->SetMovingPlatformContact(pMoving);
+        }
+
+        if (pGroundBody->GetType() == b2_staticBody && pGroundActor)
+        {
+            bool bIsClaw = MakeStrongPtr(pActor->GetComponent<ClawControllableComponent>()) != nullptr;
+            if (bIsClaw)
+            {
+                if (shared_ptr<CrumblingPegAIComponent> pCrumblingPegComponent =
+                        MakeStrongPtr(pGroundActor->GetComponent<CrumblingPegAIComponent>(CrumblingPegAIComponent::g_Name)))
+                {
+                    pCrumblingPegComponent->OnContact(pBody);
+                }
+                if (shared_ptr<SteppingGroundComponent> pStepping = MakeStrongPtr(pGroundActor->GetComponent<SteppingGroundComponent>()))
+                {
+                    pStepping->OnActorContact(pActor);
+                }
+                if (shared_ptr<SpringBoardComponent> pSpring = MakeStrongPtr(pGroundActor->GetComponent<SpringBoardComponent>()))
+                {
+                    pSpring->OnActorBeginContact(pActor);
+                }
+                if (shared_ptr<ConveyorBeltComponent> pConveyor = MakeStrongPtr(pGroundActor->GetComponent<ConveyorBeltComponent>()))
+                {
+                    pConveyor->OnActorBeginContact(pActor);
+                }
+            }
+        }
+        return;
+    }
+
+    if (pGroundBody->GetType() == b2_kinematicBody)
+    {
+        if (shared_ptr<KinematicComponent> pKinematicComponent = GetKinematicComponentFromB2Body(pGroundBody))
+        {
+            pKinematicComponent->RemoveCarriedBody(pBody);
+        }
+        else if (shared_ptr<PathElevatorComponent> pPathElevatorComponent = GetPathElevatorComponentFromB2Body(pGroundBody))
+        {
+            pPathElevatorComponent->RemoveCarriedBody(pBody);
+        }
+        pPhysicsComponent->RemoveOverlappingKinematicBody(pGroundBody);
+        pPhysicsComponent->SetMovingPlatformContact(NULL);
+    }
+    pPhysicsComponent->RemoveOverlappingGround(pGround);
+    if (pGroundActor)
+    {
+        if (shared_ptr<SpringBoardComponent> pSpring = MakeStrongPtr(pGroundActor->GetComponent<SpringBoardComponent>()))
+        {
+            pSpring->OnActorEndContact(pActor);
+        }
+        if (shared_ptr<ConveyorBeltComponent> pConveyor = MakeStrongPtr(pGroundActor->GetComponent<ConveyorBeltComponent>()))
+        {
+            pConveyor->OnActorEndContact(pActor);
+        }
+    }
+}

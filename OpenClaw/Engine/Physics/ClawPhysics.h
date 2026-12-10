@@ -167,6 +167,7 @@ private:
         uint32_t category, mask;
         uint8_t type; bool circle, removed;
         bool converted;            // tiles3: made from a fixture of the body itself (projectiles, damage areas)
+        bool part, solid;          // tiles4: one of Claw's fixtures (solid: it stops him at tiles and platforms)
     };
     struct AttachedPair
     {
@@ -203,6 +204,7 @@ private:
         b2Vec2 platformStart;      // where that platform was before the step
         uint8_t type;              // fixture type of its solid fixture (tiles3: Crate, PowderKeg, Projectile)
         float restitution, friction;
+        bool parts;                // tiles4: box made from its attached parts (Claw), they meet the rest
     };
     bool m_UseLite = false;
     // Stage 2d (<PhysicsEngine>tiles3, experimental): projectiles, crates,
@@ -213,7 +215,28 @@ private:
     std::vector<uint32_t> m_Converted;        // m_Attached indices made from a body's own fixtures
     std::map<b2Body*, LiteShape> m_Lite;
     void TryMakeLite(b2Body* pBody);
-    struct PlatRect { float l, t, r, b; bool oneWay; uint32_t actorId; };
+    struct PlatRect { float l, t, r, b; bool oneWay; uint32_t actorId; b2Fixture* pFixture; uint8_t type; };
+
+    // Stage 2e (<PhysicsEngine>tiles4, experimental): Claw without fixtures.
+    // His fixtures are attached parts; what Box2D's contacts did for him -
+    // standing on platforms, elevators carrying him, ladder tops, crumbling
+    // pegs, springboards, ladders, the foot sensor - is done here. The
+    // contacts PhysicsComponent keeps (ladder top, moving platform) are
+    // stand-ins it switches off / sets the friction of, read back here.
+    struct StandInContact : b2Contact
+    {
+        StandInContact() { m_flags = e_enabledFlag; m_friction = 0.0f; }
+        void Evaluate(b2Manifold*, const b2Transform&, const b2Transform&) override {}
+    };
+    struct ControllerLite
+    {
+        std::vector<b2Fixture*> ground;       // platforms he stands on (AddOverlappingGround)
+        StandInContact top, moving;
+    };
+    bool m_UseLite4 = false;
+    std::map<b2Body*, ControllerLite> m_Ctrl;
+    std::vector<b2Fixture*> m_GroundScratch;
+    void UpdateControllerGround(b2Body* pBody, ControllerLite& c, const std::vector<b2Fixture*>& now);
     std::vector<PlatRect> m_PlatScratch;      // (reused every step: no allocations)
     std::vector<b2Fixture*> m_PlatFound;
 };
