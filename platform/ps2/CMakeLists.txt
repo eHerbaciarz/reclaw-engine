@@ -15,6 +15,12 @@
 cmake_minimum_required(VERSION 3.16)
 project(ReClawPS2 C CXX)
 
+# No Box2D on PS2: the tile physics without Box2D's solver (tiles5) only -
+# Box2D's contacts, solver, broad-phase tree and joints are not built
+# (docs/FIZYKA_KAFELKI.md). -DRECLAW_NO_BOX2D=OFF builds it with Box2D.
+if (NOT DEFINED RECLAW_NO_BOX2D)
+    set(RECLAW_NO_BOX2D ON)
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/OpenClawGame.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/BundledSDL.cmake")
 

@@ -28,8 +28,8 @@
 // PhysicsContactListener.cpp: the listener's one-way ground branch (tiles4: Claw on a platform)
 extern void ReclawDispatchGroundContact(bool begin, b2Fixture* pGround, b2Body* pBody, b2Contact* pTopLadder, b2Contact* pMoving);
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
 #include <cstdlib>
+#if (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)) && !defined(RECLAW_NO_BOX2D)
 namespace
 {
     // (static initialisation: before anything else has split the heap)
@@ -220,6 +220,11 @@ bool ClawPhysics::VInitialize()
 #if !defined(__EMSCRIPTEN__)
     // the tester (desktop) picks it without touching config.xml
     if (const char* env = getenv("RECLAW_PHYSICS")) engine = env;
+#endif
+#if defined(RECLAW_NO_BOX2D)
+    // built without Box2D: the tile physics with no Box2D solver is all there is
+    if (engine != "tiles5") LOG_WARNING("Physics: built without Box2D - <PhysicsEngine>" + engine + " -> tiles5");
+    engine = "tiles5";
 #endif
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
     if ((engine == "tiles" || engine == "tiles2" || engine == "tiles3" || engine == "tiles4" || engine == "tiles5") && b2_treeStaticBuffer)
@@ -498,11 +503,23 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
 #endif
         // memory: Box2D's allocations (+ its tree reserve and the world with its
         // 100 KB stack), the tiles' and sensors' arrays
+#if defined(RECLAW_NO_BOX2D)
+        // (no Box2D: its stand-in's bodies, fixtures, shapes and area index)
+        const int box2dKB = (int)((m_pWorld->GetBodyCount() * sizeof(b2Body) +
+                                   fixtures * (sizeof(b2Fixture) + sizeof(b2PolygonShape) + 2 * 12) + sizeof(b2World)) / 1024);
+#else
         const int box2dKB = (b2_allocBytes + b2_treeStaticBytes + (int)sizeof(b2World)) / 1024;
+#endif
         const size_t ownBytes = m_TileWorld.MemoryBytes() + m_SensorGrid.MemoryBytes() +
                                 m_SensorFixes.capacity() * sizeof(SensorFix) + m_SensorActors.capacity() * sizeof(SensorActor) +
                                 m_Attached.capacity() * sizeof(AttachedSensor) + m_SensorIndex.size() * 40;
-        LOG_WARNING("Physics memory: Box2D " + ToStr(box2dKB) + " KB" +
+        LOG_WARNING(std::string("Physics memory: ") +
+#if defined(RECLAW_NO_BOX2D)
+                    "no Box2D, bodies and fixtures " +
+#else
+                    "Box2D " +
+#endif
+                    ToStr(box2dKB) + " KB" +
                     (m_UseTiles ? ", tiles and sensors " + ToStr((int)(ownBytes / 1024)) + " KB" : std::string()));
         LOG_WARNING("Physics " + std::string(m_UseTiles ? "tiles" : "Box2D") + ": Box2D bodies " + ToStr(m_pWorld->GetBodyCount()) +
                     ", fixtures " + ToStr(fixtures) + ", broad-phase proxies " + ToStr(m_pWorld->GetProxyCount()) +
