@@ -234,6 +234,8 @@ private:
         StandInContact top, moving;
     };
     bool m_UseLite4 = false;
+    bool m_CreatingBody = false;  // (VAddActorBody adding its fixture list)
+    bool m_UseLite5 = false;      // stage 2f (tiles5): no moving body has fixtures, no Box2D solver
     std::map<b2Body*, ControllerLite> m_Ctrl;
     std::vector<b2Fixture*> m_GroundScratch;
     void UpdateControllerGround(b2Body* pBody, ControllerLite& c, const std::vector<b2Fixture*>& now);

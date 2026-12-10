@@ -59,7 +59,7 @@
 		<ClawRunningSpeed>5</ClawRunningSpeed>
 		<SpringBoardSpringHeight>UNUSED</SpringBoardSpringHeight>
 		<SpringBoardSpringSpeed>11</SpringBoardSpringSpeed>
-      <!-- box2d (default), tiles (new tile physics) tiles2 (+ stage 2c), tiles3 (+ 2d: crates, kegs, projectiles) or tiles4 (+ 2e: Claw, platforms, ladders), all experimental - docs/FIZYKA_KAFELKI.md -->
+      <!-- box2d (default), tiles (new tile physics) tiles2 (+ stage 2c), tiles3 (+ 2d: crates, kegs, projectiles), tiles4 (+ 2e: Claw, platforms, ladders) or tiles5 (+ 2f: no Box2D solver), all experimental - docs/FIZYKA_KAFELKI.md -->
       <PhysicsEngine>box2d</PhysicsEngine>
       <!-- 1: keys / pad buttons pressed in levels saved for the tester (save/rec_*.txt, [rec] lines in the log) -->
       <RecordInput>0</RecordInput>

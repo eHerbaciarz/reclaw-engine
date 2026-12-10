@@ -222,7 +222,7 @@ bool ClawPhysics::VInitialize()
     if (const char* env = getenv("RECLAW_PHYSICS")) engine = env;
 #endif
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
-    if ((engine == "tiles" || engine == "tiles2" || engine == "tiles3" || engine == "tiles4") && b2_treeStaticBuffer)
+    if ((engine == "tiles" || engine == "tiles2" || engine == "tiles3" || engine == "tiles4" || engine == "tiles5") && b2_treeStaticBuffer)
     {
         // Tiles physics: ~1000 fixtures at most, not 8000 - the 576 KB
         // reserve goes back to the heap, the tree starts at 4096 nodes (144 KB)
@@ -251,7 +251,7 @@ bool ClawPhysics::VInitialize()
     bodyDef.type = b2_staticBody;
     m_pTiles = m_pWorld->CreateBody(&bodyDef);
 
-    m_UseTiles = (engine == "tiles" || engine == "tiles2" || engine == "tiles3" || engine == "tiles4");
+    m_UseTiles = (engine == "tiles" || engine == "tiles2" || engine == "tiles3" || engine == "tiles4" || engine == "tiles5");
     m_UseSensors = m_UseTiles;
 #if !defined(__EMSCRIPTEN__)
     // (tester: stage 1 alone, RECLAW_TILE_SENSORS=0)
@@ -262,9 +262,10 @@ bool ClawPhysics::VInitialize()
     if (const char* env = getenv("RECLAW_TILE_ATTACHED")) m_UseAttached = m_UseSensors && *env != '0';
 #endif
     m_Attached.clear(); m_AttachedFree.clear(); m_AttachedPairs.clear();
-    m_UseLite = m_UseAttached && (engine == "tiles2" || engine == "tiles3" || engine == "tiles4");
-    m_UseLite3 = m_UseLite && (engine == "tiles3" || engine == "tiles4");
-    m_UseLite4 = m_UseLite && engine == "tiles4";
+    m_UseLite = m_UseAttached && (engine == "tiles2" || engine == "tiles3" || engine == "tiles4" || engine == "tiles5");
+    m_UseLite3 = m_UseLite && (engine == "tiles3" || engine == "tiles4" || engine == "tiles5");
+    m_UseLite4 = m_UseLite && (engine == "tiles4" || engine == "tiles5");
+    m_UseLite5 = m_UseLite && engine == "tiles5";
     m_Ctrl.clear();
     m_Lite.clear();
     m_Converted.clear();
@@ -272,7 +273,7 @@ bool ClawPhysics::VInitialize()
     m_TileContacts.clear();
     m_SensorFixes.clear(); m_SensorActors.clear(); m_SensorIndex.clear();
     m_SensorGrid.Clear(); m_SensorPairs.clear(); m_SensorGridDirty = false;
-    LOG(std::string("Physics: ") + (m_UseLite4 ? "tiles4 (stage 2e, experimental)" : m_UseLite3 ? "tiles3 (stage 2d, experimental)" : m_UseLite ? "tiles2 (stage 2c, experimental)" : m_UseTiles ? "tiles (TileWorld + Box2D for actors)" : "Box2D"));
+    LOG(std::string("Physics: ") + (m_UseLite5 ? "tiles5 (stage 2f, experimental)" : m_UseLite4 ? "tiles4 (stage 2e, experimental)" : m_UseLite3 ? "tiles3 (stage 2d, experimental)" : m_UseLite ? "tiles2 (stage 2c, experimental)" : m_UseTiles ? "tiles (TileWorld + Box2D for actors)" : "Box2D"));
 
     return true;
 }
@@ -547,6 +548,14 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
         }
     }
 
+    if (m_UseLite5)
+    {
+        // tiles5: no moving body has fixtures - Box2D's solver has nothing to
+        // do; every body is moved alone (gravity, forces, its speed)
+        m_pWorld->IntegrateOnly(msDiff / 1000.0f);
+    }
+    else
+    {
 #if defined(RECLAW_LIGHT_PHYSICS)
     // Handhelds, PS3: Box2D's recommended solver iterations (8 / 3) instead of 10 / 8;
     // the bodies here are simple (boxes on tiles), the difference is not visible.
@@ -554,6 +563,7 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
 #else
     m_pWorld->Step(msDiff / 1000.0f, 10, 8);
 #endif
+    }
 
     if (m_UseTiles)
     {
@@ -1211,7 +1221,9 @@ void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
             actorFixtureDef.size = actorBodyDef->size;
         }
 
+        m_CreatingBody = true;
         AddActorFixtureToBody(pBody, &actorFixtureDef);
+        m_CreatingBody = false;
     }
 
     if (m_UseLite)
@@ -1239,6 +1251,36 @@ void ClawPhysics::AddActorFixtureToBody(b2Body* pBody, const ActorFixtureDef* pF
     assert(pFixtureDef);
     if (m_UseAttached && TryAttachSensor(pBody, pFixtureDef))
     {
+        return;
+    }
+    if (m_UseLite5 && !m_CreatingBody && pBody->GetType() == b2_dynamicBody && pBody->GetUserData())
+    {
+        // tiles5: a fixture added to a moving body later is an attached part (Claw's rope sensor)
+        AttachedSensor a{};
+        a.ownerId = static_cast<Actor*>(pBody->GetUserData())->GetGUID();
+        a.pBody = pBody;
+        a.category = pFixtureDef->collisionFlag;
+        a.mask = pFixtureDef->collisionMask;
+        a.type = (uint8_t)pFixtureDef->fixtureType;
+        a.converted = true;
+        a.part = true;
+        a.solid = !pFixtureDef->isSensor;
+        if (pFixtureDef->collisionShape == "Circle")
+        {
+            a.circle = true;
+            a.l = (float)pFixtureDef->offset.x; a.t = (float)pFixtureDef->offset.y; a.r = (float)pFixtureDef->size.x / 2;
+        }
+        else
+        {
+            const float hw = (float)pFixtureDef->size.x / 2, hh = (float)pFixtureDef->size.y / 2;
+            a.l = (float)pFixtureDef->offset.x - hw; a.r = (float)pFixtureDef->offset.x + hw;
+            a.t = (float)pFixtureDef->offset.y - hh; a.b = (float)pFixtureDef->offset.y + hh;
+        }
+        uint32_t index;
+        if (!m_AttachedFree.empty()) { index = m_AttachedFree.back(); m_AttachedFree.pop_back(); m_Attached[index] = a; }
+        else { index = (uint32_t)m_Attached.size(); m_Attached.push_back(a); }
+        m_Converted.push_back(index);
+        if (!m_Ctrl.count(pBody)) m_Ctrl[pBody];
         return;
     }
 
@@ -1413,6 +1455,11 @@ void ClawPhysics::VCreateTrigger(WeakActorPtr pActor, const Point& pos, Point& s
     fixtureDef.userData = (void*)FixtureType_Trigger;
     fixtureDef.isSensor = true;
     pBody->CreateFixture(&fixtureDef);
+
+    if (m_UseLite5 && !isStatic)
+    {
+        TryMakeLite(pBody);
+    }
 
     m_ActorToBodyMap.insert(std::make_pair(pStrongActor->GetGUID(), pBody));
     m_BodyToActorMap.insert(std::make_pair(pBody, pStrongActor->GetGUID()));
@@ -3161,21 +3208,30 @@ void ClawPhysics::TryMakeLite(b2Body* pBody)
                                   (m_UseLite3 ? (CollisionFlag_Crate | CollisionFlag_PowderKeg | CollisionFlag_Bullet | CollisionFlag_Magic |
                                                  CollisionFlag_Explosion | CollisionFlag_EnemyAIProjectile) : 0u);
     int solids = 0, sensors = 0;
-    for (b2Fixture* f = controller ? NULL : pBody->GetFixtureList(); f; f = f->GetNext())
+    bool plain = true;
+    for (b2Fixture* f = controller ? NULL : pBody->GetFixtureList(); f && plain; f = f->GetNext())
     {
         const b2Filter& fl = f->GetFilterData();
         const int type = (int)reinterpret_cast<intptr_t>(f->GetUserData());
         if (f->IsSensor())
         {
             // (Box2D sensors left: not this one; tiles3 - projectiles, damage areas)
-            if (!m_UseLite3 || !(IsAttachableType(type) || type == FixtureType_Projectile)) return;
+            if (!m_UseLite3 || !(IsAttachableType(type) || type == FixtureType_Projectile)) plain = false;
             ++sensors;
             continue;
         }
-        if ((fl.maskBits & ~kSolidMask) != 0) return;
-        if (!m_UseLite3 && (type == FixtureType_Projectile || type == FixtureType_Crate || type == FixtureType_PowderKeg)) return;
-        if (!(fl.categoryBits & kSolidCategory)) return;
+        if ((fl.maskBits & ~kSolidMask) != 0) plain = false;
+        if (!m_UseLite3 && (type == FixtureType_Projectile || type == FixtureType_Crate || type == FixtureType_PowderKeg)) plain = false;
+        if (!(fl.categoryBits & kSolidCategory)) plain = false;
         ++solids;
+    }
+    if (!plain)
+    {
+        // tiles5: no moving body keeps fixtures - the rest (checkpoint flags,
+        // rope ends, anything else) become attached parts, as Claw's
+        if (!m_UseLite5) return;
+        controller = true;
+        solids = sensors = 0;
     }
     if (controller)
     {
