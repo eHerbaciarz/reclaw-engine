@@ -28,7 +28,8 @@ Brak wpisu = `box2d`. Na PC tester może też wybrać fizykę zmienną
 | 2d | **Eksperymentalny, `<PhysicsEngine>tiles3</PhysicsEngine>`** (= `tiles2` + 2d): skrzynie, beczki, pociski (kule, magia, dynamit, pociski wrogów) i strefy obrażeń (cios mieczem, wybuch) bez fixture w Box2D; ich czujniki sprawdzane z innymi czujnikami i ciałami bez fixture; skrzynie stoją na skrzyniach, dynamit odbija się i hamuje jak w Box2D | zrobione, do testu |
 | 2e | **Eksperymentalny, `<PhysicsEngine>tiles4</PhysicsEngine>`** (= `tiles3` + 2e): Claw bez fixture w Box2D. Jego fixture (głowa, podeszwa, tułów, czujnik stóp) to dołączone części – spotykają czujniki, pociski, drabiny i fixture śmierci jak w Box2D; platformy, na których stoi, idą przez gałąź „one-way ground” listenera (windy go wiozą i ruszają, kruszące się / przełączane kołki, trampoliny, taśmy, szczyty drabin; przechodzenie przez szczyt drabiny przy schodzeniu) | zrobione, do testu |
 | 2f, część 1 | **Eksperymentalny, `<PhysicsEngine>tiles5</PhysicsEngine>`** (= `tiles4` + 2f/1): żadne ruchome ciało nie ma już fixture (resztki – flagi checkpointów, końce lin, ruchome wyzwalacze, czujnik liny Clawa – to dołączone części); krok Box2D zastąpiony własnym całkowaniem każdego ciała osobno (grawitacja, siły, tłumienie, limit przesunięcia, usypianie) – bez solvera kontaktów, wysp i TOI | zrobione, do testu |
-| 2f, część 2 | Box2D przestaje liczyć ruch: własne całkowanie prędkości i grawitacji, windy (kinematyczne) i statyczne platformy, drabiny, liny i armaty na własnych listach; potem bossowie (sprawdzenie ich specjalnych części) i wycięcie Box2D z PS2/DC, a na koniec ze wszystkich portów | |
+| 2f, część 2 | **Build bez Box2D** (CMake `RECLAW_NO_BOX2D`, na PS2 włączony): nie budują się Dynamics Box2D (ciała, kontakty, solver, wyspy, stawy) ani drzewo kolizji / TOI. `OpenClaw/Engine/Physics/NoBox2D` ma ciała, fixture i świat z nazwami i zachowaniem Box2D dla tego, czego używa `tiles5` (masa, usypianie, ruch, pudełka fixture, wyszukiwanie po obszarze w siatce komórek, promienie przez kształty). Zostają z Box2D tylko Common/ i kształty (Collision/Shapes, b2Collision, b2Distance). Taki build zawsze działa w `tiles5` | zrobione, do testu (PS2) |
+| dalej | DC i pozostałe porty bez Box2D, gdy MK zatwierdzi `tiles5`; bossowie poziomów 3–14 w testerze | |
 
 Drabiny i „łata” na szczycie drabiny zostają na razie w Box2D (jest ich mało).
 PC i pozostałe porty zostają na Box2D, dopóki MK nie zatwierdzi nowej fizyki.
@@ -123,6 +124,12 @@ Etap 2f, część 1 (`tiles5`): wszystkie 15 testów identyczne z `tiles4`
 i kinematyczne (kołki, windy, szczyty drabin, drabiny, armaty, dźwięki) –
 312 ciał, 350 fixture; ruchome ciała nie mają żadnego. Zostaje część 2:
 te ciała na własne listy i wycięcie Box2D z buildu.
+
+Etap 2f, część 2 (bez Box2D): wszystkie 15 testów identyczne z `tiles5`
+z Box2D (0,0 px; tester `--game2 /tmp/rt2 --modes tiles5,tiles5@2`). Kod:
+PC x86-64 o 129 KB mniej, PS2 o 44 KB. Pamięć fizyki (PC, poziom 1 / 2 / 3 / 4):
+Box2D 321 / 337 / 523 / 555 KB → ciała i fixture 137 / 144 / 283 / 303 KB
+(nie ma już m.in. 100 KB stosu świata Box2D i jego bloków pamięci).
 
 Co jeszcze zostało w Box2D (poziom 2: 441 KB): świat ze stosem (~100 KB),
 drabiny, windy, kołki, armaty, checkpointy, skrzynie, beczki, ciała wrogów
