@@ -35,6 +35,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Nowa fizyka, etap 2c – eksperymentalny (`<PhysicsEngine>tiles2</PhysicsEngine>`): wrogowie i wypadające skarby bez fixture Box2D, zatrzymywani przez kafelki i platformy, wiezieni przez windy | a569c64d |
 | [ ] | Nowa fizyka, etap 2d – eksperymentalny (`<PhysicsEngine>tiles3</PhysicsEngine>`): skrzynie, beczki, pociski i strefy ciosów/wybuchów bez fixture Box2D; dynamit odbija się jak w Box2D | 20e7bac7 |
 | [ ] | Nowa fizyka, etap 2e – eksperymentalny (`<PhysicsEngine>tiles4</PhysicsEngine>`): Claw bez fixture Box2D – platformy, windy, kołki, trampoliny, drabiny i ich szczyty liczone przez nową fizykę | a75c7ec6 |
+| [ ] | Nowa fizyka, etap 2f cz. 1 – eksperymentalny (`<PhysicsEngine>tiles5</PhysicsEngine>`): bez solvera Box2D – ruchome ciała bez fixture, ruch liczony własnym całkowaniem | 57f34670 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
