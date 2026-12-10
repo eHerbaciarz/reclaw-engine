@@ -175,6 +175,7 @@ więc warto je sprawdzić także na PC/Switchu.
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Comparision-newphysics.bat: build experimental z nową fizyką (kafelki) obok CrazyHooka, z nagrywaniem przycisków (`builds\reclaw-windows\experimental\save\rec_*.txt`); także klawisze z lustra | 31a3d47d |
 | [ ] | Nagrywanie przycisków w poziomach (`<RecordInput>1</RecordInput>`: `save/rec_*.txt`, na PS2 linie `[rec]` w logu → `scripts/rec_from_log.py`) i tester fizyki u mnie (`scripts/physics_test.py`, `tests/physics/`) – porównuje Box2D z kafelkami i odtwarza nagrania MK | 6075dae7, 1f7ea1bd |
 | [ ] | Skrypty Windows: gdy nowszy build jeszcze się buduje – pytanie (20 s, domyślnie czekaj) i czekanie na niego zamiast uruchamiania starej paczki; „ostatnia gotowa” zamiast „najnowsza” | 12ae04f, e14c61c |
 | [ ] | Plansze-skróty do bossów (boss-levels.bat): ten sam start przed bossem w oryginale (Load Custom Level) i w ReClaw (Własne poziomy) | 48fe85b |
