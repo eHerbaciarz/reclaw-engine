@@ -365,7 +365,12 @@ static void MirrorKeys()
     for (size_t i = 0; i < sizeof(kMap) / sizeof(kMap[0]); ++i)
     {
         const bool down = !focused && (GetAsyncKeyState(kMap[i].vk) & 0x8000) != 0;
-        if (down != s_Down[i]) { s_Down[i] = down; Key(kMap[i].key, down); }
+        if (down != s_Down[i])
+        {
+            s_Down[i] = down;
+            InputRecorder::OnKeyThisStep(kMap[i].key, down);   // (MK plays in the original's window)
+            Key(kMap[i].key, down);
+        }
     }
 }
 #endif

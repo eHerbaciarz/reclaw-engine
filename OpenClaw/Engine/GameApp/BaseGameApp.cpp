@@ -1822,7 +1822,8 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
     // config.xml <AudioDriver>dummy</AudioDriver>: the whole mixer runs, but
     // nothing reaches the sound hardware (PS2: no audsrv / SPU2 - to check
     // whether PCSX2's crash comes from there)
-    SDL_SetHint(SDL_HINT_AUDIODRIVER, gameOptions.audioDriver.c_str());
+    // (older SDL2: no SDL_HINT_AUDIODRIVER; the environment variable works everywhere)
+    SDL_setenv("SDL_AUDIODRIVER", gameOptions.audioDriver.c_str(), 1);
     LOG_WARNING("Audio driver from config.xml: " + gameOptions.audioDriver);
   }
   STARTUP_TRACE("SDL_Init");

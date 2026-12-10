@@ -14,7 +14,10 @@
 # (gh auth login) - paczki z GitHub Actions pobiera się tylko po zalogowaniu.
 #
 # Uruchamiaj przez main*.bat / Comparision-*.bat albo:
-#   powershell -ExecutionPolicy Bypass -File reclaw-windows.ps1 -Galaz claw-main -Nazwa main [-Porownanie] [-BezPobierania]
+#   powershell -ExecutionPolicy Bypass -File reclaw-windows.ps1 -Galaz claw-main -Nazwa main [-Porownanie] [-BezPobierania] [-Fizyka tiles]
+#
+# -Fizyka tiles: nowa fizyka na kafelkach (docs/FIZYKA_KAFELKI.md) bez zmiany
+# config.xml, plus nagrywanie przycisków do save\rec_*.txt (dla testera).
 
 param(
     [string]$Folder = $PSScriptRoot,
@@ -22,7 +25,8 @@ param(
     [string]$Galaz = "claw-experimental",
     [string]$Nazwa = "experimental",
     [switch]$Porownanie,
-    [switch]$BezPobierania
+    [switch]$BezPobierania,
+    [string]$Fizyka = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -206,6 +210,12 @@ if ($customSrc -and -not (Test-Path $customDst)) {
 }
 
 # --- 4. Uruchomienie -----------------------------------------------------------
+# fizyka i nagrywanie przez zmienne srodowiskowe (config.xml bez zmian)
+if ($Fizyka) {
+    $env:RECLAW_PHYSICS = $Fizyka
+    $env:RECLAW_RECORD = "1"
+    Write-Host "Fizyka: $Fizyka (nagrania przyciskow: $ReClawDir\save\rec_*.txt)" -ForegroundColor Yellow
+}
 if (-not $Porownanie) {
     Krok "Uruchamiam ReClaw ($Galaz)"
     Zamknij-TenReClaw
