@@ -26,6 +26,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 
 | Funkcja | Co sprawdzić | Stan |
 |---|---|---|
+| Język gry od razu (10.12, 6a13c613) | data/pl + data/en: Opcje → Język → Język gry: menu od razu w drugim języku (obrazki, teksty portu, litery), muzyka menu gra dalej, potem nowa gra / wczytanie – poziom, dźwięki i filmy w nowym języku; kilka przełączeń pod rząd (pamięć! 3DS, PS3, Vita); reclaw.log: „Game data switched in … ms” | nieprzetestowane |
 | Opcje → Język: przełączniki (10.12, 2c3fc8f9) | naciśnięcie przełącza na następny język i kursor zostaje na przełączniku; Język gry po restarcie; Język napisów: film / dialog z napisami w wybranym języku (np. data/pl + napisy en); Język filmów: filmy z CLAW.FEC innego folderu data/<kod>/ (np. gra po polsku, filmy po angielsku); port_settings.txt: subtitle_language, movie_language | nieprzetestowane |
 | Litery menu ES/PT/RU, rosyjski (10.12, 284f9898) | REZ w data/es/, data/pt/, data/ru/: nowe pozycje menu (Zarządzaj zapisami, Grafika, Język…) literami gry z małymi literami, równa linia bazowa (g, j, p, у pod linią), brak „dziur”; pozycje z brakującą literą (ES: f, h, b) zwykłym fontem; RU: wyścig, bossowie, Kody i font ReClaw z cyrylicą | nieprzetestowane |
 | Litery menu DE i JP (10.12, 377d9329, 5f489dde) | niemiecki REZ w data/de/: nowe pozycje (Zarządzaj zapisami, Grafika, Język…) literami gry, czy litery są czyste (bez kawałków sąsiednich), Ä Ö Ü; japoński REZ w data/jp/: to samo po angielsku; reclaw.log: „GameFont: building the menu letters” | nieprzetestowane |
