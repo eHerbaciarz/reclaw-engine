@@ -27,6 +27,7 @@
 
 // PhysicsContactListener.cpp: the listener's one-way ground branch (tiles4: Claw on a platform)
 extern void ReclawDispatchGroundContact(bool begin, b2Fixture* pGround, b2Body* pBody, b2Contact* pTopLadder, b2Contact* pMoving);
+extern int g_ReclawPhysicsStep;
 
 #include <cstdlib>
 #if (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)) && !defined(RECLAW_NO_BOX2D)
@@ -531,16 +532,28 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
 
     extern int g_ReclawPhysicsStep;
     ++g_ReclawPhysicsStep;
+    // (the perf line: where a step's time goes)
+    extern Uint64 g_PerfPhysPhase[6];
+    Uint64 phaseT = SDL_GetPerformanceCounter();
+    auto phase = [&](int i) { const Uint64 now = SDL_GetPerformanceCounter(); g_PerfPhysPhase[i] += now - phaseT; phaseT = now; };
     if (m_UseSensors)
     {
         // (Box2D finds new contacts at the start of a step, from where the
         // bodies ended the last one)
         UpdateSensors();
     }
+    phase(0);
+    if (m_UseLite3)
+    {
+        // what the bodies without fixtures are (a sensor or body whose mask
+        // meets none of it need not look through them)
+        RefreshLiteLists();
+    }
     if (m_UseAttached)
     {
         UpdateAttachedSensors();
     }
+    phase(1);
 
     if (m_UseTiles)
     {
@@ -550,7 +563,7 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
         {
             if (it.second->GetType() == b2_dynamicBody)
             {
-                m_TileBodies.push_back(TileBodyStart{ it.first, it.second, it.second->GetPosition() });
+                m_TileBodies.push_back(TileBodyStart{ it.first, it.second, it.second->GetPosition(), 0 });
                 if (!m_Lite.empty())
                 {
                     auto lite = m_Lite.find(it.second);
@@ -565,6 +578,7 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
         }
     }
 
+    phase(2);
     if (m_UseLite5)
     {
         // tiles5: no moving body has fixtures - Box2D's solver has nothing to
@@ -582,10 +596,12 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
 #endif
     }
 
+    phase(3);
     if (m_UseTiles)
     {
         ResolveTiles();
     }
+    phase(4);
 
 #ifdef OPENCLAW_STARTUP_TRACE
     {
@@ -606,7 +622,23 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
 #endif
 
     ProcessPendingChanges();
+    phase(5);
+#if !defined(__EMSCRIPTEN__) && !defined(_EE)
+    static const bool s_PhysTime = getenv("RECLAW_PHYS_TIME") != NULL;
+    static int s_PhysTimeSteps = 0;
+    if (s_PhysTime && ++s_PhysTimeSteps == 600)
+    {
+        const double f = 1000.0 / (double)SDL_GetPerformanceFrequency() / s_PhysTimeSteps;
+        fprintf(stderr, "[phystime] ms/step: sensors %.3f attached %.3f bodies %.3f move %.3f resolve %.3f pending %.3f\n",
+                g_PerfPhysPhase[0] * f, g_PerfPhysPhase[1] * f, g_PerfPhysPhase[2] * f, g_PerfPhysPhase[3] * f,
+                g_PerfPhysPhase[4] * f, g_PerfPhysPhase[5] * f);
+        for (Uint64& t : g_PerfPhysPhase) t = 0;
+        s_PhysTimeSteps = 0;
+    }
+#endif
 }
+
+Uint64 g_PerfPhysPhase[6] = { 0, 0, 0, 0, 0, 0 };
 
 void ClawPhysics::VFlushPendingChanges()
 {
@@ -2250,6 +2282,14 @@ namespace
 
     struct PxBox { float l, t, r, b; };
 
+    // index of the lowest set bit (v != 0)
+    inline int LowBit(uint32 v)
+    {
+        int i = 0;
+        while (!(v & 1u)) { v >>= 1; ++i; }
+        return i;
+    }
+
     PxBox FixtureBox(const b2Fixture* f, const b2Transform& xf)
     {
         b2AABB a;
@@ -2259,13 +2299,44 @@ namespace
     }
 }
 
+void ClawPhysics::RefreshLiteLists()
+{
+    m_LiteCats = m_LiteCatsAll = m_LiteMasks = m_LiteMasksAll = 0;
+    for (std::vector<LitePeer>& v : m_LiteBits) v.clear();
+    for (auto& lp : m_Lite)
+    {
+        const LiteShape& L = lp.second;
+        m_LiteCatsAll |= L.category;
+        m_LiteMasksAll |= L.mask;
+        if (!L.parts) { m_LiteCats |= L.category; m_LiteMasks |= L.mask; }
+        const float x = lp.first->GetPosition().x * METERS_TO_PIXELS;
+        for (uint32 bits = L.category; bits; bits &= bits - 1)
+            m_LiteBits[LowBit(bits)].push_back(LitePeer{ lp.first, &lp.second, x + L.l, x + L.r });
+    }
+    // (by left edge: a body looks only through the ones near it)
+    m_LitePeerWidth = 0.0f;
+    for (std::vector<LitePeer>& v : m_LiteBits)
+    {
+        std::sort(v.begin(), v.end(), [](const LitePeer& a, const LitePeer& b) { return a.l != b.l ? a.l < b.l : a.pBody < b.pBody; });
+        for (const LitePeer& p : v) m_LitePeerWidth = std::max(m_LitePeerWidth, p.r - p.l);
+    }
+}
+
 void ClawPhysics::ResolveTiles()
 {
     if (m_UseLite3)
     {
+        RefreshLiteLists();
         // tiles3: crates stand on crates - the lower ones settle first
-        std::stable_sort(m_TileBodies.begin(), m_TileBodies.end(),
-                         [](const TileBodyStart& a, const TileBodyStart& b) { return a.position.y > b.position.y; });
+        // (ties: the order of the list, as a stable sort; no allocation)
+        for (uint32_t i = 0; i < (uint32_t)m_TileBodies.size(); ++i) m_TileBodies[i].order = i;
+        std::sort(m_TileBodies.begin(), m_TileBodies.end(), [](const TileBodyStart& a, const TileBodyStart& b) {
+            return a.position.y != b.position.y ? a.position.y > b.position.y : a.order < b.order;
+        });
+        // bodies with sensors made from their own fixtures
+        m_ConvBodies.clear();
+        for (uint32_t ci : m_Converted) m_ConvBodies.push_back(m_Attached[ci].pBody);
+        std::sort(m_ConvBodies.begin(), m_ConvBodies.end());
     }
     for (const TileBodyStart& start : m_TileBodies)
     {
@@ -2388,13 +2459,24 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             plats.push_back(PlatRect{ fb.l + skin, fb.t + skin, fb.r - skin, fb.b - skin,
                                       type == FixtureType_Ground || type == FixtureType_TopLadderGround, pa ? pa->GetGUID() : 0u, pf, (uint8_t)type });
         }
-        if (m_UseLite3)
+        if (m_UseLite3 && (pLite->mask & m_LiteCatsAll) && (pLite->category & m_LiteMasksAll))
         {
             // tiles3: the other bodies without fixtures it meets (crate on crate, keg on crate)
-            for (const auto& lp : m_Lite)
+            // - through the lists by category bit (each body once: under its lowest bit it meets)
+            const uint32 meet = pLite->mask & m_LiteCatsAll;
+            // (left edges from where they were at the start of the step; they move little in one)
+            const float kSlack = 64.0f;
+            for (uint32 bits = meet; bits; bits &= bits - 1)
             {
-                b2Body* pb = lp.first;
-                const LiteShape& L = lp.second;
+            const std::vector<LitePeer>& bucket = m_LiteBits[LowBit(bits)];
+            auto first = std::lower_bound(bucket.begin(), bucket.end(), l - m_LitePeerWidth - kSlack,
+                                          [](const LitePeer& p, float v) { return p.l < v; });
+            for (auto it = first; it != bucket.end() && it->l <= r + kSlack; ++it)
+            {
+                const LitePeer& lp = *it;
+                b2Body* pb = lp.pBody;
+                const LiteShape& L = *lp.pLite;
+                if (LowBit(L.category & meet) != LowBit(bits)) continue;
                 if (pb == pBody || !pb->IsActive()) continue;
                 if (!(L.category & pLite->mask) || !(L.mask & pLite->category)) continue;
                 const b2Vec2 op = pb->GetPosition();
@@ -2403,6 +2485,7 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                 if (orr < l || ol > r || ob < t || ot > b) continue;
                 Actor* pa = static_cast<Actor*>(pb->GetUserData());
                 plats.push_back(PlatRect{ ol, ot, orr, ob, false, pa ? pa->GetGUID() : 0u, NULL, L.type });
+            }
             }
         }
     };
@@ -2522,7 +2605,7 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             if (rc.type == TileWorld::Death) now |= TileContact_Death;
         });
     }
-    if (m_UseLite3 && !m_Converted.empty())
+    if (m_UseLite3 && std::binary_search(m_ConvBodies.begin(), m_ConvBodies.end(), pBody))
     {
         // tiles3: projectile sensors kept outside Box2D, where they went this step
         const b2Vec2 p = pBody->GetPosition();
@@ -3063,7 +3146,7 @@ void ClawPhysics::UpdateAttachedSensors()
                                                       pOther->GetType() == b2_staticBody });
         }
 
-        if (m_UseLite3)
+        if (m_UseLite3 && (s.mask & m_LiteCats) && (s.category & m_LiteMasks))
         {
             // bodies without fixtures (crates, kegs, enemies, treasure): their box
             for (const auto& lp : m_Lite)
@@ -3081,6 +3164,9 @@ void ClawPhysics::UpdateAttachedSensors()
                 Actor* pOtherActor = static_cast<Actor*>(pOther->GetUserData());
                 m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, pOther, 2, (int)L.type, false });
             }
+        }
+        if (m_UseLite3)
+        {
             // sensors made from a body's own fixture meet the other attached sensors
             // (as two Box2D sensors would; once for a pair of them)
             if (s.converted)
