@@ -143,6 +143,7 @@ namespace GameLanguages
             { "es", "Español" }, { "it", "Italiano" }, { "cs", "Čeština" }, { "sk", "Slovenčina" },
             { "hu", "Magyar" }, { "nl", "Nederlands" }, { "pt", "Português" }, { "sv", "Svenska" },
             { "fi", "Suomi" }, { "da", "Dansk" }, { "no", "Norsk" }, { "ru", "Русский" },
+            { "jp", "Japan (English)" }, { "ja", "Japan (English)" },
         };
         for (const auto& n : kNames) if (code == n[0]) return n[1];
         std::string up = code;

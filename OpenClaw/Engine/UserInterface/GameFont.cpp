@@ -84,6 +84,29 @@ namespace
         { 'V', 14, 51, 72 }, { 'W', 4, 54, 84 }, { 'Y', 15, 4, 26 }, { ':', 16, 127, 134 },
     };
 
+    // English menus of other releases (the Japanese one: SINGLE PLAY,
+    // OPTION, CREDIT...): only the pictures they share with the English
+    // release (checked: the same pixels), the missing letters cut from them
+    // the same way. No V W (V is put together; W stays out).
+    const Source kSourcesEnShared[] = {
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/007_AUDIO.PCX", 120, 35 },                   // 0 AUDIO
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/012_PREVIOUSMENU.PCX", 108, 35 },            // 1 BACK
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/003_DIFFICULTY.PCX", 220, 35 },              // 2 DIFFICULTY
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/003_GAMELOBBY.PCX", 244, 35 },           // 3 GAME LOBBY
+        { "/STATES/MENU/IMAGES/MAIN/010_HELP.PCX", 100, 35 },                            // 4 HELP
+        { "/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX", 96, 41 },                             // 5 QUIT
+        { "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/009_UPLOADSCORES.PCX", 304, 35 },       // 6 UPLOAD SCORES
+        { "/STATES/MENU/IMAGES/MAIN/MULTIPLAYER/GAMELOBBY/001_YES.PCX", 76, 35 },        // 7 YES
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/001_SOUNDON.PCX", 544, 35 },           // 8 SOUND: ON
+    };
+    const GlyphRef kGlyphsEnShared[] = {
+        { 'A', 0, 4, 29 }, { 'B', 1, 5, 27 }, { 'C', 2, 100, 121 }, { 'D', 2, 4, 28 }, { 'E', 4, 31, 53 },
+        { 'F', 2, 42, 63 }, { 'G', 3, 5, 28 }, { 'H', 4, 4, 30 }, { 'I', 2, 30, 41 }, { 'K', 1, 76, 102 },
+        { 'L', 4, 55, 74 }, { 'M', 3, 55, 84 }, { 'N', 8, 174, 196 }, { 'O', 0, 92, 115 }, { 'P', 4, 76, 95 },
+        { 'R', 6, 231, 255 }, { 'S', 6, 159, 179 }, { 'T', 5, 68, 89 }, { 'U', 6, 4, 27 }, { 'Y', 7, 4, 26 },
+        { ':', 8, 127, 134 },
+    };
+
     // German release: the same letters as the English one, in 400-pixel
     // pictures with the text centred (columns from the release's menu
     // pictures, cut at the narrowest points between the letters).
@@ -467,7 +490,7 @@ namespace
             kSources = kSourcesPl; kSourceCount = (int)(sizeof(kSourcesPl) / sizeof(kSourcesPl[0]));
             kGlyphs = kGlyphsPl; kGlyphCount = (int)(sizeof(kGlyphsPl) / sizeof(kGlyphsPl[0]));
         }
-        else if (Lang::Code() == "en")
+        else if (Lang::Code() == "en" || Lang::Code() == "jp" || Lang::Code() == "ja")
         {
             kSources = kSourcesEn; kSourceCount = (int)(sizeof(kSourcesEn) / sizeof(kSourcesEn[0]));
             kGlyphs = kGlyphsEn; kGlyphCount = (int)(sizeof(kGlyphsEn) / sizeof(kGlyphsEn[0]));
@@ -492,6 +515,26 @@ namespace
         g_Pics.resize(kSourceCount);
         for (int i = 0; i < kSourceCount; ++i)
         {
+            // English menus with other pictures (the Japanese release): the
+            // letters from the pictures it shares with the English release
+            if (kSources == kSourcesEn)
+            {
+                Resource probe(kSources[i].path);
+                shared_ptr<ResourceHandle> ph = g_pApp->GetResourceMgr()->VGetHandle(&probe);
+                Pic pp;
+                if (ph && ph->GetDataBuffer() && DecodePcx(ph->GetDataBuffer(), ph->GetSize(), pp) &&
+                    (pp.w != kSources[i].w || pp.h != kSources[i].h))
+                {
+                    LOG_WARNING(std::string("GameFont: English menus of another release (") + kSources[i].path + "), shared pictures only");
+                    kSources = kSourcesEnShared; kSourceCount = (int)(sizeof(kSourcesEnShared) / sizeof(kSourcesEnShared[0]));
+                    kGlyphs = kGlyphsEnShared; kGlyphCount = (int)(sizeof(kGlyphsEnShared) / sizeof(kGlyphsEnShared[0]));
+                    kUnderlineSource = 0;   // the A of AUDIO
+                    kUnderlineX0 = 4; kUnderlineX1 = 29;
+                    g_Pics.assign(kSourceCount, Pic());
+                    i = -1;
+                    continue;
+                }
+            }
             Resource res(kSources[i].path);
             shared_ptr<ResourceHandle> h = g_pApp->GetResourceMgr()->VGetHandle(&res);
             if (!h || !h->GetDataBuffer() || !DecodePcx(h->GetDataBuffer(), h->GetSize(), g_Pics[i]))
