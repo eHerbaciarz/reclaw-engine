@@ -212,6 +212,12 @@ release. A file `lang/<code>/menu/strings.txt` in the ReClaw folder replaces
 single texts (template: `Build_Release/lang/xx/`; the list is made by
 `scripts/make_lang_strings.py`).
 
+**Options → Language** has three switches: the game language (the data/
+folders, used on the next start), the subtitle language and the movie
+language (both "as the game" or another language that has subtitles /
+movies; they change at once). So the game can run in Polish with the English
+movies, or with English subtitles.
+
 **Controls (Switch):** B – jump, Y – sword, A – pistol/magic/dynamite,
 X – lift/throw a keg, L – change weapon, + – pause, − – level map,
 ZL/ZR – save/load state, hold R – rewind (both experimental). The full chart is in

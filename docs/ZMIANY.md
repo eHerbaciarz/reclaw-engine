@@ -79,6 +79,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | Opcje → Język: trzy przełączniki – Język gry (foldery data/<kod>/, po ponownym uruchomieniu), Język napisów (jak gra / każdy język z napisami w lang/<kod>/subtitles/ lub movies/*_<kod>.srt) i Język filmów (jak gra / data/<kod>/ z CLAW.FEC lub movies/<kod>/ z odnowionymi filmami); napisy i filmy zmieniają się od razu; pozycja Język zawsze dostępna | 2c3fc8f9 |
 | [ ] | Wydania hiszpańskie, portugalskie, rosyjskie: nowe pozycje menu literami z ich obrazków menu, z małymi literami (GameFont w trybie mieszanej wielkości liter); napis z literą, której w menu nie ma, idzie zwykłym fontem; ekrany Sterowanie / Twórcy jak dla innych wydań | 284f9898 |
 | [ ] | Teksty portu po rosyjsku (`lang/ru/`); ES/PT teksty menu zwykłą pisownią zamiast WIELKICH LITER; dla rosyjskiego ekrany portu (wyścig, bossowie, Kody, font ReClaw) fontem Droid Sans z cyrylicą zamiast Cinzel | 284f9898 |
 | [ ] | Wydanie niemieckie: nowe pozycje menu portu literami z niemieckich obrazków menu (jak przy PL/EN), z Ä Ö Ü; wydanie rozpoznawane też bez folderu data/de/ (obrazek SCHWIERIGKEIT 400 px) | 377d9329 |
