@@ -10,7 +10,8 @@
 //
 // Letters available (Polish release): A-Z without Q X, Ą Ć Ę Ó Ś Ź Ż Ń, and
 // for names Í Ö Š Č; ':' '.' '·' '–' and space; no digits. English release:
-// A-Z without Q X, Ö Ż, the same marks; other marked letters are drawn plain. Lower case is drawn as
+// A-Z without Q X, Ö Ż, the same marks; other marked letters are drawn plain. German
+// release: the English letters (V, J, Z… put together the same way) and Ä Ö Ü. Lower case is drawn as
 // upper case. L, H, V and the extra marks are put together from other letters.
 
 #include <cstdint>

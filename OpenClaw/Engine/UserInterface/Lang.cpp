@@ -143,6 +143,8 @@ namespace Lang
                 int w = (d[8] | (d[9] << 8)) - (d[4] | (d[5] << 8)) + 1;   // PCX header, little-endian
                 if (w == 220) { g_Language = English; LOG_WARNING("Language: English (menu pictures of the English release)"); return; }
                 if (w == 363) { g_Language = Polish; LOG_WARNING("Language: Polish (menu pictures of the Polish release)"); return; }
+                // German release: 400-pixel menu pictures ("SCHWIERIGKEIT")
+                if (w == 400) { g_Language = English; g_Code = "de"; LOG_WARNING("Language: German (menu pictures of the German release)"); return; }
             }
         }
         // Neither the Polish nor the English menu pictures: another release

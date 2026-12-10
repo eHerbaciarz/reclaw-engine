@@ -84,6 +84,29 @@ namespace
         { 'V', 14, 51, 72 }, { 'W', 4, 54, 84 }, { 'Y', 15, 4, 26 }, { ':', 16, 127, 134 },
     };
 
+    // German release: the same letters as the English one, in 400-pixel
+    // pictures with the text centred (columns from the release's menu
+    // pictures, cut at the narrowest points between the letters).
+    const Source kSourcesDe[] = {
+        { "/STATES/MENU/IMAGES/MAIN/001_SINGLEPLAYER.PCX", 400, 36 },                   // 0 EIN SPIELER
+        { "/STATES/MENU/IMAGES/MAIN/003_MULTIPLAYER.PCX", 400, 36 },                    // 1 MEHRERE SPIELER
+        { "/STATES/MENU/IMAGES/MAIN/005_REPLAYMOVIES.PCX", 400, 36 },                   // 2 FILME ANSEHEN
+        { "/STATES/MENU/IMAGES/MAIN/008_OPTIONS.PCX", 400, 36 },                        // 3 OPTIONEN
+        { "/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX", 400, 36 },                           // 4 BEENDEN
+        { "/STATES/MENU/IMAGES/MAIN/015_CREDITS.PCX", 400, 36 },                        // 5 NACHSPANN
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/003_DIFFICULTY.PCX", 400, 36 },             // 6 SCHWIERIGKEIT
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/005_CONTROLS.PCX", 400, 36 },               // 7 STEUERUNG
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/012_PREVIOUSMENU.PCX", 400, 36 },           // 8 ZURÜCK
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/001_SOUNDON.PCX", 544, 35 },          // 9 KLANG: AN
+    };
+    const GlyphRef kGlyphsDe[] = {
+        { 'E', 0, 104, 122 }, { 'I', 0, 124, 134 }, { 'N', 0, 136, 157 }, { 'S', 0, 167, 181 }, { 'P', 0, 183, 199 },
+        { 'R', 0, 273, 292 }, { 'M', 1, 54, 80 }, { 'H', 1, 102, 125 }, { 'F', 2, 74, 92 }, { 'A', 2, 181, 200 },
+        { 'O', 3, 121, 141 }, { 'T', 3, 162, 179 }, { 'B', 4, 127, 145 }, { 'D', 4, 209, 229 }, { 'C', 5, 150, 169 },
+        { 'W', 6, 135, 162 }, { 'G', 6, 230, 251 }, { 'K', 6, 253, 274 }, { 'U', 7, 163, 183 }, { 'Z', 8, 135, 152 },
+        { 0x00DC, 8, 198, 219 }, { ':', 9, 102, 106 },
+    };
+
     // The tables of the release in use (Build()).
     const Source* kSources = kSourcesPl;
     int kSourceCount = 0;
@@ -452,6 +475,14 @@ namespace
             kUnderlineSource = 9;   // the O of OPTIONS
             kUnderlineX0 = 5; kUnderlineX1 = 31;
         }
+        else if (Lang::Code() == "de")
+        {
+            kSources = kSourcesDe; kSourceCount = (int)(sizeof(kSourcesDe) / sizeof(kSourcesDe[0]));
+            kGlyphs = kGlyphsDe; kGlyphCount = (int)(sizeof(kGlyphsDe) / sizeof(kGlyphsDe[0]));
+            g_English = true;   // touching letters, no hotkey underline
+            kUnderlineSource = 3;   // (the German pictures have no underline)
+            kUnderlineX0 = 121; kUnderlineX1 = 141;
+        }
         else
         {
             LOG_WARNING("GameFont: no menu letters for language " + Lang::Code());
@@ -761,6 +792,22 @@ namespace
             o = Combine(o, dot, mid - dot.w - 2, dy);
             o = Combine(o, dot, mid + 2, dy);
             g_Glyphs[0x00D6] = o;
+            // Ä, Ü: the same dots over A and U (German texts of the port;
+            // the German release has its own Ü)
+            if (Has('A') && !Has(0x00C4))
+            {
+                Glyph a = g_Glyphs['A'];
+                int am = a.w / 2;
+                a = Combine(a, dot, am - dot.w - 2, dy);
+                g_Glyphs[0x00C4] = Combine(a, dot, am + 2, dy);
+            }
+            if (Has('U') && !Has(0x00DC))
+            {
+                Glyph u = g_Glyphs['U'];
+                int um = u.w / 2;
+                u = Combine(u, dot, um - dot.w - 2, dy);
+                g_Glyphs[0x00DC] = Combine(u, dot, um + 2, dy);
+            }
             // middle dot (between names): the colon's top dot at half height
             Glyph mdot = blank(dotTop.w + 8);
             int ddy = capMid - (colonParts[0].first + colonParts[0].second) / 2;
