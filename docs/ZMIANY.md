@@ -31,6 +31,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Nowa fizyka „na kafelkach”, etap 1 (`docs/FIZYKA_KAFELKI.md`): kafelki poziomu (pełne, platformy, śmiertelne) poza Box2D, ciała przesuwane po nich po każdym kroku; włączana w config.xml `<PhysicsEngine>tiles</PhysicsEngine>` (domyślnie `box2d` – bez zmian). Poziomy 1–3: o 55–60 % mniej obiektów Box2D | 6075dae7, 1f7ea1bd, 65716c4a |
 | [ ] | Nowa fizyka, etap 2a: skarby, zdrowie, warpy i wyzwalacze dźwięków poza Box2D (lista czujników); poziom 2: 886 → 312 ciał Box2D | 7f75e5a7 |
 | [ ] | Nowa fizyka, etap 2b: czujniki wrogów (strefa trafienia, zasięgi ataku, aury) i wyzwalacze wypadających skarbów poza Box2D; kapsuła wroga = jedno pudełko; poziom 2: 980 → 528 fixture | dbda1cd4, 20160606 |
+| [ ] | Pamięć fizyki w logu (`Physics memory`); w trybie `tiles` PS2/DC oddaje 576 KB rezerwy drzewa kolizji (zostaje 144 KB). Box2D → kafelki: poziom 2 2367 → 683 KB (PC) | dcd32d68 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
