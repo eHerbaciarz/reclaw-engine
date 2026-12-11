@@ -382,7 +382,12 @@ bool Autoplay::Active() { if (s_State < 0) Load(); return s_State > 0; }
 void Autoplay::Srand(unsigned long seed)
 {
     static unsigned long s_Calls = 0;
-    if (Active()) seed = 12345u + 2654435761u * (++s_Calls);
+    if (Active())
+    {
+        // RECLAW_SEED=n: another, still repeatable, run (statistics over several fights)
+        const char* e = getenv("RECLAW_SEED");
+        seed = 12345u + (e ? (unsigned long)atol(e) * 7919u : 0u) + 2654435761u * (++s_Calls);
+    }
     srand((unsigned)seed);
 }
 

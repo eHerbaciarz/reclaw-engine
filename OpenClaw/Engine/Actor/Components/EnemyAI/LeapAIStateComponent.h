@@ -28,11 +28,13 @@ public:
     virtual EnemyAIState VGetStateType() const override { return EnemyAIState_Leap; }
     virtual bool VCanEnter() override;
 
-    // Another state asks for the leap now (Raux's LS_HOME rolls it): true if it starts
-    bool Request();
+    // Another state asks for the leap now (Raux's LS_HOME rolls it): true if it starts;
+    // anyRange: also with Claw nearer than <ClawMinRange> (his reaction to a blow)
+    bool Request(bool anyRange = false);
 
 private:
     bool FindTarget(double& outX);
+    bool m_AnyRange = false;
 
     std::string m_Mode;
     std::string m_Animation;
@@ -182,9 +184,12 @@ public:
     void SetEnabled(bool enabled) { m_Enabled = enabled; }
 
 private:
-    enum Act { Act_Home, Act_Advance, Act_FastAdvance, Act_MoveAhead, Act_MoveBack, Act_Strike, Act_Pause };
+    enum Act { Act_Home, Act_Advance, Act_FastAdvance, Act_MoveAhead, Act_MoveBack, Act_Strike, Act_Pause,
+               Act_Idle, Act_Jump, Act_JumpBack };
 
     int Zone(double& dx);
+    bool ClawBlowStarts();
+    void StartFlight(Act act, double dx);
     void Home();
     void BaseHome(int zone);
     void Start(Act act, double dx);
@@ -196,6 +201,11 @@ private:
     int m_StrikeChance = 100;            // [0x30c]: of 121 in his LS_HOME, of 421 in the base one
     int m_AheadMin = 40, m_AheadMax = 80, m_BackMin = 75, m_BackMax = 125;
     std::string m_StrikeAnim = "strike", m_AdvanceAnim = "advance", m_FastAdvanceAnim = "fastadvance", m_PauseAnim = "home";
+    std::string m_IdleAnim = "idle", m_JumpAnim = "jump", m_JumpBackAnim = "jumpback";
+    int m_IdleMinMs = 4000;               // LS_IDLE at the end of his range (0x481920): 4 s, then
+    int m_IdleLeaveChance = 5;            // 5 % every 100 ms (0x4819c0)
+    double m_JumpSpeed = 600.0;           // LS_JUMP straight up (0x4406c0)
+    double m_JumpBackDistance = 100.0;    // LS_JUMPBACK away from Claw (0x44fe20)
     int m_StrikeFrame = 3, m_Damage = 5;
     Point m_AttackOffset = Point(-73, 8), m_AttackSize = Point(87, 25);
 
@@ -206,6 +216,12 @@ private:
     double m_Dir = 0.0, m_TargetX = 0.0;
     bool m_HitDone = false;
     int m_LastFrame = 0;
+    int m_TickMs = 0;                     // CLAW.EXE's 100 ms tick (0x53fa20)
+    bool m_ClawWasAttacking = false;
+    bool m_AfterHit = false;
+    // flight (LS_JUMP / LS_JUMPBACK)
+    Point m_FlightStart;
+    double m_Vx = 0.0, m_Vy = 0.0, m_FlightTime = 0.0, m_FlightDuration = 0.0;
 };
 
 #endif
