@@ -32,6 +32,31 @@ local function logic(o)
     return ok and string.format("0x%X", a) or "?"
 end
 
+-- the C++ object behind an object of a class logic ([ObjectV+0x18]): its state
+-- (member function in [obj+4]) and a few fields, given as "cx=OFF,OFF,..." in the script
+local cfields = {}
+local function cobj(o)
+    local ok, r = pcall(function()
+        local v = ffi.cast("int*", o._v)
+        local p = v[6]
+        if p == 0 or p < 0x10000 then return "" end
+        local q = ffi.cast("int*", p)
+        local out = string.format(" vs=%d vt=%d st=0x%X", v[7], v[8], q[1])
+        for _, off in ipairs(cfields) do
+            if off == 0xFFFF then
+                for k = 0, 0x4a0 / 4 - 1 do
+                    local x = q[k]
+                    if x >= 0x401000 and x < 0x50c000 then out = out .. string.format(" c%X=%X", k * 4, x) end
+                end
+            else
+                out = out .. string.format(" f%X=%d", off, q[off / 4])
+            end
+        end
+        return out
+    end)
+    return ok and r or ""
+end
+
 local function img(o)
     local ok, n = pcall(function() return tostring(o.Image) end)
     return ok and n or "?"
@@ -40,7 +65,28 @@ end
 M.map = function(ptr)
     if _chameleon[0] ~= chamStates.Gameplay then return end
     local t = GetTime()
-    if not f then f = io.open("reclog.txt", "w"); t0 = t; load() end
+    if not f then
+        f = io.open("reclog.txt", "w"); t0 = t; load()
+        -- state -> handler maps (Raux 0x53a888, base enemy 0x5acd30)
+        for _, m in ipairs({ 0x53a888, 0x5acd30 }) do
+            local q = ffi.cast("int*", m)
+            local mn, mx, arr, stride = q[2], q[3], q[4], q[6]
+            f:write(string.format("map %X min=%d max=%d arr=%X stride=%d\n", m, mn, mx, arr, stride))
+            if arr ~= 0 and stride > 0 and mx - mn < 5000 then
+                for st = mn, mx do
+                    local e = ffi.cast("int*", arr + (st - mn) * stride)
+                    if e[0] ~= 0 then
+                        local line = string.format("  %d -> %X", st, e[0])
+                        if e[0] > 0x1000000 then
+                            local nd = ffi.cast("int*", e[0])
+                            for k = 0, 7 do line = line .. string.format(" %X", nd[k]) end
+                        end
+                        f:write(line .. "\n")
+                    end
+                end
+            end
+        end
+    end
     local rt = t - t0
     while idx <= #cmds and cmds[idx][1] <= rt do
         local c = cmds[idx][2]; idx = idx + 1
@@ -51,6 +97,7 @@ M.map = function(ptr)
         elseif a == "tap" then InputPress(b); table.insert(ups, { rt + (tonumber(cc) or 80), b })
         elseif a == "tp" then TeleportClaw(tonumber(b), tonumber(cc))
         elseif a == "watch" then table.insert(watch, b)
+        elseif a == "cfields" then for x in b:gmatch("[^,]+") do table.insert(cfields, tonumber(x, 16)) end
         elseif a == "quit" then f:close(); os.exit(0)
         end
     end
@@ -68,7 +115,7 @@ M.map = function(ptr)
             local n = logic(o)
             for _, w in ipairs(watch) do
                 if w == "*" or (w == "BOSS" and boss ~= nil and o == boss) or n:find(w, 1, true) then
-                    f:write(string.format("t=%d obj %d %s %d,%d hp=%d img=%s i=%d dir=%d sx=%d sy=%d mr=%d,%d,%d,%d\n", rt, o.ID, n, o.X, o.Y, o.Health, img(o), o.I, o.Direction, o.SpeedX, o.SpeedY, o.MoveRect.Left, o.MoveRect.Top, o.MoveRect.Right, o.MoveRect.Bottom))
+                    f:write(string.format("t=%d obj %d %s %d,%d hp=%d img=%s i=%d dir=%d sx=%d sy=%d mr=%d,%d,%d,%d", rt, o.ID, n, o.X, o.Y, o.Health, img(o), o.I, o.Direction, o.SpeedX, o.SpeedY, o.MoveRect.Left, o.MoveRect.Top, o.MoveRect.Right, o.MoveRect.Bottom) .. cobj(o) .. "\n")
                     break
                 end
             end

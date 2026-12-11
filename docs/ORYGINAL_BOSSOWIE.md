@@ -46,6 +46,48 @@ Pomiar, 3 walki po 40 s (te same ruchy Clawa):
 
 Wniosek: LaRaux w ReClaw jest wyraźnie łatwiejszy niż w oryginale.
 
+## Wspólna klasa przeciwnika (CLAW.EXE) – odczytane 11.12
+
+Jak to działa:
+- Logika obiektu (np. `Raux` 0x480b40) tworzy przy stanie 0 obiekt C++ (LaRaux:
+  `new 0x4a0`, konstruktor 0x480cb0, vtable 0x510be8, klasa bazowa 0x40e5c0) i
+  potem co klatkę woła 0x4def40: najpierw `vt[3]` (przygotowanie klatki), potem
+  `vt[4]` z numerem stanu z `[ObjectV+0x1c]` – stan obsługuje metoda z mapy
+  stanów (mapa klasy, np. LaRaux 0x53a888, a gdy jej nie ma – mapa bazowa
+  0x5acd30). Mapy wypełniane są przy starcie gry; wtyczka `RecLog.lua` zrzuca je
+  do logu, a numer stanu (`vs=`) loguje co klatkę.
+- Nazwy stanów (mapa bazowa, z pamięci gry): 2000 LS_IDLE, 2001 LS_FALLING,
+  2003 LS_STRIKE, 2005 LS_JUMP, 2011 LS_PAUSE, 2013 LS_MOVEBACK, 2014 LS_MOVEAHEAD,
+  2015/2016 LS_BLOCKHIGH/LOW, 2018 LS_HOME (decyzja, 1 klatka), 2019 LS_JUMPATCLAW,
+  2020 LS_JUMPBACK, 2021 LS_ADVANCE, 2022 LS_FASTADVANCE, 2023 LS_PACING,
+  2024/2025 LS_HITLOW/HIGH, 2029 LS_JUMPOVER, … (do 2118; 2039 LS_GABRIELATTACK,
+  2044 LS_SLIDEATTACK, 2053 LS_MAGICATTACK – inni bossowie).
+- Strefa Clawa `[obj+0x1ac]` (0x43f480, co klatkę): prostokąty wokół przeciwnika z
+  parametrów (zasięg, wysokość): LaRaux 4 = Claw bliżej niż ~100 px, 3 = 100–150,
+  2 = 150–300, 1/0 = dalej (lub poza wysokością), 5/6 – specjalne. `[obj+0x1b4]` =
+  2 Claw z prawej, 3 z lewej.
+- Bazowe LS_HOME (0x44f210, r = rand() % 421): strefa 0/1 → LS_FASTADVANCE,
+  2 → LS_ADVANCE, 3/4 → cios gdy r < `[0x30c]` (LaRaux 100: 24 %), inaczej
+  LS_PAUSE 300–600 ms; 5/6 → 0x4505a0.
+- Akcje (vtable): 0x74 LS_STRIKE, 0x7c LS_JUMP, 0x80 LS_MOVEBACK, 0x84 LS_MOVEAHEAD,
+  0x64/0x60 ruch, 0xac pauza.
+
+LaRaux nadpisuje:
+- LS_HOME (0x481a60, r = rand() % 121): strefa 2 → przy r < 20 skok nad Clawem
+  (LS_JUMPOVER, 0x481ba0, gdy Claw na ziemi), inaczej bazowe (LS_ADVANCE);
+  strefa 3 → r < 100 cios, r < 120 krok naprzód, inaczej bazowe; strefa 4 →
+  pół na pół krok w tył / cios; inne strefy → bazowe.
+- przygotowanie klatki (0x481600): przy ciosie losuje dźwięk (STAB/STAB2/STAB3 +
+  BLOCK1/2); gdy Claw atakuje z bliska (strefa 3/4, w stronę LaRaux), co klatkę
+  losuje 0–999: < 100 LS_JUMPBACK, 100–200 LS_JUMP, 200–500 LS_JUMPOVER.
+- LS_IDLE (0x4819c0), LS_HITLOW/HIGH (0x481ec0), 0x481810 (blok 1 na 10 ciosów).
+
+Zmierzone stany LaRaux (walka 40 s): LS_STRIKE 400 ms, LS_ADVANCE 58 px/s,
+LS_FASTADVANCE 112 px/s, LS_MOVEAHEAD/MOVEBACK 145 px/s przez 250–780 ms,
+LS_JUMPOVER 270–400 ms, 320–440 px/s, 32 px w górę, LS_PAUSE 500 ms.
+W ReClaw: chód 127 px/s zawsze, cios zawsze gdy Claw w czujniku, kroki i skoki
+sprawdzane co 500 ms – stąd więcej chodzenia, mniej ciosów i więcej trafień.
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
