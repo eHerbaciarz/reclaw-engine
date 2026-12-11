@@ -41,6 +41,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | PS2/DC: muzyka wraca – wyrenderowana na PC z CLAW.REZ gracza (`RECLAW_RENDER_MUSIC=<folder>`, μ-law 22 kHz mono, ok. 125 MB) i strumieniowana z dysku z `music/`; MAPLOOP.WAV (mapa skarbów) też strumieniem zamiast 650 KB w pamięci | 64a8d7ce |
 | [ ] | Fizyka kafelkowa (tiles5 / build bez Box2D): winda jadąca w górę łapie Clawa (L14 Omar – wcześniej przelatywał); platformy jednokierunkowe i podłogi wypychają na wierzch ciało, które w nie „wpadło” jak w Box2D – skrzynie stoją na swoich miejscach zamiast spadać (L6, L7, L8, L10); wysokości postaci jak w Box2D (granice patroli) | 3d1abda3 |
 | [ ] | Tester fizyki: testy bossów (L2–L14), przeciwników i skrzyń, przegląd wszystkich aktorów każdego poziomu (`tests/survey`, `survey_compare.py`) | 03840470 |
+| [ ] | Skrypty: `Comparision-nobox.bat` – build Windows bez Box2D (paczka `reclaw-windows-nobox.zip` w `builds\reclaw-windows\nobox`) obok oryginału; `Comparision-newphysics.bat` z `tiles5` | 9f116b65 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
