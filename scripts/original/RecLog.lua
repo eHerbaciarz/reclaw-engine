@@ -60,7 +60,7 @@ M.map = function(ptr)
     local c = GetClaw()
     if c == nil then return end
     local cam = GetCameraPoint()
-    f:write(string.format("t=%d claw %d,%d hp=%d img=%s i=%d cam=%d,%d\n", rt, c.X, c.Y, c.Health, img(c), c.I, cam.X, cam.Y))
+    f:write(string.format("t=%d claw %d,%d hp=%d img=%s i=%d cam=%d,%d bf=%d mr=%d,%d,%d,%d\n", rt, c.X, c.Y, c.Health, img(c), c.I, cam.X, cam.Y, ffi.cast("int*", 0x53b0f8)[0], c.MoveRect.Left, c.MoveRect.Top, c.MoveRect.Right, c.MoveRect.Bottom))
     if #watch > 0 then
         local boss = GetBoss()
         LoopThroughObjects(function(o)
@@ -68,7 +68,7 @@ M.map = function(ptr)
             local n = logic(o)
             for _, w in ipairs(watch) do
                 if w == "*" or (w == "BOSS" and boss ~= nil and o == boss) or n:find(w, 1, true) then
-                    f:write(string.format("t=%d obj %d %s %d,%d hp=%d img=%s i=%d dir=%d sx=%d sy=%d\n", rt, o.ID, n, o.X, o.Y, o.Health, img(o), o.I, o.Direction, o.SpeedX, o.SpeedY))
+                    f:write(string.format("t=%d obj %d %s %d,%d hp=%d img=%s i=%d dir=%d sx=%d sy=%d mr=%d,%d,%d,%d\n", rt, o.ID, n, o.X, o.Y, o.Health, img(o), o.I, o.Direction, o.SpeedX, o.SpeedY, o.MoveRect.Left, o.MoveRect.Top, o.MoveRect.Right, o.MoveRect.Bottom))
                     break
                 end
             end
