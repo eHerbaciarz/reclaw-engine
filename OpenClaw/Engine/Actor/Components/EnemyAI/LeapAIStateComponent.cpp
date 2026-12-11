@@ -68,7 +68,7 @@ bool LeapAIStateComponent::FindTarget(double& outX)
     }
     const Point me = m_pPositionComponent->GetPosition();
     const Point claw = pClaw->GetPositionComponent()->GetPosition();
-    if (fabs(claw.y - me.y) > 50 || fabs(claw.x - me.x) > m_ClawMaxRange || fabs(claw.x - me.x) < m_ClawMinRange)
+    if (fabs(claw.y - me.y) > 50 || fabs(claw.x - me.x) > m_ClawMaxRange || (!m_AnyRange && fabs(claw.x - me.x) < m_ClawMinRange))
     {
         return false;
     }
@@ -681,14 +681,17 @@ void WolvingtonMovesAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* p
     m_Move = Move_None;
 }
 
-bool LeapAIStateComponent::Request()
+bool LeapAIStateComponent::Request(bool anyRange)
 {
     if (m_IsActive || m_CooldownLeftMs > 0 || m_pEnemyAIComponent->IsDead())
     {
         return false;
     }
     double x;
-    if (!FindTarget(x))
+    m_AnyRange = anyRange;
+    const bool found = FindTarget(x);
+    m_AnyRange = false;
+    if (!found)
     {
         return false;
     }
@@ -867,12 +870,80 @@ void RauxMovesAIStateComponent::Start(Act act, double dx)
             m_pAnimationComponent->SetAnimation(m_StrikeAnim);
             m_pAnimationComponent->ResetAnimation();
             break;
+        case Act_Idle:
+            m_TimeLeft = m_IdleMinMs;
+            m_pAnimationComponent->SetAnimation(m_IdleAnim);
+            m_pAnimationComponent->ResetAnimation();
+            break;
+        case Act_Jump:
+        case Act_JumpBack:
+            StartFlight(act, dx);
+            break;
         default:
             m_Act = Act_Pause;
             m_TimeLeft = 300 + rand() % 301;
             m_pAnimationComponent->SetAnimation(m_PauseAnim);
             break;
     }
+}
+
+namespace { const double kRauxGravity = 2000.0; }
+
+// LS_JUMP (0x4406c0): straight up at 600 px/s; LS_JUMPBACK (0x44fe20): 100 px away from
+// Claw, the lowest jump that gets there - if there is floor there and no wall
+void RauxMovesAIStateComponent::StartFlight(Act act, double dx)
+{
+    Face(dx);
+    m_FlightStart = m_pPositionComponent->GetPosition();
+    m_FlightTime = 0.0;
+    if (act == Act_Jump)
+    {
+        m_Vx = 0.0;
+        m_Vy = -m_JumpSpeed;
+        m_FlightDuration = 2.0 * m_JumpSpeed / kRauxGravity;
+        m_TargetX = m_FlightStart.x;
+        m_pAnimationComponent->SetAnimation(m_JumpAnim);
+    }
+    else
+    {
+        const double away = dx < 0 ? 1.0 : -1.0;
+        m_TargetX = m_FlightStart.x + away * m_JumpBackDistance;
+        shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+        bool ok = !pPhysics->VRayCast(Point(m_FlightStart.x, m_FlightStart.y - 20), Point(m_TargetX, m_FlightStart.y - 20), CollisionFlag_Solid).foundIntersection &&
+                  pPhysics->VRayCast(Point(m_TargetX, m_FlightStart.y), Point(m_TargetX, m_FlightStart.y + 120), CollisionFlag_Solid | CollisionFlag_Ground).foundIntersection;
+        if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
+        {
+            const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
+            if (l < r && (m_TargetX < l || m_TargetX > r)) ok = false;
+        }
+        if (!ok)
+        {
+            m_Act = Act_Home;
+            Home();
+            return;
+        }
+        m_FlightDuration = sqrt(2.0 * m_JumpBackDistance / kRauxGravity);
+        m_Vx = (m_TargetX - m_FlightStart.x) / m_FlightDuration;
+        m_Vy = -0.5 * kRauxGravity * m_FlightDuration;
+        m_pAnimationComponent->SetAnimation(m_JumpBackAnim);
+    }
+    m_pAnimationComponent->ResetAnimation();
+}
+
+// A new blow by Claw, facing LaRaux
+bool RauxMovesAIStateComponent::ClawBlowStarts()
+{
+    bool attacking = false;
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    auto pCtrl = pClaw ? MakeStrongPtr(pClaw->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)) : nullptr;
+    if (pCtrl && pCtrl->IsMeleeAttacking())
+    {
+        const bool bossRight = m_pPositionComponent->GetX() > pClaw->GetPositionComponent()->GetX();
+        attacking = (pCtrl->GetFacing() == Direction_Right) == bossRight;
+    }
+    const bool starts = attacking && !m_ClawWasAttacking;
+    m_ClawWasAttacking = attacking;
+    return starts;
 }
 
 void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
@@ -887,6 +958,56 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     m_TimeLeft -= (int)msDiff;
     double dx;
     const int zone = Zone(dx);
+    // CLAW.EXE's 100 ms tick: the frame the timer runs out (0x4b8a60)
+    m_TickMs += (int)msDiff;
+    const bool tick = m_TickMs >= 100;
+    if (tick) m_TickMs = 0;
+
+    // flying: LS_JUMP / LS_JUMPBACK
+    if (m_Act == Act_Jump || m_Act == Act_JumpBack)
+    {
+        m_FlightTime = std::min(m_FlightDuration, m_FlightTime + msDiff / 1000.0);
+        const Point pos(m_FlightStart.x + m_Vx * m_FlightTime,
+                        m_FlightStart.y + m_Vy * m_FlightTime + 0.5 * kRauxGravity * m_FlightTime * m_FlightTime);
+        pPhysics->VSetPosition(guid, pos);
+        pPhysics->VSetLinearSpeed(guid, Point(0, 0));
+        if (m_FlightTime >= m_FlightDuration)
+        {
+            pPhysics->VSetPosition(guid, Point(m_TargetX, m_FlightStart.y));
+            Home();
+        }
+        ClawBlowStarts();
+        return;
+    }
+
+    // 0x481600: Claw's blow at him from within 150 px - when it starts on CLAW.EXE's
+    // tick (its [0x3ec] = rand % 1000, else none): < 100 LS_JUMPBACK, < 200 LS_JUMP,
+    // < 500 LS_JUMPOVER
+    if (ClawBlowStarts() && (zone == 3 || zone == 4) && tick)
+    {
+        const int r = rand() % 1000;
+        if (r < 100) { pPhysics->VSetLinearSpeed(guid, Point(0, vel.y)); Start(Act_JumpBack, dx); return; }
+        if (r < 200) { pPhysics->VSetLinearSpeed(guid, Point(0, vel.y)); Start(Act_Jump, dx); return; }
+        if (r < 500)
+        {
+            if (auto pLeap = MakeStrongPtr(m_pOwner->GetComponent<LeapAIStateComponent>(LeapAIStateComponent::g_Name)))
+            {
+                if (pLeap->Request(true)) return;
+            }
+        }
+    }
+
+    if (m_Act == Act_Idle)
+    {
+        // LS_IDLE (0x4819c0): Claw within 150 px - LS_HOME at once; else after 4 s,
+        // 5 % on every tick
+        pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+        if (zone == 3 || zone == 4 || (m_TimeLeft <= 0 && tick && rand() % 100 < m_IdleLeaveChance))
+        {
+            Home();
+        }
+        return;
+    }
 
     if (m_Act == Act_Advance || m_Act == Act_FastAdvance || m_Act == Act_MoveAhead || m_Act == Act_MoveBack)
     {
@@ -910,20 +1031,23 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         // no floor ahead, a wall, or the end of his own range: stop there
         const double ahead = x + m_Dir * 30.0;
         const Point me = m_pPositionComponent->GetPosition();
+        bool edge = false;
         if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
         {
             const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
-            if (l < r && ((m_Dir < 0 && x <= l) || (m_Dir > 0 && x >= r))) stop = true;
+            if (l < r && ((m_Dir < 0 && x <= l) || (m_Dir > 0 && x >= r))) edge = true;
         }
         if (pPhysics->VRayCast(Point(me.x, me.y - 20), Point(ahead, me.y - 20), CollisionFlag_Solid).foundIntersection ||
             !pPhysics->VRayCast(Point(ahead, me.y), Point(ahead, me.y + 120), CollisionFlag_Solid | CollisionFlag_Ground).foundIntersection)
         {
-            stop = true;
+            edge = true;
         }
-        if (stop)
+        if (edge || stop)
         {
             pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
-            Home();
+            // a walk at the end of his range: LS_IDLE (0x481920), a step: LS_HOME
+            if (edge && (m_Act == Act_Advance || m_Act == Act_FastAdvance)) Start(Act_Idle, dx);
+            else Home();
             return;
         }
         const double speed = m_Act == Act_Advance ? m_AdvanceSpeed : m_Act == Act_FastAdvance ? m_FastAdvanceSpeed : m_StepSpeed;
@@ -969,6 +1093,17 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
 void RauxMovesAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
 {
     m_IsActive = true;
+    m_TickMs = 0;
+    // back from a hit: LS_HITHIGH / LS_HITLOW end with a blow (0x481ec0)
+    if (pPreviousState && pPreviousState->VGetStateType() == EnemyAIState_TakingDamage)
+    {
+        double dx;
+        if (Zone(dx) >= 0)
+        {
+            Start(Act_Strike, dx);
+            return;
+        }
+    }
     Home();
 }
 

@@ -1967,12 +1967,13 @@ void LaRauxBossAIStateComponent::VUpdate(uint32 msDiff)
     UpdateIntroStart(msDiff);
 }
 
-// CLAW.EXE (measured, 5 fights): LaRaux plays his IDLE.ANI (3 s still, then the
-// taunt, 5.1 s), sometimes the still part again, and goes for Claw while the
-// title is still falling - 4.4 to 7.8 s after Claw lands on the stager
+// CLAW.EXE: LaRaux waits in LS_IDLE (0x4819c0) - at least 4 s, then 5 % on every
+// 100 ms tick (measured: he goes for Claw 4.4 to 7.8 s after Claw lands on the stager)
 int LaRauxBossAIStateComponent::VIntroStartDelay()
 {
-    return 5100 + rand() % 2700;
+    int ms = 4000;
+    while (rand() % 100 >= 5 && ms < 20000) ms += 100;
+    return ms;
 }
 
 void LaRauxBossAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
