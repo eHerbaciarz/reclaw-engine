@@ -122,6 +122,22 @@ Clawa po trafieniu (oryginał: odstępy co najmniej 850 ms, ReClaw 500 ms).
   Zostało: oryginał tnie ~35 razy na walkę, ReClaw 13–16; nietykalność Clawa po trafieniu
   (oryginał ≥ 850 ms, ReClaw 500 ms).
 
+## Uczciwe porównanie (edc05350)
+
+- Test 16 włącza Clawowi nietykalność na 30 s (`cmd invulnerable`), a oryginał biegał z
+  `-GOD` (obrywa, ale nie ginie) – stąd wcześniejsze „Claw trafiony 2–10”. Nowy test
+  `tests/bossfight/l2.txt` (bez nietykalności): Claw trafiony 10–19 razy w 5 walkach
+  (oryginał 14–17), LaRaux trafiony 0–3 (oryginał 0–6).
+- Cios LaRaux rani w klatce 304 (ostatniej), 283 ms po początku (33+50+100+100 ms) –
+  zmierzone na 18 trafieniach; w ReClaw było w klatce 303.
+- Zasięg ciosu w oryginale: trafia Clawa 13–135 px od LaRaux (~50 % ciosów w tym zakresie,
+  reszta trafia w nietykalnego lub skaczącego Clawa), nigdy od 140 px.
+- W oryginale dotknięcie LaRaux nie rani (wszystkie trafienia po 5). W ReClaw wrogowie
+  mają „aurę” (BASE_ENEMY: 10 co 2 s w walce) – dla LaRaux wyłączona; do sprawdzenia, czy
+  zwykli wrogowie w oryginale ranią dotykiem.
+- Nietykalność Clawa po trafieniu: odstępy w oryginale ≥ 850 ms to co drugi cios LaRaux
+  (cios ~420 ms), więc 500 ms w ReClaw daje ten sam rytm.
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
