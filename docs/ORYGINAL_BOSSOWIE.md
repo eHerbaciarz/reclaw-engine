@@ -138,6 +138,18 @@ Clawa po trafieniu (oryginał: odstępy co najmniej 850 ms, ReClaw 500 ms).
 - Nietykalność Clawa po trafieniu: odstępy w oryginale ≥ 850 ms to co drugi cios LaRaux
   (cios ~420 ms), więc 500 ms w ReClaw daje ten sam rytm.
 
+## Dotyk wrogów (11102b67)
+
+- `tests/touch/l1.txt` (oficer z poziomu 1, Claw wchodzi w niego bez ciosów) w CLAW.EXE: Claw
+  stoi w oficerze 3 razy (0,2–0,5 s, także między jego ciosami, nie będąc nietykalnym) – bez
+  obrażeń; oba trafienia to cios (klatki 203/204, 10 życia). W walkach z LaRaux (ta sama klasa
+  bazowa) wszystkie 63 trafienia to ciosy po 5.
+- W ReClaw BASE_ENEMY miał „aurę” 10 co 2 s w walce – wyłączona dla wszystkich ludzi; szczury,
+  mewa, ryba zostają z aurą, póki ich nie sprawdzę (ich atak może być właśnie dotykiem).
+- Przy okazji: oficer ReClaw tnie częściej niż w oryginale (w tym samym teście 7 trafień vs 2;
+  stojąc obok 9 vs 5) – oryginał po ciosie spaceruje (LS_PACING, ~3 s). Do przeniesienia
+  razem z klasą bazową przeciwnika.
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
