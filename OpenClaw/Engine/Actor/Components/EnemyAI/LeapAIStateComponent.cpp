@@ -923,6 +923,7 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
             Face(dx);
             m_HitDone = false;
             m_LastFrame = 0;
+            m_LastFrameMs = 0;
             m_TimeLeft = 1000;
             m_pAnimationComponent->SetAnimation(m_StrikeAnim);
             m_pAnimationComponent->ResetAnimation();
@@ -1145,8 +1146,12 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             facingRight ? Direction_Right : Direction_Left, guid);
         Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetMeleeAttackSounds());
     }
+    // the last frame shows its full time (CLAW.EXE: 33+50+100+100+150 ms, the blow lands
+    // when frame 304 - the last one - comes up, 283 ms in)
+    if (m_HitDone && pAnim->IsAtLastAnimFrame()) m_LastFrameMs += (int)msDiff;
+    else m_LastFrameMs = 0;
     const bool ended = (m_HitDone && frame < m_LastFrame) || m_TimeLeft <= 0 ||
-        (pAnim->IsAtLastAnimFrame() && m_HitDone && frame > m_StrikeFrame && pAnim->GetCurrentAnimationFrame()->duration == 0);
+        (m_HitDone && pAnim->IsAtLastAnimFrame() && m_LastFrameMs >= (int)pAnim->GetCurrentAnimationFrame()->duration);
     m_LastFrame = frame;
     if (ended)
     {

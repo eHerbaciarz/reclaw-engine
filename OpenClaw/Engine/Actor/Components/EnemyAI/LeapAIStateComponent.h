@@ -213,7 +213,8 @@ private:
     int m_IdleLeaveChance = 5;            // 5 % every 100 ms (0x4819c0)
     double m_JumpSpeed = 600.0;           // LS_JUMP straight up (0x4406c0)
     double m_JumpBackDistance = 100.0;    // LS_JUMPBACK away from Claw (0x44fe20)
-    int m_StrikeFrame = 3, m_Damage = 5;
+    int m_StrikeFrame = 4, m_Damage = 5;
+    int m_LastFrameMs = 0;
     Point m_AttackOffset = Point(-73, 8), m_AttackSize = Point(87, 25);
 
     bool m_Enabled = false;

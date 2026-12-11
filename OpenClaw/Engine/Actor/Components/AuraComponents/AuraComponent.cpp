@@ -199,6 +199,10 @@ void DamageAuraComponent::VCreateInheritedXmlElements(TiXmlElement* pBaseElement
 
 void DamageAuraComponent::VOnAuraApply(Actor* pActorInAura)
 {
+    if (m_Damage <= 0)
+    {
+        return;   // (an enemy whose touch does not hurt, e.g. LaRaux as in CLAW.EXE)
+    }
     shared_ptr<HealthComponent> pHealthComponent =
         MakeStrongPtr(pActorInAura->GetComponent<HealthComponent>(HealthComponent::g_Name));
     if (pHealthComponent)
