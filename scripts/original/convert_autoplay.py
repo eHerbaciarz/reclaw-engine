@@ -38,6 +38,9 @@ def main():
             out.append("%d tap %s %d" % (ms(step), KEYS.get(key, key), dur))
         elif cmd == "tpto" and ntp < len(tp):
             out.append("%d tp %d %d" % (ms(step), tp[ntp][0], tp[ntp][1])); ntp += 1
+        elif cmd == "cmd" and rest.startswith("teleport "):
+            x, y = rest.split()[1:3]
+            out.append("%d tp %s %s" % (ms(step), x, y))
         elif cmd == "quit":
             out.append("%d quit" % ms(step))
     print("\n".join(out))

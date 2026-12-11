@@ -238,6 +238,7 @@ private:
 
     int m_TakeDamageDuration;
     int m_TakeDamageTimeLeftMs;
+    int m_AttackEndLeftMs = 0;          // the last frame of a blow still showing (CLAW.EXE)
 
     int m_ThrowingTime;
 

@@ -1,0 +1,18 @@
+# Claw walking right on flat floor (level 1, below the first step) with a blow, then a
+# standing blow and a jump with a blow - to compare with the original
+wait 2000
+level 1
+waitplay
+@20 cmd invulnerable
+@31 log 16
+@60 down Right
+@120 tap Left Ctrl 80
+@160 tap Left Ctrl 80
+@200 up Right
+@260 tap Space 300
+@275 tap Left Ctrl 80
+@340 down Right
+@350 tap Space 300
+@365 tap Left Ctrl 80
+@420 up Right
+@460 quit

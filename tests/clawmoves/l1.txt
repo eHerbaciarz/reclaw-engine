@@ -1,0 +1,20 @@
+# Claw's moves at the start of level 1: jumps (short / long), blows (one, fast), walking
+# with a blow, a running jump - to compare with the original (scripts/original)
+wait 2000
+level 1
+waitplay
+@20 cmd invulnerable
+@31 log 16
+@60 tap Space 80
+@150 tap Space 400
+@240 tap Left Ctrl 80
+@300 tap Left Ctrl 80
+@309 tap Left Ctrl 80
+@318 tap Left Ctrl 80
+@400 down Right
+@430 tap Left Ctrl 80
+@470 up Right
+@520 down Right
+@620 tap Space 300
+@700 up Right
+@760 quit
