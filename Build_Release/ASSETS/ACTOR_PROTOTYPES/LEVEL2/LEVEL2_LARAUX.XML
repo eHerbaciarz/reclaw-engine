@@ -81,6 +81,10 @@
         </Attacks>
     </MeleeAttackAIStateComponent>
     <!-- CLAW.EXE 0x481ba0: with Claw behind him, now and then jumps over him -->
+    <!-- CLAW.EXE: touching LaRaux does not hurt Claw (every hit in the original fights takes 5, from his blows) -->
+    <DamageAuraComponent>
+        <Damage>0</Damage>
+    </DamageAuraComponent>
     <LeapAIStateComponent>
         <StatePriority>30</StatePriority>
         <Mode>Over</Mode>
@@ -115,7 +119,7 @@
         <AdvanceAnimation>advance</AdvanceAnimation>
         <FastAdvanceAnimation>fastadvance</FastAdvanceAnimation>
         <PauseAnimation>home</PauseAnimation>
-        <StrikeFrame>3</StrikeFrame>
+        <StrikeFrame>4</StrikeFrame>
         <Damage>5</Damage>
         <AttackOffset x="-73" y="8" />
         <AttackSize width="87" height="25" />
