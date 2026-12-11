@@ -12,6 +12,16 @@ Przygotowanie (raz):
 3. `RecLog.lua` do `Plugins\` gry.
 4. `apt-get install wine wine32 xvfb` (z `dpkg --add-architecture i386`).
 
+Dźwięk: PulseAudio z wirtualnym wyjściem (`module-null-sink`) – bez niego
+dialogi przed bossem trwają 0 s i cały wstęp jest krótszy niż w grze.
+
+Skrypt testu: `convert_autoplay.py tests/physics/16_boss_l2.txt LOG_RECLAW BOSS BossStager
+> <gra>/reclaw_script.txt` (kroki → ms, klawisze → wejścia CrazyHooka, `tpto` → `tp X Y`).
+Wtyczka loguje Clawa (pozycja, hp, klatka, kamera) i obserwowane obiekty
+(nazwa logiki z `BuiltInLogics`, pozycja, hp, numer klatki `i`) co klatkę.
+Analiza: `boss_stats.py` (początek walki, tytuł, trafienia), `side_by_side.py`
+(oryginał i ReClaw obok siebie), `claw_disasm.py ADRES [N]` (kod CLAW.EXE).
+
 Uruchomienie: `run_original.sh SEKUNDY RL:1 -GOD` (argumenty CrazyHooka:
 `RL:n` poziom, `POS:XxY` start Clawa, `-GOD`). Log: `reclog.txt` w folderze
 gry, zrzut ekranu na końcu: `$SHOT`.
