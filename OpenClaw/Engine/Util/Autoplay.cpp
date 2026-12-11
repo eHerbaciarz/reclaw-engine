@@ -153,11 +153,12 @@ namespace
             auto an = MakeStrongPtr(a->GetComponent<AnimationComponent>(AnimationComponent::g_Name));
             auto ai = MakeStrongPtr(a->GetComponent<EnemyAIComponent>(EnemyAIComponent::g_Name));
             const std::string anim = an && an->GetCurrentAnimation() ? an->GetCurrentAnimationName() : "-";
-            fprintf(stderr, "[autoplay] t=%lld step=%u watch %s#%u pos=%.1f,%.1f vis=%d alpha=%d anim=%s%s\n",
+            auto hc = MakeStrongPtr(a->GetComponent<HealthComponent>(HealthComponent::g_Name));
+            fprintf(stderr, "[autoplay] t=%lld step=%u watch %s#%u pos=%.1f,%.1f vis=%d alpha=%d anim=%s%s hp=%d\n",
                     (long long)s_TimeMs, AutoplayStepNow(), a->GetName().c_str(), (unsigned)a->GetGUID(), p.x, p.y,
                     r ? (int)r->IsVisible() : -1, r ? r->GetAlpha() : -1,
                     anim.c_str(),
-                    ai ? (ai->IsDead() ? " dead" : (ai->IsPhased() ? " phased" : "")) : "");
+                    ai ? (ai->IsDead() ? " dead" : (ai->IsPhased() ? " phased" : "")) : "", hc ? hc->GetCurrentHealth() : -1);
         }
     }
 

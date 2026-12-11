@@ -680,3 +680,304 @@ void WolvingtonMovesAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* p
     m_IsActive = false;
     m_Move = Move_None;
 }
+
+bool LeapAIStateComponent::Request()
+{
+    if (m_IsActive || m_CooldownLeftMs > 0 || m_pEnemyAIComponent->IsDead())
+    {
+        return false;
+    }
+    double x;
+    if (!FindTarget(x))
+    {
+        return false;
+    }
+    m_PlannedX = x;
+    m_bWantLeap = true;
+    const bool entered = m_pEnemyAIComponent->EnterBestState(true);
+    m_bWantLeap = false;
+    return entered && m_IsActive;
+}
+
+//=====================================================================================================================
+// RauxMovesAIStateComponent
+//=====================================================================================================================
+
+const char* RauxMovesAIStateComponent::g_Name = "RauxMovesAIStateComponent";
+
+RauxMovesAIStateComponent::RauxMovesAIStateComponent()
+    : BaseEnemyAIStateComponent("RauxMovesState")
+{
+}
+
+bool RauxMovesAIStateComponent::VCanEnter()
+{
+    return m_Enabled && !m_pEnemyAIComponent->IsDead();
+}
+
+bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
+{
+    ParseValueFromXmlElem(&m_Near, pData->FirstChildElement("NearRange"));
+    ParseValueFromXmlElem(&m_Mid, pData->FirstChildElement("MidRange"));
+    ParseValueFromXmlElem(&m_Far, pData->FirstChildElement("FarRange"));
+    ParseValueFromXmlElem(&m_Level, pData->FirstChildElement("LevelRange"));
+    ParseValueFromXmlElem(&m_AdvanceSpeed, pData->FirstChildElement("AdvanceSpeed"));
+    ParseValueFromXmlElem(&m_FastAdvanceSpeed, pData->FirstChildElement("FastAdvanceSpeed"));
+    ParseValueFromXmlElem(&m_StepSpeed, pData->FirstChildElement("StepSpeed"));
+    ParseValueFromXmlElem(&m_StrikeChance, pData->FirstChildElement("StrikeChance"));
+    ParseValueFromXmlElem(&m_AheadMin, pData->FirstChildElement("AheadMin"));
+    ParseValueFromXmlElem(&m_AheadMax, pData->FirstChildElement("AheadMax"));
+    ParseValueFromXmlElem(&m_BackMin, pData->FirstChildElement("BackMin"));
+    ParseValueFromXmlElem(&m_BackMax, pData->FirstChildElement("BackMax"));
+    ParseValueFromXmlElem(&m_StrikeAnim, pData->FirstChildElement("StrikeAnimation"));
+    ParseValueFromXmlElem(&m_AdvanceAnim, pData->FirstChildElement("AdvanceAnimation"));
+    ParseValueFromXmlElem(&m_FastAdvanceAnim, pData->FirstChildElement("FastAdvanceAnimation"));
+    ParseValueFromXmlElem(&m_PauseAnim, pData->FirstChildElement("PauseAnimation"));
+    ParseValueFromXmlElem(&m_StrikeFrame, pData->FirstChildElement("StrikeFrame"));
+    ParseValueFromXmlElem(&m_Damage, pData->FirstChildElement("Damage"));
+    if (TiXmlElement* pElem = pData->FirstChildElement("AttackOffset"))
+    {
+        pElem->Attribute("x", &m_AttackOffset.x);
+        pElem->Attribute("y", &m_AttackOffset.y);
+    }
+    if (TiXmlElement* pElem = pData->FirstChildElement("AttackSize"))
+    {
+        pElem->Attribute("width", &m_AttackSize.x);
+        pElem->Attribute("height", &m_AttackSize.y);
+    }
+    return true;
+}
+
+// Claw's zone as CLAW.EXE's 0x43f480 marks it for Raux: 4 nearer than m_Near, 3 nearer
+// than m_Mid, 2 nearer than m_Far, 1 nearer than 500, 0 farther or off his level;
+// -1 no Claw to fight
+int RauxMovesAIStateComponent::Zone(double& dx)
+{
+    dx = 0.0;
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    if (!pClaw)
+    {
+        return -1;
+    }
+    if (auto pCtrl = MakeStrongPtr(pClaw->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)))
+    {
+        if (pCtrl->IsDying()) return -1;
+    }
+    const Point me = m_pPositionComponent->GetPosition();
+    const Point claw = pClaw->GetPositionComponent()->GetPosition();
+    dx = claw.x - me.x;
+    const double absDx = fabs(dx);
+    if (fabs(claw.y - me.y) > m_Level) return 0;
+    if (absDx < m_Near) return 4;
+    if (absDx < m_Mid) return 3;
+    if (absDx < m_Far) return 2;
+    if (absDx < 500) return 1;
+    return 0;
+}
+
+void RauxMovesAIStateComponent::Face(double dx)
+{
+    if (dx != 0.0)
+    {
+        m_pRenderComponent->SetMirrored(dx > 0);
+    }
+}
+
+// LS_HOME, LaRaux's own (0x481a60)
+void RauxMovesAIStateComponent::Home()
+{
+    double dx;
+    const int zone = Zone(dx);
+    if (zone < 0)
+    {
+        Start(Act_Pause, dx);
+        return;
+    }
+    const int r = rand() % 121;
+    switch (zone)
+    {
+        case 2:
+            if (r < 20)
+            {
+                if (auto pLeap = MakeStrongPtr(m_pOwner->GetComponent<LeapAIStateComponent>(LeapAIStateComponent::g_Name)))
+                {
+                    if (pLeap->Request()) return;
+                }
+            }
+            break;
+        case 3:
+            if (r < m_StrikeChance) { Start(Act_Strike, dx); return; }
+            if (r < m_StrikeChance + 20) { Start(Act_MoveAhead, dx); return; }
+            break;
+        case 4:
+            Start(rand() % 100 < 50 ? Act_MoveBack : Act_Strike, dx);
+            return;
+        default:
+            break;
+    }
+    BaseHome(zone);
+}
+
+// LS_HOME of the common enemy class (0x44f210)
+void RauxMovesAIStateComponent::BaseHome(int zone)
+{
+    double dx;
+    Zone(dx);
+    const int r = rand() % 421;
+    if (zone <= 1) Start(Act_FastAdvance, dx);
+    else if (zone == 2) Start(Act_Advance, dx);
+    else if (r < m_StrikeChance) Start(Act_Strike, dx);
+    else Start(Act_Pause, dx);
+}
+
+void RauxMovesAIStateComponent::Start(Act act, double dx)
+{
+    m_Act = act;
+    double ddx;
+    m_Zone = Zone(ddx);
+    const double toward = dx < 0 ? -1.0 : 1.0;
+    const double x = m_pPositionComponent->GetX();
+    m_pAnimationComponent->SetFrameTimeScale(1.0f);
+    switch (act)
+    {
+        case Act_Advance:
+        case Act_FastAdvance:
+            Face(dx);
+            m_Dir = toward;
+            m_TimeLeft = 3000;
+            m_pAnimationComponent->SetAnimation(act == Act_Advance ? m_AdvanceAnim : m_FastAdvanceAnim);
+            break;
+        case Act_MoveAhead:
+        case Act_MoveBack:
+        {
+            Face(dx);
+            const bool ahead = act == Act_MoveAhead;
+            const int lo = ahead ? m_AheadMin : m_BackMin, hi = ahead ? m_AheadMax : m_BackMax;
+            m_Dir = ahead ? toward : -toward;
+            m_TargetX = x + m_Dir * (lo + rand() % (std::max(0, hi - lo) + 1));
+            m_TimeLeft = (int)(fabs(m_TargetX - x) / m_StepSpeed * 1000.0) + 300;
+            m_pAnimationComponent->SetAnimation(m_AdvanceAnim);
+            break;
+        }
+        case Act_Strike:
+            Face(dx);
+            m_HitDone = false;
+            m_LastFrame = 0;
+            m_TimeLeft = 1000;
+            m_pAnimationComponent->SetAnimation(m_StrikeAnim);
+            m_pAnimationComponent->ResetAnimation();
+            break;
+        default:
+            m_Act = Act_Pause;
+            m_TimeLeft = 300 + rand() % 301;
+            m_pAnimationComponent->SetAnimation(m_PauseAnim);
+            break;
+    }
+}
+
+void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
+{
+    if (!m_IsActive)
+    {
+        return;
+    }
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    const uint32 guid = m_pOwner->GetGUID();
+    const Point vel = pPhysics->VGetVelocity(guid);
+    m_TimeLeft -= (int)msDiff;
+    double dx;
+    const int zone = Zone(dx);
+
+    if (m_Act == Act_Advance || m_Act == Act_FastAdvance || m_Act == Act_MoveAhead || m_Act == Act_MoveBack)
+    {
+        const double x = m_pPositionComponent->GetX();
+        bool stop = zone < 0;
+        if (m_Act == Act_Advance || m_Act == Act_FastAdvance)
+        {
+            // LS_ADVANCE (0x450230) goes on while Claw is 150-500 px away, runs when he is
+            // farther; LS_FASTADVANCE (0x450450) slows down to LS_ADVANCE at 300 px; both
+            // go back to LS_HOME at 150 px
+            Face(dx);
+            m_Dir = dx < 0 ? -1.0 : 1.0;
+            if (zone >= 3) stop = true;
+            else if (m_Act == Act_Advance && zone == 0) { Start(Act_FastAdvance, dx); return; }
+            else if (m_Act == Act_FastAdvance && zone == 2) { Start(Act_Advance, dx); return; }
+        }
+        else
+        {
+            stop = stop || m_TimeLeft <= 0 || (m_Dir > 0 && x >= m_TargetX) || (m_Dir < 0 && x <= m_TargetX);
+        }
+        // no floor ahead, a wall, or the end of his own range: stop there
+        const double ahead = x + m_Dir * 30.0;
+        const Point me = m_pPositionComponent->GetPosition();
+        if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
+        {
+            const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
+            if (l < r && ((m_Dir < 0 && x <= l) || (m_Dir > 0 && x >= r))) stop = true;
+        }
+        if (pPhysics->VRayCast(Point(me.x, me.y - 20), Point(ahead, me.y - 20), CollisionFlag_Solid).foundIntersection ||
+            !pPhysics->VRayCast(Point(ahead, me.y), Point(ahead, me.y + 120), CollisionFlag_Solid | CollisionFlag_Ground).foundIntersection)
+        {
+            stop = true;
+        }
+        if (stop)
+        {
+            pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+            Home();
+            return;
+        }
+        const double speed = m_Act == Act_Advance ? m_AdvanceSpeed : m_Act == Act_FastAdvance ? m_FastAdvanceSpeed : m_StepSpeed;
+        pPhysics->VSetLinearSpeed(guid, Point(m_Dir * speed / 75.0, vel.y));
+        return;
+    }
+
+    pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+    if (m_Act == Act_Pause)
+    {
+        if (m_TimeLeft <= 0) Home();
+        return;
+    }
+
+    // a blow: its frame, then the end of the animation
+    std::shared_ptr<Animation> pAnim = m_pAnimationComponent->GetCurrentAnimation();
+    if (!pAnim || pAnim->GetName() != m_StrikeAnim)
+    {
+        Home();
+        return;
+    }
+    const int frame = (int)pAnim->GetCurrentAnimationFrame()->idx;
+    if (!m_HitDone && frame >= m_StrikeFrame)
+    {
+        m_HitDone = true;
+        const bool facingRight = m_pRenderComponent->IsMirrored();
+        const double side = facingRight ? -1.0 : 1.0;
+        const Point me = m_pPositionComponent->GetPosition();
+        ActorTemplates::CreateAreaDamage(Point(me.x + side * m_AttackOffset.x, me.y + m_AttackOffset.y), m_AttackSize,
+            m_Damage, CollisionFlag_EnemyAIAttack, "Rectangle", DamageType_MeleeAttack,
+            facingRight ? Direction_Right : Direction_Left, guid);
+        Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetMeleeAttackSounds());
+    }
+    const bool ended = (m_HitDone && frame < m_LastFrame) || m_TimeLeft <= 0 ||
+        (pAnim->IsAtLastAnimFrame() && m_HitDone && frame > m_StrikeFrame && pAnim->GetCurrentAnimationFrame()->duration == 0);
+    m_LastFrame = frame;
+    if (ended)
+    {
+        Home();
+    }
+}
+
+void RauxMovesAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
+{
+    m_IsActive = true;
+    Home();
+}
+
+void RauxMovesAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextState)
+{
+    if (m_IsActive)
+    {
+        g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
+        m_pAnimationComponent->SetFrameTimeScale(1.0f);
+    }
+    m_IsActive = false;
+}

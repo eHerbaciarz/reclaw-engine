@@ -89,26 +89,35 @@
         <MaxDistance>20</MaxDistance>
         <Chance>17</Chance>
         <CheckEveryMs>500</CheckEveryMs>
-        <CooldownMs>2000</CooldownMs>
+        <CooldownMs>0</CooldownMs>
         <!-- CLAW.EXE 0x481a60: only when Claw is 150-300 px away -->
         <ClawMinRange>150</ClawMinRange>
     </LeapAIStateComponent>
-    <!-- CLAW.EXE 0x481a60: Claw within 100 px - half the time Raux backs off
-         75-125 px; 100-150 px - one time in six he steps 40-80 px in -->
-    <StepAIStateComponent>
-        <StatePriority>30</StatePriority>
-        <Animation>advance</Animation>
+    <!-- CLAW.EXE 0x481a60 / 0x44f210: after every action one frame of LS_HOME
+         rolls the next one from Claw's zone (docs/ORYGINAL_BOSSOWIE.md) -->
+    <RauxMovesAIStateComponent>
+        <StatePriority>25</StatePriority>
         <NearRange>100</NearRange>
-        <BackChance>50</BackChance>
-        <BackMin>75</BackMin>
-        <BackMax>125</BackMax>
         <MidRange>150</MidRange>
-        <AheadChance>17</AheadChance>
+        <FarRange>300</FarRange>
+        <LevelRange>100</LevelRange>
+        <AdvanceSpeed>58</AdvanceSpeed>
+        <FastAdvanceSpeed>112</FastAdvanceSpeed>
+        <StepSpeed>145</StepSpeed>
+        <StrikeChance>100</StrikeChance>
         <AheadMin>40</AheadMin>
         <AheadMax>80</AheadMax>
-        <Speed>150</Speed>
-        <CheckEveryMs>500</CheckEveryMs>
-    </StepAIStateComponent>
+        <BackMin>75</BackMin>
+        <BackMax>125</BackMax>
+        <StrikeAnimation>strike</StrikeAnimation>
+        <AdvanceAnimation>advance</AdvanceAnimation>
+        <FastAdvanceAnimation>fastadvance</FastAdvanceAnimation>
+        <PauseAnimation>home</PauseAnimation>
+        <StrikeFrame>3</StrikeFrame>
+        <Damage>5</Damage>
+        <AttackOffset x="-73" y="8" />
+        <AttackSize width="87" height="25" />
+    </RauxMovesAIStateComponent>
     <LaRauxBossAIStateComponent>
         <StatePriority>100</StatePriority>
         <BossDialogAnimation>idle</BossDialogAnimation>

@@ -36,6 +36,7 @@ enum EnemyAIState
     EnemyAIState_Leap,
     EnemyAIState_Step,
     EnemyAIState_WolvingtonMoves,
+    EnemyAIState_RauxMoves,
 };
 
 struct EnemyAIAction
