@@ -223,7 +223,8 @@ private:
     std::vector<uint32_t> m_Converted;        // m_Attached indices made from a body's own fixtures
     std::map<b2Body*, LiteShape> m_Lite;
     void TryMakeLite(b2Body* pBody);
-    struct PlatRect { float l, t, r, b; bool oneWay; uint32_t actorId; b2Fixture* pFixture; uint8_t type; };
+    struct PlatRect { float l, t, r, b; bool oneWay; uint32_t actorId; b2Fixture* pFixture; uint8_t type; float dy; };   // (dy: px it moved down this step)
+    float m_StepSec = 0.0f;                     // (this step's length, for the platforms' moves)
 
     // Stage 2e (<PhysicsEngine>tiles4, experimental): Claw without fixtures.
     // His fixtures are attached parts; what Box2D's contacts did for him -

@@ -676,6 +676,7 @@ void PatrolEnemyAIStateComponent::CalculatePatrolBorders()
 
     m_LeftPatrolBorder += 10;
     m_RightPatrolBorder -= 10;
+    if (getenv("RECLAW_DBG_PATROL")) fprintf(stderr, "[patrol] %s#%u c=%.1f,%.1f h=%d rayL=%.1f rayR=%.1f holeL=%.1f holeR=%.1f -> %d..%d\n", m_pOwner->GetName().c_str(), (unsigned)m_pOwner->GetGUID(), center.x, center.y, aabb.h, raycastResultLeft.deltaX, raycastResultRight.deltaX, leftDelta, rightDelta, m_LeftPatrolBorder, m_RightPatrolBorder);
 
     // Not enough room for the unit to move, dont force it, it would fall
     if (m_LeftPatrolBorder >= m_RightPatrolBorder)
