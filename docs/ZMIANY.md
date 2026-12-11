@@ -43,6 +43,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Tester fizyki: testy bossów (L2–L14), przeciwników i skrzyń, przegląd wszystkich aktorów każdego poziomu (`tests/survey`, `survey_compare.py`) | 03840470 |
 | [ ] | Skrypty: `Comparision-nobox.bat` – build Windows bez Box2D (paczka `reclaw-windows-nobox.zip` w `builds\reclaw-windows\nobox`) obok oryginału; `Comparision-newphysics.bat` z `tiles5` | 9f116b65 |
 | [ ] | Bossowie – wstęp jak w oryginale (zmierzone w CLAW.EXE pod Wine): kamera jedzie do samego bossa, stałe przerwy (950 ms, kwestia bossa + 100 ms, 850 ms, kwestia Clawa + 300 ms), tytuł spada i odjeżdża jak w oryginale; LaRaux, Katherine i Wolvington walczą już w trakcie wstępu; Claw dostaje sterowanie po 10,6–14 s jak w oryginale (było do 3,6 s później); Claw staje na platformie jednokierunkowej tylko z góry | 808f6069 |
+| [ ] | LaRaux decyduje jak w oryginale (CLAW.EXE `LS_HOME`): po każdej akcji losuje następną według odległości Clawa – blisko cios albo krok w tył, 100–150 px cios albo krok naprzód, 150–300 px marsz (58 px/s) albo przeskok, dalej szybki marsz (112 px/s); w tej samej walce co oryginał bije tyle samo czasu i rzadko daje się trafić | 93b9e6a6 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |

@@ -88,6 +88,15 @@ LS_JUMPOVER 270–400 ms, 320–440 px/s, 32 px w górę, LS_PAUSE 500 ms.
 W ReClaw: chód 127 px/s zawsze, cios zawsze gdy Claw w czujniku, kroki i skoki
 sprawdzane co 500 ms – stąd więcej chodzenia, mniej ciosów i więcej trafień.
 
+## LaRaux w ReClaw (93b9e6a6)
+
+`RauxMovesAIStateComponent`: LS_HOME po każdej akcji (wyżej), LS_ADVANCE / LS_FASTADVANCE
+idą, dopóki Claw jest dalej niż 150 px (LS_FASTADVANCE przechodzi w LS_ADVANCE przy 300 px,
+LS_ADVANCE w szybki przy 500 px). Ta sama walka co w oryginale: ciosy 41 % czasu, trafiony
+0 razy; Claw trafiony 7 razy (oryginał 14–17 – do sprawdzenia: zasięg ciosu / pozycje).
+Jeszcze nie: reakcja na cios Clawa z 0x481600 (odskok / podskok / przeskok), LS_HITLOW/HIGH
+LaRaux (0x481ec0), krawędź zasięgu (vtable 0x64 = 0x481920).
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
