@@ -94,8 +94,14 @@ sprawdzane co 500 ms – stąd więcej chodzenia, mniej ciosów i więcej trafie
 idą, dopóki Claw jest dalej niż 150 px (LS_FASTADVANCE przechodzi w LS_ADVANCE przy 300 px,
 LS_ADVANCE w szybki przy 500 px). Ta sama walka co w oryginale: ciosy 41 % czasu, trafiony
 0 razy; Claw trafiony 7 razy (oryginał 14–17 – do sprawdzenia: zasięg ciosu / pozycje).
-Jeszcze nie: reakcja na cios Clawa z 0x481600 (odskok / podskok / przeskok), LS_HITLOW/HIGH
-LaRaux (0x481ec0), krawędź zasięgu (vtable 0x64 = 0x481920).
+Dodane (215c6134): reakcja na cios Clawa (0x481600; zegar 100 ms gry 0x53fa20, `[0x3ec]` =
+rand % 1000 tylko w klatce zegara: < 100 LS_JUMPBACK – 100 px od Clawa, < 200 LS_JUMP –
+600 px/s w górę, < 500 LS_JUMPOVER), LS_IDLE na końcu zasięgu (0x481920 / 0x4819c0: Claw
+w 150 px – od razu LS_HOME, inaczej po 4 s 5 % na tik), po LS_HITLOW/HIGH od razu cios
+(0x481ec0). 5 walk: ciosy 34–46 %, LaRaux trafiony 0–4, Claw trafiony 2–8 (oryginał 14–17).
+Oryginał trafia Clawa często z bardzo bliska (0–70 px, serie ciosów) i w czasie przeskoku
+(klatki 804/806) – w ReClaw przeskok nie rani; do sprawdzenia także czas nietykalności
+Clawa po trafieniu (oryginał: odstępy co najmniej 850 ms, ReClaw 500 ms).
 
 ## Do zrobienia
 
