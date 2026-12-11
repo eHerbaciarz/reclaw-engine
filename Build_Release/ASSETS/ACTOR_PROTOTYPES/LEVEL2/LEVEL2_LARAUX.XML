@@ -90,6 +90,7 @@
         <Chance>17</Chance>
         <CheckEveryMs>500</CheckEveryMs>
         <CooldownMs>0</CooldownMs>
+        <ContactDamage>5</ContactDamage>
         <!-- CLAW.EXE 0x481a60: only when Claw is 150-300 px away -->
         <ClawMinRange>150</ClawMinRange>
     </LeapAIStateComponent>
@@ -100,7 +101,8 @@
         <NearRange>100</NearRange>
         <MidRange>150</MidRange>
         <FarRange>300</FarRange>
-        <LevelRange>100</LevelRange>
+        <!-- CLAW.EXE: Claw within 20 px up / down (zone 1: 40) -->
+        <LevelRange>20</LevelRange>
         <AdvanceSpeed>58</AdvanceSpeed>
         <FastAdvanceSpeed>112</FastAdvanceSpeed>
         <StepSpeed>145</StepSpeed>

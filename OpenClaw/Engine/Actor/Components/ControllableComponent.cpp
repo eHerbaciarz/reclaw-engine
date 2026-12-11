@@ -329,6 +329,12 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
         }
     }
 
+    if (m_KnockbackLeftMs > 0)
+    {
+        m_KnockbackLeftMs -= msDiff;
+        if (m_KnockbackLeftMs < 0 || m_State != ClawState_TakingDamage) m_KnockbackLeftMs = 0;
+    }
+
     // Check if invulnerability caused by previously taking damage is gone
     if (m_TakeDamageTimeLeftMs > 0)
     {
@@ -1783,6 +1789,26 @@ void ClawControllableComponent::VOnHealthChanged(int32 oldHealth, int32 newHealt
         shared_ptr<EventData_Teleport_Actor> pEvent(new EventData_Teleport_Actor
             (m_pOwner->GetGUID(), m_pPositionComponent->GetPosition()));
         IEventMgr::Get()->VQueueEvent(pEvent);*/
+
+        // CLAW.EXE (measured under Wine): a hit on the ground slides Claw 3 px per
+        // 1/60 s (180 px/s) away from whoever struck for 150 ms - about 27 px,
+        // less where a wall stops him
+        m_KnockbackLeftMs = 0;
+        if (g_pApp->GetGlobalOptions()->originalMovement &&
+            m_State != ClawState_HoldingRope && !IsClimbing() &&
+            m_pPhysicsComponent->IsOnGround())
+        {
+            double dir = m_pRenderComponent->IsMirrored() ? 1.0 : -1.0;
+            StrongActorPtr pSource = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(sourceActorId));
+            if (pSource && pSource->GetPositionComponent())
+            {
+                double sx = pSource->GetPositionComponent()->GetX();
+                if (sx > m_pPositionComponent->GetX() + 0.5) dir = -1.0;
+                else if (sx < m_pPositionComponent->GetX() - 0.5) dir = 1.0;
+            }
+            m_KnockbackDir = dir;
+            m_KnockbackLeftMs = 150;
+        }
 
         m_pHealthComponent->SetInvulnerable(true);
         m_TakeDamageTimeLeftMs = m_TakeDamageDuration;

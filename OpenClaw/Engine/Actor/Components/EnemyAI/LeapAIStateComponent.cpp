@@ -51,6 +51,7 @@ bool LeapAIStateComponent::VDelegateInit(TiXmlElement* pData)
     ParseValueFromXmlElem(&m_ClawMinRange, pData->FirstChildElement("ClawMinRange"));
     ParseValueFromXmlElem(&m_ClawMaxRange, pData->FirstChildElement("ClawMaxRange"));
     ParseValueFromXmlElem(&m_OnClawAttack, pData->FirstChildElement("OnClawAttack"));
+    ParseValueFromXmlElem(&m_ContactDamage, pData->FirstChildElement("ContactDamage"));
     if (m_MaxDistance < m_MinDistance) m_MaxDistance = m_MinDistance;
     return true;
 }
@@ -176,6 +177,20 @@ void LeapAIStateComponent::VUpdate(uint32 msDiff)
     shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
     pPhysics->VSetPosition(m_pOwner->GetGUID(), pos);
     pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
+    if (m_ContactDamage > 0 && !m_ContactHit && m_Time > 0.5 * m_Duration)
+    {
+        // on the way down (CLAW.EXE: Claw hit at LaRaux's frames 804-806, ~30 px apart)
+        StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+        if (pClaw && fabs(pClaw->GetPositionComponent()->GetX() - pos.x) < 40.0 &&
+            fabs(pClaw->GetPositionComponent()->GetY() - pos.y) < 70.0)
+        {
+            m_ContactHit = true;
+            const bool right = pClaw->GetPositionComponent()->GetX() > pos.x;
+            ActorTemplates::CreateAreaDamage(pClaw->GetPositionComponent()->GetPosition(), Point(20, 40),
+                m_ContactDamage, CollisionFlag_EnemyAIAttack, "Rectangle", DamageType_MeleeAttack,
+                right ? Direction_Right : Direction_Left, m_pOwner->GetGUID());
+        }
+    }
     if (m_Time >= m_Duration)
     {
         pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(m_TargetX, m_Start.y));
@@ -188,6 +203,7 @@ void LeapAIStateComponent::VUpdate(uint32 msDiff)
 void LeapAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
 {
     m_IsActive = true;
+    m_ContactHit = false;
     m_Start = m_pPositionComponent->GetPosition();
     m_TargetX = m_PlannedX;
     // lowest launch speed for the distance (as 0x481ba0 / 0x43e2e0)
@@ -754,7 +770,7 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
 // Claw's zone as CLAW.EXE's 0x43f480 marks it for Raux: 4 nearer than m_Near, 3 nearer
 // than m_Mid, 2 nearer than m_Far, 1 nearer than 500, 0 farther or off his level;
 // -1 no Claw to fight
-int RauxMovesAIStateComponent::Zone(double& dx)
+int RauxMovesAIStateComponent::RawZone(double& dx)
 {
     dx = 0.0;
     StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
@@ -769,13 +785,31 @@ int RauxMovesAIStateComponent::Zone(double& dx)
     const Point me = m_pPositionComponent->GetPosition();
     const Point claw = pClaw->GetPositionComponent()->GetPosition();
     dx = claw.x - me.x;
-    const double absDx = fabs(dx);
-    if (fabs(claw.y - me.y) > m_Level) return 0;
-    if (absDx < m_Near) return 4;
-    if (absDx < m_Mid) return 3;
-    if (absDx < m_Far) return 2;
-    if (absDx < 500) return 1;
-    return 0;
+    double lo = -1e9, hi = 1e9;
+    if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
+    {
+        const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
+        if (l < r) { lo = l - m_ZonePad; hi = r + m_ZonePad; }
+    }
+    const int cx = (int)floor(claw.x), cy = (int)floor(claw.y), my = (int)me.y;
+    auto inRect = [&](int halfW, int halfH)
+    {
+        const int left = (int)std::max(me.x - halfW, lo), right = (int)std::min(me.x + halfW, hi);
+        return cx >= left && cx < right && cy >= my - halfH && cy < my + halfH;
+    };
+    if (inRect(m_Near, m_Level)) return 4;
+    if (inRect(m_Mid, m_Level)) return 3;
+    if (inRect(m_Far, m_Level)) return 2;
+    if (inRect(m_Far, m_Zone1Level)) return 1;
+    if (inRect(m_ZoneFar, m_Level)) return 0;
+    return -2;
+}
+
+int RauxMovesAIStateComponent::Zone(double& dx)
+{
+    const int zone = RawZone(dx);
+    if (zone != -2) return zone;
+    return m_OutMs >= 500 ? 5 : m_LastZone;
 }
 
 void RauxMovesAIStateComponent::Face(double dx)
@@ -796,6 +830,12 @@ void RauxMovesAIStateComponent::Home()
         Start(Act_Pause, dx);
         return;
     }
+    if (zone == 5)
+    {
+        // Claw out of reach (high up): wait for him
+        Start(Act_Idle, dx);
+        return;
+    }
     const int r = rand() % 121;
     switch (zone)
     {
@@ -810,11 +850,11 @@ void RauxMovesAIStateComponent::Home()
             break;
         case 3:
             if (r < m_StrikeChance) { Start(Act_Strike, dx); return; }
-            if (r < m_StrikeChance + 20) { Start(Act_MoveAhead, dx); return; }
+            if (r < m_StrikeChance + 20 && Start(Act_MoveAhead, dx)) return;
             break;
         case 4:
-            Start(rand() % 100 < 50 ? Act_MoveBack : Act_Strike, dx);
-            return;
+            if (Start(rand() % 100 < 50 ? Act_MoveBack : Act_Strike, dx)) return;
+            break;
         default:
             break;
     }
@@ -833,8 +873,9 @@ void RauxMovesAIStateComponent::BaseHome(int zone)
     else Start(Act_Pause, dx);
 }
 
-void RauxMovesAIStateComponent::Start(Act act, double dx)
+bool RauxMovesAIStateComponent::Start(Act act, double dx)
 {
+    const Act oldAct = m_Act;
     m_Act = act;
     double ddx;
     m_Zone = Zone(ddx);
@@ -857,7 +898,23 @@ void RauxMovesAIStateComponent::Start(Act act, double dx)
             const bool ahead = act == Act_MoveAhead;
             const int lo = ahead ? m_AheadMin : m_BackMin, hi = ahead ? m_AheadMax : m_BackMax;
             m_Dir = ahead ? toward : -toward;
-            m_TargetX = x + m_Dir * (lo + rand() % (std::max(0, hi - lo) + 1));
+            const int d = lo + rand() % (std::max(0, hi - lo) + 1);
+            // LS_MOVEAHEAD (0x440a70) walks to 40-80 px from Claw (his X + 40 + rand % 41
+            // on Raux's side); LS_MOVEBACK (0x4407a0) 75-125 px away from where he is
+            m_TargetX = ahead ? (x + dx) - toward * d : x + m_Dir * d;
+            // CLAW.EXE gives the step up (and LS_HOME goes on) when the spot is out of
+            // his range [0xa8..0xc0]; a step ahead that would lead away from Claw too
+            bool fits = !(ahead && (m_TargetX - x) * toward <= 0.0);
+            if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
+            {
+                const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
+                if (l < r && (m_TargetX < l || m_TargetX > r)) fits = false;
+            }
+            if (!fits)
+            {
+                m_Act = oldAct;
+                return false;
+            }
             m_TimeLeft = (int)(fabs(m_TargetX - x) / m_StepSpeed * 1000.0) + 300;
             m_pAnimationComponent->SetAnimation(m_AdvanceAnim);
             break;
@@ -885,6 +942,7 @@ void RauxMovesAIStateComponent::Start(Act act, double dx)
             m_pAnimationComponent->SetAnimation(m_PauseAnim);
             break;
     }
+    return true;
 }
 
 namespace { const double kRauxGravity = 2000.0; }
@@ -957,6 +1015,11 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     const Point vel = pPhysics->VGetVelocity(guid);
     m_TimeLeft -= (int)msDiff;
     double dx;
+    {
+        const int raw = RawZone(dx);
+        if (raw == -2) m_OutMs += (int)msDiff;
+        else { m_OutMs = 0; if (raw >= 0) m_LastZone = raw; }
+    }
     const int zone = Zone(dx);
     // CLAW.EXE's 100 ms tick: the frame the timer runs out (0x4b8a60)
     m_TickMs += (int)msDiff;
@@ -1020,6 +1083,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             // go back to LS_HOME at 150 px
             Face(dx);
             m_Dir = dx < 0 ? -1.0 : 1.0;
+            if (zone == 5) { pPhysics->VSetLinearSpeed(guid, Point(0, vel.y)); Start(Act_Idle, dx); return; }
             if (zone >= 3) stop = true;
             else if (m_Act == Act_Advance && zone == 0) { Start(Act_FastAdvance, dx); return; }
             else if (m_Act == Act_FastAdvance && zone == 2) { Start(Act_Advance, dx); return; }

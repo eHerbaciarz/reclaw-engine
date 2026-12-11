@@ -239,6 +239,12 @@ private:
     int m_TakeDamageDuration;
     int m_TakeDamageTimeLeftMs;
     int m_AttackEndLeftMs = 0;          // the last frame of a blow still showing (CLAW.EXE)
+    int m_KnockbackLeftMs = 0;          // CLAW.EXE: a hit slides Claw away from the attacker
+    double m_KnockbackDir = 0.0;
+public:
+    // horizontal speed (m/s) of the slide after a hit, 0 when none
+    double GetKnockbackSpeed() const { return m_KnockbackLeftMs > 0 ? m_KnockbackDir * 180.0 / 75.0 : 0.0; }
+private:
 
     int m_ThrowingTime;
 
