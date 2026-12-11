@@ -39,6 +39,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Nowa fizyka, etap 2f cz. 2: build bez Box2D (CMake `RECLAW_NO_BOX2D`, PS2 włączony – zawsze `tiles5`); kod PS2 o 44 KB mniejszy, pamięć fizyki ok. 45–55 % mniejsza | e9406ba4 |
 | [ ] | Szybsza fizyka kafelkowa (PC ok. 4–5×: poziom 1 2,1 → 0,45 ms/krok): ciała bez fixture szukane przez listy i siatki zamiast „każdy z każdym”; w linii `perf physics` czasy części kroku | 7e8f7a43 |
 | [ ] | PS2/DC: muzyka wraca – wyrenderowana na PC z CLAW.REZ gracza (`RECLAW_RENDER_MUSIC=<folder>`, μ-law 22 kHz mono, ok. 125 MB) i strumieniowana z dysku z `music/`; MAPLOOP.WAV (mapa skarbów) też strumieniem zamiast 650 KB w pamięci | b3b84339 |
+| [ ] | Fizyka kafelkowa (tiles5 / build bez Box2D): winda jadąca w górę łapie Clawa (L14 Omar – wcześniej przelatywał); platformy jednokierunkowe i podłogi wypychają na wierzch ciało, które w nie „wpadło” jak w Box2D – skrzynie stoją na swoich miejscach zamiast spadać (L6, L7, L8, L10); wysokości postaci jak w Box2D (granice patroli) | a43e6fa0 |
+| [ ] | Tester fizyki: testy bossów (L2–L14), przeciwników i skrzyń, przegląd wszystkich aktorów każdego poziomu (`tests/survey`, `survey_compare.py`) | da7ac7af |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
