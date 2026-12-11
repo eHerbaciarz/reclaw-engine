@@ -80,6 +80,7 @@
             <Restitution>0.000000</Restitution>
         </ActorFixture>
     </PhysicsComponent>
+    <!-- CLAW.EXE: touching an enemy does not hurt Claw - only his blows and shots do (LaRaux and the level 1 officer measured: Claw stood in them for 0.5 s between blows without a hit). Enemies whose attack is their touch set Damage themselves. -->
     <DamageAuraComponent>
         <IsPulsating>true</IsPulsating>
         <IsGroupPulse>false</IsGroupPulse>
@@ -98,6 +99,6 @@
             <Density>0.000000</Density>
             <Restitution>0.000000</Restitution>
         </ActorFixture>
-        <Damage>10</Damage>
+        <Damage>0</Damage>
     </DamageAuraComponent>
 </Actor>

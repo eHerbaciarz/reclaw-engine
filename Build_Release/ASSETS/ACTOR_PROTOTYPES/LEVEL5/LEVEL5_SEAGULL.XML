@@ -72,9 +72,11 @@
         <GravityScale>0.000000</GravityScale>
         <ClampToGround>false</ClampToGround>
     </PhysicsComponent>
+    <!-- (not checked against CLAW.EXE yet: keeps the touch damage it had) -->
     <DamageAuraComponent>
         <ActorFixture>
             <Size width="40" height="40" />
         </ActorFixture>
+        <Damage>10</Damage>
     </DamageAuraComponent>
 </Actor>
