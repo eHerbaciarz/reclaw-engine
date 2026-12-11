@@ -722,9 +722,11 @@ set_velocity:
             {
                 // cheat "unlimited jump": he keeps rising while it is held
                 const bool unlimited = g_pApp->GetGameCheats()->clawInfiniteJump;
-                if (ySpeed < 0 && (unlimited || m_OrigJumpHoldMs < 250))
+                // (CLAW.EXE under Wine, 11.12: held 300 / 400 ms the jump tops out at
+                // 134 px - 231 ms of holding at 0.58 px per ms)
+                if (ySpeed < 0 && (unlimited || m_OrigJumpHoldMs < 231))
                 {
-                    m_OrigJumpHoldMs = std::min(250, m_OrigJumpHoldMs + (int)msDiff);
+                    m_OrigJumpHoldMs = std::min(231, m_OrigJumpHoldMs + (int)msDiff);
                     m_OrigJumpTarget = std::max(m_OrigJumpTarget, m_OrigJumpHoldMs * m_OrigJumpRate);
                     if (unlimited) m_OrigJumpTarget = std::max(m_OrigJumpTarget, (float)(m_OrigJumpStartY - m_pOwner->GetPositionComponent()->GetY()) + 60.0f);
                 }
@@ -750,7 +752,10 @@ set_velocity:
                 }
                 else
                 {
-                    const double vPx = sqrt(2.0 * 2250.0 * left);
+                    // CLAW.EXE (measured frame by frame): he rises at an even ~430 px/s
+                    // (7 px a frame) and stops within the last few px - not the slow
+                    // top of a fall's curve
+                    const double vPx = std::min(430.0, sqrt(2.0 * 2250.0 * left));
                     SetVelocity(Point(velocity.x, -vPx / 75.0));
                 }
             }
@@ -799,15 +804,15 @@ set_velocity:
                 {
                     pAnim->SetFrameTimeScale(px == 300.0 ? 0.8f : (px == 285.0 ? 0.9f : 1.0f));
                 }
-                // On the ground the original moves faster than its code
-                // says: MK's side-by-side recordings measure 261 px/s walking
-                // and 321 after the build-up (catnip scaled alike: 338).
-                // The air speed (jumps) stays as in the code.
-                if (IsOnGround() && !IsInAir() && !carrying)
+                // The original moves faster than its code says: CLAW.EXE under
+                // Wine (11.12, frame by frame) walks 266-275 px/s - and as fast in
+                // the air (a jump, walking off a step), not the code's 225
+                // (MK's recordings: 261 / 321 after the build-up, scaled alike)
+                if (!carrying)
                 {
-                    if (px == 225.0) px = 261.0;
-                    else if (px == 285.0) px = 321.0;
-                    else if (px == 300.0) px = 338.0;
+                    if (px == 225.0) px = 270.0;
+                    else if (px == 285.0) px = 332.0;
+                    else if (px == 300.0) px = 350.0;
                 }
                 runSpeed = px / 75.0;
             }

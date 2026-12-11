@@ -315,6 +315,20 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
         m_IdleTime = 0;
     }
 
+    // the last frame of a blow shown to its end (see VOnAnimationFrameChanged)
+    if (m_AttackEndLeftMs > 0)
+    {
+        m_AttackEndLeftMs -= (int)msDiff;
+        if (m_AttackEndLeftMs <= 0)
+        {
+            m_AttackEndLeftMs = 0;
+            if (m_State == ClawState_Attacking || m_State == ClawState_DuckAttacking || m_State == ClawState_JumpAttacking)
+            {
+                SetCurrentPhysicsState();
+            }
+        }
+    }
+
     // Check if invulnerability caused by previously taking damage is gone
     if (m_TakeDamageTimeLeftMs > 0)
     {
@@ -1018,11 +1032,13 @@ void ClawControllableComponent::OnAttack()
     {
         SetClawAnimation("jumpswipe");
         m_State = ClawState_JumpAttacking;
+        m_AttackEndLeftMs = 0;
     }
     else if (IsDucking())
     {
         SetClawAnimation("duckswipe");
         m_State = ClawState_DuckAttacking;
+        m_AttackEndLeftMs = 0;
     }
     else
     {
@@ -1051,6 +1067,7 @@ void ClawControllableComponent::OnAttack()
         }
         
         m_State = ClawState_Attacking;
+        m_AttackEndLeftMs = 0;
     }
 
     // If its one of the magic swords, play its corresponding sound
@@ -1164,6 +1181,7 @@ void ClawControllableComponent::OnFire(bool outOfAmmo)
             }
         }
         m_State = ClawState_DuckAttacking;
+        m_AttackEndLeftMs = 0;
     }
     else
     {
@@ -1472,7 +1490,18 @@ void ClawControllableComponent::VOnAnimationFrameChanged(Animation* pAnimation, 
         }
         if (pAnimation->IsAtLastAnimFrame())
         {
-            SetCurrentPhysicsState();
+            // CLAW.EXE: Claw stays in the blow until its last frame has been shown
+            // for its whole time (a walk resumes ~100-150 ms later than at the start
+            // of the last frame); a last frame with no time ends it at once
+            const int lastMs = pNewFrame ? (int)pNewFrame->duration : 0;
+            if (lastMs > 0 && g_pApp->GetGlobalOptions()->originalMovement)
+            {
+                m_AttackEndLeftMs = lastMs;
+            }
+            else
+            {
+                SetCurrentPhysicsState();
+            }
         }
     }
 
