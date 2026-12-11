@@ -1,3 +1,4 @@
+#include "LeapAIStateComponent.h"
 #include "../../../Util/Autoplay.h"
 #include "../../../GameApp/Difficulty.h"
 #include "EnemyAIStateComponent.h"
@@ -1986,11 +1987,20 @@ void LaRauxBossAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextS
 
 void LaRauxBossAIStateComponent::VOnBossFightStarted()
 {
+    // CLAW.EXE's way of choosing his moves (RauxMovesAIStateComponent), if he has it
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(true);
+    }
     m_pEnemyAIComponent->EnterBestState(true);
 }
 
 void LaRauxBossAIStateComponent::VOnBossFightEnded(bool isBossDead)
 {
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(false);
+    }
     if (isBossDead)
     {
         SoundInfo soundInfo(SOUND_GAME_AMULET_RISE);

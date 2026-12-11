@@ -28,6 +28,9 @@ public:
     virtual EnemyAIState VGetStateType() const override { return EnemyAIState_Leap; }
     virtual bool VCanEnter() override;
 
+    // Another state asks for the leap now (Raux's LS_HOME rolls it): true if it starts
+    bool Request();
+
 private:
     bool FindTarget(double& outX);
 
@@ -148,6 +151,61 @@ private:
     bool m_HitDone = false;
     int m_TimeLeft = 0;
     double m_Dir = 0.0, m_TargetX = 0.0;
+};
+
+// LaRaux's fight as CLAW.EXE decides it (docs/ORYGINAL_BOSSOWIE.md): after every
+// action one frame of LS_HOME rolls the next one from where Claw is -
+//   zone 4 (< 100 px): half the time LS_MOVEBACK, else LS_STRIKE
+//   zone 3 (100-150):  r = rand % 121: < 100 LS_STRIKE, < 120 LS_MOVEAHEAD, else base
+//   zone 2 (150-300):  r < 20 LS_JUMPOVER (the Leap state), else base
+//   base LS_HOME (0x44f210, r = rand % 421): zone 0/1 LS_FASTADVANCE, 2 LS_ADVANCE,
+//     3/4 LS_STRIKE if r < 100, else LS_PAUSE 300-600 ms
+// Walks: LS_ADVANCE 58 px/s and LS_FASTADVANCE 112 px/s until Claw's zone changes,
+// steps 145 px/s, a blow lasts its animation (400 ms).
+class RauxMovesAIStateComponent : public BaseEnemyAIStateComponent
+{
+public:
+    RauxMovesAIStateComponent();
+    virtual ~RauxMovesAIStateComponent() { }
+
+    static const char* g_Name;
+    virtual const char* VGetName() const override { return g_Name; }
+
+    virtual bool VDelegateInit(TiXmlElement* pData) override;
+    virtual void VUpdate(uint32 msDiff) override;
+    virtual void VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState) override;
+    virtual void VOnStateLeave(BaseEnemyAIStateComponent* pNextState) override;
+    virtual EnemyAIState VGetStateType() const override { return EnemyAIState_RauxMoves; }
+    virtual bool VCanEnter() override;
+
+    // the boss fight (or the intro part he fights in) on / off
+    void SetEnabled(bool enabled) { m_Enabled = enabled; }
+
+private:
+    enum Act { Act_Home, Act_Advance, Act_FastAdvance, Act_MoveAhead, Act_MoveBack, Act_Strike, Act_Pause };
+
+    int Zone(double& dx);
+    void Home();
+    void BaseHome(int zone);
+    void Start(Act act, double dx);
+    void Face(double dx);
+
+    // ranges (px) and speeds (px/s)
+    int m_Near = 100, m_Mid = 150, m_Far = 300, m_Level = 100;
+    double m_AdvanceSpeed = 58.0, m_FastAdvanceSpeed = 112.0, m_StepSpeed = 145.0;
+    int m_StrikeChance = 100;            // [0x30c]: of 121 in his LS_HOME, of 421 in the base one
+    int m_AheadMin = 40, m_AheadMax = 80, m_BackMin = 75, m_BackMax = 125;
+    std::string m_StrikeAnim = "strike", m_AdvanceAnim = "advance", m_FastAdvanceAnim = "fastadvance", m_PauseAnim = "home";
+    int m_StrikeFrame = 3, m_Damage = 5;
+    Point m_AttackOffset = Point(-73, 8), m_AttackSize = Point(87, 25);
+
+    bool m_Enabled = false;
+    Act m_Act = Act_Home;
+    int m_Zone = 0;
+    int m_TimeLeft = 0;
+    double m_Dir = 0.0, m_TargetX = 0.0;
+    bool m_HitDone = false;
+    int m_LastFrame = 0;
 };
 
 #endif
