@@ -1,0 +1,12 @@
+# Boss intro, level 4: Claw dropped on the stager, Right held - when the boss moves, when Claw can move
+# (compare with the original: scripts/original, the same steps)
+wait 2000
+level 4
+waitplay
+@30 cmd invulnerable
+@40 tpto Level4_BossStager 1183 0 -120
+@41 log 50
+@42 watch Katherine 50
+@60 down Right
+@1080 up Right
+@1080 quit

@@ -1,0 +1,12 @@
+# Boss intro, level 6: Claw dropped on the stager, Right held - when the boss moves, when Claw can move
+# (compare with the original: scripts/original, the same steps)
+wait 2000
+level 6
+waitplay
+@30 cmd invulnerable
+@40 tpto Level6_BossStager 1164 0 -120
+@41 log 50
+@42 watch Wolvington 50
+@60 down Right
+@1080 up Right
+@1080 quit

@@ -1798,6 +1798,8 @@ void DiveAttackAIStateComponent::OnEnemyLeftAgroRange(Actor* pActor)
 // BaseBossAIStateComponennt
 //=====================================================================================================================
 
+uint32 BaseBossAIStateComponennt::s_BossActorId = INVALID_ACTOR_ID;
+
 BaseBossAIStateComponennt::BaseBossAIStateComponennt(std::string stateName)
     :
     BaseEnemyAIStateComponent("BaseBossAIStateComponent"),
@@ -1844,6 +1846,24 @@ void BaseBossAIStateComponennt::VPostInit()
     m_DefaultPosition = m_pPositionComponent->GetPosition();
 
     m_pAnimationComponent->SetAnimation(m_BossDialogAnimation);
+
+    s_BossActorId = m_pOwner->GetGUID();
+}
+
+void BaseBossAIStateComponennt::UpdateIntroStart(uint32 msDiff)
+{
+    if (m_IntroLeft < 0 || m_bBossFightStarted)
+    {
+        return;
+    }
+    m_IntroLeft -= (int)msDiff;
+    if (m_IntroLeft < 0)
+    {
+        m_IntroLeft = -1;
+        m_bStartedInIntro = true;
+        m_bBossFightStarted = true;
+        VOnBossFightStarted();
+    }
 }
 
 void BaseBossAIStateComponennt::VOnHealthChanged(int32 oldHealth, int32 newHealth, DamageType damageType, Point impactPoint, int sourceActorId)
@@ -1870,10 +1890,21 @@ void BaseBossAIStateComponennt::ActorEnteredBossAreaDelegate(IEventDataPtr pEven
     IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Boss_Health_Changed(100, m_pHealthComponent->GetHealth())));
 
     VOnActorEnteredBossArea();
+
+    m_IntroLeft = VIntroStartDelay();
+    m_bStartedInIntro = false;
 }
 
 void BaseBossAIStateComponennt::BossFightStartedDelegate(IEventDataPtr pEvent)
 {
+    m_IntroLeft = -1;
+    if (m_bStartedInIntro)
+    {
+        // (fighting since the intro: goes on as it is)
+        m_bStartedInIntro = false;
+        return;
+    }
+
     m_bBossFightStarted = true;
 
     VOnBossFightStarted();
@@ -1882,6 +1913,8 @@ void BaseBossAIStateComponennt::BossFightStartedDelegate(IEventDataPtr pEvent)
 void BaseBossAIStateComponennt::BossFightEndedDelegate(IEventDataPtr pEvent)
 {
     m_bBossFightStarted = false;
+    m_IntroLeft = -1;
+    m_bStartedInIntro = false;
 
     // Reset health if boss did not die (Claw died) and reset his position
     if (m_pHealthComponent->GetCurrentHealth() > 0)
@@ -1930,7 +1963,15 @@ bool LaRauxBossAIStateComponent::VDelegateInit(TiXmlElement* pData)
 
 void LaRauxBossAIStateComponent::VUpdate(uint32 msDiff)
 {
+    UpdateIntroStart(msDiff);
+}
 
+// CLAW.EXE (measured, 5 fights): LaRaux plays his IDLE.ANI (3 s still, then the
+// taunt, 5.1 s), sometimes the still part again, and goes for Claw while the
+// title is still falling - 4.4 to 7.8 s after Claw lands on the stager
+int LaRauxBossAIStateComponent::VIntroStartDelay()
+{
+    return 5100 + rand() % 2700;
 }
 
 void LaRauxBossAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
@@ -1992,7 +2033,13 @@ bool KatherineBossAIStateComponent::VDelegateInit(TiXmlElement* pData)
 
 void KatherineBossAIStateComponent::VUpdate(uint32 msDiff)
 {
+    UpdateIntroStart(msDiff);
+}
 
+// CLAW.EXE (measured): Katherine moves about 1.5 s after Claw lands on the stager
+int KatherineBossAIStateComponent::VIntroStartDelay()
+{
+    return 1500;
 }
 
 void KatherineBossAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
@@ -2046,6 +2093,12 @@ bool WolvingtonBossAIStateComponent::VDelegateInit(TiXmlElement* pData)
     }
 
     return true;
+}
+
+// CLAW.EXE (measured): Wolvington walks about 0.3 s after Claw lands on the stager
+int WolvingtonBossAIStateComponent::VIntroStartDelay()
+{
+    return 300;
 }
 
 void WolvingtonBossAIStateComponent::VOnBossFightStarted()

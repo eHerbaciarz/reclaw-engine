@@ -2,6 +2,7 @@
 #include "../../../Scene/SceneNodes.h"
 #include "../ControllableComponent.h"
 #include "../FollowableComponent.h"
+#include "../EnemyAI/EnemyAIStateComponent.h"
 #include "../PositionComponent.h"
 
 #include "../../../GameApp/BaseGameApp.h"
@@ -92,18 +93,41 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
         return;
     }
 
+    // CLAW.EXE 0x4913d0 (BossStager, states 0x1f43-0x1f48): the camera is sent to
+    // the boss and comes back on its own; the steps go by fixed waits - 950 ms,
+    // the boss' line + 100 ms, 850 ms, Claw's line + 100 ms, 200 ms - then the title
+    {
+        const double target = (m_State == BossStagerState_MovingToBoss || m_State == BossStagerState_PlayingBossDialogSound) ? 1.0 : 0.0;
+        Point to(0, 0);
+        if (target > 0.0)
+        {
+            to = Point((double)m_BossDistance, 0);
+            StrongActorPtr pBoss = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(BaseBossAIStateComponennt::GetBossActorId()));
+            StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+            if (pBoss && pClaw && pBoss->GetPositionComponent() && pClaw->GetPositionComponent())
+            {
+                to = pBoss->GetPositionComponent()->GetPosition() - pClaw->GetPositionComponent()->GetPosition();
+            }
+        }
+        const double step = (double)m_CameraSpeed * ((double)msDiff / 1000.0);
+        auto approach = [step](double v, double t) { return v < t ? std::min(v + step, t) : std::max(v - step, t); };
+        if (m_State != BossStagerState_None)
+        {
+            m_pCamera->SetCameraOffset(approach(m_pCamera->GetCameraOffsetX(), to.x), approach(m_pCamera->GetCameraOffsetY(), to.y));
+        }
+    }
+
     if (m_State == BossStagerState_None)
     {
         m_State = BossStagerState_MovingToBoss;
+        m_CurrentDelay = 950;
     }
     else if (m_State == BossStagerState_MovingToBoss)
     {
-        double offsetIncrement = (double)m_CameraSpeed * ((double)msDiff / 1000.0);
-        m_pCamera->AddCameraOffsetX(offsetIncrement);
-        if (m_pCamera->GetCameraOffsetX() > m_BossDistance)
+        m_CurrentDelay -= msDiff;
+        if (m_CurrentDelay < 0)
         {
-            m_pCamera->SetCameraOffsetX((double)m_BossDistance);
-            m_CurrentDelay = Util::GetSoundDurationMs(m_BossDialogSound);
+            m_CurrentDelay = Util::GetSoundDurationMs(m_BossDialogSound) + 100;
             SoundInfo sound(m_BossDialogSound);
             IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(sound)));
 
@@ -115,17 +139,16 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
         m_CurrentDelay -= msDiff;
         if (m_CurrentDelay < 0)
         {
+            m_CurrentDelay = 850;
             m_State = BossStagerState_MovingToClaw;
         }
     }
     else if (m_State == BossStagerState_MovingToClaw)
     {
-        double offsetIncrement = -1.0 * (double)m_CameraSpeed * ((double)msDiff / 1000.0);
-        m_pCamera->AddCameraOffsetX(offsetIncrement);
-        if (m_pCamera->GetCameraOffsetX() < 0)
+        m_CurrentDelay -= msDiff;
+        if (m_CurrentDelay < 0)
         {
-            m_pCamera->SetCameraOffsetX(0);
-            m_CurrentDelay = Util::GetSoundDurationMs(m_ClawDialogSound);
+            m_CurrentDelay = Util::GetSoundDurationMs(m_ClawDialogSound) + 100 + 200;
             SoundInfo sound(m_ClawDialogSound);
             IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(sound)));
 
@@ -144,6 +167,7 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
         m_CurrentDelay -= msDiff;
         if (m_CurrentDelay < 0)
         {
+            m_pCamera->SetCameraOffset(0, 0);
             // Spawn the popup
             Point winSize = g_pApp->GetWindowSizeScaled();
             // CLAW.EXE 0x4913d0 (state 8000): from 220 px above the screen, with SDPT1
@@ -184,10 +208,12 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
     else if (m_State == BossStagerState_MovingPopupDown)
     {
         Point winSize = g_pApp->GetWindowSizeScaled();
-        // (state 8001: down at 200 px/s to a third of the screen's height)
-        double destinationPositionY = m_pCamera->GetPosition().y + winSize.y / 3;
+        // (state 8001: down at 200 px/s from 220 px above the screen to 160 px into it -
+        // a third of CLAW.EXE's 480; fixed, so the fight starts as soon on any screen)
+        double destinationPositionY = m_pCamera->GetPosition().y + 160;
 
-        double positionIncrement = (double)m_PopupTitleSpeed * ((double)msDiff / 1000.0);
+        // (whole pixels a frame, as CLAW.EXE: 200 * 16 / 1000 -> 3 px, 180 px/s at 60 fps)
+        double positionIncrement = (double)((m_PopupTitleSpeed * (int)msDiff) / 1000);
         Point newPos = m_pPopupTitleActor->GetPositionComponent()->GetPosition();
         newPos.y += positionIncrement;
 
@@ -232,9 +258,11 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
     else if (m_State == BossStagerState_MovingPopupRight)
     {
         Point winSize = g_pApp->GetWindowSizeScaled();
-        double destPositionX = m_pCamera->GetPosition().x + winSize.x + 200;
+        // (CLAW.EXE: to 1.5 screen widths of its 640 - 640 px from the middle; the fight
+        // starts when it is gone)
+        double destPositionX = m_pCamera->GetPosition().x + winSize.x / 2 + 640;
 
-        double positionIncrement = (double)(m_PopupTitleSpeed * 3) * ((double)msDiff / 1000.0);
+        double positionIncrement = (double)((m_PopupTitleSpeed * 3 * (int)msDiff) / 1000);
         Point newPos = m_pPopupTitleActor->GetPositionComponent()->GetPosition();
         newPos.x += positionIncrement;
 
