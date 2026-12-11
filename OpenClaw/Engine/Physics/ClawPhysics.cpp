@@ -597,6 +597,7 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
     }
 
     phase(3);
+    m_StepSec = msDiff / 1000.0f;
     if (m_UseTiles)
     {
         ResolveTiles();
@@ -1847,6 +1848,9 @@ SDL_Rect ClawPhysics::VGetAABB(uint32_t actorId, bool discardSensors)
             b2AABB la;
             la.lowerBound = bp + PixelsToMeters(b2Vec2(lite->second.l, lite->second.t));
             la.upperBound = bp + PixelsToMeters(b2Vec2(lite->second.r, lite->second.b));
+            // (without the skin: Box2D's box of the fixture had it once, the lite box twice)
+            const b2Vec2 hair = PixelsToMeters(b2Vec2(0.75f, 0.75f));
+            la.lowerBound += hair; la.upperBound -= hair;
             if (aabb.lowerBound.x > aabb.upperBound.x) aabb = la;
             else aabb.Combine(aabb, la);
         }
@@ -2286,7 +2290,20 @@ namespace
         return s_Gap;
     }
     const float kTouch = 0.76f;       // px: tiles nearer than this touch
-    const float kOneWayCatch = 2.0f;  // px: a sole this far below a one-way top still lands on it
+    const float kOneWayCatch = 3.75f; // px: a sole this far below a one-way top still counts as on it
+    // Box2D's listener (PhysicsContactListener PreSolve) keeps a one-way contact while the
+    // sole is above the platform's centre + 0.45 m: a body that sank into it (a deep step,
+    // a teleport, an elevator rising into it) is pushed back on top, not let through
+    auto oneWayDeepest = [](float t, float b) {
+        return std::max(t + kOneWayCatch, std::min(b, (t + b) * 0.5f + 0.45f * METERS_TO_PIXELS));
+    };
+    // A body sunk into a solid's top (a crate the level put a few px into the floor):
+    // Box2D pushes it out the shortest way - up, when it is in less from the top than
+    // from the bottom or either side - so it ends on top instead of falling through
+    auto onSolidTop = [](float sl, float st, float sr, float sb, float l, float t, float r, float b) {
+        const float pv = sb - t;
+        return pv <= b - st && pv <= sr - l && pv <= r - sl;
+    };
     const uint16 kTileFlags = CollisionFlag_Solid | CollisionFlag_Ground | CollisionFlag_Death;
 
     struct PxBox { float l, t, r, b; };
@@ -2465,8 +2482,10 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             const int type = (int)reinterpret_cast<intptr_t>(pf->GetUserData());
             Actor* pa = static_cast<Actor*>(pb->GetUserData());
             if (pCtrl && type == FixtureType_TopLadderGround && !pCtrl->top.IsEnabled()) continue;   // (climbing through it)
+            // (an elevator moved this step: where it was, for catching what falls on it)
+            const float pdy = pb->GetType() == b2_kinematicBody ? pb->GetLinearVelocity().y * m_StepSec * METERS_TO_PIXELS : 0.0f;
             plats.push_back(PlatRect{ fb.l + skin, fb.t + skin, fb.r - skin, fb.b - skin,
-                                      type == FixtureType_Ground || type == FixtureType_TopLadderGround, pa ? pa->GetGUID() : 0u, pf, (uint8_t)type });
+                                      type == FixtureType_Ground || type == FixtureType_TopLadderGround, pa ? pa->GetGUID() : 0u, pf, (uint8_t)type, pdy });
         }
         if (m_UseLite3 && (pLite->mask & m_LiteCatsAll) && (pLite->category & m_LiteMasksAll))
         {
@@ -2493,7 +2512,7 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                 const float orr = op.x * METERS_TO_PIXELS + L.r - 0.75f, ob = op.y * METERS_TO_PIXELS + L.b - 0.75f;
                 if (orr < l || ol > r || ob < t || ot > b) continue;
                 Actor* pa = static_cast<Actor*>(pb->GetUserData());
-                plats.push_back(PlatRect{ ol, ot, orr, ob, false, pa ? pa->GetGUID() : 0u, NULL, L.type });
+                plats.push_back(PlatRect{ ol, ot, orr, ob, false, pa ? pa->GetGUID() : 0u, NULL, L.type, 0.0f });
             }
             }
         }
@@ -2511,12 +2530,14 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             m_TileWorld.Query(std::min(s.l, s.l + dx) - 1, s.t, std::max(s.r, s.r + dx) + 1, s.b, [&](const TileWorld::Rect& rc) {
                 if (!(rc.category & mask) || rc.type == TileWorld::Ground) return;
                 if (rc.t >= s.b - eps || rc.b <= s.t + eps) return;          // not beside it
+                if (onSolidTop(s.l, s.t, s.r, s.b, rc.l, rc.t, rc.r, rc.b)) return;   // (under it)
                 if (dx > 0 && rc.l >= s.r - eps) mx = std::min(mx, rc.l - gap - s.r);
                 else if (dx < 0 && rc.r <= s.l + eps) mx = std::max(mx, rc.r + gap - s.l);
             });
             for (const PlatRect& rc : plats)
             {
                 if (rc.oneWay || rc.t >= s.b - eps || rc.b <= s.t + eps) continue;
+                if (onSolidTop(s.l, s.t, s.r, s.b, rc.l, rc.t, rc.r, rc.b)) continue;
                 if (dx > 0 && rc.l >= s.r - eps) mx = std::min(mx, rc.l - gap - s.r);
                 else if (dx < 0 && rc.r <= s.l + eps) mx = std::max(mx, rc.r + gap - s.l);
             }
@@ -2525,6 +2546,7 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
 
         const float nl = s.l + mx, nr = s.r + mx;
         float my = dy;
+        float lift = 0.0f;      // (sunk into what it lands on: Box2D pushes it back on top)
         if (dy != 0.0f)
         {
             m_TileWorld.Query(nl - 1, std::min(s.t, s.t + dy), nr + 1, std::max(s.b, s.b + dy), [&](const TileWorld::Rect& rc) {
@@ -2532,8 +2554,12 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                 if (rc.l >= nr - eps || rc.r <= nl + eps) return;            // not above / below it
                 if (dy > 0)
                 {
-                    const float catchBelow = rc.type == TileWorld::Ground ? kOneWayCatch : eps;
-                    if (rc.t >= s.b - catchBelow) my = std::min(my, rc.t - gap - s.b);
+                    const float deepest = rc.type == TileWorld::Ground ? oneWayDeepest(rc.t, rc.b) : rc.t + eps;
+                    if (s.b <= deepest || (rc.type != TileWorld::Ground && onSolidTop(nl, s.t, nr, s.b, rc.l, rc.t, rc.r, rc.b)))
+                    {
+                        my = std::min(my, rc.t - gap - s.b);
+                        if (onSolidTop(nl, s.t, nr, s.b, rc.l, rc.t, rc.r, rc.b)) lift = std::min(lift, rc.t - gap - s.b);
+                    }
                 }
                 else if (rc.type != TileWorld::Ground && rc.b <= s.t + eps)
                 {
@@ -2542,11 +2568,16 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             });
             for (const PlatRect& rc : plats)
             {
-                if (rc.l >= nr - eps || rc.r <= nl + eps) continue;
+                if (rc.dy != 0.0f || rc.l >= nr - eps || rc.r <= nl + eps) continue;
                 if (dy > 0)
                 {
-                    const float catchBelow = rc.oneWay ? kOneWayCatch : eps;
-                    if (rc.t >= s.b - catchBelow) my = std::min(my, rc.t - gap - s.b);
+                    const float deepest = rc.oneWay ? oneWayDeepest(rc.t, rc.b) : rc.t + eps;
+                    if (s.b <= deepest || (!rc.oneWay && onSolidTop(nl, s.t, nr, s.b, rc.l, rc.t, rc.r, rc.b)))
+                    {
+                        my = std::min(my, rc.t - gap - s.b);
+                        // (not on another crate: they settle)
+                        if (rc.pFixture && onSolidTop(nl, s.t, nr, s.b, rc.l, rc.t, rc.r, rc.b)) lift = std::min(lift, rc.t - gap - s.b);
+                    }
                 }
                 else if (!rc.oneWay && rc.b <= s.t + eps)
                 {
@@ -2554,6 +2585,31 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                 }
             }
             if (dy > 0) my = std::max(my, 0.0f); else my = std::min(my, 0.0f);
+            // (pushed out as Box2D does, but only a body sunk in a few px: one the level put
+            // deep in a platform stays where it was put - Box2D shoves it out sideways and
+            // lets it fall, the original game draws it where the level has it)
+            // (when up is its shortest way out of it - one put across a seam, in deeper than
+            // it overlaps a tile sideways, stays where it was put: Box2D shoves it aside and
+            // lets it fall - at most 0.2 m a step, as Box2D's position correction)
+            if (dy > 0 && lift < -0.5f) my = std::max(lift, -0.2f * METERS_TO_PIXELS);
+            for (const PlatRect& rc : plats)
+            {
+                if (rc.dy == 0.0f || rc.l >= nr - eps || rc.r <= nl + eps) continue;
+                // an elevator that moved this step: by where its top was at the start of
+                // the step - one going up into a falling body (or past a rising one)
+                // still catches it and lifts it, as Box2D's contact does
+                const float deepest0 = rc.oneWay ? oneWayDeepest(rc.t - rc.dy, rc.b - rc.dy) : rc.t - rc.dy + eps;
+                const float deepest1 = rc.oneWay ? oneWayDeepest(rc.t, rc.b) : rc.t + eps;
+                // (or by where it is now: a body it carried came along with it)
+                if (s.b <= deepest0 || (dy > 0 && s.b <= deepest1))
+                {
+                    if (rc.t - gap - s.b < my) my = rc.t - gap - s.b;
+                }
+                else if (dy < 0 && !rc.oneWay && rc.b <= s.t + eps)
+                {
+                    my = std::max(my, rc.b + gap - s.t);
+                }
+            }
         }
 
         const bool blockedX = fabs(mx - dx) > 1e-4f;
