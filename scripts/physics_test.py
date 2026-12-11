@@ -69,6 +69,7 @@ def main():
     ap.add_argument("--timeout", type=int, default=240)
     ap.add_argument("--replay", default="")
     ap.add_argument("--logs", default="/tmp/physics_logs")
+    ap.add_argument("--tests", default="physics", help="folder under tests/ (survey: every actor of each level)")
     a = ap.parse_args()
     os.makedirs(a.logs, exist_ok=True)
     modes = a.modes.split(",")
@@ -81,7 +82,7 @@ def main():
             print("%-6s rc=%s %s" % (mode, rc, summ[-1].split("summary: ")[1] if summ else "(no summary)"))
         return
 
-    scripts = sorted(glob.glob(os.path.join(REPO, "tests", "physics", "*.txt")))
+    scripts = sorted(glob.glob(os.path.join(REPO, "tests", a.tests, "*.txt")))
     fails = 0
     for script in scripts:
         name = os.path.basename(script)

@@ -1,3 +1,4 @@
+#include <algorithm>
 // Scripted test runs for the desktop build (never on consoles).
 //
 //   RECLAW_AUTOPLAY=script.txt ./openclaw
@@ -13,6 +14,7 @@
 //   list NAME             log every actor whose name has NAME (anywhere)
 //   watch NAME [MS]       every MS ms (default 250, 0 = off) log actors whose name has NAME
 //                         within 800 px of Claw: position, visibility, alpha, animation
+//   watch NAME MS RANGE   the same within RANGE px of Claw (100000: wherever they are; NAME * = all)
 //   mark TEXT             a line in the log
 //   cmd TEXT              console command (teleport X Y, catnip, ...)
 //   shot NAME             save the next frame as NAME.bmp
@@ -72,6 +74,8 @@ extern double g_LogicMsCarry;   // BaseGameApp.cpp
 #include <string>
 #include <vector>
 
+unsigned AutoplayStepNow();     // (below: the step of the current run, for watch lines)
+
 namespace
 {
     std::vector<std::string> s_Lines;
@@ -126,9 +130,10 @@ namespace
         return k;
     }
 
-    std::string s_Watch;
+    std::vector<std::string> s_Watch;     // (several watch commands: all of them)
     int s_WatchEvery = 0, s_WatchAcc = 0;
 
+    double s_WatchRange = 800;
     void LogWatch()
     {
         if (s_Watch.empty() || !g_pApp || !g_pApp->GetGameLogic()) return;
@@ -138,16 +143,20 @@ namespace
         for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())
         {
             const StrongActorPtr &a = kv.second;
-            if (!a || a->GetName().find(s_Watch) == std::string::npos || !a->GetPositionComponent()) continue;
+            if (!a || !a->GetPositionComponent()) continue;
+            bool watched = false;
+            for (const std::string &w : s_Watch) watched = watched || w == "*" || a->GetName().find(w) != std::string::npos;
+            if (!watched) continue;
             const Point p = a->GetPositionComponent()->GetPosition();
-            if (fabs(p.x - c.x) > 800 || fabs(p.y - c.y) > 800) continue;
+            if (fabs(p.x - c.x) > s_WatchRange || fabs(p.y - c.y) > s_WatchRange) continue;
             auto r = MakeStrongPtr(a->GetComponent<ActorRenderComponent>());
             auto an = MakeStrongPtr(a->GetComponent<AnimationComponent>(AnimationComponent::g_Name));
             auto ai = MakeStrongPtr(a->GetComponent<EnemyAIComponent>(EnemyAIComponent::g_Name));
-            fprintf(stderr, "[autoplay] t=%lld watch %s#%u pos=%.1f,%.1f vis=%d alpha=%d anim=%s%s\n",
-                    (long long)s_TimeMs, a->GetName().c_str(), (unsigned)a->GetGUID(), p.x, p.y,
+            const std::string anim = an && an->GetCurrentAnimation() ? an->GetCurrentAnimationName() : "-";
+            fprintf(stderr, "[autoplay] t=%lld step=%u watch %s#%u pos=%.1f,%.1f vis=%d alpha=%d anim=%s%s\n",
+                    (long long)s_TimeMs, AutoplayStepNow(), a->GetName().c_str(), (unsigned)a->GetGUID(), p.x, p.y,
                     r ? (int)r->IsVisible() : -1, r ? r->GetAlpha() : -1,
-                    an ? an->GetCurrentAnimationName().c_str() : "-",
+                    anim.c_str(),
                     ai ? (ai->IsDead() ? " dead" : (ai->IsPhased() ? " phased" : "")) : "");
         }
     }
@@ -224,8 +233,11 @@ namespace
         }
         else if (!strcmp(cmd, "watch"))
         {
-            std::istringstream in(rest); in >> s_Watch; s_WatchEvery = 250; in >> s_WatchEvery; s_WatchAcc = 0;
+            std::string name;
+            std::istringstream in(rest); in >> name; s_WatchEvery = 250; in >> s_WatchEvery; s_WatchAcc = 0;
+            s_WatchRange = 800; in >> s_WatchRange;
             if (!s_WatchEvery) s_Watch.clear();
+            else if (std::find(s_Watch.begin(), s_Watch.end(), name) == s_Watch.end()) s_Watch.push_back(name);
             LogWatch();
         }
         else if (!strcmp(cmd, "tpto"))
@@ -484,3 +496,9 @@ void Autoplay::Srand(unsigned long seed) { srand((unsigned)seed); }
 void Autoplay::Tick(uint32_t) {}
 void Autoplay::AfterRender(SDL_Renderer *) {}
 #endif
+
+// (watch lines: the step, to line up runs in two modes)
+unsigned AutoplayStepNow()
+{
+    return s_Tick - s_Origin;
+}

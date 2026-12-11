@@ -1,0 +1,192 @@
+# Test 10 (level 1 fight) with the enemies and crates logged (watch): their moves compared.
+wait 2000
+level 1
+waitplay
+@60 cmd invulnerable
+@60 log 250
+@60 watch Soldier 250
+@60 watch Officer 250
+@60 watch Rat 250
+@60 watch Crate 250
+@90 down Right
+@100 tap Left Ctrl 80
+@115 tap Left Ctrl 80
+@130 tap Left Ctrl 80
+@145 tap Left Ctrl 80
+@157 tap Space 400
+@160 tap Left Ctrl 80
+@175 tap Left Ctrl 80
+@190 tap Left Ctrl 80
+@205 tap Left Ctrl 80
+@220 tap Left Ctrl 80
+@235 tap Left Ctrl 80
+@247 tap Space 400
+@250 tap Left Ctrl 80
+@265 tap Left Ctrl 80
+@280 tap Left Ctrl 80
+@295 tap Left Ctrl 80
+@310 tap Left Ctrl 80
+@325 tap Left Ctrl 80
+@337 tap Space 400
+@340 tap Left Ctrl 80
+@355 tap Left Ctrl 80
+@370 tap Left Ctrl 80
+@385 tap Left Ctrl 80
+@400 tap Left Ctrl 80
+@415 tap Left Ctrl 80
+@427 tap Space 400
+@430 tap Left Ctrl 80
+@445 tap Left Ctrl 80
+@460 tap Left Ctrl 80
+@475 tap Left Ctrl 80
+@490 tap Left Ctrl 80
+@505 tap Left Ctrl 80
+@517 tap Space 400
+@520 tap Left Ctrl 80
+@535 tap Left Ctrl 80
+@550 tap Left Ctrl 80
+@565 tap Left Ctrl 80
+@580 tap Left Ctrl 80
+@595 tap Left Ctrl 80
+@607 tap Space 400
+@610 tap Left Ctrl 80
+@625 tap Left Ctrl 80
+@640 tap Left Ctrl 80
+@655 tap Left Ctrl 80
+@670 tap Left Ctrl 80
+@685 tap Left Ctrl 80
+@697 tap Space 400
+@700 tap Left Ctrl 80
+@715 tap Left Ctrl 80
+@730 tap Left Ctrl 80
+@745 tap Left Ctrl 80
+@760 tap Left Ctrl 80
+@775 tap Left Ctrl 80
+@787 tap Space 400
+@790 tap Left Ctrl 80
+@805 tap Left Ctrl 80
+@820 tap Left Ctrl 80
+@835 tap Left Ctrl 80
+@850 tap Left Ctrl 80
+@865 tap Left Ctrl 80
+@877 tap Space 400
+@880 tap Left Ctrl 80
+@895 tap Left Ctrl 80
+@910 tap Left Ctrl 80
+@925 tap Left Ctrl 80
+@940 tap Left Ctrl 80
+@955 tap Left Ctrl 80
+@967 tap Space 400
+@970 tap Left Ctrl 80
+@985 tap Left Ctrl 80
+@1000 tap Left Ctrl 80
+@1015 tap Left Ctrl 80
+@1030 tap Left Ctrl 80
+@1045 tap Left Ctrl 80
+@1057 tap Space 400
+@1060 tap Left Ctrl 80
+@1075 tap Left Ctrl 80
+@1090 tap Left Ctrl 80
+@1105 tap Left Ctrl 80
+@1120 tap Left Ctrl 80
+@1135 tap Left Ctrl 80
+@1147 tap Space 400
+@1150 tap Left Ctrl 80
+@1165 tap Left Ctrl 80
+@1180 tap Left Ctrl 80
+@1195 tap Left Ctrl 80
+@1210 tap Left Ctrl 80
+@1225 tap Left Ctrl 80
+@1237 tap Space 400
+@1240 tap Left Ctrl 80
+@1255 tap Left Ctrl 80
+@1270 tap Left Ctrl 80
+@1285 tap Left Ctrl 80
+@1300 tap Left Ctrl 80
+@1315 tap Left Ctrl 80
+@1327 tap Space 400
+@1330 tap Left Ctrl 80
+@1345 tap Left Ctrl 80
+@1360 tap Left Ctrl 80
+@1375 tap Left Ctrl 80
+@1390 tap Left Ctrl 80
+@1405 tap Left Ctrl 80
+@1417 tap Space 400
+@1420 tap Left Ctrl 80
+@1435 tap Left Ctrl 80
+@1450 tap Left Ctrl 80
+@1465 tap Left Ctrl 80
+@1480 tap Left Ctrl 80
+@1495 tap Left Ctrl 80
+@1507 tap Space 400
+@1510 tap Left Ctrl 80
+@1525 tap Left Ctrl 80
+@1540 tap Left Ctrl 80
+@1555 tap Left Ctrl 80
+@1570 tap Left Ctrl 80
+@1585 tap Left Ctrl 80
+@1597 tap Space 400
+@1600 tap Left Ctrl 80
+@1615 tap Left Ctrl 80
+@1630 tap Left Ctrl 80
+@1645 tap Left Ctrl 80
+@1660 tap Left Ctrl 80
+@1675 tap Left Ctrl 80
+@1687 tap Space 400
+@1690 tap Left Ctrl 80
+@1705 tap Left Ctrl 80
+@1720 tap Left Ctrl 80
+@1735 tap Left Ctrl 80
+@1750 tap Left Ctrl 80
+@1765 tap Left Ctrl 80
+@1777 tap Space 400
+@1780 tap Left Ctrl 80
+@1795 tap Left Ctrl 80
+@1810 tap Left Ctrl 80
+@1825 tap Left Ctrl 80
+@1840 tap Left Ctrl 80
+@1855 tap Left Ctrl 80
+@1867 tap Space 400
+@1870 tap Left Ctrl 80
+@1885 tap Left Ctrl 80
+@1900 tap Left Ctrl 80
+@1915 tap Left Ctrl 80
+@1930 tap Left Ctrl 80
+@1945 tap Left Ctrl 80
+@1957 tap Space 400
+@1960 tap Left Ctrl 80
+@1975 tap Left Ctrl 80
+@1990 tap Left Ctrl 80
+@2005 tap Left Ctrl 80
+@2020 tap Left Ctrl 80
+@2035 tap Left Ctrl 80
+@2047 tap Space 400
+@2050 tap Left Ctrl 80
+@2065 tap Left Ctrl 80
+@2080 tap Left Ctrl 80
+@2095 tap Left Ctrl 80
+@2110 tap Left Ctrl 80
+@2125 tap Left Ctrl 80
+@2137 tap Space 400
+@2140 tap Left Ctrl 80
+@2155 tap Left Ctrl 80
+@2170 tap Left Ctrl 80
+@2185 tap Left Ctrl 80
+@2200 tap Left Ctrl 80
+@2215 tap Left Ctrl 80
+@2227 tap Space 400
+@2230 tap Left Ctrl 80
+@2245 tap Left Ctrl 80
+@2260 tap Left Ctrl 80
+@2275 tap Left Ctrl 80
+@2290 tap Left Ctrl 80
+@2305 tap Left Ctrl 80
+@2317 tap Space 400
+@2320 tap Left Ctrl 80
+@2335 tap Left Ctrl 80
+@2350 tap Left Ctrl 80
+@2365 tap Left Ctrl 80
+@2380 tap Left Ctrl 80
+@2395 tap Left Ctrl 80
+@2400 up Right
+@2460 quit
