@@ -489,6 +489,11 @@ void Autoplay::AfterRender(SDL_Renderer *r)
     if (s) SDL_FreeSurface(s);
     s_Shot.clear();
 }
+// (watch lines: the step, to line up runs in two modes)
+unsigned AutoplayStepNow()
+{
+    return s_Tick - s_Origin;
+}
 #else
 bool Autoplay::Active() { return false; }
 bool Autoplay::Fast() { return false; }
@@ -497,8 +502,3 @@ void Autoplay::Tick(uint32_t) {}
 void Autoplay::AfterRender(SDL_Renderer *) {}
 #endif
 
-// (watch lines: the step, to line up runs in two modes)
-unsigned AutoplayStepNow()
-{
-    return s_Tick - s_Origin;
-}
