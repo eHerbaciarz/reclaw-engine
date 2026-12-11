@@ -373,7 +373,9 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
 
     if (m_pControllableComponent && !m_pControllableComponent->InPhysicsCapableState())
     {
-        SetVelocity(Point(0, 0));
+        // (CLAW.EXE: a hit slides Claw away from the attacker for a moment)
+        ClawControllableComponent* pClaw = dynamic_cast<ClawControllableComponent*>(m_pControllableComponent);
+        SetVelocity(Point(pClaw ? pClaw->GetKnockbackSpeed() : 0, 0));
         m_CurrentSpeed = Point(0, 0);
         m_ClimbingSpeed = Point(0, 0);
         m_IsClimbing = false;

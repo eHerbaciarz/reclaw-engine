@@ -44,6 +44,8 @@ private:
     int m_Chance;
     int m_CheckEveryMs;
     int m_CooldownMs;
+    int m_ContactDamage = 0;  // CLAW.EXE LaRaux: coming down on Claw during LS_JUMPOVER hurts him
+    bool m_ContactHit = false;
     int m_ClawMinRange = 0;   // Claw at least this far (Raux: 150 - his "zone 2")
     int m_ClawMaxRange = 300;
     // Katherine (0x456060): rolled when Claw starts a blow facing her
@@ -188,15 +190,20 @@ private:
                Act_Idle, Act_Jump, Act_JumpBack };
 
     int Zone(double& dx);
+    int RawZone(double& dx);   // -2: Claw in none of the rectangles
     bool ClawBlowStarts();
     void StartFlight(Act act, double dx);
     void Home();
     void BaseHome(int zone);
-    void Start(Act act, double dx);
+    bool Start(Act act, double dx);   // false: a step that does not fit his range (CLAW.EXE: stays in LS_HOME)
     void Face(double dx);
 
     // ranges (px) and speeds (px/s)
     int m_Near = 100, m_Mid = 150, m_Far = 300, m_Level = 100;
+    // CLAW.EXE 0x43f480: the zones are rectangles around him - half widths 100 / 150 / 300 /
+    // 300 / 500 for zones 4 / 3 / 2 / 1 / 0, half heights 20 (zone 1: 40), cut to his range
+    // +- 150 px; Claw in none of them for 500 ms: zone 5
+    int m_Zone1Level = 40, m_ZoneFar = 500, m_ZonePad = 150, m_OutMs = 0, m_LastZone = 5;
     double m_AdvanceSpeed = 58.0, m_FastAdvanceSpeed = 112.0, m_StepSpeed = 145.0;
     int m_StrikeChance = 100;            // [0x30c]: of 121 in his LS_HOME, of 421 in the base one
     int m_AheadMin = 40, m_AheadMax = 80, m_BackMin = 75, m_BackMax = 125;
