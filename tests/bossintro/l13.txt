@@ -1,0 +1,12 @@
+# Boss intro, level 13: Claw dropped on the stager, Right held - when the boss moves, when Claw can move
+# (compare with the original: scripts/original, the same steps)
+wait 2000
+level 13
+waitplay
+@30 cmd invulnerable
+@40 tpto Level13_BossStager 2425 0 -120
+@41 log 50
+@42 watch RedTail 50
+@60 down Right
+@1080 up Right
+@1080 quit

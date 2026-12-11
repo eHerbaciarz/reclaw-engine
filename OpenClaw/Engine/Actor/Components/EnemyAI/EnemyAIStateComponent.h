@@ -620,8 +620,12 @@ public:
     virtual void VOnHealthChanged(int32 oldHealth, int32 newHealth, DamageType damageType, Point impactPoint, int sourceActorId) override;
     virtual void VOnHealthBelowZero(DamageType damageType, int sourceActorId) override;
 
+    // The level's boss (the last one made), for the boss stager's camera
+    static uint32 GetBossActorId() { return s_BossActorId; }
+
 private:
     void ActorEnteredBossAreaDelegate(IEventDataPtr pEvent);
+    static uint32 s_BossActorId;
     void BossFightStartedDelegate(IEventDataPtr pEvent);
     void BossFightEndedDelegate(IEventDataPtr pEvent);
 
@@ -631,6 +635,14 @@ protected:
     virtual void VOnActorEnteredBossArea() { }
     virtual void VOnBossFightStarted() { }
     virtual void VOnBossFightEnded(bool isBossDead) { }
+
+    // CLAW.EXE: some bosses fight already during the stager's intro (dialogs,
+    // title) - LaRaux, Katherine, Wolvington. ms after Claw enters the boss area
+    // (-1: only when the fight starts, after the title); VUpdate calls UpdateIntroStart
+    virtual int VIntroStartDelay() { return -1; }
+    void UpdateIntroStart(uint32 msDiff);
+    int m_IntroLeft = -1;
+    bool m_bStartedInIntro = false;
 
     bool m_bBossFightStarted;
     std::string m_BossDialogAnimation;
@@ -661,6 +673,7 @@ public:
     virtual bool VCanEnter() override { return m_bBossFightStarted == false; }
 
 protected:
+    virtual int VIntroStartDelay() override;
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };
@@ -689,6 +702,7 @@ public:
     virtual bool VCanEnter() override { return m_bBossFightStarted == false; }
 
 protected:
+    virtual int VIntroStartDelay() override;
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };
@@ -708,7 +722,7 @@ public:
     virtual bool VDelegateInit(TiXmlElement* pData) override;
 
     // EnemyAIStateComponent API
-    virtual void VUpdate(uint32 msDiff) override { }
+    virtual void VUpdate(uint32 msDiff) override { UpdateIntroStart(msDiff); }
     virtual void VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState) override { }
     virtual void VOnStateLeave(BaseEnemyAIStateComponent* pNextState) override { }
     virtual EnemyAIState VGetStateType() const override { return EnemyAIState_BrainWolvington; }
@@ -717,6 +731,7 @@ public:
     virtual bool VCanEnter() override { return m_bBossFightStarted == false; }
 
 protected:
+    virtual int VIntroStartDelay() override;
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };

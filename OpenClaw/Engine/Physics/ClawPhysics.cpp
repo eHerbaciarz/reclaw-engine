@@ -2547,6 +2547,10 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         const float nl = s.l + mx, nr = s.r + mx;
         float my = dy;
         float lift = 0.0f;      // (sunk into what it lands on: Box2D pushes it back on top)
+        // CLAW.EXE: Claw lands on a one-way top only from above it (a teleport that
+        // puts his feet 12 px into the L14 elevator lets him fall through); the deep
+        // catch is kept for the other bodies (crates the level puts into platforms)
+        auto oneWayDeepestFor = [&](float t, float b) { return pCtrl ? t + kOneWayCatch : oneWayDeepest(t, b); };
         if (dy != 0.0f)
         {
             m_TileWorld.Query(nl - 1, std::min(s.t, s.t + dy), nr + 1, std::max(s.b, s.b + dy), [&](const TileWorld::Rect& rc) {
@@ -2554,7 +2558,7 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                 if (rc.l >= nr - eps || rc.r <= nl + eps) return;            // not above / below it
                 if (dy > 0)
                 {
-                    const float deepest = rc.type == TileWorld::Ground ? oneWayDeepest(rc.t, rc.b) : rc.t + eps;
+                    const float deepest = rc.type == TileWorld::Ground ? oneWayDeepestFor(rc.t, rc.b) : rc.t + eps;
                     if (s.b <= deepest || (rc.type != TileWorld::Ground && onSolidTop(nl, s.t, nr, s.b, rc.l, rc.t, rc.r, rc.b)))
                     {
                         my = std::min(my, rc.t - gap - s.b);
@@ -2571,7 +2575,7 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                 if (rc.dy != 0.0f || rc.l >= nr - eps || rc.r <= nl + eps) continue;
                 if (dy > 0)
                 {
-                    const float deepest = rc.oneWay ? oneWayDeepest(rc.t, rc.b) : rc.t + eps;
+                    const float deepest = rc.oneWay ? oneWayDeepestFor(rc.t, rc.b) : rc.t + eps;
                     if (s.b <= deepest || (!rc.oneWay && onSolidTop(nl, s.t, nr, s.b, rc.l, rc.t, rc.r, rc.b)))
                     {
                         my = std::min(my, rc.t - gap - s.b);
@@ -2598,8 +2602,8 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                 // an elevator that moved this step: by where its top was at the start of
                 // the step - one going up into a falling body (or past a rising one)
                 // still catches it and lifts it, as Box2D's contact does
-                const float deepest0 = rc.oneWay ? oneWayDeepest(rc.t - rc.dy, rc.b - rc.dy) : rc.t - rc.dy + eps;
-                const float deepest1 = rc.oneWay ? oneWayDeepest(rc.t, rc.b) : rc.t + eps;
+                const float deepest0 = rc.oneWay ? oneWayDeepestFor(rc.t - rc.dy, rc.b - rc.dy) : rc.t - rc.dy + eps;
+                const float deepest1 = rc.oneWay ? oneWayDeepestFor(rc.t, rc.b) : rc.t + eps;
                 // (or by where it is now: a body it carried came along with it)
                 if (s.b <= deepest0 || (dy > 0 && s.b <= deepest1))
                 {
