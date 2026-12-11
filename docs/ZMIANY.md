@@ -33,14 +33,14 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Nowa fizyka, etap 2b: czujniki wrogów (strefa trafienia, zasięgi ataku, aury) i wyzwalacze wypadających skarbów poza Box2D; kapsuła wroga = jedno pudełko; poziom 2: 980 → 528 fixture | dbda1cd4, 20160606 |
 | [ ] | Pamięć fizyki w logu (`Physics memory`); w trybie `tiles` PS2/DC oddaje 576 KB rezerwy drzewa kolizji (zostaje 144 KB). Box2D → kafelki: poziom 2 2367 → 683 KB (PC) | dcd32d68 |
 | [ ] | Nowa fizyka, etap 2c – eksperymentalny (`<PhysicsEngine>tiles2</PhysicsEngine>`): wrogowie i wypadające skarby bez fixture Box2D, zatrzymywani przez kafelki i platformy, wiezieni przez windy | a569c64d |
-| [ ] | Nowa fizyka, etap 2d – eksperymentalny (`<PhysicsEngine>tiles3</PhysicsEngine>`): skrzynie, beczki, pociski i strefy ciosów/wybuchów bez fixture Box2D; dynamit odbija się jak w Box2D | 20e7bac7 |
-| [ ] | Nowa fizyka, etap 2e – eksperymentalny (`<PhysicsEngine>tiles4</PhysicsEngine>`): Claw bez fixture Box2D – platformy, windy, kołki, trampoliny, drabiny i ich szczyty liczone przez nową fizykę | a75c7ec6 |
-| [ ] | Nowa fizyka, etap 2f cz. 1 – eksperymentalny (`<PhysicsEngine>tiles5</PhysicsEngine>`): bez solvera Box2D – ruchome ciała bez fixture, ruch liczony własnym całkowaniem | 57f34670 |
-| [ ] | Nowa fizyka, etap 2f cz. 2: build bez Box2D (CMake `RECLAW_NO_BOX2D`, PS2 włączony – zawsze `tiles5`); kod PS2 o 44 KB mniejszy, pamięć fizyki ok. 45–55 % mniejsza | e9406ba4 |
-| [ ] | Szybsza fizyka kafelkowa (PC ok. 4–5×: poziom 1 2,1 → 0,45 ms/krok): ciała bez fixture szukane przez listy i siatki zamiast „każdy z każdym”; w linii `perf physics` czasy części kroku | 7e8f7a43 |
-| [ ] | PS2/DC: muzyka wraca – wyrenderowana na PC z CLAW.REZ gracza (`RECLAW_RENDER_MUSIC=<folder>`, μ-law 22 kHz mono, ok. 125 MB) i strumieniowana z dysku z `music/`; MAPLOOP.WAV (mapa skarbów) też strumieniem zamiast 650 KB w pamięci | b3b84339 |
-| [ ] | Fizyka kafelkowa (tiles5 / build bez Box2D): winda jadąca w górę łapie Clawa (L14 Omar – wcześniej przelatywał); platformy jednokierunkowe i podłogi wypychają na wierzch ciało, które w nie „wpadło” jak w Box2D – skrzynie stoją na swoich miejscach zamiast spadać (L6, L7, L8, L10); wysokości postaci jak w Box2D (granice patroli) | a43e6fa0 |
-| [ ] | Tester fizyki: testy bossów (L2–L14), przeciwników i skrzyń, przegląd wszystkich aktorów każdego poziomu (`tests/survey`, `survey_compare.py`) | da7ac7af |
+| [ ] | Nowa fizyka, etap 2d – eksperymentalny (`<PhysicsEngine>tiles3</PhysicsEngine>`): skrzynie, beczki, pociski i strefy ciosów/wybuchów bez fixture Box2D; dynamit odbija się jak w Box2D | f2301f22 |
+| [ ] | Nowa fizyka, etap 2e – eksperymentalny (`<PhysicsEngine>tiles4</PhysicsEngine>`): Claw bez fixture Box2D – platformy, windy, kołki, trampoliny, drabiny i ich szczyty liczone przez nową fizykę | 1059f8e2 |
+| [ ] | Nowa fizyka, etap 2f cz. 1 – eksperymentalny (`<PhysicsEngine>tiles5</PhysicsEngine>`): bez solvera Box2D – ruchome ciała bez fixture, ruch liczony własnym całkowaniem | bc2a65a3 |
+| [ ] | Nowa fizyka, etap 2f cz. 2: build bez Box2D (CMake `RECLAW_NO_BOX2D`, PS2 włączony – zawsze `tiles5`); kod PS2 o 44 KB mniejszy, pamięć fizyki ok. 45–55 % mniejsza | da846dad |
+| [ ] | Szybsza fizyka kafelkowa (PC ok. 4–5×: poziom 1 2,1 → 0,45 ms/krok): ciała bez fixture szukane przez listy i siatki zamiast „każdy z każdym”; w linii `perf physics` czasy części kroku | 9847dcf6 |
+| [ ] | PS2/DC: muzyka wraca – wyrenderowana na PC z CLAW.REZ gracza (`RECLAW_RENDER_MUSIC=<folder>`, μ-law 22 kHz mono, ok. 125 MB) i strumieniowana z dysku z `music/`; MAPLOOP.WAV (mapa skarbów) też strumieniem zamiast 650 KB w pamięci | 64a8d7ce |
+| [ ] | Fizyka kafelkowa (tiles5 / build bez Box2D): winda jadąca w górę łapie Clawa (L14 Omar – wcześniej przelatywał); platformy jednokierunkowe i podłogi wypychają na wierzch ciało, które w nie „wpadło” jak w Box2D – skrzynie stoją na swoich miejscach zamiast spadać (L6, L7, L8, L10); wysokości postaci jak w Box2D (granice patroli) | 3d1abda3 |
+| [ ] | Tester fizyki: testy bossów (L2–L14), przeciwników i skrzyń, przegląd wszystkich aktorów każdego poziomu (`tests/survey`, `survey_compare.py`) | 03840470 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
