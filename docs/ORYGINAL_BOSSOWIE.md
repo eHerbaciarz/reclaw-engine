@@ -103,6 +103,25 @@ Oryginał trafia Clawa często z bardzo bliska (0–70 px, serie ciosów) i w cz
 (klatki 804/806) – w ReClaw przeskok nie rani; do sprawdzenia także czas nietykalności
 Clawa po trafieniu (oryginał: odstępy co najmniej 850 ms, ReClaw 500 ms).
 
+## Strefy i trafienia (160eed51)
+
+- Strefy (0x43f480) to prostokąty wokół LaRaux: połowa szerokości 100 / 150 / 300 / 300 / 500
+  dla stref 4 / 3 / 2 / 1 / 0 (`[0x2d4]`, `[0x2cc]`, `[0x2c4]`, `[0x2bc]`, `[0x2b4]`), połowa
+  wysokości 20 (strefa 1: 40), obcięte do jego terenu (23629–24052) ± 150 px. Claw poza
+  wszystkimi przez 500 ms: strefa 5 (LS_FASTADVANCE / LS_HOME → LS_IDLE, czeka na lądowanie).
+  Skok Clawa wyżej niż 20 px wyrzuca go ze stref 2–4 – stąd w oryginale LaRaux podbiega pod
+  skaczącego Clawa i tnie z bliska.
+- LS_MOVEAHEAD (0x440a70): cel = X Clawa ± (40 + rand % 41); LS_MOVEBACK (0x4407a0): X + 75 +
+  rand % 51 od Clawa; cel poza terenem → krok nie startuje, LS_HOME idzie dalej (0x44f210
+  sprawdza nazwę stanu i nic nie robi, gdy akcja już go zmieniła).
+- Trafiony Claw: 3 px na 1/60 s (180 px/s) od napastnika przez 150 ms (~27 px), przy ścianie
+  mniej; klatki 20/22 przez ~350 ms.
+- Przeskok (LS_JUMPOVER, klatki 804–806) rani Clawa, gdy LaRaux spada ~30 px od niego.
+- `[0x30c]` (szansa ciosu) = 100 – potwierdzone.
+- 5 walk: Claw trafiony 6–10 (oryginał 14–17), ciosy z 3–150 px (oryginał większość < 100).
+  Zostało: oryginał tnie ~35 razy na walkę, ReClaw 13–16; nietykalność Clawa po trafieniu
+  (oryginał ≥ 850 ms, ReClaw 500 ms).
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
