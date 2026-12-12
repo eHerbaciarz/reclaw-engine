@@ -51,6 +51,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Dotknięcie wroga nie rani Clawa (jak w oryginale; wcześniej żołnierze, oficerowie i inni ludzie zabierali 10 co 2 s przy zetknięciu w walce). Szczury, mewa i ryba na razie bez zmian – do sprawdzenia w oryginale | 11102b67 |
 | [ ] | Oficer z poziomu 1 jak w oryginale (klasa wroga z CLAW.EXE): tnie, gdy tylko Claw jest w jego strefie (100 px w bok, 40 w górę/dół), inaczej chodzi tam i z powrotem po swoim terenie (120 px/s), na końcu terenu w połowie przypadków staje (co sekundę inna poza, po 4 s rusza); niski cios, gdy Claw kuca; teren z poziomu (MinX/MaxX); poza ekranem (~600 px) stoi; na starcie poziomu stoi | 20b1c0cc |
 | [ ] | Oficer z poziomu 2 jak w oryginale (te same liczby co na poziomie 1); po trafieniu Claw jest nietykalny 845 ms jak w oryginale (było 500 ms – oficerowie i bossowie trafiali go częściej) | dbb80cc9 |
+| [ ] | Żołnierz z poziomu 1 jak w oryginale: z bliska (80 px) uderza, inaczej strzela, gdy widzi Clawa na swojej wysokości (±50 px) – kula 500 px/s (było ~710), nie częściej niż co 0,5 s; gdy nie widzi – stoi, potem chodzi; poza ekranem stoi | 8bd2cc2e |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |

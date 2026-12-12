@@ -184,6 +184,26 @@ stanów 0x5362f0: LS_HOME 0x465510, LS_IDLE 0x4656c0.
   ciosem (co 1667 ms), a dwa ciosy LaRaux 850 ms po sobie trafiają oba – więc 834–850 ms.
   ReClaw: 845 ms (było 500).
 
+## Żołnierz z poziomu 1 (8bd2cc2e)
+
+Logika `Soldier` (0x48dc20): obiekt 0x4a8, konstruktor 0x48dd90, vtable 0x51124c na wspólnej
+klasie 0x44d900; nadpisuje 0x10 (mapa stanów: LS_HOME 0x48e740, LS_IDLE 0x48e9a0, LS_FIRING
+0x48ec70), 0x64 (skraj → LS_IDLE 0x48e920) i 0xc0 (strzał 0x48e8e0 / 0x48eae0).
+
+- Strefy: 3/4 – 80 px w bok, 1/2 – 300, 0 – 400; 50 w górę/dół; teren bez granic (MinX/MaxX
+  w poziomie puste – ±2³¹), więc chodzi do krawędzi podłogi.
+- LS_HOME: twarzą do Clawa; strefa 3/4 → cios (prostokąt [0x248] (-77,-50)–(0,-30));
+  strefa 0–2 i Claw niewidoczny (0x4ce620, ±50 px w pionie, na ekranie) → LS_IDLE; widoczny →
+  (raz okrzyk) strzał, nie wcześniej niż 500 ms po poprzednim (inaczej LS_HOME w następnej
+  klatce); strefa 5/6 i widoczny → strzał, inaczej bazowe LS_HOME (spacer).
+- Strzał: animacja `LEVEL_SOLDIER_STRIKE` (na poziomie 2, gdy Claw kuca, `STRIKE2` i kula
+  10 px niżej – `[0x5360ac]` to numer poziomu); kula `Bullet` / `LEVEL_MUSKETBALL` z (±65, -38),
+  500 px/s, obrażenia 10; LS_FIRING ~1270 ms.
+- LS_IDLE: co 1000 ms jedna z dwóch póz; widzi Clawa → LS_HOME; po 4 s na tik 5 % → spacer.
+- Test `tests/touch/l1soldier.txt` (żołnierz na 8545, Claw 200 px od niego): oryginał strzał
+  0,63 s, trafienia 1,62 i 2,96 s; ReClaw 0,68 s, 1,57 i 2,87 s.
+- Do zrobienia: żołnierz z poziomu 2 (strzał z przysiadu), reszta wrogów.
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
