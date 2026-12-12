@@ -1811,7 +1811,9 @@ void ClawControllableComponent::VOnHealthChanged(int32 oldHealth, int32 newHealt
         }
 
         m_pHealthComponent->SetInvulnerable(true);
-        m_TakeDamageTimeLeftMs = m_TakeDamageDuration;
+        // CLAW.EXE: after a hit Claw cannot be hurt for 834-850 ms (measured: officers
+        // striking every 834 ms hit him every second blow, LaRaux's blows 850 ms apart both)
+        m_TakeDamageTimeLeftMs = g_pApp->GetGlobalOptions()->originalMovement ? 845 : m_TakeDamageDuration;
         m_pPhysicsComponent->SetGravityScale(0.0f);
         
         if (m_State != ClawState_HoldingRope)
