@@ -770,7 +770,20 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
     ParseValueFromXmlElem(&m_Enabled, pData->FirstChildElement("Enabled"));
     std::string homeMode;
     ParseValueFromXmlElem(&homeMode, pData->FirstChildElement("HomeMode"));
-    m_Officer = homeMode == "Officer";
+    m_Soldier = homeMode == "Soldier";
+    m_Officer = homeMode == "Officer" || m_Soldier;
+    ParseValueFromXmlElem(&m_FireAnim, pData->FirstChildElement("FireAnimation"));
+    ParseValueFromXmlElem(&m_FireImageSet, pData->FirstChildElement("FireImageSet"));
+    ParseValueFromXmlElem(&m_FireFrame, pData->FirstChildElement("FireFrame"));
+    ParseValueFromXmlElem(&m_FireDamage, pData->FirstChildElement("FireDamage"));
+    ParseValueFromXmlElem(&m_FireCooldownMs, pData->FirstChildElement("FireCooldownMs"));
+    ParseValueFromXmlElem(&m_FireSpeed, pData->FirstChildElement("FireSpeed"));
+    ParseValueFromXmlElem(&m_ShootLevel, pData->FirstChildElement("ShootLevelRange"));
+    if (TiXmlElement* pElem = pData->FirstChildElement("FireOffset"))
+    {
+        pElem->Attribute("x", &m_FireOffset.x);
+        pElem->Attribute("y", &m_FireOffset.y);
+    }
     ParseValueFromXmlElem(&m_PacingSpeed, pData->FirstChildElement("PacingSpeed"));
     ParseValueFromXmlElem(&m_PacingAnim, pData->FirstChildElement("PacingAnimation"));
     ParseValueFromXmlElem(&m_DuckStrikeAnim, pData->FirstChildElement("DuckStrikeAnimation"));
@@ -800,7 +813,8 @@ int RauxMovesAIStateComponent::GetLeftPatrolBorder()
 {
     auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name));
     if (!pPatrol) return 0;
-    if (m_Officer && pPatrol->GetPresetLeftBorder() > 0 && pPatrol->GetPresetLeftBorder() < pPatrol->GetPresetRightBorder())
+    if (m_Officer && pPatrol->GetPresetLeftBorder() > 0 && pPatrol->GetPresetLeftBorder() < pPatrol->GetPresetRightBorder() &&
+        pPatrol->GetPresetRightBorder() - pPatrol->GetPresetLeftBorder() < 5000)
         return pPatrol->GetPresetLeftBorder();
     return pPatrol->GetLeftPatrolBorder();
 }
@@ -809,7 +823,8 @@ int RauxMovesAIStateComponent::GetRightPatrolBorder()
 {
     auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name));
     if (!pPatrol) return 0;
-    if (m_Officer && pPatrol->GetPresetLeftBorder() > 0 && pPatrol->GetPresetLeftBorder() < pPatrol->GetPresetRightBorder())
+    if (m_Officer && pPatrol->GetPresetLeftBorder() > 0 && pPatrol->GetPresetLeftBorder() < pPatrol->GetPresetRightBorder() &&
+        pPatrol->GetPresetRightBorder() - pPatrol->GetPresetLeftBorder() < 5000)
         return pPatrol->GetPresetRightBorder();
     return pPatrol->GetRightPatrolBorder();
 }
@@ -844,6 +859,51 @@ void RauxMovesAIStateComponent::OfficerHome(int zone, double dx)
         Start(Act_Strike, dx);
         return;
     }
+    StartPacing();
+}
+
+// in sight for a shot (0x4ce620 between him and Claw, 50 px up / down, on the screen)
+bool RauxMovesAIStateComponent::CanShoot()
+{
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    if (!pClaw || !OnScreen()) return false;
+    const Point me = m_pPositionComponent->GetPosition();
+    const Point claw = pClaw->GetPositionComponent()->GetPosition();
+    if (fabs(claw.y - me.y) >= m_ShootLevel) return false;
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    return !pPhysics->VRayCast(Point(me.x, me.y - 20), Point(claw.x, me.y - 20), CollisionFlag_Solid).foundIntersection;
+}
+
+// LS_HOME of the soldiers (0x48e740)
+void RauxMovesAIStateComponent::SoldierHome(int zone, double dx)
+{
+    Face(dx);
+    if (zone == 3 || zone == 4)
+    {
+        Start(Act_Strike, dx);
+        return;
+    }
+    const bool canShoot = CanShoot();
+    if (zone >= 0 && zone <= 2)
+    {
+        if (!canShoot)
+        {
+            StartOfficerIdle(false);
+            return;
+        }
+        if (!m_Spoke && !m_StrikeSpeech.empty())
+        {
+            m_Spoke = true;
+            m_pEnemyAIComponent->TryPlaySpeechSound(100, m_StrikeSpeech);
+        }
+    }
+    if (canShoot)
+    {
+        if (m_SinceFireMs >= m_FireCooldownMs) Start(Act_Fire, dx);
+        else m_Act = Act_Home;   // (LS_HOME again next frame)
+        return;
+    }
+    if (zone < 0) { StartOfficerIdle(false); return; }
     StartPacing();
 }
 
@@ -893,8 +953,9 @@ int RauxMovesAIStateComponent::RawZone(double& dx)
     double lo = -1e9, hi = 1e9;
     if (RauxMovesAIStateComponent* pPatrol = this)
     {
+        // (soldiers have no MinX / MaxX in the level: CLAW.EXE's range is endless for them)
         const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
-        if (l < r) { lo = l - m_ZonePad; hi = r + m_ZonePad; }
+        if (l < r && !m_Soldier) { lo = l - m_ZonePad; hi = r + m_ZonePad; }
     }
     const int cx = (int)floor(claw.x), cy = (int)floor(claw.y), my = (int)me.y;
     auto inRect = [&](int halfW, int halfH)
@@ -930,6 +991,11 @@ void RauxMovesAIStateComponent::Home()
 {
     double dx;
     const int zone = Zone(dx);
+    if (m_Soldier)
+    {
+        SoldierHome(zone, dx);
+        return;
+    }
     if (m_Officer)
     {
         OfficerHome(zone, dx);
@@ -1030,6 +1096,7 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
             break;
         }
         case Act_Strike:
+        case Act_Fire:
         {
             Face(dx);
             m_HitDone = false;
@@ -1039,6 +1106,14 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
             const bool low = !m_DuckStrikeAnim.empty() && ClawDucking();
             m_CurStrikeAnim = low ? m_DuckStrikeAnim : m_StrikeAnim;
             m_CurStrikeFrame = low ? m_DuckStrikeFrame : m_StrikeFrame;
+            if (act == Act_Fire)
+            {
+                // 0x48eae0
+                m_SinceFireMs = 0;
+                m_TimeLeft = 3000;
+                m_CurStrikeAnim = m_FireAnim;
+                m_CurStrikeFrame = m_FireFrame;
+            }
             m_CurAttackOffset = low ? m_DuckAttackOffset : m_AttackOffset;
             m_CurAttackSize = low ? m_DuckAttackSize : m_AttackSize;
             m_pAnimationComponent->SetAnimation(m_CurStrikeAnim);
@@ -1144,6 +1219,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     const uint32 guid = m_pOwner->GetGUID();
     const Point vel = pPhysics->VGetVelocity(guid);
     m_TimeLeft -= (int)msDiff;
+    m_SinceFireMs = std::min(m_SinceFireMs + (int)msDiff, 1000000);
     double dx;
     {
         const int raw = RawZone(dx);
@@ -1201,6 +1277,13 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             m_IdleAnimMs = 0;
             m_pAnimationComponent->SetAnimation(m_IdleAnims[rand() % m_IdleAnims.size()]);
         }
+        if (m_Soldier)
+        {
+            // 0x48e9a0: in sight - LS_HOME; after 4 s 5 % on a tick - pacing
+            if (CanShoot()) { Home(); return; }
+            if (m_IdleMs >= 4000 && tick && rand() % 100 < 5) StartPacing();
+            return;
+        }
         if (zone >= 0 && zone <= 4) { Home(); return; }
         if (m_IdleMs >= 4000 && rand() % 100 < 20) StartPacing();
         return;
@@ -1223,7 +1306,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             m_Dir = -m_Dir;
             m_pRenderComponent->SetMirrored(m_Dir > 0);
         }
-        if (zone >= 0 && zone <= 4)
+        if ((zone >= 0 && zone <= 4) || (m_Soldier && CanShoot()))
         {
             pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
             Home();
@@ -1320,10 +1403,23 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         const bool facingRight = m_pRenderComponent->IsMirrored();
         const double side = facingRight ? -1.0 : 1.0;
         const Point me = m_pPositionComponent->GetPosition();
-        ActorTemplates::CreateAreaDamage(Point(me.x + side * m_CurAttackOffset.x, me.y + m_CurAttackOffset.y), m_CurAttackSize,
-            m_Damage, CollisionFlag_EnemyAIAttack, "Rectangle", DamageType_MeleeAttack,
-            facingRight ? Direction_Right : Direction_Left, guid);
-        Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetMeleeAttackSounds());
+        if (m_Act == Act_Fire)
+        {
+            // LS_FIRING (0x48ec70): a musket ball at 500 px/s from (65, -38) in front of him
+            ActorTemplates::CreateProjectile(m_FireImageSet, m_FireDamage, DamageType_Bullet,
+                facingRight ? Direction_Right : Direction_Left,
+                Point(me.x + side * m_FireOffset.x, me.y + m_FireOffset.y),
+                CollisionFlag_EnemyAIProjectile,
+                (CollisionFlag_Controller | CollisionFlag_Solid | CollisionFlag_InvisibleController), guid, m_FireSpeed);
+            Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetRangedAttackSounds());
+        }
+        else
+        {
+            ActorTemplates::CreateAreaDamage(Point(me.x + side * m_CurAttackOffset.x, me.y + m_CurAttackOffset.y), m_CurAttackSize,
+                m_Damage, CollisionFlag_EnemyAIAttack, "Rectangle", DamageType_MeleeAttack,
+                facingRight ? Direction_Right : Direction_Left, guid);
+            Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetMeleeAttackSounds());
+        }
     }
     // the last frame shows its full time (CLAW.EXE: 33+50+100+100+150 ms, the blow lands
     // when frame 304 - the last one - comes up, 283 ms in)

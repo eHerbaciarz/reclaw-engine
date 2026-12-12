@@ -57,90 +57,43 @@
             <Animation>stand2</Animation>
         </IdleAction>
     </PatrolEnemyAIStateComponent>
-    <MeleeAttackAIStateComponent>
-        <StatePriority>20</StatePriority>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike1</Animation>
-                <AttackAnimFrameIdx>4</AttackAnimFrameIdx>
-                <AttackType>0</AttackType>
-                <AttackFxImageSet>NONE</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-30" y="0" />
-                <AttackAreaSize width="110" height="40" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIMeleeSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="160" height="50" />
-                    <Offset x="0" y="0" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>-1.#QNAN0</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-    </MeleeAttackAIStateComponent>
-    <RangedAttackAIStateComponent>
-        <StatePriority>10</StatePriority>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike</Animation>
-                <AttackAnimFrameIdx>2</AttackAnimFrameIdx>
-                <AttackType>1</AttackType>
-                <AttackFxImageSet>/LEVEL1/IMAGES/MUSKETBALL/*</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-42" y="-38" />
-                <AttackAreaSize width="0" height="0" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIRangedSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="1000" height="50" />
-                    <Offset x="0" y="-30" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0.000000</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-        <AttackSpeech>
-            <AttackSpeechSound>/LEVEL1/SOUNDS/SOLDIER/00320020.WAV</AttackSpeechSound>
-            <AttackSpeechSoundPlayChance>65</AttackSpeechSoundPlayChance>
-        </AttackSpeech>
-    </RangedAttackAIStateComponent>
-    <DuckRangedAttackAIStateComponent>
-        <StatePriority>5</StatePriority>
-        <Attacks>
-            <AttackAction>
-                <!-- The same as RangedAttackAIStateComponent -->
-                <!-- Level 1 soldiers do not have duck projectile attacks -->
-                <Animation>strike</Animation>
-                <AttackAnimFrameIdx>2</AttackAnimFrameIdx>
-                <AttackType>1</AttackType>
-                <AttackFxImageSet>/LEVEL1/IMAGES/MUSKETBALL/*</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-42" y="-38" />
-                <AttackAreaSize width="0" height="0" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIDuckRangedSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="975" height="20" />
-                    <Offset x="0" y="25" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0.000000</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-    </DuckRangedAttackAIStateComponent>
+    <!-- CLAW.EXE's soldier (logic Soldier 0x48dc20, class vtable 0x51124c on the common enemy
+         0x44d900), measured under Wine (tests/touch/l1soldier.txt): zones 80 px (3, 4), 300
+         (1, 2), 400 (0) to each side, 50 up and down, no range of his own in the level. LS_HOME
+         0x48e740: Claw within 80 px - a blow (rectangle (-77,-50)-(0,-30)); else in sight and
+         within 50 px up / down - a shot (LS_FIRING, a musket ball at 500 px/s from (65,-38),
+         at most every 500 ms); out of sight - LS_IDLE. (Replaces the Melee / Ranged / Duck
+         ranged attack states.) -->
+    <RauxMovesAIStateComponent>
+        <StatePriority>25</StatePriority>
+        <Enabled>true</Enabled>
+        <HomeMode>Soldier</HomeMode>
+        <NearRange>80</NearRange>
+        <MidRange>80</MidRange>
+        <FarRange>300</FarRange>
+        <Zone0Range>400</Zone0Range>
+        <LevelRange>50</LevelRange>
+        <Zone1LevelRange>50</Zone1LevelRange>
+        <ZoneRangePad>80</ZoneRangePad>
+        <PacingSpeed>120</PacingSpeed>
+        <PacingAnimation>fastadvance</PacingAnimation>
+        <IdleAnimation>stand1</IdleAnimation>
+        <IdleAnimation>stand</IdleAnimation>
+        <StrikeAnimation>strike1</StrikeAnimation>
+        <StrikeFrame>4</StrikeFrame>
+        <AttackOffset x="-38" y="-40" />
+        <AttackSize width="77" height="20" />
+        <Damage>10</Damage>
+        <FireAnimation>strike</FireAnimation>
+        <FireFrame>2</FireFrame>
+        <FireImageSet>/LEVEL1/IMAGES/MUSKETBALL/*</FireImageSet>
+        <FireOffset x="-65" y="-38" />
+        <FireSpeed>500</FireSpeed>
+        <FireDamage>10</FireDamage>
+        <FireCooldownMs>500</FireCooldownMs>
+        <ShootLevelRange>50</ShootLevelRange>
+        <StrikeSpeechSound>/LEVEL1/SOUNDS/SOLDIER/00320020.WAV</StrikeSpeechSound>
+    </RauxMovesAIStateComponent>
     <FollowableComponent>
         <Offset x="-5" y="-92" />
         <ImageSet>/GAME/IMAGES/EXCLAMATION/*</ImageSet>
