@@ -150,6 +150,32 @@ Clawa po trafieniu (oryginał: odstępy co najmniej 850 ms, ReClaw 500 ms).
   stojąc obok 9 vs 5) – oryginał po ciosie spaceruje (LS_PACING, ~3 s). Do przeniesienia
   razem z klasą bazową przeciwnika.
 
+## Oficer z poziomu 1 (20b1c0cc)
+
+Logika `Officer` (0x464850) tworzy obiekt 0x498 (konstruktor 0x4649c0, vtable 0x510440) na
+wspólnej klasie wroga 0x44d900 (vtable 0x50f9d4). Nadpisuje: przygotowanie klatki 0x4653e0
+(cios niski `LEVEL_OFFICER_STRIKE1` i prostokąt [0x268], gdy Claw kuca, inaczej wysoki
+[0x258]), skraj terenu 0x465600, 0x4657e0 (połowa przypadków własny dźwięk) i własną mapę
+stanów 0x5362f0: LS_HOME 0x465510, LS_IDLE 0x4656c0.
+
+- Strefy: wszystkie prostokąty 100 px w bok i 40 w górę/dół (`[0x2b4..0x2d8]`), obcięte do
+  terenu ± 100 (`[0x2cc]`); teren to MinX/MaxX z poziomu (982–1280 dla oficera przy starcie).
+- LS_HOME: twarzą do Clawa; Claw w strefie 0–4 → cios (1/3 z okrzykiem 00340024), inaczej
+  LS_PACING (0x4505a0: w prawo, z prawego końca w lewo, 120 px/s).
+- LS_PACING (0x450730): na końcu terenu 50 % skraj (0x465600: 1/3 okrzyk, LS_IDLE), inaczej
+  zawraca; Claw w strefie → LS_HOME.
+- LS_IDLE: co 1000 ms losowa z 5 póz; Claw w strefie → LS_HOME; inaczej po 4 s co klatkę
+  20 % → LS_PACING.
+- Cios: ~850 ms (klatki 200 – 417 ms, 202, 203, 204 – 267 ms, 202, 201), rani przy klatce
+  204 (517 ms), 10 życia, prostokąt wysoki (-137,-27)–(0,-7), niski (-137,20)–(0,40).
+- CLAW.EXE porusza tylko obiekty wokół ekranu: oficer 665–790 px od Clawa stał, ruszył przy
+  347 px, inny chodził jeszcze 534 px od Clawa – w ReClaw ~600 px w bok i 400 w pionie.
+- W ReClaw: `RauxMovesAIStateComponent` z `<HomeMode>Officer</HomeMode>`; stany MeleeAttack
+  i DuckMeleeAttack oficera usunięte. Test `tests/touch/l1.txt`: przebieg stanów jak w
+  oryginale (cios, spacer, postój na końcu terenu), trafienia 2 (oryginał 1–2).
+- Do zrobienia: oficer z poziomu 2 (ta sama logika, trzeba sprawdzić parametry), żołnierz
+  (logika `Soldier` 0x48dc20), reakcja na trafienie (LS_HITHIGH/LOW bazowe 0x450c90).
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
