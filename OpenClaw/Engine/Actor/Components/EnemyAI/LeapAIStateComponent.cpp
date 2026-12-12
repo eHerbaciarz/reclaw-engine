@@ -764,7 +764,112 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
         pElem->Attribute("width", &m_AttackSize.x);
         pElem->Attribute("height", &m_AttackSize.y);
     }
+    ParseValueFromXmlElem(&m_Zone1Level, pData->FirstChildElement("Zone1LevelRange"));
+    ParseValueFromXmlElem(&m_ZoneFar, pData->FirstChildElement("Zone0Range"));
+    ParseValueFromXmlElem(&m_ZonePad, pData->FirstChildElement("ZoneRangePad"));
+    ParseValueFromXmlElem(&m_Enabled, pData->FirstChildElement("Enabled"));
+    std::string homeMode;
+    ParseValueFromXmlElem(&homeMode, pData->FirstChildElement("HomeMode"));
+    m_Officer = homeMode == "Officer";
+    ParseValueFromXmlElem(&m_PacingSpeed, pData->FirstChildElement("PacingSpeed"));
+    ParseValueFromXmlElem(&m_PacingAnim, pData->FirstChildElement("PacingAnimation"));
+    ParseValueFromXmlElem(&m_DuckStrikeAnim, pData->FirstChildElement("DuckStrikeAnimation"));
+    ParseValueFromXmlElem(&m_DuckStrikeFrame, pData->FirstChildElement("DuckStrikeFrame"));
+    if (TiXmlElement* pElem = pData->FirstChildElement("DuckAttackOffset"))
+    {
+        pElem->Attribute("x", &m_DuckAttackOffset.x);
+        pElem->Attribute("y", &m_DuckAttackOffset.y);
+    }
+    if (TiXmlElement* pElem = pData->FirstChildElement("DuckAttackSize"))
+    {
+        pElem->Attribute("width", &m_DuckAttackSize.x);
+        pElem->Attribute("height", &m_DuckAttackSize.y);
+    }
+    ParseValueFromXmlElem(&m_StrikeSpeechChance, pData->FirstChildElement("StrikeSpeechChance"));
+    ParseValueFromXmlElem(&m_EdgeSpeechChance, pData->FirstChildElement("EdgeSpeechChance"));
+    for (TiXmlElement* p = pData->FirstChildElement("IdleAnimation"); p; p = p->NextSiblingElement("IdleAnimation"))
+        if (p->GetText()) m_IdleAnims.push_back(p->GetText());
+    for (TiXmlElement* p = pData->FirstChildElement("StrikeSpeechSound"); p; p = p->NextSiblingElement("StrikeSpeechSound"))
+        if (p->GetText()) m_StrikeSpeech.push_back(p->GetText());
+    for (TiXmlElement* p = pData->FirstChildElement("EdgeSpeechSound"); p; p = p->NextSiblingElement("EdgeSpeechSound"))
+        if (p->GetText()) m_EdgeSpeech.push_back(p->GetText());
     return true;
+}
+
+int RauxMovesAIStateComponent::GetLeftPatrolBorder()
+{
+    auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name));
+    if (!pPatrol) return 0;
+    if (m_Officer && pPatrol->GetPresetLeftBorder() > 0 && pPatrol->GetPresetLeftBorder() < pPatrol->GetPresetRightBorder())
+        return pPatrol->GetPresetLeftBorder();
+    return pPatrol->GetLeftPatrolBorder();
+}
+
+int RauxMovesAIStateComponent::GetRightPatrolBorder()
+{
+    auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name));
+    if (!pPatrol) return 0;
+    if (m_Officer && pPatrol->GetPresetLeftBorder() > 0 && pPatrol->GetPresetLeftBorder() < pPatrol->GetPresetRightBorder())
+        return pPatrol->GetPresetRightBorder();
+    return pPatrol->GetRightPatrolBorder();
+}
+
+// CLAW.EXE moves only the objects around the screen: an officer off it stands still
+// (measured: one 665-790 px from Claw stood in LS_IDLE and set off once Claw was 347 px
+// away; another one 534 px away still paced - about 600 px each way)
+bool RauxMovesAIStateComponent::OnScreen()
+{
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    if (!pClaw) return false;
+    const Point me = m_pPositionComponent->GetPosition();
+    const Point claw = pClaw->GetPositionComponent()->GetPosition();
+    return fabs(me.x - claw.x) < 600.0 && fabs(me.y - claw.y) < 400.0;
+}
+
+bool RauxMovesAIStateComponent::ClawDucking()
+{
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    auto pCtrl = pClaw ? MakeStrongPtr(pClaw->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)) : nullptr;
+    return pCtrl && pCtrl->IsDucking();
+}
+
+// LS_HOME of the officers (0x465510): face Claw; Claw in any zone - a blow (a third of the
+// times with a word), else LS_PACING
+void RauxMovesAIStateComponent::OfficerHome(int zone, double dx)
+{
+    Face(dx);
+    if (zone >= 0 && zone <= 4)
+    {
+        if (!m_StrikeSpeech.empty()) m_pEnemyAIComponent->TryPlaySpeechSound(m_StrikeSpeechChance, m_StrikeSpeech);
+        Start(Act_Strike, dx);
+        return;
+    }
+    StartPacing();
+}
+
+// 0x4505a0: off to the right, or to the left from the right end of his range, 120 px/s
+void RauxMovesAIStateComponent::StartPacing()
+{
+    m_Act = Act_Pacing;
+    m_Dir = 1.0;
+    if (RauxMovesAIStateComponent* pPatrol = this)
+    {
+        if (m_pPositionComponent->GetX() >= pPatrol->GetRightPatrolBorder()) m_Dir = -1.0;
+    }
+    m_pRenderComponent->SetMirrored(m_Dir > 0);
+    m_pAnimationComponent->SetFrameTimeScale(1.0f);
+    m_pAnimationComponent->SetAnimation(m_PacingAnim);
+}
+
+// 0x465600: at an end of his range - a third of the times a word, then LS_IDLE
+void RauxMovesAIStateComponent::StartOfficerIdle(bool speech)
+{
+    if (speech && !m_EdgeSpeech.empty()) m_pEnemyAIComponent->TryPlaySpeechSound(m_EdgeSpeechChance, m_EdgeSpeech);
+    m_Act = Act_Idle;
+    m_IdleMs = 0;
+    m_IdleAnimMs = 0;
+    m_pAnimationComponent->SetFrameTimeScale(1.0f);
+    if (!m_IdleAnims.empty()) m_pAnimationComponent->SetAnimation(m_IdleAnims.front());
 }
 
 // Claw's zone as CLAW.EXE's 0x43f480 marks it for Raux: 4 nearer than m_Near, 3 nearer
@@ -786,7 +891,7 @@ int RauxMovesAIStateComponent::RawZone(double& dx)
     const Point claw = pClaw->GetPositionComponent()->GetPosition();
     dx = claw.x - me.x;
     double lo = -1e9, hi = 1e9;
-    if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
+    if (RauxMovesAIStateComponent* pPatrol = this)
     {
         const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
         if (l < r) { lo = l - m_ZonePad; hi = r + m_ZonePad; }
@@ -825,6 +930,11 @@ void RauxMovesAIStateComponent::Home()
 {
     double dx;
     const int zone = Zone(dx);
+    if (m_Officer)
+    {
+        OfficerHome(zone, dx);
+        return;
+    }
     if (zone < 0)
     {
         Start(Act_Pause, dx);
@@ -905,7 +1015,7 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
             // CLAW.EXE gives the step up (and LS_HOME goes on) when the spot is out of
             // his range [0xa8..0xc0]; a step ahead that would lead away from Claw too
             bool fits = !(ahead && (m_TargetX - x) * toward <= 0.0);
-            if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
+            if (RauxMovesAIStateComponent* pPatrol = this)
             {
                 const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
                 if (l < r && (m_TargetX < l || m_TargetX > r)) fits = false;
@@ -920,14 +1030,21 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
             break;
         }
         case Act_Strike:
+        {
             Face(dx);
             m_HitDone = false;
             m_LastFrame = 0;
             m_LastFrameMs = 0;
-            m_TimeLeft = 1000;
-            m_pAnimationComponent->SetAnimation(m_StrikeAnim);
+            m_TimeLeft = m_Officer ? 2000 : 1000;
+            const bool low = !m_DuckStrikeAnim.empty() && ClawDucking();
+            m_CurStrikeAnim = low ? m_DuckStrikeAnim : m_StrikeAnim;
+            m_CurStrikeFrame = low ? m_DuckStrikeFrame : m_StrikeFrame;
+            m_CurAttackOffset = low ? m_DuckAttackOffset : m_AttackOffset;
+            m_CurAttackSize = low ? m_DuckAttackSize : m_AttackSize;
+            m_pAnimationComponent->SetAnimation(m_CurStrikeAnim);
             m_pAnimationComponent->ResetAnimation();
             break;
+        }
         case Act_Idle:
             m_TimeLeft = m_IdleMinMs;
             m_pAnimationComponent->SetAnimation(m_IdleAnim);
@@ -970,7 +1087,7 @@ void RauxMovesAIStateComponent::StartFlight(Act act, double dx)
         shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
         bool ok = !pPhysics->VRayCast(Point(m_FlightStart.x, m_FlightStart.y - 20), Point(m_TargetX, m_FlightStart.y - 20), CollisionFlag_Solid).foundIntersection &&
                   pPhysics->VRayCast(Point(m_TargetX, m_FlightStart.y), Point(m_TargetX, m_FlightStart.y + 120), CollisionFlag_Solid | CollisionFlag_Ground).foundIntersection;
-        if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
+        if (RauxMovesAIStateComponent* pPatrol = this)
         {
             const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
             if (l < r && (m_TargetX < l || m_TargetX > r)) ok = false;
@@ -1009,6 +1126,18 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
 {
     if (!m_IsActive)
     {
+        // (officers: the old patrol state must not keep him - take over again)
+        if (m_Officer && m_Enabled && !m_pEnemyAIComponent->IsDead())
+        {
+            BaseEnemyAIStateComponent* pCur = m_pEnemyAIComponent->GetCurrentState();
+            if (pCur && pCur->VGetStateType() == EnemyAIState_Patrolling) m_pEnemyAIComponent->EnterBestState(true);
+        }
+        return;
+    }
+    if (m_Officer && !OnScreen())
+    {
+        g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
+        m_IdleMs += (int)msDiff;
         return;
     }
     shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
@@ -1047,7 +1176,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     // 0x481600: Claw's blow at him from within 150 px - when it starts on CLAW.EXE's
     // tick (its [0x3ec] = rand % 1000, else none): < 100 LS_JUMPBACK, < 200 LS_JUMP,
     // < 500 LS_JUMPOVER
-    if (ClawBlowStarts() && (zone == 3 || zone == 4) && tick)
+    if (!m_Officer && ClawBlowStarts() && (zone == 3 || zone == 4) && tick)
     {
         const int r = rand() % 1000;
         if (r < 100) { pPhysics->VSetLinearSpeed(guid, Point(0, vel.y)); Start(Act_JumpBack, dx); return; }
@@ -1059,6 +1188,56 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
                 if (pLeap->Request(true)) return;
             }
         }
+    }
+
+    if (m_Officer && m_Act == Act_Idle)
+    {
+        // LS_IDLE of the officers (0x4656c0)
+        pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+        m_IdleMs += (int)msDiff;
+        m_IdleAnimMs += (int)msDiff;
+        if (m_IdleAnimMs >= 1000 && !m_IdleAnims.empty())
+        {
+            m_IdleAnimMs = 0;
+            m_pAnimationComponent->SetAnimation(m_IdleAnims[rand() % m_IdleAnims.size()]);
+        }
+        if (zone >= 0 && zone <= 4) { Home(); return; }
+        if (m_IdleMs >= 4000 && rand() % 100 < 20) StartPacing();
+        return;
+    }
+
+    if (m_Act == Act_Pacing)
+    {
+        // LS_PACING (0x450730): an end of his range - half the times LS_IDLE (0x465600),
+        // else back the other way; Claw in a zone - LS_HOME
+        const double x = m_pPositionComponent->GetX();
+        int l = 0, r = 0;
+        if (RauxMovesAIStateComponent* pPatrol = this)
+        {
+            l = pPatrol->GetLeftPatrolBorder(); r = pPatrol->GetRightPatrolBorder();
+        }
+        if (l < r && ((m_Dir < 0 && x <= l) || (m_Dir > 0 && x >= r)))
+        {
+            pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+            if (rand() % 100 < 50) { StartOfficerIdle(); return; }
+            m_Dir = -m_Dir;
+            m_pRenderComponent->SetMirrored(m_Dir > 0);
+        }
+        if (zone >= 0 && zone <= 4)
+        {
+            pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+            Home();
+            return;
+        }
+        double speed = m_PacingSpeed;
+        if (l < r)
+        {
+            // stops at the very end (CLAW.EXE clamps him to it)
+            const double left = m_Dir > 0 ? r - x : x - l;
+            speed = std::min(speed, std::max(0.0, left) / std::max(0.001, msDiff / 1000.0));
+        }
+        pPhysics->VSetLinearSpeed(guid, Point(m_Dir * speed / 75.0, vel.y));
+        return;
     }
 
     if (m_Act == Act_Idle)
@@ -1097,7 +1276,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         const double ahead = x + m_Dir * 30.0;
         const Point me = m_pPositionComponent->GetPosition();
         bool edge = false;
-        if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
+        if (RauxMovesAIStateComponent* pPatrol = this)
         {
             const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
             if (l < r && ((m_Dir < 0 && x <= l) || (m_Dir > 0 && x >= r))) edge = true;
@@ -1129,19 +1308,19 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
 
     // a blow: its frame, then the end of the animation
     std::shared_ptr<Animation> pAnim = m_pAnimationComponent->GetCurrentAnimation();
-    if (!pAnim || pAnim->GetName() != m_StrikeAnim)
+    if (!pAnim || pAnim->GetName() != m_CurStrikeAnim)
     {
         Home();
         return;
     }
     const int frame = (int)pAnim->GetCurrentAnimationFrame()->idx;
-    if (!m_HitDone && frame >= m_StrikeFrame)
+    if (!m_HitDone && frame >= m_CurStrikeFrame)
     {
         m_HitDone = true;
         const bool facingRight = m_pRenderComponent->IsMirrored();
         const double side = facingRight ? -1.0 : 1.0;
         const Point me = m_pPositionComponent->GetPosition();
-        ActorTemplates::CreateAreaDamage(Point(me.x + side * m_AttackOffset.x, me.y + m_AttackOffset.y), m_AttackSize,
+        ActorTemplates::CreateAreaDamage(Point(me.x + side * m_CurAttackOffset.x, me.y + m_CurAttackOffset.y), m_CurAttackSize,
             m_Damage, CollisionFlag_EnemyAIAttack, "Rectangle", DamageType_MeleeAttack,
             facingRight ? Direction_Right : Direction_Left, guid);
         Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetMeleeAttackSounds());
@@ -1164,7 +1343,14 @@ void RauxMovesAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPrevio
     m_IsActive = true;
     m_TickMs = 0;
     // back from a hit: LS_HITHIGH / LS_HITLOW end with a blow (0x481ec0)
-    if (pPreviousState && pPreviousState->VGetStateType() == EnemyAIState_TakingDamage)
+    if (m_Officer && (!pPreviousState || pPreviousState->VGetStateType() == EnemyAIState_Patrolling) && !m_bStarted)
+    {
+        // the level starts him in LS_IDLE
+        m_bStarted = true;
+        StartOfficerIdle(false);
+        return;
+    }
+    if (!m_Officer && pPreviousState && pPreviousState->VGetStateType() == EnemyAIState_TakingDamage)
     {
         double dx;
         if (Zone(dx) >= 0)

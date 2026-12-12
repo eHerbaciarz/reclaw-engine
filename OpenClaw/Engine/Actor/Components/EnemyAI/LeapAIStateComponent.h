@@ -187,7 +187,7 @@ public:
 
 private:
     enum Act { Act_Home, Act_Advance, Act_FastAdvance, Act_MoveAhead, Act_MoveBack, Act_Strike, Act_Pause,
-               Act_Idle, Act_Jump, Act_JumpBack };
+               Act_Idle, Act_Jump, Act_JumpBack, Act_Pacing };
 
     int Zone(double& dx);
     int RawZone(double& dx);   // -2: Claw in none of the rectangles
@@ -197,6 +197,32 @@ private:
     void BaseHome(int zone);
     bool Start(Act act, double dx);   // false: a step that does not fit his range (CLAW.EXE: stays in LS_HOME)
     void Face(double dx);
+    void OfficerHome(int zone, double dx);
+    void StartPacing();
+    void StartOfficerIdle(bool speech = true);
+    bool ClawDucking();
+    // his range: the patrol component's, or (officers) the level's MinX / MaxX as CLAW.EXE
+    int GetLeftPatrolBorder();
+    int GetRightPatrolBorder();
+    bool OnScreen();
+
+    // <HomeMode>Officer</HomeMode>: the common enemy of CLAW.EXE as the officers use it -
+    // LS_HOME (0x465510) strikes whenever Claw is in a zone, else LS_PACING (0x4505a0 /
+    // 0x450730) to and fro along his range at 120 px/s; at an end of it half the times
+    // LS_IDLE (0x465600 / 0x4656c0: a new stand animation every second, after 4 s 20 % a
+    // frame back to pacing); a low blow when Claw ducks (0x4653e0)
+    bool m_Officer = false;
+    bool m_bStarted = false;
+    double m_PacingSpeed = 120.0;
+    std::string m_PacingAnim = "fastadvance", m_DuckStrikeAnim;
+    std::vector<std::string> m_IdleAnims, m_StrikeSpeech, m_EdgeSpeech;
+    int m_StrikeSpeechChance = 33, m_EdgeSpeechChance = 33;
+    int m_DuckStrikeFrame = 2;
+    Point m_DuckAttackOffset = Point(-68, 30), m_DuckAttackSize = Point(137, 20);
+    int m_IdleAnimMs = 0, m_IdleMs = 0;
+    std::string m_CurStrikeAnim;
+    int m_CurStrikeFrame = 0;
+    Point m_CurAttackOffset, m_CurAttackSize;
 
     // ranges (px) and speeds (px/s)
     int m_Near = 100, m_Mid = 150, m_Far = 300, m_Level = 100;
