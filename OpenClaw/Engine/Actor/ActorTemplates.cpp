@@ -1482,12 +1482,12 @@ namespace ActorTemplates
         return pActor;
     }
 
-    TiXmlElement* CreateXmlData_ProjectileActor(const std::string& imageSet, uint32 damage, DamageType damageType, Direction direction, const Point& position, CollisionFlag collisionFlag, uint32 collisionMask, int sourceActorId)
+    TiXmlElement* CreateXmlData_ProjectileActor(const std::string& imageSet, uint32 damage, DamageType damageType, Direction direction, const Point& position, CollisionFlag collisionFlag, uint32 collisionMask, int sourceActorId, double speedPxPerSec = 0.0)
     {
         TiXmlElement* pActor = new TiXmlElement("Actor");
         pActor->SetAttribute("Type", imageSet.c_str());
 
-        double speed = 9.5;
+        double speed = speedPxPerSec > 0.0 ? speedPxPerSec / 75.0 : 9.5;
         if (direction == Direction_Left) { speed *= -1; }
 
         pActor->LinkEndChild(CreatePositionComponent(position.x, position.y));
@@ -2556,7 +2556,8 @@ namespace ActorTemplates
         const Point& position,
         CollisionFlag collisionFlag, 
         uint32 collisionMask,
-        int sourceActorId)
+        int sourceActorId,
+        double speedPxPerSec)
     {
         return CreateAndReturnActor(CreateXmlData_ProjectileActor(
             imageSet, 
@@ -2566,7 +2567,8 @@ namespace ActorTemplates
             position, 
             collisionFlag, 
             collisionMask,
-            sourceActorId));
+            sourceActorId,
+            speedPxPerSec));
     }
 
     StrongActorPtr CreateAreaDamage(const Point& position, const Point& size, int32 damage, CollisionFlag collisionFlag, const std::string& shape, DamageType damageType, Direction hitDirection, int sourceActorId, const Point& positionOffset, const std::string& imageSet, zIndexes zCoord)

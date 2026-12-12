@@ -187,7 +187,7 @@ public:
 
 private:
     enum Act { Act_Home, Act_Advance, Act_FastAdvance, Act_MoveAhead, Act_MoveBack, Act_Strike, Act_Pause,
-               Act_Idle, Act_Jump, Act_JumpBack, Act_Pacing };
+               Act_Idle, Act_Jump, Act_JumpBack, Act_Pacing, Act_Fire };
 
     int Zone(double& dx);
     int RawZone(double& dx);   // -2: Claw in none of the rectangles
@@ -211,7 +211,20 @@ private:
     // 0x450730) to and fro along his range at 120 px/s; at an end of it half the times
     // LS_IDLE (0x465600 / 0x4656c0: a new stand animation every second, after 4 s 20 % a
     // frame back to pacing); a low blow when Claw ducks (0x4653e0)
-    bool m_Officer = false;
+    bool m_Officer = false;               // the common enemy (officers and soldiers)
+    // <HomeMode>Soldier</HomeMode> (0x48e740): Claw within 80 px - a blow; else, Claw in
+    // sight and within 50 px up / down on the screen - a shot (LS_FIRING 0x48ec70, no sooner
+    // than 500 ms after the last one), not in sight - LS_IDLE (0x48e920 / 0x48e9a0: two
+    // stand animations by the second, after 4 s 5 % a tick back to pacing)
+    bool m_Soldier = false;
+    bool CanShoot();
+    void SoldierHome(int zone, double dx);
+    std::string m_FireAnim = "strike", m_FireImageSet;
+    int m_FireFrame = 2, m_FireDamage = 10, m_FireCooldownMs = 500, m_ShootLevel = 50;
+    double m_FireSpeed = 500.0;
+    Point m_FireOffset = Point(-65, -38);
+    int m_SinceFireMs = 1000000;
+    bool m_Spoke = false;
     bool m_bStarted = false;
     double m_PacingSpeed = 120.0;
     std::string m_PacingAnim = "fastadvance", m_DuckStrikeAnim;
