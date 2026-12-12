@@ -65,62 +65,44 @@
             <IdleSpeechSoundPlayChance>60</IdleSpeechSoundPlayChance>
         </IdleSpeech>
     </PatrolEnemyAIStateComponent>
-    <MeleeAttackAIStateComponent>
-        <StatePriority>20</StatePriority>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike</Animation>
-                <AttackAnimFrameIdx>3</AttackAnimFrameIdx>
-                <AttackType>0</AttackType>
-                <AttackFxImageSet>NONE</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-30" y="0" />
-                <AttackAreaSize width="130" height="50" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIMeleeSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="180" height="30" />
-                    <Offset x="0" y="-20" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0.000000</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-        <AttackSpeech>
-            <AttackSpeechSound>/LEVEL1/SOUNDS/OFFICER/00340024.WAV</AttackSpeechSound>
-            <AttackSpeechSoundPlayChance>65</AttackSpeechSoundPlayChance>
-        </AttackSpeech>
-    </MeleeAttackAIStateComponent>
-    <DuckMeleeAttackAIStateComponent>
-        <StatePriority>15</StatePriority>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike1</Animation>
-                <AttackAnimFrameIdx>2</AttackAnimFrameIdx>
-                <AttackType>0</AttackType>
-                <AttackFxImageSet>NONE</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-30" y="25" />
-                <AttackAreaSize width="130" height="50" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIDuckMeleeSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="165" height="25" />
-                    <Offset x="0" y="20" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0.000000</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-    </DuckMeleeAttackAIStateComponent>
+    <!-- CLAW.EXE's officer (class vtable 0x510440 on the common enemy 0x44d900): measured under
+         Wine (tests/touch/l1.txt). Zones: every rectangle 100 px to each side, 40 up and down,
+         cut to his range +- 100; LS_HOME strikes whenever Claw is in one, else LS_PACING at
+         120 px/s. Blow rectangles [0x258] (-137,-27)-(0,-7), low [0x268] (-137,20)-(0,40) when
+         Claw ducks; 10 damage when frame 204 comes up. (Replaces the MeleeAttack / DuckMeleeAttack states.) -->
+    <RauxMovesAIStateComponent>
+        <StatePriority>25</StatePriority>
+        <Enabled>true</Enabled>
+        <HomeMode>Officer</HomeMode>
+        <NearRange>100</NearRange>
+        <MidRange>100</MidRange>
+        <FarRange>100</FarRange>
+        <Zone0Range>100</Zone0Range>
+        <LevelRange>40</LevelRange>
+        <Zone1LevelRange>40</Zone1LevelRange>
+        <ZoneRangePad>100</ZoneRangePad>
+        <PacingSpeed>120</PacingSpeed>
+        <PacingAnimation>fastadvance</PacingAnimation>
+        <IdleAnimation>stand1</IdleAnimation>
+        <IdleAnimation>stand2</IdleAnimation>
+        <IdleAnimation>stand3</IdleAnimation>
+        <IdleAnimation>stand4</IdleAnimation>
+        <IdleAnimation>stand5</IdleAnimation>
+        <StrikeAnimation>strike</StrikeAnimation>
+        <StrikeFrame>3</StrikeFrame>
+        <AttackOffset x="-68" y="-17" />
+        <AttackSize width="137" height="20" />
+        <DuckStrikeAnimation>strike1</DuckStrikeAnimation>
+        <DuckStrikeFrame>2</DuckStrikeFrame>
+        <DuckAttackOffset x="-68" y="30" />
+        <DuckAttackSize width="137" height="20" />
+        <Damage>10</Damage>
+        <StrikeSpeechChance>33</StrikeSpeechChance>
+        <StrikeSpeechSound>/LEVEL1/SOUNDS/OFFICER/00340024.WAV</StrikeSpeechSound>
+        <EdgeSpeechChance>33</EdgeSpeechChance>
+        <EdgeSpeechSound>/LEVEL1/SOUNDS/OFFICER/EHEM1.WAV</EdgeSpeechSound>
+        <EdgeSpeechSound>/LEVEL1/SOUNDS/OFFICER/EHEM2.WAV</EdgeSpeechSound>
+    </RauxMovesAIStateComponent>
     <FollowableComponent>
         <Offset x="-5" y="-92" />
         <ImageSet>/GAME/IMAGES/EXCLAMATION/*</ImageSet>

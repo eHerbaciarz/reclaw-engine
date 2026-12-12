@@ -367,6 +367,8 @@ bool PatrolEnemyAIStateComponent::VDelegateInit(TiXmlElement* pData)
     {
         m_RightPatrolBorder = std::stoi(pElem->GetText());
     }  
+    m_PresetLeftBorder = m_LeftPatrolBorder;
+    m_PresetRightBorder = m_RightPatrolBorder;
     if (TiXmlElement* pElem = pData->FirstChildElement("PhaseShift"))
     {
         m_bPhaseShift = pElem->GetText() && std::string(pElem->GetText()) == "true";

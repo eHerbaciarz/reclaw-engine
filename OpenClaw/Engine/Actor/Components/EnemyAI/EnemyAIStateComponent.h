@@ -240,6 +240,9 @@ public:
 
     int GetLeftPatrolBorder() { return m_LeftPatrolBorder; }
     int GetRightPatrolBorder() { return m_RightPatrolBorder; }
+    // the level's own MinX / MaxX for him (CLAW.EXE's [0xa8] / [0xc0]), 0 when not given
+    int GetPresetLeftBorder() { return m_PresetLeftBorder; }
+    int GetPresetRightBorder() { return m_PresetRightBorder; }
 
 private:
     void CalculatePatrolBorders();
@@ -271,6 +274,7 @@ private:
 
     int m_LeftPatrolBorder;
     int m_RightPatrolBorder;
+    int m_PresetLeftBorder = 0, m_PresetRightBorder = 0;
     bool m_bIsFlying;
 
     double m_PatrolSpeed;

@@ -6,7 +6,7 @@ level 1
 waitplay
 @30 cmd teleport 1000 4250
 @40 log 50
-@41 watch Officer 50 400
+@41 watch Officer 50 3000
 @60 down Right
 @700 up Right
 @720 down Left
