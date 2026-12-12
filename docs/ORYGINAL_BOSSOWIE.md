@@ -176,6 +176,14 @@ stanów 0x5362f0: LS_HOME 0x465510, LS_IDLE 0x4656c0.
 - Do zrobienia: oficer z poziomu 2 (ta sama logika, trzeba sprawdzić parametry), żołnierz
   (logika `Soldier` 0x48dc20), reakcja na trafienie (LS_HITHIGH/LOW bazowe 0x450c90).
 
+## Oficer z poziomu 2 i nietykalność Clawa (dbb80cc9)
+
+- Oficer z poziomu 2 (`tests/touch/l2.txt`) ma w CLAW.EXE te same liczby co z poziomu 1:
+  strefy 100 x 40, margines 100, prostokąty ciosu, szansa 99; teren z poziomu.
+- Nietykalność po trafieniu: oficer tnący bez przerwy (cios co 834 ms) trafia co drugim
+  ciosem (co 1667 ms), a dwa ciosy LaRaux 850 ms po sobie trafiają oba – więc 834–850 ms.
+  ReClaw: 845 ms (było 500).
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
