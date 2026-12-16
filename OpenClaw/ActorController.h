@@ -55,6 +55,10 @@ private:
     bool TryAttackLift();
     bool EndAttackLift();
     bool m_bAttackLift = false;
+    // CLAW.EXE: a blow pressed in the same frame as Left/Right from standing is lost
+    // (Claw just starts walking), so the blow waits for this frame's movement
+    bool m_bPendingAttack = false;
+    bool m_bWasMovingX = false;
 
     // Gamepad analog stick state
     float m_GamepadMoveX = 0.0f;
