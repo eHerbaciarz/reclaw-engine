@@ -53,6 +53,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Oficer z poziomu 2 jak w oryginale (te same liczby co na poziomie 1); po trafieniu Claw jest nietykalny 845 ms jak w oryginale (było 500 ms – oficerowie i bossowie trafiali go częściej) | dbb80cc9 |
 | [ ] | Żołnierz z poziomu 1 jak w oryginale: z bliska (80 px) uderza, inaczej strzela, gdy widzi Clawa na swojej wysokości (±50 px) – kula 500 px/s (było ~710), nie częściej niż co 0,5 s; gdy nie widzi – stoi, potem chodzi; poza ekranem stoi | 8bd2cc2e |
 | [ ] | Żołnierz z poziomu 2 jak w oryginale, ze strzałem z przysiadu do kucającego Clawa; kucający Claw ma ciało jak w oryginale (od 10 px pod środkiem do stóp, było tylko 20 px przy stopach – niskie kule przelatywały nad nim; teraz pod niskim sufitem kucnie tylko przy ~45 px wolnego miejsca, w oryginale 50) | 4805d544 |
+| [ ] | Szczury nie ranią dotykiem (jak w oryginale), bomba szczura zabiera 15 i leci 500 px/s (było 20 i ~675 px/s); mewa i ryba sprawdzone – zostają (ryba w oryginale rani dotykiem, mewa tylko dziobnięciem, po 10) | e35c939c, c6d9b56f |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |

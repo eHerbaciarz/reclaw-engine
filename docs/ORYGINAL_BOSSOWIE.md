@@ -215,6 +215,17 @@ klasie 0x44d900; nadpisuje 0x10 (mapa stanów: LS_HOME 0x48e740, LS_IDLE 0x48e9a
 - Zostało: w oryginale trafiony kucający Claw dalej kuca; w ReClaw wstaje (stąd mniej
   trafień w teście kucania: 3 zamiast 5).
 
+## Szczur, mewa, ryba – dotyk (e35c939c, c6d9b56f)
+
+RecLog loguje teraz `AttackRect`, `AttackTypeFlags` i `Damage` obiektów (`ar= at= dmg=`).
+- Szczur (logika `Rat` 0x47f0c0): `AttackRect` zawsze pusty – nie rani dotykiem. Bomba
+  (`RatBomb`): 500 px/s, wybuch (-46,-7)–(57,94), 15 obrażeń; wybuch zabija też szczura.
+- Mewa (`Seagull` 0x48a020): `AttackRect` (-26,-5)–(-5,22) tylko w klatce 203 ciosu (stan
+  2003), 10 obrażeń – rani tylko dziobnięciem.
+- Ryba (`Fish` 0x443020): `AttackRect` (-19,-30)–(24,13) ustawiony cały czas (pływanie 2069 i
+  ugryzienie 2065), 10 obrażeń – rani dotykiem.
+- Oficer: `AttackRect` (-1,-1)–(1,1) – jego cios liczy kod klasy, nie prostokąt.
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
