@@ -95,6 +95,11 @@ void ActorController::HandleAction(ActionType actionType)
         }
         case ActionType_Attack:
         {
+            if (g_pApp->GetGlobalOptions()->originalMovement)
+            {
+                m_bPendingAttack = true;   // decided in OnUpdate
+                break;
+            }
             shared_ptr<EventData_Actor_Attack> pClimbEvent(new EventData_Actor_Attack(m_pControlledObject->VGetProperties()->GetActorId()));
             IEventMgr::Get()->VTriggerEvent(pClimbEvent);
             break;
@@ -129,6 +134,7 @@ void ActorController::OnUpdate(uint32 msDiff)
         // keep moving the character the moment the menu closes.
         m_GamepadMoveX = 0.0f;
         m_GamepadMoveY = 0.0f;
+        m_bPendingAttack = false;
         return;
     }
 
@@ -220,6 +226,21 @@ void ActorController::OnUpdate(uint32 msDiff)
             moveX *= 0.6f;
         }
     }
+
+    // CLAW.EXE (checked under Wine: Left/Right and attack pressed in the same frame
+    // from standing -> walking, no blow; attack a frame later or while walking -> blow)
+    const bool movingX = fabs(moveX) > FLT_EPSILON;
+    if (m_bPendingAttack)
+    {
+        m_bPendingAttack = false;
+        ClawControllableComponent* pClaw = GetClawControl(m_pControlledObject->VGetProperties()->GetActorId());
+        const bool lost = movingX && !m_bWasMovingX && pClaw && pClaw->IsStandingStill();
+        if (!lost)
+        {
+            IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Actor_Attack(m_pControlledObject->VGetProperties()->GetActorId())));
+        }
+    }
+    m_bWasMovingX = movingX;
 
     if (fabs(climbY) > FLT_EPSILON)
     {
