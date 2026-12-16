@@ -335,8 +335,9 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
         if (m_KnockbackLeftMs < 0 || m_State != ClawState_TakingDamage) m_KnockbackLeftMs = 0;
     }
 
-    // "godhits": back to full health 100 ms after a hit (as CrazyHook's -GOD)
-    if (g_pApp->GetGameCheats()->clawGodHits && m_TakeDamageTimeLeftMs > 0 && m_TakeDamageTimeLeftMs < 745 &&
+    // "godhits": back to full health once the hit is over (as CrazyHook's -GOD; not while
+    // he is still in the hit - a health change there left him stuck in it)
+    if (g_pApp->GetGameCheats()->clawGodHits && m_State != ClawState_TakingDamage && m_State != ClawState_Dying &&
         m_pHealthComponent->GetHealth() < m_pHealthComponent->GetMaxHealth())
     {
         m_pHealthComponent->SetMaxHealth();
@@ -415,7 +416,9 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
         }
     }
 
-    if (m_bFrozen)
+    // (a hit while frozen - a boss already at him during the intro, as in CLAW.EXE - plays
+    // its damage animation; forcing "stand" over it left him stuck in TakingDamage)
+    if (m_bFrozen && m_State != ClawState_TakingDamage)
     {
         SetClawAnimation("stand");
         m_IdleTime = 0;
@@ -1759,6 +1762,13 @@ void ClawControllableComponent::VOnHealthChanged(int32 oldHealth, int32 newHealt
     // When claw takes damage but does not actually die
     if (oldHealth > newHealth)
     {
+        // CLAW.EXE: a boss that hits him during its intro (Katherine does, 1.6 s in) frees
+        // him - he takes the hit and is controlled again before the fight flag
+        // (measured: he walks and strikes from 5 s, the fight starts at 10.6 s)
+        if (m_bFrozen && g_pApp->GetGlobalOptions()->originalMovement)
+        {
+            m_bFrozen = false;
+        }
 
         // When Claw is holding rope his animation does not change
         if (m_State != ClawState_HoldingRope)

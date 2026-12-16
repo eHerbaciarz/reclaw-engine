@@ -173,6 +173,7 @@ public:
     virtual bool IsClimbing() override;
 
     bool IsHoldingRope() { return m_State == ClawState_HoldingRope; }
+    bool IsStandingStill() const { return m_State == ClawState_Standing || m_State == ClawState_Idle; }
 
     // A sword swing in progress (defeated enemies can be hit again)
     bool IsMeleeAttacking() const
