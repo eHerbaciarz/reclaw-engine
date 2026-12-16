@@ -2075,6 +2075,15 @@ void ClawPhysics::VSetBoxSize(uint32_t actorId, const Point& size)
     if (m_pWorld->IsLocked()) { m_PendingCalls.push_back([=]() mutable { VSetBoxSize(actorId, size); }); return; }
     b2Body* pBody = FindBox2DBody(actorId);
     if (!pBody) return;
+    auto lite = m_Lite.find(pBody);
+    if (lite != m_Lite.end())
+    {
+        // a body without fixtures: its box, same centre (with Box2D's 0.75 px skin)
+        LiteShape& L = lite->second;
+        const float cx = (L.l + L.r) / 2, cy = (L.t + L.b) / 2;
+        const float hw = (float)size.x / 2 + 0.75f, hh = (float)size.y / 2 + 0.75f;
+        L.l = cx - hw; L.r = cx + hw; L.t = cy - hh; L.b = cy + hh;
+    }
     for (b2Fixture* pFixture = pBody->GetFixtureList(); pFixture; pFixture = pFixture->GetNext())
     {
         if (pFixture->IsSensor() || pFixture->GetShape()->GetType() != b2Shape::e_polygon) continue;
