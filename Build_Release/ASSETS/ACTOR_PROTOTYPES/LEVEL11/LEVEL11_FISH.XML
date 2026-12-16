@@ -67,7 +67,7 @@
         <GravityScale>0</GravityScale>
         <ClampToGround>false</ClampToGround>
     </PhysicsComponent>
-    <!-- (not checked against CLAW.EXE yet: keeps the touch damage it had) -->
+    <!-- CLAW.EXE: a fish hurts by touch - its AttackRect (-19,-30)-(24,13) is set while it swims and bites, 10 damage (tests/touch/l11fish.txt) -->
     <DamageAuraComponent>
         <ActorFixture>
             <Size width="30" height="26" />
