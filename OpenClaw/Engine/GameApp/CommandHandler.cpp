@@ -117,6 +117,11 @@ void CommandHandler::HandleCommand(const char* command, void* userdata)
     {
         AddPowerup(PowerupType_Invisibility, 30000, wasCommandExecuted, commandStr, pConsole);
     }
+    else if (commandStr == "godhits")
+    {
+        g_pApp->GetGameCheatsMutable()->clawGodHits = !g_pApp->GetGameCheats()->clawGodHits;
+        wasCommandExecuted = true;
+    }
     else if (commandStr == "invulnerable" || commandStr == "invlr")
     {
         AddPowerup(PowerupType_Invulnerability, 30000, wasCommandExecuted, commandStr, pConsole);

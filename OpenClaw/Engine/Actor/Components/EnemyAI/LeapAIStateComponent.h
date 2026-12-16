@@ -44,6 +44,7 @@ private:
     int m_Chance;
     int m_CheckEveryMs;
     int m_CooldownMs;
+    bool m_NeedClawOnGround = true;   // "Over": only over a Claw on the ground (LaRaux)
     int m_ContactDamage = 0;  // CLAW.EXE LaRaux: coming down on Claw during LS_JUMPOVER hurts him
     bool m_ContactHit = false;
     int m_ClawMinRange = 0;   // Claw at least this far (Raux: 150 - his "zone 2")
@@ -192,6 +193,7 @@ private:
     int Zone(double& dx);
     int RawZone(double& dx);   // -2: Claw in none of the rectangles
     bool ClawBlowStarts();
+    bool IsRaux() const { return !m_Officer && !m_Katherine; }
     void StartFlight(Act act, double dx);
     void Home();
     void BaseHome(int zone);
@@ -217,6 +219,17 @@ private:
     // than 500 ms after the last one), not in sight - LS_IDLE (0x48e920 / 0x48e9a0: two
     // stand animations by the second, after 4 s 5 % a tick back to pacing)
     bool m_Soldier = false;
+    // <HomeMode>Katherine</HomeMode> (0x4562b0): Claw within 50 px - half the times a step
+    // back, else the stab (STRIKE2); within 200 px - on CLAW.EXE's 100 ms tick 40 % the whip
+    // (STRIKE1), 20 % a flip over Claw (LS_JUMP 0x456550, LeapAIStateComponent), else wait;
+    // farther - the base LS_HOME
+    bool m_Katherine = false;
+    void KatherineHome(int zone, double dx);
+    bool m_TickNow = false;
+    std::string m_CloseStrikeAnim;
+    int m_CloseStrikeFrame = 3;
+    Point m_CloseAttackOffset = Point(-23, -26), m_CloseAttackSize = Point(49, 38);
+    bool m_CloseStrike = false;
     bool CanShoot();
     void SoldierHome(int zone, double dx);
     std::string m_FireAnim = "strike", m_FireImageSet;
