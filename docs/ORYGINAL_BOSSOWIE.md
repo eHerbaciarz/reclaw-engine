@@ -257,8 +257,17 @@ skraj 0x456440, LS_JUMP 0x7c (0x456550).
 - Poprawione po drodze: cel salta – dowolne miejsce z podłogą (było: tylko jej ścieżka,
   35 px od ścian); Claw trafiony w intro może się ruszać; cios w tej samej klatce co
   kierunek przepada (CLAW.EXE) – do 8 s walki pozycje Clawa zgadzają się z oryginałem.
-- Zostaje: po ok. 8 s walka się rozjeżdża – w ReClaw Claw obrywa w powietrzu i w czasie
-  nietykalności przechodzi przez Katherine, w oryginale jest zatrzymywany biczem.
+- Rozjazd po ok. 8 s miał dwie stałe przyczyny (521a763d), nie tylko trafienia w powietrzu:
+  - start: w oryginale pierwszy bicz 0–0,4 s po wylądowaniu Clawa na stagerze (ReClaw czekał
+    1,5 s, a zanim Claw spadł, Katherine odchodziła spacerem – miała „ostatnią strefę” 5);
+  - rytm: między biczami oryginał pokazuje klatkę 200 i co tik 100 ms losuje od nowa –
+    bicz co ok. 0,7 s; ReClaw puszczał animację bicza dalej i decydował dopiero, gdy się
+    zawinęła (bicz co ~1 s, a w przerwie „bicz” bez obrażeń).
+- Po poprawkach (5 walk): salta 2 / 2 / 0 / 0 / 1 (oryginał 0–5), bicze 30–43 (43–50),
+  Claw przy ścianach 21–55 % czasu (oryginał 5–32 %).
+- Zostaje: trafienie Clawa w górę skoku. Oryginał (2 z 2 przypadków): Claw leci dalej
+  do szczytu i tam wisi ok. 340 ms (klatki 11–13), potem spada; trafiony w spadaniu – wisi
+  od razu 370–420 ms. ReClaw zatrzymuje go od razu w miejscu trafienia na ~300 ms.
 
 ## Wolvington – co już wiadomo (do przeniesienia)
 

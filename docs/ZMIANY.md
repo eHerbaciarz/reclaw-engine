@@ -57,6 +57,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Katherine jak w oryginale: z bliska (50 px) cofa się albo kopie, do 200 px co 100 ms 40 % bicz, 20 % salto nad Clawem (ląduje 200–400 px za nim), dalej podchodzi; salto też, gdy Claw zamachnie się na nią z bliska; w konsoli „godhits” (jak -GOD w CrazyHooku – Claw obrywa, ale życie wraca) do testów walk | fb93d51a |
 | [ ] | Salto Katherine: ląduje wszędzie, gdzie jest podłoga (jak w oryginale), a nie tylko na jej ścieżce; Claw trafiony przez bossa w czasie intro może się ruszać (w oryginale od ok. 5 s); Claw nie zawiesza się w animacji obrażeń, gdy intro go trzyma | 8c16e278 |
 | [ ] | Ruch jak w oryginale: cios wciśnięty w tej samej klatce co lewo/prawo, gdy Claw stoi, przepada – Claw po prostu rusza (sprawdzone w CLAW.EXE; cios klatkę później albo w biegu działa) | 3d3cdaf2 |
+| [ ] | Katherine na start walki jak w oryginale: pierwszy bicz zaraz po wylądowaniu Clawa (było 1,5 s czekania i odejście w bok); między biczami stoi i co 100 ms decyduje od nowa – bicz co ok. 0,7 s (było: animacja bicza kręciła się dalej, bicz co ok. 1 s); salta w walkach znowu się zdarzają | 521a763d |
+| [ ] | Tester: w logu obserwowanych obiektów numer klatki animacji (`fr=`) | 6fe67721 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
