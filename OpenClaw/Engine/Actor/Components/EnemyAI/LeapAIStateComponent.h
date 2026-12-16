@@ -44,7 +44,8 @@ private:
     int m_Chance;
     int m_CheckEveryMs;
     int m_CooldownMs;
-    bool m_NeedClawOnGround = true;   // "Over": only over a Claw on the ground (LaRaux)
+    bool m_NeedClawOnGround = true;
+    bool m_TargetOnFloor = false;     // land anywhere with floor under it (not just the patrol path)   // "Over": only over a Claw on the ground (LaRaux)
     int m_ContactDamage = 0;  // CLAW.EXE LaRaux: coming down on Claw during LS_JUMPOVER hurts him
     bool m_ContactHit = false;
     int m_ClawMinRange = 0;   // Claw at least this far (Raux: 150 - his "zone 2")

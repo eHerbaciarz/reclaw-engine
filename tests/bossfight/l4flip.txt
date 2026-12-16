@@ -1,0 +1,132 @@
+# Katherine flips (LS_JUMP, CLAW.EXE 0x456550): Claw is put back in the middle of the arena (18560)
+# every 0.5 s, so a landing spot 200-250 px past him still has floor. Claw does not attack ("godhits").
+# Compare with the original under Wine (scripts/original/convert_autoplay.py, RL:4, watch Katherine).
+wait 2000
+level 4
+waitplay
+@31 cmd InfiniteAmmo 1
+@32 cmd godhits
+@40 tpto Level4_BossStager 1183 0 -120
+@41 log 50
+@42 watch Katherine 50
+@300 cmd teleport 18560 1740
+@330 cmd teleport 18560 1740
+@360 cmd teleport 18560 1740
+@390 cmd teleport 18560 1740
+@420 cmd teleport 18560 1740
+@450 cmd teleport 18560 1740
+@480 cmd teleport 18560 1740
+@510 cmd teleport 18560 1740
+@540 cmd teleport 18560 1740
+@570 cmd teleport 18560 1740
+@600 cmd teleport 18560 1740
+@630 cmd teleport 18560 1740
+@660 cmd teleport 18560 1740
+@690 cmd teleport 18560 1740
+@720 cmd teleport 18560 1740
+@750 cmd teleport 18560 1740
+@780 cmd teleport 18560 1740
+@810 cmd teleport 18560 1740
+@840 cmd teleport 18560 1740
+@870 cmd teleport 18560 1740
+@900 cmd teleport 18560 1740
+@930 cmd teleport 18560 1740
+@960 cmd teleport 18560 1740
+@990 cmd teleport 18560 1740
+@1020 cmd teleport 18560 1740
+@1050 cmd teleport 18560 1740
+@1080 cmd teleport 18560 1740
+@1110 cmd teleport 18560 1740
+@1140 cmd teleport 18560 1740
+@1170 cmd teleport 18560 1740
+@1200 cmd teleport 18560 1740
+@1230 cmd teleport 18560 1740
+@1260 cmd teleport 18560 1740
+@1290 cmd teleport 18560 1740
+@1320 cmd teleport 18560 1740
+@1350 cmd teleport 18560 1740
+@1380 cmd teleport 18560 1740
+@1410 cmd teleport 18560 1740
+@1440 cmd teleport 18560 1740
+@1470 cmd teleport 18560 1740
+@1500 cmd teleport 18560 1740
+@1530 cmd teleport 18560 1740
+@1560 cmd teleport 18560 1740
+@1590 cmd teleport 18560 1740
+@1620 cmd teleport 18560 1740
+@1650 cmd teleport 18560 1740
+@1680 cmd teleport 18560 1740
+@1710 cmd teleport 18560 1740
+@1740 cmd teleport 18560 1740
+@1770 cmd teleport 18560 1740
+@1800 cmd teleport 18560 1740
+@1830 cmd teleport 18560 1740
+@1860 cmd teleport 18560 1740
+@1890 cmd teleport 18560 1740
+@1920 cmd teleport 18560 1740
+@1950 cmd teleport 18560 1740
+@1980 cmd teleport 18560 1740
+@2010 cmd teleport 18560 1740
+@2040 cmd teleport 18560 1740
+@2070 cmd teleport 18560 1740
+@2100 cmd teleport 18560 1740
+@2130 cmd teleport 18560 1740
+@2160 cmd teleport 18560 1740
+@2190 cmd teleport 18560 1740
+@2220 cmd teleport 18560 1740
+@2250 cmd teleport 18560 1740
+@2280 cmd teleport 18560 1740
+@2310 cmd teleport 18560 1740
+@2340 cmd teleport 18560 1740
+@2370 cmd teleport 18560 1740
+@2400 cmd teleport 18560 1740
+@2430 cmd teleport 18560 1740
+@2460 cmd teleport 18560 1740
+@2490 cmd teleport 18560 1740
+@2520 cmd teleport 18560 1740
+@2550 cmd teleport 18560 1740
+@2580 cmd teleport 18560 1740
+@2610 cmd teleport 18560 1740
+@2640 cmd teleport 18560 1740
+@2670 cmd teleport 18560 1740
+@2700 cmd teleport 18560 1740
+@2730 cmd teleport 18560 1740
+@2760 cmd teleport 18560 1740
+@2790 cmd teleport 18560 1740
+@2820 cmd teleport 18560 1740
+@2850 cmd teleport 18560 1740
+@2880 cmd teleport 18560 1740
+@2910 cmd teleport 18560 1740
+@2940 cmd teleport 18560 1740
+@2970 cmd teleport 18560 1740
+@3000 cmd teleport 18560 1740
+@3030 cmd teleport 18560 1740
+@3060 cmd teleport 18560 1740
+@3090 cmd teleport 18560 1740
+@3120 cmd teleport 18560 1740
+@3150 cmd teleport 18560 1740
+@3180 cmd teleport 18560 1740
+@3210 cmd teleport 18560 1740
+@3240 cmd teleport 18560 1740
+@3270 cmd teleport 18560 1740
+@3300 cmd teleport 18560 1740
+@3330 cmd teleport 18560 1740
+@3360 cmd teleport 18560 1740
+@3390 cmd teleport 18560 1740
+@3420 cmd teleport 18560 1740
+@3450 cmd teleport 18560 1740
+@3480 cmd teleport 18560 1740
+@3510 cmd teleport 18560 1740
+@3540 cmd teleport 18560 1740
+@3570 cmd teleport 18560 1740
+@3600 cmd teleport 18560 1740
+@3630 cmd teleport 18560 1740
+@3660 cmd teleport 18560 1740
+@3690 cmd teleport 18560 1740
+@3720 cmd teleport 18560 1740
+@3750 cmd teleport 18560 1740
+@3780 cmd teleport 18560 1740
+@3810 cmd teleport 18560 1740
+@3840 cmd teleport 18560 1740
+@3870 cmd teleport 18560 1740
+@3900 quit

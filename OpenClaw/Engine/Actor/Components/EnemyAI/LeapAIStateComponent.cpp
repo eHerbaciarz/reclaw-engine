@@ -53,6 +53,7 @@ bool LeapAIStateComponent::VDelegateInit(TiXmlElement* pData)
     ParseValueFromXmlElem(&m_OnClawAttack, pData->FirstChildElement("OnClawAttack"));
     ParseValueFromXmlElem(&m_ContactDamage, pData->FirstChildElement("ContactDamage"));
     ParseValueFromXmlElem(&m_NeedClawOnGround, pData->FirstChildElement("ClawOnGround"));
+    ParseValueFromXmlElem(&m_TargetOnFloor, pData->FirstChildElement("TargetOnFloor"));
     if (m_MaxDistance < m_MinDistance) m_MaxDistance = m_MinDistance;
     return true;
 }
@@ -93,8 +94,19 @@ bool LeapAIStateComponent::FindTarget(double& outX)
         // "Away": d px from Claw, on the boss's side
         x = claw.x - side * d;
     }
+    if (m_TargetOnFloor)
+    {
+        // CLAW.EXE (Katherine, 0x456550): any spot with floor under it (tile 0x421ad0) -
+        // not her patrol path, which ReClaw keeps 35 px off the walls
+        RaycastResult down = g_pApp->GetGameLogic()->VGetGamePhysics()->VRayCast(
+            Point(x, me.y - 20), Point(x, me.y + 60), CollisionFlag_Solid | CollisionFlag_Ground);
+        if (!down.foundIntersection)
+        {
+            return false;
+        }
+    }
     // stays on the boss's own floor (its patrol path)
-    if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
+    else if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
     {
         const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
         if (l < r && (x < l || x > r))
