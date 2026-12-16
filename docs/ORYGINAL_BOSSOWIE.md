@@ -244,6 +244,22 @@ skraj 0x456440, LS_JUMP 0x7c (0x456550).
 - Prędkości: podejście 188 px/s, krok w tył 167, spacer 120; ciosy po 5 obrażeń.
 - Walki (`tests/bossfight/l4.txt`, „godhits”): oryginał 25–26 trafień Clawa, ReClaw 25–28.
 
+### Dlaczego w ReClaw nie było salt (8c16e278, 3d3cdaf2)
+
+- Salto leci zawsze *za* Clawa, 200–400 px. Arena ma podłogę ok. 18304–18815, więc salto
+  udaje się tylko, gdy Claw jest blisko środka, a Katherine stoi od strony ściany.
+  Gdy Claw stoi przy ścianie, a ona od środka, cel wypada za ścianą – oryginał wtedy też
+  nie skacze (sprawdzone: Claw zepchnięty pod ścianę → 0 salt w obu).
+- Wszystkie salta w walkach oryginału: Claw 18455–18667, Katherine od strony ściany.
+  W ReClaw Claw od ok. 10 s przechodzi za nią i stoi pod prawą ścianą – 0 udanych prób.
+- Test z Clawem trzymanym na środku (`tests/bossfight/l4flip.txt`): oryginał ok. 7 salt/min,
+  ReClaw ok. 5/min (próby nieudane tylko przez ścianę). Sama logika salta się zgadza.
+- Poprawione po drodze: cel salta – dowolne miejsce z podłogą (było: tylko jej ścieżka,
+  35 px od ścian); Claw trafiony w intro może się ruszać; cios w tej samej klatce co
+  kierunek przepada (CLAW.EXE) – do 8 s walki pozycje Clawa zgadzają się z oryginałem.
+- Zostaje: po ok. 8 s walka się rozjeżdża – w ReClaw Claw obrywa w powietrzu i w czasie
+  nietykalności przechodzi przez Katherine, w oryginale jest zatrzymywany biczem.
+
 ## Wolvington – co już wiadomo (do przeniesienia)
 
 Logika `Wolvington` (0x4a36c0): konstruktor 0x4a3830, vtable 0x511b1c na klasie bossa
