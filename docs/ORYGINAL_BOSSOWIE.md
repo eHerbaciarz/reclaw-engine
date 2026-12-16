@@ -204,6 +204,17 @@ klasie 0x44d900; nadpisuje 0x10 (mapa stanów: LS_HOME 0x48e740, LS_IDLE 0x48e9a
   0,63 s, trafienia 1,62 i 2,96 s; ReClaw 0,68 s, 1,57 i 2,87 s.
 - Do zrobienia: żołnierz z poziomu 2 (strzał z przysiadu), reszta wrogów.
 
+## Żołnierz z poziomu 2 i kucający Claw (4805d544)
+
+- Żołnierz z poziomu 2: te same liczby co z poziomu 1; gdy Claw kuca, strzela z przysiadu
+  (`LEVEL_SOLDIER_STRIKE2`, klatki 400–405, ~770 ms, kula 10 px pod jego środkiem).
+- Prostokąt Clawa w CLAW.EXE (CrazyHook `MoveRect`): stojąc (-16,-52)–(16,60), kucając
+  (-16,10)–(16,60), także w klatce trafienia. ReClaw (bez Box2D) zostawiał kucającemu tylko
+  dolne koło (20 px), więc niskie kule przelatywały – teraz ciało kucającego to dolna część
+  prostokąta od 10 px pod środkiem (y+9…+54, 45 px).
+- Zostało: w oryginale trafiony kucający Claw dalej kuca; w ReClaw wstaje (stąd mniej
+  trafień w teście kucania: 3 zamiast 5).
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
