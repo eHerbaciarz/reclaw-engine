@@ -2049,10 +2049,11 @@ void KatherineBossAIStateComponent::VUpdate(uint32 msDiff)
     UpdateIntroStart(msDiff);
 }
 
-// CLAW.EXE (measured): Katherine moves about 1.5 s after Claw lands on the stager
+// CLAW.EXE (measured under Wine, 3 fights): Katherine has no wait of her own - her first
+// whip comes 0-0.4 s after Claw lands on the stager (her 100 ms tick, 40 % a whip)
 int KatherineBossAIStateComponent::VIntroStartDelay()
 {
-    return 1500;
+    return 0;
 }
 
 void KatherineBossAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
