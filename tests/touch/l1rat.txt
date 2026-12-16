@@ -1,0 +1,13 @@
+# Level 1 rat at 5377: does its touch hurt Claw, does it throw? Claw stands on its floor,
+# ~120 px from it, no blows; later walks through it. Compare with CLAW.EXE (RL:1, watch Rat).
+wait 2000
+level 1
+waitplay
+@30 cmd teleport 5500 4330
+@40 log 50
+@41 watch Rat 50 3000
+@600 down Left
+@640 up Left
+@900 down Right
+@950 up Right
+@1200 quit

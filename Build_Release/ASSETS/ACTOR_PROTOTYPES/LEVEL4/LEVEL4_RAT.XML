@@ -62,11 +62,11 @@
             <Size width="40" height="40" />
         </ActorFixture>
     </PhysicsComponent>
-    <!-- (not checked against CLAW.EXE yet: keeps the touch damage it had) -->
+    <!-- CLAW.EXE: a rat does not hurt by touch (its AttackRect stays empty), only its bomb (tests/touch/l1rat.txt) -->
     <DamageAuraComponent>
         <ActorFixture>
             <Size width="30" height="26" />
         </ActorFixture>
-        <Damage>10</Damage>
+        <Damage>0</Damage>
     </DamageAuraComponent>
 </Actor>
