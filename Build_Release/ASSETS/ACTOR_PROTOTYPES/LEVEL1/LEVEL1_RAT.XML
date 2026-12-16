@@ -104,6 +104,7 @@
             <Restitution>0.000000</Restitution>
         </ActorFixture>
     </PhysicsComponent>
+    <!-- CLAW.EXE: a rat does not hurt by touch (its AttackRect stays empty), only its bomb (tests/touch/l1rat.txt) -->
     <DamageAuraComponent>
         <IsPulsating>true</IsPulsating>
         <IsGroupPulse>false</IsGroupPulse>
@@ -122,6 +123,6 @@
             <Density>0.000000</Density>
             <Restitution>0.000000</Restitution>
         </ActorFixture>
-        <Damage>10</Damage>
+        <Damage>0</Damage>
     </DamageAuraComponent>
 </Actor>

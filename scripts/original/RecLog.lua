@@ -57,6 +57,15 @@ local function cobj(o)
     return ok and r or ""
 end
 
+-- what an object can hurt: its attack rectangle, attack type flags and damage
+local function arect(o)
+    local ok, r = pcall(function()
+        local a = o.AttackRect
+        return string.format(" ar=%d,%d,%d,%d at=%X dmg=%d", a.Left, a.Top, a.Right, a.Bottom, o.AttackTypeFlags, o.Damage)
+    end)
+    return ok and r or ""
+end
+
 local function img(o)
     local ok, n = pcall(function() return tostring(o.Image) end)
     return ok and n or "?"
@@ -115,7 +124,7 @@ M.map = function(ptr)
             local n = logic(o)
             for _, w in ipairs(watch) do
                 if w == "*" or (w == "BOSS" and boss ~= nil and o == boss) or n:find(w, 1, true) then
-                    f:write(string.format("t=%d obj %d %s %d,%d hp=%d img=%s i=%d dir=%d sx=%d sy=%d mr=%d,%d,%d,%d", rt, o.ID, n, o.X, o.Y, o.Health, img(o), o.I, o.Direction, o.SpeedX, o.SpeedY, o.MoveRect.Left, o.MoveRect.Top, o.MoveRect.Right, o.MoveRect.Bottom) .. cobj(o) .. "\n")
+                    f:write(string.format("t=%d obj %d %s %d,%d hp=%d img=%s i=%d dir=%d sx=%d sy=%d mr=%d,%d,%d,%d", rt, o.ID, n, o.X, o.Y, o.Health, img(o), o.I, o.Direction, o.SpeedX, o.SpeedY, o.MoveRect.Left, o.MoveRect.Top, o.MoveRect.Right, o.MoveRect.Bottom) .. arect(o) .. cobj(o) .. "\n")
                     break
                 end
             end
