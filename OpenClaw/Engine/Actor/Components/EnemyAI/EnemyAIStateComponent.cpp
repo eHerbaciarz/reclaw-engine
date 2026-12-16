@@ -2067,11 +2067,20 @@ void KatherineBossAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNe
 
 void KatherineBossAIStateComponent::VOnBossFightStarted()
 {
+    // CLAW.EXE's way of choosing her moves (RauxMovesAIStateComponent, Katherine mode)
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(true);
+    }
     m_pEnemyAIComponent->EnterBestState(true);
 }
 
 void KatherineBossAIStateComponent::VOnBossFightEnded(bool isBossDead)
 {
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(false);
+    }
     if (isBossDead)
     {
         SoundInfo soundInfo(SOUND_GAME_AMULET_RISE);

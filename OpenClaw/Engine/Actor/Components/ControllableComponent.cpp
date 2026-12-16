@@ -335,6 +335,13 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
         if (m_KnockbackLeftMs < 0 || m_State != ClawState_TakingDamage) m_KnockbackLeftMs = 0;
     }
 
+    // "godhits": back to full health 100 ms after a hit (as CrazyHook's -GOD)
+    if (g_pApp->GetGameCheats()->clawGodHits && m_TakeDamageTimeLeftMs > 0 && m_TakeDamageTimeLeftMs < 745 &&
+        m_pHealthComponent->GetHealth() < m_pHealthComponent->GetMaxHealth())
+    {
+        m_pHealthComponent->SetMaxHealth();
+    }
+
     // Check if invulnerability caused by previously taking damage is gone
     if (m_TakeDamageTimeLeftMs > 0)
     {

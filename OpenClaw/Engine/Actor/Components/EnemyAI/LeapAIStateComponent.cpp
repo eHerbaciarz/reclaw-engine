@@ -52,6 +52,7 @@ bool LeapAIStateComponent::VDelegateInit(TiXmlElement* pData)
     ParseValueFromXmlElem(&m_ClawMaxRange, pData->FirstChildElement("ClawMaxRange"));
     ParseValueFromXmlElem(&m_OnClawAttack, pData->FirstChildElement("OnClawAttack"));
     ParseValueFromXmlElem(&m_ContactDamage, pData->FirstChildElement("ContactDamage"));
+    ParseValueFromXmlElem(&m_NeedClawOnGround, pData->FirstChildElement("ClawOnGround"));
     if (m_MaxDistance < m_MinDistance) m_MaxDistance = m_MinDistance;
     return true;
 }
@@ -81,7 +82,7 @@ bool LeapAIStateComponent::FindTarget(double& outX)
         // CLAW.EXE (Raux, 0x481ba0): over a Claw who stands on the ground,
         // landing 20 px past him, inside the boss's own range
         auto pClawPhysics = pClaw->GetPhysicsComponent();
-        if (pClawPhysics && (!pClawPhysics->IsOnGround() || pClawPhysics->IsInAir()))
+        if (m_NeedClawOnGround && pClawPhysics && (!pClawPhysics->IsOnGround() || pClawPhysics->IsInAir()))
         {
             return false;
         }
@@ -771,6 +772,19 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
     std::string homeMode;
     ParseValueFromXmlElem(&homeMode, pData->FirstChildElement("HomeMode"));
     m_Soldier = homeMode == "Soldier";
+    m_Katherine = homeMode == "Katherine";
+    ParseValueFromXmlElem(&m_CloseStrikeAnim, pData->FirstChildElement("CloseStrikeAnimation"));
+    ParseValueFromXmlElem(&m_CloseStrikeFrame, pData->FirstChildElement("CloseStrikeFrame"));
+    if (TiXmlElement* pElem = pData->FirstChildElement("CloseAttackOffset"))
+    {
+        pElem->Attribute("x", &m_CloseAttackOffset.x);
+        pElem->Attribute("y", &m_CloseAttackOffset.y);
+    }
+    if (TiXmlElement* pElem = pData->FirstChildElement("CloseAttackSize"))
+    {
+        pElem->Attribute("width", &m_CloseAttackSize.x);
+        pElem->Attribute("height", &m_CloseAttackSize.y);
+    }
     m_Officer = homeMode == "Officer" || m_Soldier;
     ParseValueFromXmlElem(&m_FireAnim, pData->FirstChildElement("FireAnimation"));
     ParseValueFromXmlElem(&m_FireImageSet, pData->FirstChildElement("FireImageSet"));
@@ -863,6 +877,42 @@ void RauxMovesAIStateComponent::OfficerHome(int zone, double dx)
         return;
     }
     StartPacing();
+}
+
+void RauxMovesAIStateComponent::KatherineHome(int zone, double dx)
+{
+    Face(dx);
+    if (zone == 4)
+    {
+        if (rand() % 100 < 50 && Start(Act_MoveBack, dx)) return;
+        m_CloseStrike = true;
+        Start(Act_Strike, dx);
+        m_CloseStrike = false;
+        return;
+    }
+    if (zone >= 1 && zone <= 3)
+    {
+        // [0x3ec]: rand % 1000 on the tick, nothing between ticks
+        m_Act = Act_Home;
+        if (!m_TickNow) return;
+        const int r = rand() % 1000;
+        if (r < 400)
+        {
+            if (!m_StrikeSpeech.empty()) m_pEnemyAIComponent->TryPlaySpeechSound(100, m_StrikeSpeech);
+            Start(Act_Strike, dx);
+            return;
+        }
+        if (r < 600)
+        {
+            if (auto pLeap = MakeStrongPtr(m_pOwner->GetComponent<LeapAIStateComponent>(LeapAIStateComponent::g_Name)))
+            {
+                if (pLeap->Request(true)) return;
+            }
+        }
+        return;
+    }
+    if (zone == 5 || zone == 6) { StartPacing(); return; }
+    BaseHome(zone);
 }
 
 // in sight for a shot (0x4ce620 between him and Claw, 50 px up / down, on the screen)
@@ -958,7 +1008,7 @@ int RauxMovesAIStateComponent::RawZone(double& dx)
     {
         // (soldiers have no MinX / MaxX in the level: CLAW.EXE's range is endless for them)
         const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
-        if (l < r && !m_Soldier) { lo = l - m_ZonePad; hi = r + m_ZonePad; }
+        if (l < r && !m_Soldier && !m_Katherine) { lo = l - m_ZonePad; hi = r + m_ZonePad; }
     }
     const int cx = (int)floor(claw.x), cy = (int)floor(claw.y), my = (int)me.y;
     auto inRect = [&](int halfW, int halfH)
@@ -997,6 +1047,11 @@ void RauxMovesAIStateComponent::Home()
     if (m_Soldier)
     {
         SoldierHome(zone, dx);
+        return;
+    }
+    if (m_Katherine)
+    {
+        KatherineHome(zone, dx);
         return;
     }
     if (m_Officer)
@@ -1120,6 +1175,13 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
             }
             m_CurAttackOffset = low ? m_DuckAttackOffset : m_AttackOffset;
             m_CurAttackSize = low ? m_DuckAttackSize : m_AttackSize;
+            if (act == Act_Strike && m_CloseStrike && !m_CloseStrikeAnim.empty())
+            {
+                m_CurStrikeAnim = m_CloseStrikeAnim;
+                m_CurStrikeFrame = m_CloseStrikeFrame;
+                m_CurAttackOffset = m_CloseAttackOffset;
+                m_CurAttackSize = m_CloseAttackSize;
+            }
             m_pAnimationComponent->SetAnimation(m_CurStrikeAnim);
             m_pAnimationComponent->ResetAnimation();
             break;
@@ -1235,6 +1297,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     m_TickMs += (int)msDiff;
     const bool tick = m_TickMs >= 100;
     if (tick) m_TickMs = 0;
+    m_TickNow = tick;
 
     // flying: LS_JUMP / LS_JUMPBACK
     if (m_Act == Act_Jump || m_Act == Act_JumpBack)
@@ -1256,7 +1319,17 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     // 0x481600: Claw's blow at him from within 150 px - when it starts on CLAW.EXE's
     // tick (its [0x3ec] = rand % 1000, else none): < 100 LS_JUMPBACK, < 200 LS_JUMP,
     // < 500 LS_JUMPOVER
-    if (!m_Officer && ClawBlowStarts() && (zone == 3 || zone == 4) && tick)
+    // 0x456060 (Katherine): Claw's blow at her from the front within 100 px - on the tick
+    // 20 % a flip over him (not while she strikes)
+    if (m_Katherine && ClawBlowStarts() && (zone == 3 || zone == 4) && tick && m_Act != Act_Strike &&
+        rand() % 1000 < 200)
+    {
+        if (auto pLeap = MakeStrongPtr(m_pOwner->GetComponent<LeapAIStateComponent>(LeapAIStateComponent::g_Name)))
+        {
+            if (pLeap->Request(true)) return;
+        }
+    }
+    if (IsRaux() && ClawBlowStarts() && (zone == 3 || zone == 4) && tick)
     {
         const int r = rand() % 1000;
         if (r < 100) { pPhysics->VSetLinearSpeed(guid, Point(0, vel.y)); Start(Act_JumpBack, dx); return; }
@@ -1450,7 +1523,7 @@ void RauxMovesAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPrevio
         StartOfficerIdle(false);
         return;
     }
-    if (!m_Officer && pPreviousState && pPreviousState->VGetStateType() == EnemyAIState_TakingDamage)
+    if (IsRaux() && pPreviousState && pPreviousState->VGetStateType() == EnemyAIState_TakingDamage)
     {
         double dx;
         if (Zone(dx) >= 0)

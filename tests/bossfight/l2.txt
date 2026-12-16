@@ -1,4 +1,4 @@
-# LaRaux fight as in the original comparison (CLAW.EXE -GOD): no invulnerability power-up, log and watch every 50 ms.
+# LaRaux fight as in the original comparison (CLAW.EXE -GOD): no invulnerability power-up, "godhits" (health back after each hit, as -GOD), log and watch every 50 ms.
 # RECLAW_SEED=0..4 python3 scripts/physics_test.py --tests bossfight --modes tiles5
 # Level 2 boss (LaRaux): Claw dropped on the boss stager (tpto);
 # walks towards the boss and attacks now and then. The boss' moves are logged (watch).
@@ -6,6 +6,7 @@ wait 2000
 level 2
 waitplay
 @31 cmd InfiniteAmmo 1
+@32 cmd godhits
 @40 tpto Level2_BossStager 1339 0 -120
 @41 log 50
 @42 watch LaRaux 50

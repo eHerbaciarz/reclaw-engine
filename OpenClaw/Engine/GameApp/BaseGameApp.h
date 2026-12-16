@@ -134,7 +134,12 @@ struct GameCheats {
     clawInfiniteAmmo = false;
     clawInvincible = false;
     clawInfiniteJump = false;
+    clawGodHits = false;
   }
+
+  // CrazyHook's -GOD for comparisons: Claw takes hits as usual, his health comes back
+  // a moment later (console "godhits")
+  bool clawGodHits;
 
   // Environment
   bool showPhysicsDebug;
