@@ -785,6 +785,9 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
     ParseValueFromXmlElem(&homeMode, pData->FirstChildElement("HomeMode"));
     m_Soldier = homeMode == "Soldier";
     m_Katherine = homeMode == "Katherine";
+    // CLAW.EXE: before Claw has been in any of her zones she has no last zone - she stands
+    // (measured: no step while Claw falls onto the stager, the first whip as he lands)
+    if (m_Katherine) m_LastZone = -1;
     ParseValueFromXmlElem(&m_CloseStrikeAnim, pData->FirstChildElement("CloseStrikeAnimation"));
     ParseValueFromXmlElem(&m_CloseStrikeFrame, pData->FirstChildElement("CloseStrikeFrame"));
     if (TiXmlElement* pElem = pData->FirstChildElement("CloseAttackOffset"))
@@ -893,6 +896,11 @@ void RauxMovesAIStateComponent::OfficerHome(int zone, double dx)
 
 void RauxMovesAIStateComponent::KatherineHome(int zone, double dx)
 {
+    if (zone < 0)
+    {
+        m_Act = Act_Home;
+        return;
+    }
     Face(dx);
     if (zone == 4)
     {
@@ -904,8 +912,16 @@ void RauxMovesAIStateComponent::KatherineHome(int zone, double dx)
     }
     if (zone >= 1 && zone <= 3)
     {
-        // [0x3ec]: rand % 1000 on the tick, nothing between ticks
-        m_Act = Act_Home;
+        // [0x3ec]: rand % 1000 on the tick, nothing between ticks - she stands
+        // (CLAW.EXE shows frame 200, the whip's first, between whips, 0.1-0.4 s: a whip
+        // about every 0.7 s)
+        if (m_Act != Act_Home)
+        {
+            m_Act = Act_Home;
+            m_pAnimationComponent->SetAnimation(m_IdleAnim);   // (so the whip's frame 0 is drawn anew)
+            m_pAnimationComponent->SetAnimation(m_StrikeAnim);
+            m_pAnimationComponent->PauseAnimation();
+        }
         if (!m_TickNow) return;
         const int r = rand() % 1000;
         if (r < 400)
@@ -1472,6 +1488,12 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     }
 
     pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+    // waiting in LS_HOME: decided again every frame (not when a blow's animation wraps)
+    if (m_Act == Act_Home)
+    {
+        Home();
+        return;
+    }
     if (m_Act == Act_Pause)
     {
         if (m_TimeLeft <= 0) Home();
