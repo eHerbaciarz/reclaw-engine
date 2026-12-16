@@ -226,6 +226,33 @@ RecLog loguje teraz `AttackRect`, `AttackTypeFlags` i `Damage` obiektów (`ar= a
   ugryzienie 2065), 10 obrażeń – rani dotykiem.
 - Oficer: `AttackRect` (-1,-1)–(1,1) – jego cios liczy kod klasy, nie prostokąt.
 
+## Katherine (fb93d51a)
+
+Logika `Katherine` (0x4555d0): obiekt 0x4a0, konstruktor 0x455740, vtable 0x50fb18 na klasie
+bossa 0x40e5c0 (jak LaRaux). Mapa stanów: LS_JUMP 0x456ad0, LS_FLIP3 0x456b70, LS_HOME
+0x4562b0, LS_IDLE 0x4564d0; nadpisuje też przygotowanie klatki 0x456060, 0x48 (0x456160),
+skraj 0x456440, LS_JUMP 0x7c (0x456550).
+
+- Strefy: 0 – 500 px, 1/2 – 200, 3 – 100, 4 – 50 w bok, 40 w górę/dół; teren bez granic.
+- LS_HOME: twarzą do Clawa; strefa 4 → 50 % krok w tył, inaczej kopnięcie (STRIKE2,
+  prostokąt (-48,-45)–(1,-7), dźwięk STAB2/STAB3); strefy 1–3 → na tik ([0x3ec] = rand % 1000)
+  < 400 bicz (STRIKE1, (-175,-22)–(-13,9), okrzyk 00470000/00470003, WHIP1), 400–599 salto
+  (LS_JUMP), inaczej czeka; strefa 0 i 5/6 → bazowe (podejście / spacer).
+- LS_JUMP 0x456550: cel = X Clawa ± (200 + rand % 201) po drugiej stronie Clawa, musi być
+  podłoga i widoczność; lot ~620 ms (625 px/s), po wylądowaniu LS_FLIP3, potem LS_HOME.
+- 0x456060: cios Clawa z przodu w strefie 3/4, na tik 20 % → salto (nie w trakcie ciosu).
+- Prędkości: podejście 188 px/s, krok w tył 167, spacer 120; ciosy po 5 obrażeń.
+- Walki (`tests/bossfight/l4.txt`, „godhits”): oryginał 25–26 trafień Clawa, ReClaw 25–28.
+
+## Wolvington – co już wiadomo (do przeniesienia)
+
+Logika `Wolvington` (0x4a36c0): konstruktor 0x4a3830, vtable 0x511b1c na klasie bossa
+0x40e5c0. Mapa stanów: LS_HOME 0x4a44d0, LS_SGATTACK, LS_GATTACK, LS_SUPPERCUT,
+LS_SWORDATTACK, LS_RUNUPPERCUT, LS_ADVANCE (0x4a4650…0x4a4e20). LS_HOME: strefy 0–2 na tik
+< 100 LS_SGATTACK (0x4a4600), 100–299 LS_RUNUPPERCUT (0x4a4c80), 300–999 LS_ADVANCE
+(0x4a4d50, prędkość [0x428]); strefy 3–4 na tik < 500 cios mieczem (Claw kuca) albo
+LS_SUPPERCUT, inaczej (także między tikami) krok w tył; strefy 5/6 spacer.
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,

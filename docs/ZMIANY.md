@@ -54,6 +54,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Żołnierz z poziomu 1 jak w oryginale: z bliska (80 px) uderza, inaczej strzela, gdy widzi Clawa na swojej wysokości (±50 px) – kula 500 px/s (było ~710), nie częściej niż co 0,5 s; gdy nie widzi – stoi, potem chodzi; poza ekranem stoi | 8bd2cc2e |
 | [ ] | Żołnierz z poziomu 2 jak w oryginale, ze strzałem z przysiadu do kucającego Clawa; kucający Claw ma ciało jak w oryginale (od 10 px pod środkiem do stóp, było tylko 20 px przy stopach – niskie kule przelatywały nad nim; teraz pod niskim sufitem kucnie tylko przy ~45 px wolnego miejsca, w oryginale 50) | 4805d544 |
 | [ ] | Szczury nie ranią dotykiem (jak w oryginale), bomba szczura zabiera 15 i leci 500 px/s (było 20 i ~675 px/s); mewa i ryba sprawdzone – zostają (ryba w oryginale rani dotykiem, mewa tylko dziobnięciem, po 10) | e35c939c, c6d9b56f |
+| [ ] | Katherine jak w oryginale: z bliska (50 px) cofa się albo kopie, do 200 px co 100 ms 40 % bicz, 20 % salto nad Clawem (ląduje 200–400 px za nim), dalej podchodzi; salto też, gdy Claw zamachnie się na nią z bliska; w konsoli „godhits” (jak -GOD w CrazyHooku – Claw obrywa, ale życie wraca) do testów walk | fb93d51a |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
