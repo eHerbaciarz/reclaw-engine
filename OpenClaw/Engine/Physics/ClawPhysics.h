@@ -176,6 +176,8 @@ private:
         uint8_t type; bool circle, removed;
         bool converted;            // tiles3: made from a fixture of the body itself (projectiles, damage areas)
         bool part, solid;          // tiles4: one of Claw's fixtures (solid: it stops him at tiles and platforms)
+        float duckT;               // the body box's top while standing (it is cut down while he ducks)
+        bool ducked;
     };
     struct AttachedPair
     {

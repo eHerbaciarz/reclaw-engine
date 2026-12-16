@@ -224,6 +224,11 @@ private:
     double m_FireSpeed = 500.0;
     Point m_FireOffset = Point(-65, -38);
     int m_SinceFireMs = 1000000;
+    // level 2 (CLAW.EXE 0x48eae0: [0x5360ac] == 2): a low shot when Claw ducks
+    std::string m_DuckFireAnim;
+    int m_DuckFireFrame = 3;
+    double m_DuckFireOffsetY = 10.0;
+    bool m_FireLow = false;
     bool m_Spoke = false;
     bool m_bStarted = false;
     double m_PacingSpeed = 120.0;

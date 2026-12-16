@@ -775,6 +775,9 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
     ParseValueFromXmlElem(&m_FireAnim, pData->FirstChildElement("FireAnimation"));
     ParseValueFromXmlElem(&m_FireImageSet, pData->FirstChildElement("FireImageSet"));
     ParseValueFromXmlElem(&m_FireFrame, pData->FirstChildElement("FireFrame"));
+    ParseValueFromXmlElem(&m_DuckFireAnim, pData->FirstChildElement("DuckFireAnimation"));
+    ParseValueFromXmlElem(&m_DuckFireFrame, pData->FirstChildElement("DuckFireFrame"));
+    ParseValueFromXmlElem(&m_DuckFireOffsetY, pData->FirstChildElement("DuckFireOffsetY"));
     ParseValueFromXmlElem(&m_FireDamage, pData->FirstChildElement("FireDamage"));
     ParseValueFromXmlElem(&m_FireCooldownMs, pData->FirstChildElement("FireCooldownMs"));
     ParseValueFromXmlElem(&m_FireSpeed, pData->FirstChildElement("FireSpeed"));
@@ -1111,8 +1114,9 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
                 // 0x48eae0
                 m_SinceFireMs = 0;
                 m_TimeLeft = 3000;
-                m_CurStrikeAnim = m_FireAnim;
-                m_CurStrikeFrame = m_FireFrame;
+                m_FireLow = !m_DuckFireAnim.empty() && ClawDucking();
+                m_CurStrikeAnim = m_FireLow ? m_DuckFireAnim : m_FireAnim;
+                m_CurStrikeFrame = m_FireLow ? m_DuckFireFrame : m_FireFrame;
             }
             m_CurAttackOffset = low ? m_DuckAttackOffset : m_AttackOffset;
             m_CurAttackSize = low ? m_DuckAttackSize : m_AttackSize;
@@ -1408,7 +1412,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             // LS_FIRING (0x48ec70): a musket ball at 500 px/s from (65, -38) in front of him
             ActorTemplates::CreateProjectile(m_FireImageSet, m_FireDamage, DamageType_Bullet,
                 facingRight ? Direction_Right : Direction_Left,
-                Point(me.x + side * m_FireOffset.x, me.y + m_FireOffset.y),
+                Point(me.x + side * m_FireOffset.x, me.y + (m_FireLow ? m_DuckFireOffsetY : m_FireOffset.y)),
                 CollisionFlag_EnemyAIProjectile,
                 (CollisionFlag_Controller | CollisionFlag_Solid | CollisionFlag_InvisibleController), guid, m_FireSpeed);
             Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetRangedAttackSounds());
