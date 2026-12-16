@@ -2102,19 +2102,35 @@ void ClawPhysics::VScaleActor(uint32_t actorId, double scale)
     {
         if (m_Ctrl.count(pBody))
         {
-            // tiles4, Claw: his parts - ducking, the body box and the head
-            // circle meet nothing (the box for tiles is made from the rest)
+            // tiles4, Claw: his parts - ducking, the head circle meets nothing and
+            // (original movement) the body box keeps only its part from 10 px below
+            // his position down - CLAW.EXE's ducking rectangle is (-16,10)-(16,60);
+            // without it only the feet circle was left to be hit (20 px)
+            const bool cut = g_pApp->GetGlobalOptions()->originalMovement;
             AttachedSensor* pRect = NULL;
             AttachedSensor* pHead = NULL;
             for (uint32_t ci : m_Converted)
             {
                 AttachedSensor& a = m_Attached[ci];
                 if (a.removed || a.pBody != pBody || !a.solid) continue;
-                if (scale >= 1.0) { a.mask = 0xFFFFFFFF; continue; }
+                if (scale >= 1.0)
+                {
+                    a.mask = 0xFFFFFFFF;
+                    if (a.ducked) { a.t = a.duckT; a.ducked = false; }
+                    continue;
+                }
                 if (!a.circle) { if (!pRect || a.t < pRect->t) pRect = &a; }
                 else if (!pHead || a.t < pHead->t) pHead = &a;
             }
-            if (pRect) pRect->mask = 0;
+            if (pRect)
+            {
+                if (cut && pRect->b > 10.0f + 1.0f)
+                {
+                    if (!pRect->ducked) { pRect->duckT = pRect->t; pRect->ducked = true; }
+                    pRect->t = std::max(pRect->duckT, 10.0f);
+                }
+                else pRect->mask = 0;
+            }
             if (pHead) pHead->mask = 0;
             return;
         }
