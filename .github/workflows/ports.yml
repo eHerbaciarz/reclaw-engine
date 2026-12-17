@@ -259,13 +259,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64   # (MSYS2 drops MINGW64 packages since 10.2026)
           install: >-
             zip make git diffutils
-            mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-pkgconf mingw-w64-x86_64-ntldd
-            mingw-w64-x86_64-SDL2 mingw-w64-x86_64-SDL2_image mingw-w64-x86_64-SDL2_mixer
-            mingw-w64-x86_64-SDL2_ttf mingw-w64-x86_64-SDL2_gfx mingw-w64-x86_64-zlib
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-SDL2_image mingw-w64-ucrt-x86_64-SDL2_mixer
+            mingw-w64-ucrt-x86_64-SDL2_ttf mingw-w64-ucrt-x86_64-SDL2_gfx mingw-w64-ucrt-x86_64-zlib
       - name: Build
         run: |
           # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
@@ -275,10 +275,10 @@ jobs:
             echo "::warning::FFmpeg (msys2) not built - this build plays .mpg movies only"
             tail -n 40 /tmp/ffmpeg-msys2.log; tail -n 40 /tmp/ffmpeg-src/build-msys2/ffbuild/config.log 2>/dev/null || true
           fi
-          cmake -S platform/linux -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINGW_PREFIX=/mingw64
+          cmake -S platform/linux -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINGW_PREFIX=/ucrt64
           cmake --build build-win
           # the same game without Box2D (tile physics tiles5 only, as on PS2) - for comparisons
-          cmake -S platform/linux -B build-win-nobox -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINGW_PREFIX=/mingw64 -DRECLAW_NO_BOX2D=ON
+          cmake -S platform/linux -B build-win-nobox -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINGW_PREFIX=/ucrt64 -DRECLAW_NO_BOX2D=ON
           cmake --build build-win-nobox
       - name: Package
         run: |
@@ -289,7 +289,7 @@ jobs:
           cp build-win/openclaw.exe "$PKG/ReClaw.exe"
           strip "$PKG/ReClaw.exe"
           # every DLL the game needs, except Windows' own
-          ntldd -R "$PKG/ReClaw.exe" | grep -i mingw64 | awk '{print $3}' | tr '\\' '/' | \
+          ntldd -R "$PKG/ReClaw.exe" | grep -i ucrt64 | awk '{print $3}' | tr '\\' '/' | \
             while read -r dll; do cp "$(cygpath -u "$dll")" "$PKG/"; done
           cp platform/windows/README.txt "$PKG/"
           cp platform/windows/ReClaw-mirror.bat "$PKG/"

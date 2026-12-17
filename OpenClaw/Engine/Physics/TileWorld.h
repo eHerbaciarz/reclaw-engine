@@ -5,6 +5,7 @@
 // moving bodies in Box2D but moves them against these rectangles itself after
 // each step (ClawPhysics::ResolveTiles), like the 1997 game moved everything
 // against its tile attributes.
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
