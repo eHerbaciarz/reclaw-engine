@@ -14,10 +14,9 @@ const gamepadStates = [{}, {}, {}, {}];
 let pollingActive = false;
 let debugMode = false;
 let hapticEnabled = true;
-// Options > Controls > Vibration: 0 off, 1 weak, 2 strong (set from C++).
-let hapticStrength = 2;
-// "Weak" = the same effects at a bit under half the force (kWeakScale in HapticFeedback.cpp).
-const HAPTIC_WEAK_SCALE = 0.45;
+// Options > Controls > vibration strength slider, 10-100 % (set from C++,
+// HapticFeedback::SetStrength). 100 = the presets as they are.
+let hapticStrength = 100;
 
 // Haptic feedback presets (duration in ms, weakMagnitude/strongMagnitude 0-1).
 // dual-rumble maps strongMagnitude -> the big low-frequency motor (the "thud"
@@ -112,14 +111,13 @@ function resolveGamepad(gamepadIndex) {
 function triggerHapticCustom(gamepadIndex, durationMs, weakMagnitude, strongMagnitude) {
     if (!hapticEnabled || hapticStrength <= 0) return false;
 
-    if (hapticStrength === 1) {
-        weakMagnitude *= HAPTIC_WEAK_SCALE;
-        strongMagnitude *= HAPTIC_WEAK_SCALE;
-    }
+    const scale = hapticStrength / 100;
+    weakMagnitude *= scale;
+    strongMagnitude *= scale;
 
     // Touch device vibration, independent of any connected gamepad. The
-    // Vibration API has no force, so "weak" is a shorter buzz.
-    const vibrated = triggerDeviceVibration(hapticStrength === 1 ? durationMs * 0.6 : durationMs);
+    // Vibration API has no force, so a weaker setting is a shorter buzz.
+    const vibrated = triggerDeviceVibration(durationMs * Math.max(0.3, scale));
 
     const gp = resolveGamepad(gamepadIndex);
     if (!gp) return vibrated;
@@ -150,8 +148,8 @@ function setHapticEnabled(enabled) {
     log('Haptic feedback ' + (enabled ? 'enabled' : 'disabled'));
 }
 
-function setHapticStrength(level) {
-    hapticStrength = Math.min(2, Math.max(0, level | 0));
+function setHapticStrength(percent) {
+    hapticStrength = Math.min(100, Math.max(0, percent | 0));
     log('Haptic strength ' + hapticStrength);
 }
 

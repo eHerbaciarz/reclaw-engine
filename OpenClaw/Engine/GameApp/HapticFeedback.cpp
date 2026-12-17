@@ -1,56 +1,75 @@
 #include "HapticFeedback.h"
 #include "../Util/PortSettings.h"
 
+#include <algorithm>
+
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #else
 #include "../Platform/Input/SdlGamepadInput.h"
 #endif
 
-// "Weak" keeps the presets' feel (duration, motor balance) at a bit under
-// half the force. Same factor as HAPTIC_WEAK_SCALE in gamepad-bridge.js.
-static const float kWeakScale = 0.45f;
-
 bool HapticFeedback::s_Loaded = false;
-int HapticFeedback::s_Level = HapticLevel_Strong;
+bool HapticFeedback::s_Enabled = true;
+int HapticFeedback::s_Strength = HapticFeedback::kMaxStrength;
 
-void HapticFeedback::LoadLevel()
+static int ClampStrength(int percent)
+{
+    // (whole steps, like the volume sliders)
+    percent = ((percent + HapticFeedback::kStrengthStep / 2) / HapticFeedback::kStrengthStep) * HapticFeedback::kStrengthStep;
+    return std::max((int)HapticFeedback::kMinStrength, std::min((int)HapticFeedback::kMaxStrength, percent));
+}
+
+void HapticFeedback::Load()
 {
     if (s_Loaded) return;
     s_Loaded = true;
-    s_Level = PortSettings::GetInt("rumble", HapticLevel_Strong);
-    if (s_Level < HapticLevel_Off || s_Level > HapticLevel_Strong) s_Level = HapticLevel_Strong;
-    ApplyLevelToBrowser();
+    s_Enabled = PortSettings::GetBool("rumble", true);
+    s_Strength = ClampStrength(PortSettings::GetInt("rumble_strength", kMaxStrength));
+    ApplyToBrowser();
 }
 
-void HapticFeedback::ApplyLevelToBrowser()
+void HapticFeedback::ApplyToBrowser()
 {
 #ifdef __EMSCRIPTEN__
     // gamepad-bridge.js also buzzes on its own (menu navigation), so it gets
     // the setting too and scales every effect itself.
     EM_ASM({
-        if (typeof setHapticEnabled === 'function') setHapticEnabled($0 > 0);
-        if (typeof setHapticStrength === 'function') setHapticStrength($0);
-    }, s_Level);
+        if (typeof setHapticEnabled === 'function') setHapticEnabled($0 != 0);
+        if (typeof setHapticStrength === 'function') setHapticStrength($1);
+    }, s_Enabled ? 1 : 0, s_Strength);
 #endif
 }
 
-int HapticFeedback::GetLevel()
+void HapticFeedback::SetEnabled(bool enabled)
 {
-    LoadLevel();
-    return s_Level;
-}
-
-void HapticFeedback::SetLevel(int level)
-{
-    if (level < HapticLevel_Off || level > HapticLevel_Strong) level = HapticLevel_Strong;
-    s_Loaded = true;
-    s_Level = level;
-    PortSettings::SetInt("rumble", level);
-    ApplyLevelToBrowser();
+    Load();
+    s_Enabled = enabled;
+    PortSettings::SetBool("rumble", enabled);
+    ApplyToBrowser();
 #ifndef __EMSCRIPTEN__
-    if (level == HapticLevel_Off) SdlGamepadInput::Rumble(0, 0.0f, 0.0f);   // stop a running one
+    if (!enabled) SdlGamepadInput::Rumble(0, 0.0f, 0.0f);   // stop a running one
 #endif
+}
+
+bool HapticFeedback::IsEnabled()
+{
+    Load();
+    return s_Enabled;
+}
+
+int HapticFeedback::GetStrength()
+{
+    Load();
+    return s_Strength;
+}
+
+void HapticFeedback::SetStrength(int percent)
+{
+    Load();
+    s_Strength = ClampStrength(percent);
+    PortSettings::SetInt("rumble_strength", s_Strength);
+    ApplyToBrowser();
 }
 
 void HapticFeedback::Trigger(HapticPreset preset, int gamepadIndex)
@@ -115,21 +134,7 @@ void HapticFeedback::TriggerCustom(int durationMs, float weakMagnitude, float st
     }, gamepadIndex, durationMs, weakMagnitude, strongMagnitude);
 #else
     (void)gamepadIndex;
-    if (s_Level == HapticLevel_Weak)
-    {
-        weakMagnitude *= kWeakScale;
-        strongMagnitude *= kWeakScale;
-    }
-    SdlGamepadInput::Rumble(durationMs, weakMagnitude, strongMagnitude);
+    const float scale = s_Strength / 100.0f;
+    SdlGamepadInput::Rumble(durationMs, weakMagnitude * scale, strongMagnitude * scale);
 #endif
-}
-
-void HapticFeedback::SetEnabled(bool enabled)
-{
-    SetLevel(enabled ? HapticLevel_Strong : HapticLevel_Off);
-}
-
-bool HapticFeedback::IsEnabled()
-{
-    return GetLevel() != HapticLevel_Off;
 }

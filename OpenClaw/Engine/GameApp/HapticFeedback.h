@@ -17,32 +17,32 @@ enum class HapticPreset : uint8_t
     Step
 };
 
-// Controller vibration strength, Options > Controls (saved in
-// port_settings.txt as rumble=0/1/2).
-enum HapticLevel
-{
-    HapticLevel_Off = 0,
-    HapticLevel_Weak = 1,
-    HapticLevel_Strong = 2   // the preset values as they are (default)
-};
-
+// Controller vibration. Options > Controls: on / off and a strength slider
+// (10-100 %, 100 = the presets as they are). Saved in port_settings.txt as
+// rumble=0/1 and rumble_strength=10..100.
 class HapticFeedback
 {
 public:
+    static const int kMinStrength = 10;
+    static const int kMaxStrength = 100;
+    static const int kStrengthStep = 10;
+
     static void Trigger(HapticPreset preset, int gamepadIndex = 0);
     static void TriggerCustom(int durationMs, float weakMagnitude, float strongMagnitude, int gamepadIndex = 0);
+
     static void SetEnabled(bool enabled);
     static bool IsEnabled();
 
-    static int GetLevel();
-    static void SetLevel(int level);
+    static int GetStrength();
+    static void SetStrength(int percent);
 
 private:
-    static void LoadLevel();
-    static void ApplyLevelToBrowser();
+    static void Load();
+    static void ApplyToBrowser();
 
     static bool s_Loaded;
-    static int s_Level;
+    static bool s_Enabled;
+    static int s_Strength;
 };
 
 #endif // HAPTICFEEDBACK_H_

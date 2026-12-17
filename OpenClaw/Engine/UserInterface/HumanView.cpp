@@ -1922,8 +1922,18 @@ void HumanView::SetRumbleDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Set_Rumble> pCast = static_pointer_cast<EventData_Menu_Set_Rumble>(pEventData);
     if (!pCast) return;
-    HapticFeedback::SetLevel(pCast->GetLevel());
+    if (pCast->GetEnabled() >= 0) HapticFeedback::SetEnabled(pCast->GetEnabled() != 0);
+    if (pCast->GetStrength() >= 0) HapticFeedback::SetStrength(pCast->GetStrength());
+    if (pCast->GetDelta() != 0)
+    {
+        // (the slider moves only while vibration is on, like the volume ones)
+        if (!HapticFeedback::IsEnabled()) return;
+        const int before = HapticFeedback::GetStrength();
+        HapticFeedback::SetStrength(before + pCast->GetDelta());
+        if (HapticFeedback::GetStrength() == before) return;   // already at the end
+    }
     // A short buzz at the new strength, so the player feels what they picked
+    // (nothing when it was just switched off)
     HapticFeedback::Trigger(HapticPreset::Heavy);
 }
 
