@@ -59,6 +59,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Ruch jak w oryginale: cios wciśnięty w tej samej klatce co lewo/prawo, gdy Claw stoi, przepada – Claw po prostu rusza (sprawdzone w CLAW.EXE; cios klatkę później albo w biegu działa) | 3d3cdaf2 |
 | [ ] | Katherine na start walki jak w oryginale: pierwszy bicz zaraz po wylądowaniu Clawa (było 1,5 s czekania i odejście w bok); między biczami stoi i co 100 ms decyduje od nowa – bicz co ok. 0,7 s (było: animacja bicza kręciła się dalej, bicz co ok. 1 s); salta w walkach znowu się zdarzają | 521a763d |
 | [ ] | Tester: w logu obserwowanych obiektów numer klatki animacji (`fr=`) | 6fe67721 |
+| [ ] | [skrypty] Buildy Windows w `builds\reclaw-windows-<nazwa>`: `-experimental` (stara fizyka Box2D, Comparision-main-experimental.bat) i `-nobox-newphysics` (build bez Box2D z GitHub Actions, nowa fizyka tiles5, Comparision-newphysics.bat); stare foldery przenoszone same; zapis ustawiany raz na 100 % (wszystkie poziomy i punkty kontrolne, każdy poziom trudności, gra ukończona, bossowie; ponownie: usuń `save\.zapis-100`) | ce84b757 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
