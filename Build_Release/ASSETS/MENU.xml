@@ -3828,6 +3828,21 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            <Name>LANG_MOVIES_RU-ALT</Name>
+            <GameFontText en="MOVIE LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK FILMÓW: ROSYJSKI ALTERNATYWNY</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:ru-alt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
             <Name>LANG_MOVIES_JP</Name>
             <GameFontText en="MOVIE LANGUAGE: JAPANESE">JĘZYK FILMÓW: JAPOŃSKI</GameFontText>
             <GameFontScale>80</GameFontScale>

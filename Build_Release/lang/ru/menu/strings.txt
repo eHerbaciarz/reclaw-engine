@@ -308,4 +308,5 @@ MOVIE LANGUAGE: SPANISH = Язык видео: испанский
 MOVIE LANGUAGE: ITALIAN = Язык видео: итальянский
 MOVIE LANGUAGE: PORTUGUESE = Язык видео: португальский
 MOVIE LANGUAGE: RUSSIAN = Язык видео: русский
+MOVIE LANGUAGE: RUSSIAN ALTERNATIVE = Язык видео: русский альтернативный
 MOVIE LANGUAGE: JAPANESE = Язык видео: японский

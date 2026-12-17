@@ -12,6 +12,18 @@ Kolejność szukania dla filmu nr XX (numeracja jak na stronie „Odtwórz film�
 3. `movies/movie_XX.mpg` – MPEG-1 + MP2 (każda wersja),
 4. oryginał z `CLAW.FEC`.
 
+Pliki mogą leżeć w folderze języka: `movies/<język>/` (wielkość liter bez
+znaczenia, np. `movies/PL/`, `movies/EN/`, `movies/JP/`). Najpierw szukany jest
+folder języka filmów z Opcje → Język (albo języka gry), potem sam `movies/`,
+na końcu oryginał z `CLAW.FEC`. Dodatkowy folder `movies/RU-ALT/` to
+„Russian Alternative” – osobna pozycja w przełączniku Język filmów.
+
+Działają też nazwy z Crazy Hooka: `CLAW0.avi` … `CLAW8.avi` to filmy 1–9
+(`CLAW0` – wstęp, `CLAW8` – zakończenie); film 0 (logo) zostaje z `CLAW.FEC`.
+Brakujący plik (np. `RU/CLAW3.avi`) = oryginał z `CLAW.FEC`.
+Uwaga: filmy Crazy Hooka mają inną długość niż oryginały (np. `CLAW3` 111 s
+zamiast 141 s), więc napisy zrobione do oryginałów mogą się rozjechać.
+
 Napisy jak dla oryginałów: `lang/<język>/subtitles/movies/movie_XX.srt`,
 albo obok filmu: `movies/movie_XX_<język>.srt` (np. `movie_01_pl.srt`) lub
 `movies/movie_XX.srt`. Widać je, gdy napisy są włączone w opcjach.

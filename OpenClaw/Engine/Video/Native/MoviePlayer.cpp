@@ -623,7 +623,9 @@ namespace
     // <ReClaw folder>/movies/movie_XX.mp4 (H.264 + AAC) or movie_XX.avi (Xvid +
     // MP3, as Crazy Hook plays them) - both builds with FFmpeg - or
     // movie_XX.mpg (MPEG-1 + MP2, everywhere) replace movie XX of CLAW.FEC.
-    // Guidelines: docs/FILMY.md. (isMp4: played by FFmpeg)
+    // Crazy Hook's names work too: CLAW0.avi .. CLAW8.avi are movies 1..9
+    // (movie 0, the logo, has none). Guidelines: docs/FILMY.md.
+    // (isMp4: played by FFmpeg)
     std::string RemasterPath(int index, bool* isMp4)
     {
         if (!Platform::SupportsRemasteredMovies()) return "";
@@ -640,18 +642,26 @@ namespace
         char name[32];
         for (const std::string& dir : dirs)
         {
-            if (RemasterMovies::HasFfmpeg())
+            for (int crazyHook = 0; crazyHook < 2; ++crazyHook)
             {
-                for (const char* ext : { "mp4", "avi" })
+                if (crazyHook && index < 1) break;
+                auto fileName = [&](const char* ext)
                 {
-                    snprintf(name, sizeof(name), "movie_%02d.%s", index, ext);
-                    std::string p = FindChild(dir, name);
-                    if (!p.empty() && IsFile(p)) { *isMp4 = true; return p; }
+                    if (crazyHook) snprintf(name, sizeof(name), "claw%d.%s", index - 1, ext);
+                    else snprintf(name, sizeof(name), "movie_%02d.%s", index, ext);
+                    return std::string(name);
+                };
+                if (RemasterMovies::HasFfmpeg())
+                {
+                    for (const char* ext : { "mp4", "avi" })
+                    {
+                        std::string p = FindChild(dir, fileName(ext));
+                        if (!p.empty() && IsFile(p)) { *isMp4 = true; return p; }
+                    }
                 }
+                std::string p = FindChild(dir, fileName("mpg"));
+                if (!p.empty() && IsFile(p)) { *isMp4 = false; return p; }
             }
-            snprintf(name, sizeof(name), "movie_%02d.mpg", index);
-            std::string p = FindChild(dir, name);
-            if (!p.empty() && IsFile(p)) { *isMp4 = false; return p; }
         }
         return "";
     }
