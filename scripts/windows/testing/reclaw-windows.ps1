@@ -1,10 +1,14 @@
 ﻿# ReClaw dla Windows z wybranej gałęzi: pobranie, dane gry, uruchomienie
 # (samo albo obok oryginalnego Pazura - do nagrań porównawczych).
 #
-#  1. Pobiera najnowszą paczkę ReClaw dla Windows z gałęzi -Galaz z GitHuba
+#  1. Pobiera najnowszą paczkę ReClaw dla Windows (-Paczka: zwykła z Box2D albo
+#     reclaw-windows-nobox-x86_64 bez Box2D) z gałęzi -Galaz z GitHuba
 #     (tylko gdy jest nowsza niż ta, którą już masz) do
-#     builds\reclaw-windows\<Nazwa> (zapisy i ustawienia w save\ zostają).
-#  2. Raz kopiuje do niej zapis z builds\save (wszystko odblokowane).
+#     builds\reclaw-windows-<Nazwa> (zapisy i ustawienia w save\ zostają;
+#     stary folder builds\reclaw-windows\<Nazwa> jest przenoszony).
+#  2. Raz kopiuje do niej zapis z builds\save, potem raz ustawia zapis na 100 %
+#     (wszystkie poziomy i punkty kontrolne na każdym poziomie trudności, gra
+#     ukończona, wszyscy bossowie; ponownie: usuń save\.zapis-100).
 #  3. Podpina dane gry z oryginału (builds\crazyhook-windows: CLAW.REZ albo Assets).
 #  4. -Porownanie: uruchamia oryginał (plik .exe w builds\crazyhook-windows) i ReClaw w trybie
 #     lustra (okno 4:3, powtarza klawisze z okna oryginału), obok siebie.
@@ -14,7 +18,7 @@
 # (gh auth login) - paczki z GitHub Actions pobiera się tylko po zalogowaniu.
 #
 # Uruchamiaj przez main*.bat / Comparision-*.bat albo:
-#   powershell -ExecutionPolicy Bypass -File reclaw-windows.ps1 -Galaz claw-main -Nazwa main [-Porownanie] [-BezPobierania] [-Fizyka tiles]
+#   powershell -ExecutionPolicy Bypass -File reclaw-windows.ps1 -Galaz claw-main -Nazwa main [-Paczka reclaw-windows-nobox-x86_64] [-Porownanie] [-BezPobierania] [-Fizyka tiles5]
 #
 # -Fizyka tiles: nowa fizyka na kafelkach (docs/FIZYKA_KAFELKI.md) bez zmiany
 # config.xml, plus nagrywanie przycisków do save\rec_*.txt (dla testera).
@@ -24,6 +28,7 @@ param(
     [string]$Repo = "eHerbaciarz/reclaw-engine",
     [string]$Galaz = "claw-experimental",
     [string]$Nazwa = "experimental",
+    [string]$Paczka = "reclaw-windows-x86_64",
     [switch]$Porownanie,
     [switch]$BezPobierania,
     [string]$Fizyka = ""
@@ -41,7 +46,19 @@ if (Test-Path $Oryginal) {
     if (-not $OryginalExe) { $OryginalExe = $exes | Where-Object { $_.Name -match '(?i)claw|crazy' } | Select-Object -First 1 }
     if (-not $OryginalExe -and @($exes).Count -eq 1) { $OryginalExe = $exes | Select-Object -First 1 }
 }
-$ReClawDir = Join-Path $Folder "builds\reclaw-windows\$Nazwa"
+$ReClawDir = Join-Path $Folder "builds\reclaw-windows-$Nazwa"
+# dawny uklad: builds\reclaw-windows\<Nazwa> - przeniesiony raz (z zapisami)
+$StaryDir = Join-Path $Folder "builds\reclaw-windows\$Nazwa"
+if ((Test-Path $StaryDir) -and -not (Test-Path $ReClawDir)) {
+    Get-Process ReClaw -ErrorAction SilentlyContinue |
+        Where-Object { $_.Path -and $_.Path.StartsWith($StaryDir, [StringComparison]::OrdinalIgnoreCase) } |
+        Stop-Process -Force
+    Start-Sleep -Milliseconds 500
+    Move-Item $StaryDir $ReClawDir
+    Write-Host "Przeniesiono $StaryDir -> $ReClawDir"
+    $staryRodzic = Join-Path $Folder "builds\reclaw-windows"
+    if (-not (Get-ChildItem $staryRodzic -Force -ErrorAction SilentlyContinue)) { Remove-Item $staryRodzic -Force }
+}
 $SaveSrc = Join-Path $Folder "builds\save"
 $Tmp = Join-Path $env:TEMP "reclaw-pobieranie-$Nazwa"
 
@@ -111,7 +128,7 @@ if (-not $BezPobierania) {
         $aj = cmd /c "gh api `"repos/$Repo/actions/runs/$($run.id)/artifacts?per_page=50`" 2>nul"
         if ($LASTEXITCODE -ne 0) { continue }
         $art = ($aj | ConvertFrom-Json).artifacts |
-            Where-Object { $_.name -eq "reclaw-windows-x86_64" -and -not $_.expired } | Select-Object -First 1
+            Where-Object { $_.name -eq $Paczka -and -not $_.expired } | Select-Object -First 1
         if ($art) { break }
         $bezPaczki += "$($run.head_sha.Substring(0,7)) ($($run.created_at), $($run.conclusion))"
     }
@@ -140,7 +157,7 @@ if (-not $BezPobierania) {
 
         Krok "Rozpakowuje"
         Expand-Archive $zip -DestinationPath $Tmp -Force
-        $wewn = Get-ChildItem $Tmp -Filter "reclaw-windows-x86_64.zip" -Recurse | Select-Object -First 1
+        $wewn = Get-ChildItem $Tmp -Filter "$Paczka.zip" -Recurse | Select-Object -First 1
         if ($wewn) { Expand-Archive $wewn.FullName -DestinationPath $Tmp -Force }
         $pkg = Get-ChildItem $Tmp -Directory -Recurse | Where-Object { Test-Path (Join-Path $_.FullName "ReClaw.exe") } | Select-Object -First 1
         if (-not $pkg) { throw "W paczce nie ma ReClaw.exe." }
@@ -172,6 +189,52 @@ if (-not (Test-Path $saveZnacznik)) {
     } else {
         Write-Host "Brak $SaveSrc - zapis nie skopiowany." -ForegroundColor Yellow
     }
+}
+
+# --- 2b. Zapis na 100 % (raz) ----------------------------------------------------
+# SAVES*.XML: 14 poziomow, punkty kontrolne 0-2 (jak w trybie "wszystkie poziomy");
+# port_settings.txt: gra ukonczona, wszyscy bossowie (Kody - kod Konami - nie sa zapisywane)
+$zapis100 = Join-Path $saveDst ".zapis-100"
+if (-not (Test-Path $zapis100)) {
+    Krok "Ustawiam zapis na 100 % (jednorazowo)"
+    New-Item -ItemType Directory $saveDst -Force | Out-Null
+    $poziomy = @("La Roca", "Battlements", "Thief's Forest", "Dark Woods", "Town", "Puerto De Lobo", "Docks",
+                 "Shipyards", "Pirate's Cove", "Cliffs", "Caverns", "Undersea Caves", "Tiger Island", "Temple")
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.AppendLine("<GameSaves>")
+    for ($i = 0; $i -lt $poziomy.Count; $i++) {
+        [void]$sb.AppendLine("    <Level>")
+        [void]$sb.AppendLine("        <LevelNumber>$($i + 1)</LevelNumber>")
+        [void]$sb.AppendLine("        <LevelName>$($poziomy[$i])</LevelName>")
+        foreach ($cp in 0, 1, 2) {
+            [void]$sb.AppendLine("        <Checkpoint>")
+            [void]$sb.AppendLine("            <CheckpointNumber>$cp</CheckpointNumber>")
+            [void]$sb.AppendLine("            <Score>0</Score>")
+            [void]$sb.AppendLine("            <Health>100</Health>")
+            [void]$sb.AppendLine("            <Lives>3</Lives>")
+            [void]$sb.AppendLine("            <BulletCount>15</BulletCount>")
+            [void]$sb.AppendLine("            <MagicCount>5</MagicCount>")
+            [void]$sb.AppendLine("            <DynamiteCount>10</DynamiteCount>")
+            [void]$sb.AppendLine("        </Checkpoint>")
+        }
+        [void]$sb.AppendLine("    </Level>")
+    }
+    [void]$sb.AppendLine("</GameSaves>")
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    foreach ($plik in "SAVES.XML", "SAVES_EASY.XML", "SAVES_SUPEREASY.XML", "SAVES_HARD.XML") {
+        [System.IO.File]::WriteAllText((Join-Path $saveDst $plik), $sb.ToString(), $utf8)
+    }
+    # port_settings.txt: reszte ustawien zostawia
+    $ust = Join-Path $saveDst "port_settings.txt"
+    $linie = @()
+    if (Test-Path $ust) { $linie = @(Get-Content $ust | Where-Object { $_ -notmatch '^(game_completed|bosses_unlocked|boss_reached_\d+)=' }) }
+    if ($linie.Count -eq 0) { $linie = @("# ReClaw settings") }
+    $linie += "bosses_unlocked=1"
+    $linie += "game_completed=1"
+    foreach ($b in 1..14) { $linie += "boss_reached_$b=1" }
+    [System.IO.File]::WriteAllLines($ust, [string[]]$linie, $utf8)
+    Set-Content $zapis100 (Get-Date -Format 'yyyy-MM-dd HH:mm')
+    Write-Host "Zapis: 14 poziomow x 3 punkty kontrolne (wszystkie poziomy trudnosci), gra ukonczona, bossowie odblokowani."
 }
 
 # --- 3. Dane gry ---------------------------------------------------------------

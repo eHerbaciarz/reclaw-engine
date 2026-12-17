@@ -12,9 +12,15 @@ Windows (paczka z GitHub Actions; raz: winget install --id GitHub.cli i gh auth 
       najnowszy ReClaw z claw-main / claw-main-test / claw-experimental, samo okno
   Comparision-main.bat / Comparision-main-test.bat / Comparision-main-experimental.bat
       to samo, ale obok oryginału (builds\crazyhook-windows), ReClaw powtarza klawisze
-  Buildy: builds\reclaw-windows\main, \main-test, \experimental
+  Comparision-newphysics.bat
+      claw-experimental BEZ Box2D (nowa fizyka na kafelkach, tiles5 - jak na PS2) obok oryginału
+  Buildy: builds\reclaw-windows-main, -main-test, -experimental (stara fizyka Box2D),
+          -nobox-newphysics (nowa fizyka); stare foldery builds\reclaw-windows\<nazwa>
+          skrypt przenosi sam (z zapisami)
   Zapis: zawartość builds\save jest kopiowana raz do save\ każdego buildu
-         (ponownie: usuń save\.zapis-skopiowany w danym buildzie)
+         (ponownie: usuń save\.zapis-skopiowany w danym buildzie), potem raz ustawiany
+         na 100 %: wszystkie poziomy i punkty kontrolne (każdy poziom trudności), gra
+         ukończona, bossowie odblokowani (ponownie: usuń save\.zapis-100)
   Oryginał i dane gry: builds\crazyhook-windows (program .exe, CLAW.REZ albo folder Assets)
 
 Bossowie - szybki test oryginał vs ReClaw

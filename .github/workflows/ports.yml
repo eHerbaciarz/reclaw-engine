@@ -277,6 +277,9 @@ jobs:
           fi
           cmake -S platform/linux -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINGW_PREFIX=/mingw64
           cmake --build build-win
+          # the same game without Box2D (tile physics tiles5 only, as on PS2) - for comparisons
+          cmake -S platform/linux -B build-win-nobox -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINGW_PREFIX=/mingw64 -DRECLAW_NO_BOX2D=ON
+          cmake --build build-win-nobox
       - name: Package
         run: |
           PKG=dist/reclaw-windows-x86_64
@@ -291,10 +294,22 @@ jobs:
           cp platform/windows/README.txt "$PKG/"
           cp platform/windows/ReClaw-mirror.bat "$PKG/"
           (cd dist && zip -q -r reclaw-windows-x86_64.zip reclaw-windows-x86_64)
+          # without Box2D: the same package, its own ReClaw.exe, config.xml with tiles5
+          NB=dist/reclaw-windows-nobox-x86_64
+          cp -r "$PKG" "$NB"
+          cp build-win-nobox/openclaw.exe "$NB/ReClaw.exe"
+          strip "$NB/ReClaw.exe"
+          sed -i 's|<PhysicsEngine>[^<]*</PhysicsEngine>|<PhysicsEngine>tiles5</PhysicsEngine>|' "$NB/config.xml"
+          grep -q '<PhysicsEngine>tiles5</PhysicsEngine>' "$NB/config.xml"
+          (cd dist && zip -q -r reclaw-windows-nobox-x86_64.zip reclaw-windows-nobox-x86_64)
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-windows-x86_64
           path: dist/reclaw-windows-x86_64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reclaw-windows-nobox-x86_64
+          path: dist/reclaw-windows-nobox-x86_64.zip
 
   vita:
     name: PlayStation Vita (.vpk)
