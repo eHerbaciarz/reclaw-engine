@@ -228,3 +228,4 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | Skrypty: oryginał z builds\crazyhook-windows, ps-test → ps2-test | c6798a7 |
 | [ ] | Skrypty: paczka Windows szukana w buildach danej gałęzi (wcześniej starsze gałęzie ginęły za 50 najnowszymi paczkami); komunikat, gdy Windows się nie zbudował | f235370 |
 | [ ] | Nowy zestaw skryptów testowych (main / main-test / experimental, Switch / PS2 / Dreamcast) i gałęzie claw-main-test, claw-switch, claw-dreamcast | 3f5ab16, 328a568 |
+| [ ] | Filmy w folderach języków jak w Crazy Hooku: `movies/PL/`, `movies/EN/`… (wielkie litery też), pliki `CLAW0.avi`–`CLAW8.avi` = filmy 1–9 (logo z CLAW.FEC), brakujący plik = oryginał; `movies/RU-ALT/` jako „Russian Alternative” w przełączniku Język filmów | 99bcc20e |
