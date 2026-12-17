@@ -366,7 +366,13 @@ ScreenElementScoreScreen::~ScreenElementScoreScreen()
 
 void ScreenElementScoreScreen::VOnUpdate(uint32 msDiff)
 {
-    m_pProcessMgr->UpdateProcesses(msDiff);
+    // LoadNextLevel() deletes the process manager when the player leaves the
+    // screen, but the screen is still updated until the next level replaces it.
+    // Without this check the game crashed on the first press after the score.
+    if (m_pProcessMgr)
+    {
+        m_pProcessMgr->UpdateProcesses(msDiff);
+    }
 
     Scene::OnUpdate(msDiff);
 }
@@ -447,6 +453,11 @@ bool ScreenElementScoreScreen::VOnEvent(SDL_Event& evt)
 
 void ScreenElementScoreScreen::ForceNextState()
 {
+    if (!m_pProcessMgr)
+    {
+        return;
+    }
+
     if (m_State == ScoreScreenState_Intro)
     {
         // Kill all pending processes
@@ -561,7 +572,7 @@ void ScreenElementScoreScreen::LoadNextLevel()
 
 void ScreenElementScoreScreen::FinishedLoadingRowDelegate(IEventDataPtr pEventData)
 {
-    if (m_State == ScoreScreenState_Finished)
+    if (!m_pProcessMgr || m_State == ScoreScreenState_Finished)
     {
         return;
     }
@@ -588,8 +599,9 @@ void ScreenElementScoreScreen::FinishedLoadingRowDelegate(IEventDataPtr pEventDa
 
 void ScreenElementScoreScreen::ScoreScreenFinishedIntroDelegate(IEventDataPtr pEventData)
 {
-    // Already loaded score screen ?
-    if (m_State == ScoreScreenState_SpawningScoreRows ||
+    // Already loaded score screen (or already left it)?
+    if (!m_pProcessMgr ||
+        m_State == ScoreScreenState_SpawningScoreRows ||
         m_State == ScoreScreenState_Finished)
     {
         return;
@@ -854,6 +866,10 @@ bool ScreenElementScoreScreen::Initialize(TiXmlElement* pScoreScreenRootElem)
 
 void ScreenElementScoreScreen::QueueDelayedProcess(StrongProcessPtr pProcess, int delay)
 {
+    if (!m_pProcessMgr)
+    {
+        return;
+    }
     StrongProcessPtr pDelayProc = StrongProcessPtr(new DelayedProcess(delay));
     pDelayProc->AttachChild(pProcess);
     m_pProcessMgr->AttachProcess(pDelayProc);

@@ -169,16 +169,35 @@ void ActorController::OnUpdate(uint32 msDiff)
         }
     }
 
-    // Gamepad analog stick movement (combines with keyboard)
-    if (fabs(m_GamepadMoveX) > 0.01f)
+    // Gamepad analog stick movement (combines with keyboard).
+    // A thumbstick is never exactly vertical or horizontal: pushing "up" always
+    // leans a little sideways, which used to walk Claw off a ladder or rope.
+    // So a stick that points mostly up/down is read as only up/down, and one
+    // that points mostly left/right as only left/right (a +-27 degree zone
+    // around each direction; real diagonals are left alone).
+    float stickX = m_GamepadMoveX;
+    float stickY = m_GamepadMoveY;
     {
-        moveX += m_GamepadMoveX * m_Speed * (float)msDiff;
+        const float absX = fabs(stickX);
+        const float absY = fabs(stickY);
+        if (absY > 0.3f && absX < absY * 0.5f)
+        {
+            stickX = 0.0f;
+        }
+        else if (absX > 0.3f && absY < absX * 0.5f)
+        {
+            stickY = 0.0f;
+        }
+    }
+    if (fabs(stickX) > 0.01f)
+    {
+        moveX += stickX * m_Speed * (float)msDiff;
     }
     // Left stick Y: used for climbing and looking up/down (not jumping - use A button)
-    if (fabs(m_GamepadMoveY) > 0.3f)
+    if (fabs(stickY) > 0.3f)
     {
         // Analog climbing/looking (negative Y = up = climb up/look up, positive Y = down = climb down/duck)
-        climbY += m_GamepadMoveY * 5.0f;
+        climbY += stickY * 5.0f;
     }
 
     // Claw walks slower while carrying a powder keg.
