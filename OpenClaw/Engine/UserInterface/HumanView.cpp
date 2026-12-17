@@ -946,6 +946,8 @@ void HumanView::RegisterAllDelegates()
     IEventMgr::Get()->VAddListener(MakeDelegate(
         this, &HumanView::SetDifficultyDelegate), EventData_Menu_Set_Difficulty::sk_EventType);
     IEventMgr::Get()->VAddListener(MakeDelegate(
+        this, &HumanView::SetRumbleDelegate), EventData_Menu_Set_Rumble::sk_EventType);
+    IEventMgr::Get()->VAddListener(MakeDelegate(
         this, &HumanView::WorldFinishedLoadingDelegate), EventData_World_Finished_Loading::sk_EventType);
     IEventMgr::Get()->VAddListener(MakeDelegate(
         this, &HumanView::ResetSaveProgressFromManageSavesDelegate), EventData_Reset_Save_Progress_From_Manage_Saves::sk_EventType);
@@ -1029,6 +1031,8 @@ void HumanView::RemoveAllDelegates()
         this, &HumanView::SetMenuFontDelegate), EventData_Menu_Set_Menu_Font::sk_EventType);
     IEventMgr::Get()->VRemoveListener(MakeDelegate(
         this, &HumanView::SetDifficultyDelegate), EventData_Menu_Set_Difficulty::sk_EventType);
+    IEventMgr::Get()->VRemoveListener(MakeDelegate(
+        this, &HumanView::SetRumbleDelegate), EventData_Menu_Set_Rumble::sk_EventType);
     IEventMgr::Get()->VRemoveListener(MakeDelegate(
         this, &HumanView::WorldFinishedLoadingDelegate), EventData_World_Finished_Loading::sk_EventType);
     IEventMgr::Get()->VRemoveListener(MakeDelegate(
@@ -1912,6 +1916,15 @@ void HumanView::SetDifficultyDelegate(IEventDataPtr pEventData)
     // Every difficulty has its own progress: load its saves file
     if (g_pApp->GetGameLogic()) g_pApp->GetGameLogic()->ReloadSaves();
     LOG_WARNING(std::string("Difficulty: ") + Difficulty::Name(Difficulty::Get()));
+}
+
+void HumanView::SetRumbleDelegate(IEventDataPtr pEventData)
+{
+    shared_ptr<EventData_Menu_Set_Rumble> pCast = static_pointer_cast<EventData_Menu_Set_Rumble>(pEventData);
+    if (!pCast) return;
+    HapticFeedback::SetLevel(pCast->GetLevel());
+    // A short buzz at the new strength, so the player feels what they picked
+    HapticFeedback::Trigger(HapticPreset::Heavy);
 }
 
 void HumanView::SetMenuFontDelegate(IEventDataPtr pEventData)

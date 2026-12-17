@@ -466,6 +466,13 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
         ParseValueFromXmlElem(&difficulty, pElem->FirstChildElement("Difficulty"));
         pEventData.reset(new EventData_Menu_Set_Difficulty(difficulty));
     }
+    else if (eventType == "SetRumble")
+    {
+        // Options > Controls > Vibration: <Level>0</Level> off, 1 weak, 2 strong
+        int level = 2;
+        ParseValueFromXmlElem(&level, pElem->FirstChildElement("Level"));
+        pEventData.reset(new EventData_Menu_Set_Rumble(level));
+    }
     else if (eventType == "SetMenuFont")
     {
         // <IsReclaw>true</IsReclaw>: set at once (drawing reads it every frame)
@@ -2348,7 +2355,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             m_bVisible = (bool)EM_ASM_INT({ return window.forceOriginalAspect ? 1 : 0; });
 #endif
         }
-        else if (conditionTypeStr.compare(0, 9, "ViewZoom:") == 0)
+        else if (conditionTypeStr.compare(0, 9, "ViewZoom:") == 0 || conditionTypeStr.compare(0, 7, "Rumble:") == 0)
         {
             ReEvaluateVisibilityCondition();
         }
@@ -2844,6 +2851,11 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         const std::string code = m_VisibilityConditionType.substr(18);
         for (const GameLanguages::Entry& e : GameLanguages::Available())
             if (e.code == code) m_bVisible = true;
+    }
+    else if (m_VisibilityConditionType.compare(0, 7, "Rumble:") == 0)
+    {
+        // Options > Controls: the item of the current vibration strength
+        m_bVisible = atoi(m_VisibilityConditionType.c_str() + 7) == HapticFeedback::GetLevel();
     }
     else if (m_VisibilityConditionType.compare(0, 9, "ViewZoom:") == 0)
     {

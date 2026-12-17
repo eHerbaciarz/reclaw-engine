@@ -146,6 +146,7 @@ protected:
     void SetFpsCounterDelegate(IEventDataPtr pEventData);
     void SetMenuFontDelegate(IEventDataPtr pEventData);
     void SetDifficultyDelegate(IEventDataPtr pEventData);
+    void SetRumbleDelegate(IEventDataPtr pEventData);
     void OnCheatKey(CheatCode::Key key);
     bool OnMenuCheatKey(CheatCode::Key key);
     void StartRaceDelegate(IEventDataPtr pEventData);

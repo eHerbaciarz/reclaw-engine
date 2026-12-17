@@ -2565,6 +2565,30 @@ private:
 };
 
 //---------------------------------------------------------------------------------------------------------------------
+// EventData_Menu_Set_Rumble
+// Options > Controls > Vibration: 0 off, 1 weak, 2 strong (HapticFeedback.h)
+//---------------------------------------------------------------------------------------------------------------------
+class EventData_Menu_Set_Rumble : public BaseEventData
+{
+public:
+    static const EventType sk_EventType;
+
+    explicit EventData_Menu_Set_Rumble(int level = 2) : m_Level(level) { }
+
+    int GetLevel() const { return m_Level; }
+
+    virtual const EventType& VGetEventType(void) const { return sk_EventType; }
+    virtual IEventDataPtr VCopy() const { return IEventDataPtr(new EventData_Menu_Set_Rumble(m_Level)); }
+    virtual void VSerialize(std::ostringstream& out) const { }
+    virtual void VDeserialize(std::istringstream& in) { }
+
+    virtual const char* GetName(void) const { return "EventData_Menu_Set_Rumble"; }
+
+private:
+    int m_Level;
+};
+
+//---------------------------------------------------------------------------------------------------------------------
 // EventData_Menu_Set_Menu_Font
 // Options > Graphics > Font: classic (the game's pictures) or ReClaw.
 //---------------------------------------------------------------------------------------------------------------------

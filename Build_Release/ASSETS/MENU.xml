@@ -3240,7 +3240,113 @@
             <State>Disabled</State>
             <DisabledImage>/CONTROLS/controls_{platform}_{lang}.png</DisabledImage>
             <GameFontControls />
-            <Position x="20" y="150" />
+            <Position x="20" y="145" />
+        </MenuItem>
+        <!-- ReClaw: controller vibration off / weak / strong (HapticFeedback, port_settings.txt rumble=0/1/2); a click picks the next one -->
+        <MenuItem>
+            <Name>RUMBLE_OFF_BUTTON</Name>
+            <GameFontText en="VIBRATION: OFF">WIBRACJE: NIE</GameFontText>
+            <GameFontScale>90</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Rumble:0</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="390" align="center" />
+            <GeneratedEvent>
+                <Type>SetRumble</Type>
+                <Level>1</Level>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>RUMBLE_OFF_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>RUMBLE_OFF_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>RUMBLE_WEAK_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>RUMBLE_WEAK_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>RUMBLE_WEAK_BUTTON</Name>
+            <GameFontText en="VIBRATION: WEAK">WIBRACJE: SŁABE</GameFontText>
+            <GameFontScale>90</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Rumble:1</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="390" align="center" />
+            <GeneratedEvent>
+                <Type>SetRumble</Type>
+                <Level>2</Level>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>RUMBLE_WEAK_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>RUMBLE_WEAK_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>RUMBLE_STRONG_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>RUMBLE_STRONG_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>RUMBLE_STRONG_BUTTON</Name>
+            <GameFontText en="VIBRATION: STRONG">WIBRACJE: SILNE</GameFontText>
+            <GameFontScale>90</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Rumble:2</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="390" align="center" />
+            <GeneratedEvent>
+                <Type>SetRumble</Type>
+                <Level>0</Level>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>RUMBLE_STRONG_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>RUMBLE_STRONG_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>RUMBLE_OFF_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>RUMBLE_OFF_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
         </MenuItem>
         <MenuItem>
             <Name>BACK_BUTTON</Name>
