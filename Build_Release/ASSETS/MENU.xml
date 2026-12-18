@@ -3302,8 +3302,8 @@
                 <State>Active</State>
             </GeneratedEvent>
         </MenuItem>
-        <MenuItem>
-            <!-- ReClaw (PC): the size the game draws at (list; at once, kept for the next start) -->
+        <!-- hidden for now (resolution, not tested enough) <MenuItem>
+            [note: ReClaw (PC): the size the game draws at (list; at once, kept for the next start) ]
             <Name>PC_RESOLUTION_BUTTON</Name>
             <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
             <Type>Button</Type>
@@ -3315,7 +3315,7 @@
             <GeneratedEvent>
                 <Type>OpenResolution</Type>
             </GeneratedEvent>
-        </MenuItem>
+        </MenuItem> -->
         <MenuItem>
             <!-- ReClaw (PC): window / fullscreen -->
             <Name>PC_FULLSCREEN_ON_BUTTON</Name>
