@@ -525,6 +525,11 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
     {
         pEventData.reset(new EventData_Menu_Open_Language());
     }
+    else if (eventType == "OpenResolution")
+    {
+        // Options > Graphics > Resolution (PC): the list (through the Language delegate)
+        pEventData.reset(new EventData_Menu_Open_Language("resolution"));
+    }
     else if (eventType == "CycleLanguage")
     {
         // Options > Language: <Setting>game / subtitles / movies</Setting>
@@ -2544,7 +2549,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         else if (conditionTypeStr.compare(0, 18, "LanguageAvailable:") == 0 ||
                  conditionTypeStr.compare(0, 5, "Cheat") == 0 || conditionTypeStr == "SpecialModeUnlocked" ||
                  conditionTypeStr == "FrontOn" || conditionTypeStr == "FrontOff" ||
-                 conditionTypeStr == "PcFullscreenOn" || conditionTypeStr == "PcFullscreenOff")
+                 conditionTypeStr == "PcFullscreenOn" || conditionTypeStr == "PcFullscreenOff" ||
+                 conditionTypeStr == "PcOnly")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -3037,6 +3043,14 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     {
         // Main menu > Quit: PC only, as in CLAW.EXE (the browser tab is
         // just closed, consoles go back with the system's own button)
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = true;
+#else
+        m_bVisible = false;
+#endif
+    }
+    else if (m_VisibilityConditionType == "PcOnly")
+    {
 #if defined(RECLAW_DESKTOP_FULLSCREEN)
         m_bVisible = true;
 #else

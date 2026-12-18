@@ -1207,6 +1207,25 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     }
   }
 #endif
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // Options > Graphics > Resolution: the chosen size instead of config.xml's, with the
+  // same view of the level (scale grows with the height); not over RECLAW_WINDOW
+  m_ConfigWindowWidth = m_GameOptions.windowWidth;
+  m_ConfigWindowHeight = m_GameOptions.windowHeight;
+  if (!getenv("RECLAW_WINDOW"))
+  {
+    int w = 0, h = 0;
+    if (sscanf(Resolution().c_str(), "%dx%d", &w, &h) == 2 && w >= 320 && h >= 240 &&
+        m_GameOptions.windowHeight > 0)
+    {
+      if (m_GameOptions.scale > 0.0) m_GameOptions.scale *= (double)h / m_GameOptions.windowHeight;
+      m_GameOptions.windowWidth = w;
+      m_GameOptions.windowHeight = h;
+      LOG_WARNING("Resolution " + ToStr(w) + "x" + ToStr(h) + " (Options > Graphics), scale " +
+                  ToStr(m_GameOptions.scale));
+    }
+  }
+#endif
 
 #ifdef __EMSCRIPTEN__
   // Default to 4:3 (640x480) in windowed mode
@@ -1620,6 +1639,37 @@ void BaseGameApp::SetFullscreen(bool on) {
   LOG_WARNING(std::string("Fullscreen ") + (on ? "on" : "off"));
 #else
   (void)on;
+#endif
+}
+
+std::string BaseGameApp::Resolution() {
+  return PortSettings::GetString("resolution", "");
+}
+
+void BaseGameApp::RunResolutionMenu() {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  static const char* kSizes[] = { "640x480", "800x600", "1024x768", "1280x720", "1280x960",
+                                  "1366x768", "1600x900", "1600x1200", "1920x1080", "2560x1440" };
+  const std::string current = Resolution();
+  const std::string configSize = ToStr(m_ConfigWindowWidth) + "x" + ToStr(m_ConfigWindowHeight);
+  RaceUi::ListScreen s;
+  s.title = Lang::Tr("Rozdzielczość", "Resolution");
+  std::vector<std::string> values = { "" };
+  s.items.push_back(std::string(Lang::Tr("Domyślna", "Default")) + " (" + configSize + ")");
+  for (const char* v : kSizes) { values.push_back(v); s.items.push_back(v); }
+  for (size_t i = 0; i < values.size(); ++i)
+    if (values[i] == current) { s.items[i] = "> " + s.items[i] + " <"; s.selected = (int)i; }
+  s.footer.push_back(Lang::Tr("Zmieni się po ponownym uruchomieniu gry.", "Changes when you restart the game."));
+  s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
+  const int choice = RaceUi::Run(m_pRenderer, s);
+  if (choice < 0 || choice >= (int)values.size() || values[choice] == current) return;
+  PortSettings::SetString("resolution", values[choice]);
+  LOG_WARNING("Resolution for the next start: " + (values[choice].empty() ? configSize + " (config.xml)" : values[choice]));
+  RaceUi::ShowMessage(m_pRenderer, s.title + ": " + (values[choice].empty() ? configSize : values[choice]),
+      { Lang::Tr("Gra uruchomi się w tej rozdzielczości przy następnym starcie.",
+                 "The game starts at this resolution next time."),
+        Lang::Tr("Widok planszy zostaje ten sam, zmienia się ostrość i wielkość okna.",
+                 "The view of the level stays the same; the sharpness and window size change.") });
 #endif
 }
 

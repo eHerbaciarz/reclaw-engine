@@ -2086,6 +2086,11 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Open_Language> pEvent =
         static_pointer_cast<EventData_Menu_Open_Language>(pEventData);
+    if (pEvent->GetCode() == "resolution")
+    {
+        g_pApp->RunResolutionMenu();
+        return;
+    }
     if (pEvent->GetCode().compare(0, 6, "cycle:") == 0)
     {
         // A switch of the Language page: the next choice, the page shows it
