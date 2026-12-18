@@ -61,6 +61,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Tester: w logu obserwowanych obiektów numer klatki animacji (`fr=`) | 6fe67721 |
 | [ ] | [skrypty] Buildy Windows w `builds\reclaw-windows-<nazwa>`: `-experimental` (stara fizyka Box2D, Comparision-main-experimental.bat) i `-nobox-newphysics` (build bez Box2D z GitHub Actions, nowa fizyka tiles5, Comparision-newphysics.bat); stare foldery przenoszone same; zapis ustawiany raz na 100 % (wszystkie poziomy i punkty kontrolne, każdy poziom trudności, gra ukończona, bossowie; ponownie: usuń `save\.zapis-100`) | ce84b757 |
 | [ ] | [skrypty] Porównanie z oryginałem: okno ReClaw tej samej wielkości co okno oryginału (mierzone, przy każdym skalowaniu Windows; było na sztywno 765x574 – dobre tylko przy 150 %) | 09910358 |
+| [ ] | [wspólne] Opcje > Język: przy jednej wersji danych gry „Język gry” pokazuje, jak dodać inną (CLAW.REZ i CLAW.FEC do `data\en\` itp.) – wcześniej przycisk nic nie robił | cfad75e7 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
