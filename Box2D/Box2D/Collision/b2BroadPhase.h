@@ -33,6 +33,11 @@ struct b2Pair
 /// The broad-phase is used for computing pairs and performing volume queries and ray casts.
 /// This broad-phase does not persist pairs. Instead, this reports potentially new pairs.
 /// It is up to the client to consume the new pairs and to track subsequent overlap.
+/// ReClaw: while true, static bodies' proxies skip the move buffer (see
+/// b2BroadPhase::CreateProxy). Only for statics made before the moving
+/// bodies near them: those find them when they are created.
+extern bool b2_staticProxiesSkipMove;
+
 class b2BroadPhase
 {
 public:
@@ -47,7 +52,14 @@ public:
 
 	/// Create a proxy with an initial AABB. Pairs are not reported until
 	/// UpdatePairs is called.
-	int32 CreateProxy(const b2AABB& aabb, void* userData);
+	/// ReClaw: bufferMove = false for a static body's proxy. Static proxies
+	/// never look for pairs themselves (the moving ones find them), but each
+	/// one went into the move buffer: a level's ~20000 tiles grew it to 256 KB
+	/// and the pair buffer with it - on the PS2 that did not fit (level 2: no
+	/// contacts at all, Claw fell through the floor).
+	int32 CreateProxy(const b2AABB& aabb, void* userData, bool bufferMove = true);
+	// (b2Fixture passes false for static bodies while b2_staticProxiesSkipMove
+	//  is set - the level's tiles, made before any moving body exists)
 
 	/// Destroy a proxy. It is up to the client to remove any pairs.
 	void DestroyProxy(int32 proxyId);

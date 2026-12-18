@@ -19,7 +19,11 @@ choose one in Options > Language (applied on the next start).
 Jeden folder na każdy język: data/pl/ - polskie wydanie, data/en/ - angielskie.
 EOF
 cat > "$DIR/movies/README.txt" <<'EOF'
-Remastered movies (not supported yet). / Zremasterowane filmy (jeszcze nieobsługiwane).
+Remastered movies: movie_01.mp4 / .avi / .mpg here or in a language folder
+(movies/PL/, movies/EN/, movies/RU-ALT/ ...); Crazy Hook's CLAW0.avi .. CLAW8.avi
+work as they are. Details: docs/FILMY.md.
+Zremasterowane filmy: tutaj albo w folderze języka (movies/PL/ ...); pliki
+CLAW0.avi .. CLAW8.avi z Crazy Hooka działają bez zmiany nazw.
 EOF
 cat > "$DIR/custom/README.txt" <<'EOF'
 Custom levels (.WWD). / Własne poziomy (.WWD).

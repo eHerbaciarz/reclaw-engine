@@ -1,0 +1,101 @@
+# Level 1: run right for 30 s firing the pistol every 0.4 s and jumping every 2 s
+# (invulnerable, infinite ammo): bullets hit soldiers, officers and crates.
+wait 2000
+level 1
+waitplay
+@30 cmd invulnerable
+@31 cmd InfiniteAmmo 1
+@60 log 250
+@90 down Right
+@100 tap Left Alt 80
+@124 tap Left Alt 80
+@148 tap Left Alt 80
+@157 tap Space 400
+@172 tap Left Alt 80
+@196 tap Left Alt 80
+@220 tap Left Alt 80
+@244 tap Left Alt 80
+@268 tap Left Alt 80
+@277 tap Space 400
+@292 tap Left Alt 80
+@316 tap Left Alt 80
+@340 tap Left Alt 80
+@364 tap Left Alt 80
+@388 tap Left Alt 80
+@397 tap Space 400
+@412 tap Left Alt 80
+@436 tap Left Alt 80
+@460 tap Left Alt 80
+@484 tap Left Alt 80
+@508 tap Left Alt 80
+@517 tap Space 400
+@532 tap Left Alt 80
+@556 tap Left Alt 80
+@580 tap Left Alt 80
+@604 tap Left Alt 80
+@628 tap Left Alt 80
+@637 tap Space 400
+@652 tap Left Alt 80
+@676 tap Left Alt 80
+@700 tap Left Alt 80
+@724 tap Left Alt 80
+@748 tap Left Alt 80
+@757 tap Space 400
+@772 tap Left Alt 80
+@796 tap Left Alt 80
+@820 tap Left Alt 80
+@844 tap Left Alt 80
+@868 tap Left Alt 80
+@877 tap Space 400
+@892 tap Left Alt 80
+@916 tap Left Alt 80
+@940 tap Left Alt 80
+@964 tap Left Alt 80
+@988 tap Left Alt 80
+@997 tap Space 400
+@1012 tap Left Alt 80
+@1036 tap Left Alt 80
+@1060 tap Left Alt 80
+@1084 tap Left Alt 80
+@1108 tap Left Alt 80
+@1117 tap Space 400
+@1132 tap Left Alt 80
+@1156 tap Left Alt 80
+@1180 tap Left Alt 80
+@1204 tap Left Alt 80
+@1228 tap Left Alt 80
+@1237 tap Space 400
+@1252 tap Left Alt 80
+@1276 tap Left Alt 80
+@1300 tap Left Alt 80
+@1324 tap Left Alt 80
+@1348 tap Left Alt 80
+@1357 tap Space 400
+@1372 tap Left Alt 80
+@1396 tap Left Alt 80
+@1420 tap Left Alt 80
+@1444 tap Left Alt 80
+@1468 tap Left Alt 80
+@1477 tap Space 400
+@1492 tap Left Alt 80
+@1516 tap Left Alt 80
+@1540 tap Left Alt 80
+@1564 tap Left Alt 80
+@1588 tap Left Alt 80
+@1597 tap Space 400
+@1612 tap Left Alt 80
+@1636 tap Left Alt 80
+@1660 tap Left Alt 80
+@1684 tap Left Alt 80
+@1708 tap Left Alt 80
+@1717 tap Space 400
+@1732 tap Left Alt 80
+@1756 tap Left Alt 80
+@1780 tap Left Alt 80
+@1804 tap Left Alt 80
+@1828 tap Left Alt 80
+@1837 tap Space 400
+@1852 tap Left Alt 80
+@1876 tap Left Alt 80
+@1900 up Right
+@1960 quit

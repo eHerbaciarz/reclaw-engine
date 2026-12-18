@@ -1,0 +1,22 @@
+# Level 2: Claw dropped onto elevators and toggle pegs (tpto): he must land,
+# ride the elevator, walk on it, and stand on / fall off the pegs.
+wait 2000
+level 2
+waitplay
+@30 cmd invulnerable
+@40 tpto Base_Elevator 4 0 -80
+@41 log 200
+@42 watch Base_Elevator 400
+@300 down Right
+@320 up Right
+@420 down Left
+@440 up Left
+@600 tpto Base_Elevator 45 0 -80
+@900 down Right
+@915 up Right
+@1000 tpto Base_Elevator 46 0 -80
+@1300 tpto Level2_TogglePeg 394 0 -80
+@1500 tpto Level2_TogglePeg 183 0 -80
+@1700 down Right
+@1760 up Right
+@1900 quit

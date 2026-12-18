@@ -1,3 +1,6 @@
+#if defined(RECLAW_PS2)
+#include <sio.h>
+#endif
 #if defined(__PSL1GHT__)
 #include <ppu-lv2.h>
 #include <malloc.h>
@@ -121,6 +124,12 @@ namespace
     std::string g_BundleDir;
     std::string g_BinaryDir;
     FILE* g_pLogFile = nullptr;
+#if defined(RECLAW_PS2)
+    // save/log_serial.txt present: no reclaw.log and no stderr - every line
+    // straight to the EE serial port (PCSX2's emulog.txt), so the game makes
+    // no host: writes at all (is PCSX2's host: file emulation what dies?)
+    bool g_LogSerialOnly = false;
+#endif
 
     std::string WithSlash(std::string dir)
     {
@@ -157,7 +166,12 @@ namespace
     void ExtractAndroidBundle(const std::string& to)
     {
         static const char* kFiles[] = { "config.xml", "ASSETS.ZIP", "clacon.ttf", "console02.tga",
-                                        "splash.ttf", "subtitles.ttf", "music/soundfont.sf3" };
+                                        "splash.ttf", "subtitles.ttf", "menufont.ttf", "music/soundfont.sf3",
+                                        // translations (scripts/stage_bundle.sh)
+                                        "lang/de/menu/strings.txt", "lang/fr/menu/strings.txt",
+                                        "lang/es/menu/strings.txt", "lang/it/menu/strings.txt",
+                                        "lang/pt/menu/strings.txt", "lang/ru/menu/strings.txt",
+                                        "lang/ru-alt/menu/strings.txt" };
         const std::string stamp = std::string(__DATE__ " " __TIME__);
         {
             std::ifstream in(to + "bundle.stamp");
@@ -174,7 +188,9 @@ namespace
                 SDL_Log("Android bundle: %s not in the APK", name);
                 continue;
             }
-            std::ofstream out(to + name, std::ios::binary);
+            const std::string target = to + name;
+            MakeDirs(target.substr(0, target.find_last_of('/') + 1));
+            std::ofstream out(target, std::ios::binary);
             char buf[64 * 1024];
             size_t n;
             while ((n = SDL_RWread(src, buf, 1, sizeof(buf))) > 0) out.write(buf, n);
@@ -257,6 +273,13 @@ namespace
         }
 #endif
         std::string line = std::string(prefix) + message;
+#if defined(RECLAW_PS2)
+        if (g_LogSerialOnly)
+        {
+            sio_puts(line.c_str());
+            return;
+        }
+#endif
 #if defined(__SWITCH__)
         svcOutputDebugString(line.c_str(), line.size());
 #elif defined(__vita__)
@@ -355,10 +378,22 @@ namespace Platform
         // top screen's coordinates).
         SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 #endif
-#if defined(__3DS__) || defined(__vita__) || defined(__PSL1GHT__) || defined(__SWITCH__)
+#if defined(__3DS__) || defined(__vita__) || defined(__PSL1GHT__) || defined(__SWITCH__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
         // An uncaught exception (e.g. out of memory) ends the program without
         // a word, and on the 3DS the sound thread then crashes on the freed
         // memory. Write what happened to the log and stop the sound first.
+#if defined(RECLAW_DREAMCAST)
+        // Out of memory is written down at once (the exception that follows
+        // has not always reached a handler on the PS2)
+        std::set_new_handler([]()
+        {
+            // (written once; then the usual std::bad_alloc - returning from here
+            // made new try again forever, and the log grew to 30000 lines)
+            static int s_Count = 0;
+            if (s_Count++ < 3) SDL_Log("ERROR: out of memory (new failed)");
+            throw std::bad_alloc();
+        });
+#endif
         std::set_terminate([]()
         {
             static bool s_once = false;   // the handler itself may run out of memory
@@ -394,6 +429,19 @@ namespace Platform
             size_t slash = p.find_last_of("/\\");
             if (slash != std::string::npos) g_BinaryDir = p.substr(0, slash + 1);
         }
+#if defined(RECLAW_PS2)
+        // PCSX2 / ps2sdk: "host:", "host:/" or "host://" -> "host:" (the ELF's
+        // folder); "host://data" made mkdir go outside the folder.
+        {
+            size_t colon = g_BinaryDir.find(':');
+            if (colon != std::string::npos)
+            {
+                std::string rest = g_BinaryDir.substr(colon + 1);
+                while (!rest.empty() && rest[0] == '/') rest.erase(0, 1);
+                g_BinaryDir = g_BinaryDir.substr(0, colon + 1) + (rest.empty() ? "" : WithSlash(rest));
+            }
+        }
+#endif
 
 #if defined(__SWITCH__)
         romfsInit();
@@ -518,7 +566,13 @@ namespace Platform
         }
 #endif
 
-        if (IsConsole())
+        // Windows too: a GUI program has no console, so save/reclaw.log is
+        // the only place its log can be read.
+        bool keepLogFile = IsConsole();
+#if defined(_WIN32)
+        keepLogFile = true;
+#endif
+        if (keepLogFile)
         {
             MakeDirs(g_DataDir);
 #if defined(__PSL1GHT__)
@@ -538,6 +592,14 @@ namespace Platform
                     rename(current.c_str(), previous.c_str());
                 }
             }
+#if defined(RECLAW_PS2)
+            if (FILE* f = fopen((g_DataDir + "log_serial.txt").c_str(), "rb"))
+            {
+                fclose(f);
+                g_LogSerialOnly = true;
+            }
+            if (!g_LogSerialOnly)
+#endif
             g_pLogFile = fopen((g_DataDir + "reclaw.log").c_str(), "w");
             BOOT_MARK(g_pLogFile ? "8 log open (the rest is in save/reclaw.log)" : "8 log could NOT be opened");
             SDL_LogSetOutputFunction(&ConsoleLogOutput, NULL);
@@ -760,11 +822,9 @@ namespace Platform
 
     bool SupportsRemasteredMovies()
     {
-#if defined(__vita__) || defined(__3DS__)
-        return false;
-#else
+        // (every console for now: MK tests which formats each one manages,
+        // the too heavy ones get blocked afterwards)
         return true;
-#endif
     }
 
     bool SupportsSaveStates()
@@ -772,6 +832,12 @@ namespace Platform
         // Alpha: save states and rewind are experimental (not tested enough);
         // on with experimental=1 in port_settings.txt / the cheats screen.
         // TODO(MK tests): always false on __vita__ / __3DS__ if too slow.
+#if defined(RECLAW_PS2)
+        // PS2 (MK's test, level 1): with experimental=1 every actor keeps its
+        // XML and rewind keeps snapshots - 2-3 MB more, the heap (26 MB)
+        // ran out right after loading and the game ended on a black screen.
+        return false;
+#endif
         return PortSettings::GetBool("experimental", false);
     }
 

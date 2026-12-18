@@ -1,3 +1,5 @@
+#include <algorithm>
+#include "../Util/Watchdog.h"
 #include "BaseGameApp.h"
 #include "MainLoop.h"
 #include "../Util/StartupTrace.h"
@@ -62,7 +64,11 @@ static std::vector<std::string> ResolveRezArchive(GameOptions* pOptions, int arg
 
 // Shows a readable error instead of silently quitting (consoles have no
 // console window). Works whether or not the engine managed to create its window.
-static void ShowFatalErrorScreen(const std::vector<std::string>& lines)
+// `desktopLines`/`title`/`info` (optional): what the desktop message box
+// says instead; `info` shows it as a notice (yellow) rather than an error.
+static void ShowFatalErrorScreen(const std::vector<std::string>& lines,
+                                 const std::vector<std::string>& desktopLines = {},
+                                 const char* title = "ReClaw", bool info = false)
 {
     for (const std::string& line : lines)
     {
@@ -71,8 +77,8 @@ static void ShowFatalErrorScreen(const std::vector<std::string>& lines)
     if (!Platform::IsConsole())
     {
         std::string text;
-        for (const std::string& line : lines) text += line + "\n";
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ReClaw", text.c_str(), NULL);
+        for (const std::string& line : (desktopLines.empty() ? lines : desktopLines)) text += line + "\n";
+        SDL_ShowSimpleMessageBox(info ? SDL_MESSAGEBOX_WARNING : SDL_MESSAGEBOX_ERROR, title, text.c_str(), NULL);
         return;
     }
 
@@ -170,8 +176,27 @@ static void ShowFatalErrorScreen(const std::vector<std::string>& lines)
 extern "C" void ReclawBootMark(const char* step);
 #endif
 
+#if !defined(__EMSCRIPTEN__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST) && !defined(__SWITCH__) && !defined(__vita__) && \
+    !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__WIIU__) && !defined(__ORBIS__) && !defined(__ANDROID__)
+int ReclawRenderMusic(const std::string& outDir, const std::string& rezPath, const std::string& soundFontPath, int rate);
+#define RECLAW_CAN_RENDER_MUSIC 1
+#endif
+
 int RunGameEngine(int argc, char** argv)
 {
+#ifdef RECLAW_CAN_RENDER_MUSIC
+    // Music for the PS2 / Dreamcast (no soundfont synth there):
+    //   RECLAW_RENDER_MUSIC=<folder> [RECLAW_REZ=data/en/CLAW.REZ]
+    //   [RECLAW_SOUNDFONT=music/soundfont.sf3] [RECLAW_MUSIC_RATE=22050]
+    // writes music/*.WAV and streams.txt there, then quits.
+    if (const char* out = getenv("RECLAW_RENDER_MUSIC"))
+    {
+        const char* rez = getenv("RECLAW_REZ");
+        const char* sf = getenv("RECLAW_SOUNDFONT");
+        const char* rate = getenv("RECLAW_MUSIC_RATE");
+        return ReclawRenderMusic(out, rez ? rez : "data/en/CLAW.REZ", sf ? sf : "music/soundfont.sf3", rate ? atoi(rate) : 22050);
+    }
+#endif
 #if defined(__PS3__) || defined(__PSL1GHT__)
     ReclawBootMark("3 RunGameEngine");
 #endif
@@ -240,7 +265,26 @@ int RunGameEngine(int argc, char** argv)
         }
         lines.push_back("");
         lines.push_back("Press any button to exit.");
-        ShowFatalErrorScreen(lines);
+
+        // Desktop: a plain notice - nothing is broken, the game data is
+        // simply not there yet (the folders searched go to the log).
+        std::string pl = Platform::GameDir() + "pl", en = Platform::GameDir() + "en";
+#ifdef _WIN32
+        std::replace(pl.begin(), pl.end(), '/', '\\');
+        std::replace(en.begin(), en.end(), '/', '\\');
+#endif
+        std::vector<std::string> desktop = {
+            "Almost ready - ReClaw just needs the game data.",
+            "",
+            "Copy CLAW.REZ from your own Claw (1997) CD or installation",
+            "into one of these folders (they are already created):",
+            "",
+            "    " + pl + "        (Polish release)",
+            "    " + en + "        (English release)",
+            "",
+            "CLAW.FEC (the movies) can go there too - it is optional.",
+            "Then start ReClaw again."};
+        ShowFatalErrorScreen(lines, desktop, "ReClaw - game data needed", true);
         return -1;
     }
 #endif
@@ -272,6 +316,9 @@ int RunGameEngine(int argc, char** argv)
     }
 
     STARTUP_TRACE("entering main loop");
+#if defined(RECLAW_WATCHDOG)
+    Watchdog::Start();
+#endif
     // Run the game
 #if defined(__3DS__)
     // 3DS: shut SDL down (sound, both screens) before the program ends; left

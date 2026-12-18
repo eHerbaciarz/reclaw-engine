@@ -1,5 +1,9 @@
+#include "../PortFeatures.h"
+#include "KeyScancode.h"
 #include "../GameApp/Difficulty.h"
 #include "../Util/StartupTrace.h"
+#include <cstdio>
+#include "../Util/MemStats.h"
 #include <set>
 #include "UserInterface.h"
 #include <algorithm>
@@ -25,6 +29,7 @@
 #include "../GameApp/GameSaves.h"
 #include "../GameApp/HapticFeedback.h"
 #include "../Resource/Loaders/PcxLoader.h"
+#include "../Resource/ResourceMgr.h"
 #include "../Resource/Loaders/PngLoader.h"
 #include "../Resource/Loaders/PidLoader.h"
 #include "../Resource/Loaders/PalLoader.h"
@@ -32,6 +37,7 @@
 #include "../Audio/Audio.h"
 
 #include <cctype>
+#include "../BossModes/BossModes.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -161,7 +167,7 @@ static shared_ptr<Image> TryLoadPcxImageFromXmlElement(TiXmlElement* pElem)
     return PcxResourceLoader::LoadAndReturnImage(imagePath.c_str(), true, Image::ColorKeyFromTopLeft());
 }
 
-static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem)
+static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem, std::string* pResolvedPath = nullptr)
 {
     if (pElem == NULL)
     {
@@ -169,6 +175,9 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem)
     }
 
     std::string imagePath = pElem->GetText();
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    STARTUP_TRACE("menu:       picture " + imagePath);
+#endif
     // Length has to be atleast 5: A.BCD - one char for name, dot and 3 chars extension
     if (imagePath.length() <= 5)
     {
@@ -180,7 +189,7 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem)
     for (size_t pos; (pos = imagePath.find("{platform}")) != std::string::npos;)
         imagePath.replace(pos, 10, Platform::ControlsStyle());
     for (size_t pos; (pos = imagePath.find("{lang}")) != std::string::npos;)
-        imagePath.replace(pos, 6, Lang::Get() == Lang::Polish ? "pl" : "en");
+        imagePath.replace(pos, 6, Lang::Get() == Lang::Polish ? "pl" : "en");   // (texts of the port: its language)
 
     // Transform to lowercase to support all naming conventions
     std::transform(imagePath.begin(), imagePath.end(), imagePath.begin(), (int(*)(int)) std::tolower);
@@ -234,7 +243,9 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem)
     {
         assert(false && "Unsupported");
     }
+    LOWMEM_TRACE(pImage ? "menu:       picture ok" : "menu:       picture MISSING");
 
+    if (pResolvedPath) *pResolvedPath = imagePath;
     return pImage;
 }
 
@@ -469,15 +480,22 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
     else if (eventType == "SetMenuFont")
     {
         // <IsReclaw>true</IsReclaw>: set at once (drawing reads it every frame)
-        bool reclaw = false;
+        bool reclaw = false, shadow = false;
         ParseValueFromXmlElem(&reclaw, pElem->FirstChildElement("IsReclaw"));
-        pEventData.reset(new EventData_Menu_Set_Menu_Font(reclaw));
+        ParseValueFromXmlElem(&shadow, pElem->FirstChildElement("IsShadow"));
+        pEventData.reset(new EventData_Menu_Set_Menu_Font(reclaw, shadow));
     }
     else if (eventType == "SetFpsCounter")
     {
         bool enabled = false;
         ParseValueFromXmlElem(&enabled, pElem->FirstChildElement("IsEnabled"));
         pEventData.reset(new EventData_Menu_Set_Fps_Counter(enabled));
+    }
+    else if (eventType == "SetFrontPlane")
+    {
+        bool enabled = true;
+        ParseValueFromXmlElem(&enabled, pElem->FirstChildElement("IsEnabled"));
+        pEventData.reset(new EventData_Menu_Set_Front_Plane(enabled));
     }
     else if (eventType == "SetFilter")
     {
@@ -506,6 +524,18 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
     else if (eventType == "OpenLanguage")
     {
         pEventData.reset(new EventData_Menu_Open_Language());
+    }
+    else if (eventType == "OpenResolution")
+    {
+        // Options > Graphics > Resolution (PC): the list (through the Language delegate)
+        pEventData.reset(new EventData_Menu_Open_Language("resolution"));
+    }
+    else if (eventType == "CycleLanguage")
+    {
+        // Options > Language: <Setting>game / subtitles / movies</Setting>
+        std::string setting;
+        ParseValueFromXmlElem(&setting, pElem->FirstChildElement("Setting"));
+        pEventData.reset(new EventData_Menu_Open_Language("cycle:" + setting));
     }
     else if (eventType == "SetLanguage")
     {
@@ -582,6 +612,8 @@ ScreenElementMenu::ScreenElementMenu(SDL_Renderer* pRenderer)
 ScreenElementMenu::~ScreenElementMenu()
 {
     m_MenuPageMap.clear();
+    m_LazyPages.clear();
+    m_RetiredPages.clear();
 
     IEventMgr::Get()->VRemoveListener(MakeDelegate(
         this, &ScreenElementMenu::SwitchPageDelegate), EventData_Menu_SwitchPage::sk_EventType);
@@ -611,6 +643,7 @@ void ScreenElementMenu::VOnUpdate(uint32 msDiff)
         }
     }
 
+    m_RetiredPages.clear();   // (pages left during the last event)
     assert(m_pActiveMenuPage);
     m_pActiveMenuPage->VOnUpdate(msDiff);
 
@@ -675,23 +708,23 @@ void ScreenElementMenu::VOnUpdate(uint32 msDiff)
     }
 }
 
-// "0.1 alfa" in the bottom-right corner of the main menu: the original game
-// shows its version there in small white letters.
-static void RenderVersion(SDL_Renderer* pRenderer)
+// "0.2 alfa" in the bottom-right corner of the main menu and "by Herbaciarz"
+// in the bottom-left: the original game shows its version and the player's
+// name there in small white letters.
+static void RenderCornerText(SDL_Renderer* pRenderer, const std::string& text, bool right,
+                             SDL_Texture*& pTex, int& w, int& h, int& texPx, std::string& texText)
 {
-    static SDL_Texture* s_pText = nullptr;
-    static int s_W = 0, s_H = 0, s_Px = 0;
     int px = std::max(10, (int)(16 * g_MenuScale.y));
-    if (!s_pText || s_Px != px)
+    if (!pTex || texPx != px || texText != text)
     {
-        if (s_pText) { SDL_DestroyTexture(s_pText); s_pText = nullptr; }
-        s_Px = px;
+        if (pTex) { SDL_DestroyTexture(pTex); pTex = nullptr; }
+        texPx = px;
+        texText = text;
         if (!TTF_WasInit() && TTF_Init() != 0) return;
         TTF_Font* pFont = TTF_OpenFont(Platform::BundlePath("subtitles.ttf").c_str(), px);
         if (!pFont) return;
         // Thick letters like the original's "1.4.5.4".
         TTF_SetFontStyle(pFont, TTF_STYLE_BOLD);
-        std::string text = std::string(RECLAW_VERSION " ") + Lang::Tr(RECLAW_STAGE_PL, RECLAW_STAGE_EN);
         SDL_Surface* pWhite = TTF_RenderUTF8_Blended(pFont, text.c_str(), SDL_Color{ 255, 255, 255, 255 });
         SDL_Surface* pShadow = TTF_RenderUTF8_Blended(pFont, text.c_str(), SDL_Color{ 0, 0, 0, 160 });
         TTF_CloseFont(pFont);
@@ -705,27 +738,50 @@ static void RenderVersion(SDL_Renderer* pRenderer)
                 SDL_Rect sh = { 1, 1, pShadow->w, pShadow->h };  // dark edge below-right
                 SDL_BlitSurface(pShadow, NULL, pBoth, &sh);
                 SDL_BlitSurface(pWhite, NULL, pBoth, NULL);
-                s_pText = SDL_CreateTextureFromSurface(pRenderer, pBoth);
-                s_W = pBoth->w;
-                s_H = pBoth->h;
+                pTex = SDL_CreateTextureFromSurface(pRenderer, pBoth);
+                w = pBoth->w;
+                h = pBoth->h;
                 SDL_FreeSurface(pBoth);
             }
         }
         if (pWhite) SDL_FreeSurface(pWhite);
         if (pShadow) SDL_FreeSurface(pShadow);
-        if (!s_pText) return;
+        if (!pTex) return;
     }
-    int right = (int)(g_MenuOffset.x + 640 * g_MenuScale.x);
+    int left = (int)g_MenuOffset.x;
+    int rightEdge = (int)(g_MenuOffset.x + 640 * g_MenuScale.x);
     int bottom = (int)(g_MenuOffset.y + 480 * g_MenuScale.y);
     int margin = (int)(4 * g_MenuScale.y);
-    SDL_Rect r = { right - s_W - margin, bottom - s_H - margin, s_W, s_H };
-    SDL_RenderCopy(pRenderer, s_pText, NULL, &r);
+    SDL_Rect r = { right ? rightEdge - w - margin : left + margin, bottom - h - margin, w, h };
+    SDL_RenderCopy(pRenderer, pTex, NULL, &r);
+}
+
+static void RenderVersion(SDL_Renderer* pRenderer)
+{
+    static SDL_Texture* s_pVer = nullptr;
+    static int s_VW = 0, s_VH = 0, s_VPx = 0;
+    static std::string s_VText;
+    RenderCornerText(pRenderer, std::string(RECLAW_VERSION " ") + Lang::Tr(RECLAW_STAGE_PL, RECLAW_STAGE_EN),
+                     true, s_pVer, s_VW, s_VH, s_VPx, s_VText);
+    static SDL_Texture* s_pBy = nullptr;
+    static int s_BW = 0, s_BH = 0, s_BPx = 0;
+    static std::string s_BText;
+    RenderCornerText(pRenderer, "by " RECLAW_AUTHOR, false, s_pBy, s_BW, s_BH, s_BPx, s_BText);
 }
 
 void ScreenElementMenu::VOnRender(uint32 msDiff)
 {
     // Menu DOES NOT use renderer scaling
     SDL_RenderSetScale(m_pRenderer, 1.0f, 1.0f);
+
+    // Boss modes: on the way to the next boss level only a black screen
+    if (BossModes::MenuHidden())
+    {
+        SDL_SetRenderDrawColor(m_pRenderer, 0, 0, 0, 255);
+        SDL_RenderClear(m_pRenderer);
+        SDL_RenderSetScale(m_pRenderer, (float)g_pApp->GetGameConfig()->scale, (float)g_pApp->GetGameConfig()->scale);
+        return;
+    }
 
     assert(m_pBackground != nullptr);
     assert(m_pBackground->GetTexture() != NULL);
@@ -850,8 +906,7 @@ void ScreenElementMenu::VSetVisible(bool visible)
         }
 
         // Use SwitchPage event ?
-        m_pActiveMenuPage = m_MenuPageMap[m_DefaultMenuPage];
-        m_pActiveMenuPage->OnPageLoaded();
+        ActivatePage(m_DefaultMenuPage);
     }
     else
     {
@@ -926,7 +981,12 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
     {
         m_pBackground = PcxResourceLoader::LoadAndReturnImage(backgroundImagePath.c_str());
     }
-    assert(m_pBackground != nullptr);
+    STARTUP_TRACE(std::string("menu: background ") + backgroundImagePath + (m_pBackground ? " ok" : " MISSING"));
+    if (!m_pBackground)
+    {
+        LOG_ERROR("Menu background could not be loaded: " + backgroundImagePath);
+        return false;
+    }
     LOG("Menu background loaded: " + backgroundImagePath + " (" + ToStr(m_pBackground->GetWidth()) + "x" + ToStr(m_pBackground->GetHeight()) + ")");
 
     //
@@ -950,10 +1010,19 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
         ParseValueFromXmlElem(&pageName, pMenuPageElem->FirstChildElement("PageName"));
         assert(!pageName.empty());
         MenuPage pageType = StringToMenuPageEnum(pageName);
-
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        if (pageType != m_DefaultMenuPage)
+        {
+            m_LazyPages[pageType] = shared_ptr<TiXmlNode>(pMenuPageElem->Clone());
+            continue;
+        }
+#endif
         shared_ptr<ScreenElementMenuPage> pPage(new ScreenElementMenuPage(m_pRenderer));
+        STARTUP_TRACE("menu: page " + pageName);
         const Uint32 pageT0 = SDL_GetTicks();
-        if (!pPage->Initialize(pMenuPageElem))
+        const bool pageOk = pPage->Initialize(pMenuPageElem);
+        STARTUP_TRACE("menu: page " + pageName + (pageOk ? " ok" : " FAILED"));
+        if (!pageOk)
         {
             LOG_ERROR("Could not initialize menu page: " + pageName);
             return false;
@@ -1013,7 +1082,76 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
             WAP_PalDestroy(pPal);
     }
 
+    STARTUP_TRACE("menu: built");
     PlayBackgroundMusic();
+    return true;
+}
+
+bool ScreenElementMenu::ActivatePage(MenuPage pageType)
+{
+    // A page built on entry (small consoles) is dropped when it is left; an
+    // item of it may be handling this very event, so it is freed on the next
+    // update.
+    auto retirePrevious = [this, pageType]()
+    {
+        if (!m_pActiveMenuPage) return;
+        for (auto it = m_MenuPageMap.begin(); it != m_MenuPageMap.end(); ++it)
+        {
+            if (it->second == m_pActiveMenuPage && it->first != pageType && m_LazyPages.count(it->first))
+            {
+                m_RetiredPages.push_back(it->second);
+                m_MenuPageMap.erase(it);
+                return;
+            }
+        }
+    };
+
+    auto findIt = m_MenuPageMap.find(pageType);
+    if (findIt == m_MenuPageMap.end())
+    {
+        auto lazyIt = m_LazyPages.find(pageType);
+        if (lazyIt == m_LazyPages.end() || !lazyIt->second || !lazyIt->second->ToElement())
+        {
+            return false;
+        }
+        retirePrevious();   // (first: the memory is needed for the new page)
+        if (!m_RetiredPages.empty() && m_RetiredPages.back() == m_pActiveMenuPage) m_pActiveMenuPage.reset();
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        // The files in the resource cache (PS2, level 1: 1.6 MB) leave it
+        // first - the pause menu's Cheats page ran out of memory in a level
+        // (24 MB of 26 in use) and the game restarted. Whatever is still in
+        // use stays; the rest is read again when needed.
+        if (g_pApp && g_pApp->GetResourceMgr()) g_pApp->GetResourceMgr()->VFlush();
+#endif
+        shared_ptr<ScreenElementMenuPage> pPage(new ScreenElementMenuPage(m_pRenderer));
+        STARTUP_TRACE("menu: building page " + ToStr((int)pageType) + ", " + MemStats::Report());
+        bool ok = false;
+        try
+        {
+            ok = pPage->Initialize(lazyIt->second->ToElement());
+        }
+        catch (const std::exception& e)
+        {
+            LOG_ERROR(std::string("Exception while building a menu page: ") + e.what());
+        }
+        if (!ok)
+        {
+            LOG_ERROR("Could not build menu page " + ToStr((int)pageType));
+            if (!m_pActiveMenuPage) m_pActiveMenuPage = m_MenuPageMap[m_DefaultMenuPage];
+            return false;
+        }
+        findIt = m_MenuPageMap.insert(std::make_pair(pageType, pPage)).first;
+    }
+    else if (findIt->second != m_pActiveMenuPage)
+    {
+        retirePrevious();
+    }
+    m_pActiveMenuPage = findIt->second;
+    m_pActiveMenuPage->OnPageLoaded();
+    if (m_LazyPages.count(pageType))
+    {
+        RefreshActivePageVisibility();
+    }
     return true;
 }
 
@@ -1023,13 +1161,7 @@ void ScreenElementMenu::SwitchPageDelegate(IEventDataPtr pEventData)
         static_pointer_cast<EventData_Menu_SwitchPage>(pEventData);
 
     MenuPage pageType = StringToMenuPageEnum(pCastEventData->GetNewPageName());
-    auto findIt = m_MenuPageMap.find(pageType);
-    if (findIt != m_MenuPageMap.end())
-    {
-        m_pActiveMenuPage = findIt->second;
-        m_pActiveMenuPage->OnPageLoaded();
-    }
-    else
+    if (!ActivatePage(pageType))
     {
         LOG_ERROR("Could not switch to page: " + pCastEventData->GetNewPageName() + ", Probably not implemented yet");
     }
@@ -1044,6 +1176,21 @@ void ScreenElementMenu::RefreshActivePageVisibility()
         pItem->ReEvaluateVisibilityCondition();
     }
     m_pActiveMenuPage->ApplyAutoLayout();
+}
+
+void ScreenElementMenu::FocusVisibleItem(const std::string& namePrefix)
+{
+    if (!m_pActiveMenuPage)
+        return;
+    const auto& items = m_pActiveMenuPage->GetMenuItems();
+    for (size_t i = 0; i < items.size(); ++i)
+    {
+        if (items[i]->GetName().compare(0, namePrefix.size(), namePrefix) == 0 && items[i]->VIsVisible())
+        {
+            m_pActiveMenuPage->FocusItem((int)i);
+            return;
+        }
+    }
 }
 
 void ScreenElementMenu::SetMenuItemVisibleOnAllPages(const std::string& menuItemName, bool visible)
@@ -1232,7 +1379,7 @@ bool ScreenElementMenuPage::VOnEvent(SDL_Event& evt)
         // Any keyboard input switches to keyboard mode
         m_bMouseMode = false;
 
-        SDL_Keycode keyCode = SDL_GetScancodeFromKey(evt.key.keysym.sym);
+        SDL_Keycode keyCode = ReclawEventScancode(evt.key.keysym);
         if (keyCode == SDL_SCANCODE_DOWN)
         {
             if (hasActiveItem) MoveToMenuItemIdx(activeMenuItemIdx, 1);
@@ -1464,9 +1611,36 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
     {
         shared_ptr<ScreenElementMenuItem> pItem(new ScreenElementMenuItem(m_pRenderer));
         const Uint32 itemT0 = SDL_GetTicks();
-        if (!pItem->Initialize(pMenuItemElem))
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
         {
-            LOG_ERROR("Could not initialize menu item");
+            std::string traceName;
+            ParseValueFromXmlElem(&traceName, pMenuItemElem->FirstChildElement("Name"));
+            char sp[32];
+            snprintf(sp, sizeof(sp), ", sp %p", __builtin_frame_address(0));
+            STARTUP_TRACE("menu:   item " + traceName + ", " + MemStats::Report() + sp);
+        }
+#endif
+        bool itemOk = false;
+        try
+        {
+            itemOk = pItem->Initialize(pMenuItemElem);
+        }
+        catch (const std::exception& e)
+        {
+            LOG_ERROR(std::string("Exception while building a menu item: ") + e.what());
+        }
+        catch (...)
+        {
+            LOG_ERROR("Unknown exception while building a menu item");
+        }
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        STARTUP_TRACE(std::string("menu:   item ") + (itemOk ? "ok" : "FAILED"));
+#endif
+        if (!itemOk)
+        {
+            std::string failedName;
+            ParseValueFromXmlElem(&failedName, pMenuItemElem->FirstChildElement("Name"));
+            LOG_ERROR("Could not initialize menu item " + failedName);
             return false;
         }
         const Uint32 itemMs = SDL_GetTicks() - itemT0;
@@ -1782,7 +1956,7 @@ void ScreenElementMenuPage::ApplyAutoLayout()
     std::sort(rows.begin(), rows.end());
     if (rows.size() > 1 && top + step * (int)(rows.size() - 1) > bottom)
     {
-        step = std::max(20, (bottom - top) / (int)(rows.size() - 1));
+        step = std::max(32, (bottom - top) / (int)(rows.size() - 1)); // letters ~30 px tall: never closer
     }
     std::map<double, double> newY;
     for (size_t i = 0; i < rows.size(); ++i) newY[rows[i]] = top + step * (double)i;
@@ -2052,6 +2226,16 @@ void ScreenElementMenuItem::VOnRender(uint32 msDiff)
         greyed = true;
     }
     shared_ptr<Image> pCurrImage = greyed ? m_Images[MenuItemState_Inactive] : m_Images[m_State];
+    bool shadowPass = false;
+    if (MenuFont::IsShaded())
+    {
+        // Font: Shaded - the game's letters with a shadow (made beside them)
+        auto it = m_ShadedImages.find(greyed ? MenuItemState_Inactive : m_State);
+        if (it != m_ShadedImages.end() && it->second) pCurrImage = it->second;
+        // the release's own pictures (STEROWANIE, POWROT...): the shadow is
+        // the same picture in black, drawn first, 3 px down and right
+        else shadowPass = !m_bTextFallback;
+    }
     if (pCurrImage == nullptr)
     {
         // (a picture that could not be made: another state's, or nothing -
@@ -2069,6 +2253,18 @@ void ScreenElementMenuItem::VOnRender(uint32 msDiff)
     renderRect.w = (int)(pCurrImage->GetWidth() * g_MenuScale.x);
     renderRect.h = (int)(pCurrImage->GetHeight() * g_MenuScale.y);
 
+    if (shadowPass && pCurrImage->GetTexture())
+    {
+        SDL_Texture* t = pCurrImage->GetTexture();
+        SDL_Rect shadow = renderRect;
+        shadow.x += (int)(3 * g_MenuScale.x + 0.5);
+        shadow.y += (int)(3 * g_MenuScale.y + 0.5);
+        SDL_SetTextureColorMod(t, 0, 0, 0);
+        SDL_SetTextureAlphaMod(t, 210);
+        SDL_RenderCopy(m_pRenderer, t, NULL, &shadow);
+        SDL_SetTextureColorMod(t, 255, 255, 255);
+        SDL_SetTextureAlphaMod(t, 255);
+    }
     if (greyed)
     {
         SDL_SetTextureColorMod(pCurrImage->GetTexture(), 95, 95, 95);
@@ -2107,7 +2303,7 @@ bool ScreenElementMenuItem::TryHandleKey(SDL_Keycode key)
 bool ScreenElementMenuItem::VOnEvent(SDL_Event& evt)
 {
     if (evt.type == SDL_KEYDOWN && 
-        SDL_GetScancodeFromKey(evt.key.keysym.sym) == m_Hotkey &&
+        ReclawEventScancode(evt.key.keysym) == m_Hotkey &&
         m_bVisible)
     {
         return Press();
@@ -2121,7 +2317,7 @@ bool ScreenElementMenuItem::VOnEvent(SDL_Event& evt)
 
     if (evt.type == SDL_KEYDOWN)
     {
-        auto findIt = m_KeyToEventMap.find(SDL_GetScancodeFromKey(evt.key.keysym.sym));
+        auto findIt = m_KeyToEventMap.find(ReclawEventScancode(evt.key.keysym));
         if (findIt != m_KeyToEventMap.end())
         {
             for (IEventDataPtr pEvent : findIt->second)
@@ -2134,6 +2330,13 @@ bool ScreenElementMenuItem::VOnEvent(SDL_Event& evt)
     return false;
 }
 
+
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+// (PS2: building one menu item ends the menu without an error - where)
+#define ITEM_STEP(what) STARTUP_TRACE(std::string("menu:     ") + (what))
+#else
+#define ITEM_STEP(what) do { } while (0)
+#endif
 bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
 {
     SetPointIfDefined(&m_Position, pElem->FirstChildElement("Position"), "x", "y");
@@ -2282,7 +2485,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             m_bVisible = false;
         }
         else if (conditionTypeStr == "GraphicsOptions" || conditionTypeStr == "AspectWide" || conditionTypeStr == "AspectClassic" ||
-                 conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff")
+                 conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff" ||
+                 conditionTypeStr == "PcOnly")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -2324,12 +2528,16 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         {
 #ifdef __EMSCRIPTEN__
             m_bVisible = (bool)EM_ASM_INT({ return document.fullscreenElement ? 1 : 0; });
+#elif defined(RECLAW_DESKTOP_FULLSCREEN)
+            m_bVisible = g_pApp->IsFullscreen();
 #endif
         }
         else if (conditionTypeStr == "FullscreenOff")
         {
 #ifdef __EMSCRIPTEN__
             m_bVisible = (bool)EM_ASM_INT({ return document.fullscreenElement ? 0 : 1; });
+#elif defined(RECLAW_DESKTOP_FULLSCREEN)
+            m_bVisible = !g_pApp->IsFullscreen();
 #else
             m_bVisible = true;
 #endif
@@ -2353,11 +2561,15 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             ReEvaluateVisibilityCondition();
         }
         else if (conditionTypeStr.compare(0, 18, "LanguageAvailable:") == 0 ||
-                 conditionTypeStr.compare(0, 5, "Cheat") == 0 || conditionTypeStr == "SpecialModeUnlocked")
+                 conditionTypeStr.compare(0, 5, "Cheat") == 0 || conditionTypeStr == "SpecialModeUnlocked" ||
+                 conditionTypeStr == "FrontOn" || conditionTypeStr == "FrontOff" ||
+                 conditionTypeStr == "PcFullscreenOn" || conditionTypeStr == "PcFullscreenOff" ||
+                 conditionTypeStr == "PcOnly")
         {
             ReEvaluateVisibilityCondition();
         }
     }
+    ITEM_STEP("types");
     std::string menuItemTypeStr;
     ParseValueFromXmlElem(&menuItemTypeStr, pElem->FirstChildElement("Type"));
     m_Type = StringToMenuItemType(menuItemTypeStr);
@@ -2369,8 +2581,27 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     bool usesGameFont = false;
     if (TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText"))
     {
-        const char* t = Lang::Code() == "en" ? pFontElem->Attribute("en") : (Lang::Code() == "pl" ? pFontElem->GetText() : nullptr);
+        const char* t = Lang::Code() == "pl" ? pFontElem->GetText() : pFontElem->Attribute("en");
         usesGameFont = t && GameFont::Available();
+        // menus with small letters lack some letters: then the pictures stay
+        // (texts in another language than the game data: the ordinary font below)
+        if (usesGameFont && GameFont::MixedCase() && !Lang::Mismatch()) usesGameFont = GameFont::Covers(Lang::Tr(t, t));
+        if (t && Lang::Mismatch()) usesGameFont = true;
+    }
+    // Texts in another language than the game data (Options > Language >
+    // interface): the release's pictures say the wrong thing, so an item
+    // with a known picture text is drawn in letters (the game's ones when
+    // it has all of them, else an ordinary font)
+    std::string pictureText;
+    if (Lang::Mismatch())
+    {
+        if (TiXmlElement* pImgElem = pElem->FirstChildElement("InactiveImage"))
+            if (pImgElem->GetText())
+                if (const char* t = MenuFont::PictureText(pImgElem->GetText(), Lang::Code() == "pl"))
+                {
+                    pictureText = t;
+                    usesGameFont = true;
+                }
     }
     if (!usesGameFont)
     {
@@ -2378,27 +2609,51 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         {
             m_Images.insert(std::make_pair(MenuItemState_Disabled, pImage));
         }
-        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("InactiveImage")))
+        std::string inactivePath, activePath;
+        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("InactiveImage"), &inactivePath))
         {
             m_Images.insert(std::make_pair(MenuItemState_Inactive, pImage));
         }
-        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("ActiveImage")))
+        if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement("ActiveImage"), &activePath))
         {
+            // The release's selected pictures have a red rim; made from the
+            // normal picture instead, with the same light glow as the items
+            // drawn in the game's letters (one look in the whole menu)
+            auto isPcx = [](const std::string& p) { return p.size() > 4 && p.compare(p.size() - 4, 4, ".pcx") == 0; };
+            if (isPcx(inactivePath) && isPcx(activePath) && inactivePath != activePath)
+            {
+                if (shared_ptr<Image> pGlow = GameFont::ActivePicture(inactivePath, activePath))
+                {
+                    pGlow->SetOffset(pImage->GetOffsetX(), pImage->GetOffsetY());
+                    pImage = pGlow;
+                }
+            }
             m_Images.insert(std::make_pair(MenuItemState_Active, pImage));
         }
     }
 
+    ITEM_STEP("images");
     // <GameFontText>SKRZYŻUJ SZPADY PONOWNIE</GameFontText> (Polish): with the
     // Polish release the item is drawn in the game's own menu letters instead
     // of the pictures above. <GameFontUnderline>: letter to underline (default
     // 0, -1 none, -2 all).
-    if (TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText"))
+    // The element's text is Polish; en="..." gives the English one (items
+    // without it keep their pictures in the English release). Other
+    // languages: the English text through lang/<code>/menu/strings.txt (the
+    // English one when it is not translated). pictureText: the text of a
+    // picture item, see above.
+    if (pElem->FirstChildElement("GameFontText") || !pictureText.empty())
     {
-        // The element's text is Polish; en="..." gives the English one (items
-        // without it keep their pictures in the English release).
-        const char* fontText = pFontElem->GetText();
-        if (Lang::Code() == "en") fontText = pFontElem->Attribute("en");
-        else if (Lang::Code() != "pl") fontText = nullptr;
+        TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText");
+        std::string translated;
+        const char* fontText = pFontElem ? pFontElem->GetText() : nullptr;
+        if (pFontElem && Lang::Code() != "pl")
+        {
+            fontText = pFontElem->Attribute("en");
+            if (fontText && Lang::Code() != "en") fontText = (translated = Lang::Tr(fontText, fontText)).c_str();
+        }
+        // no text in this language (no en="..."): the picture's text
+        if (!fontText && !pictureText.empty()) fontText = pictureText.c_str();
         if (fontText && GameFont::Available())
         {
             int underline = 0;
@@ -2416,7 +2671,15 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
                 ParseValueFromXmlElem(&scale, pElem->FirstChildElement("GameFontScale"));
                 GameFont::Pixels px;
                 if (!GameFont::RenderPixels(text, l.second, underline, px)) continue;
-                if (scale != 100) px = GameFont::WithShadow(GameFont::Scale(px, scale), 2, 2, 200);
+                // the shadow only for Font: Shaded (Classic is the game's letters
+                // as they are - smaller items too, e.g. POZIOM TRUDNOŚCI)
+                if (scale != 100) px = GameFont::Scale(px, scale);
+                {
+                    const int d = scale != 100 ? 2 : 3;
+                    GameFont::Pixels shaded = GameFont::WithShadow(px, d, d, scale != 100 ? 200 : 210);
+                    if (shared_ptr<Image> pShaded = GameFont::ToImage(shaded))
+                        m_ShadedImages[l.first] = pShaded;   // Font: Shaded
+                }
                 if (shared_ptr<Image> pImage = GameFont::ToImage(px))
                 {
                     m_Images[l.first] = pImage;
@@ -2424,7 +2687,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
                 }
             }
         }
-        else if (fontText && m_Images.empty())
+        if (fontText && m_Images.empty())
         {
             // The game's letters could not be made (an unknown release of
             // the game): the text in an ordinary font, so the menu still works
@@ -2453,6 +2716,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
     }
 
+    ITEM_STEP("gamefont text");
     // <GameFontCredits />: the credits screen in the game's menu letters.
     if (pElem->FirstChildElement("GameFontCredits"))
     {
@@ -2475,18 +2739,42 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
     }
 
+    ITEM_STEP("credits/controls");
     // Options > Graphics > Font: ReClaw - the text this item shows
     if ((m_Type == MenuItemType_Button || m_Type == MenuItemType_Text) &&
-        !pElem->FirstChildElement("GameFontCredits") && !pElem->FirstChildElement("GameFontControls") &&
-        (Lang::Code() == "pl" || Lang::Code() == "en"))
+        !pElem->FirstChildElement("GameFontCredits") && !pElem->FirstChildElement("GameFontControls"))
     {
-        const bool polish = Lang::Code() == "pl";
+        const std::string code = Lang::Code();
+        const bool polish = code == "pl";
+        // Sentence case ("Nowa gra", "Nouvelle partie"); Title Case only in
+        // English and German ("New Game", "Neues Spiel").
+        const bool sentenceCase = code != "en" && code != "de";
         if (TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText"))
         {
             const char* t = polish ? pFontElem->GetText() : pFontElem->Attribute("en");
-            if (t) m_ReclawText = MenuFont::Prettify(t, polish);
+            if (t && !polish && code != "en") t = Lang::Tr(t, t);
+            if (t) m_ReclawText = MenuFont::Prettify(t, sentenceCase);
         }
-        if (m_ReclawText.empty())
+        // The Japanese release's quit question and its Yes / No are in
+        // Japanese ("終了しますか？", "はい(Y)", "いいえ(N)"): those pictures
+        // stay (no English text for them in the ReClaw font) unless the
+        // texts are in another language (Options > Language > interface)
+        bool japanesePicture = false;
+        if (!Lang::Mismatch() && m_ReclawText.empty())
+        {
+            auto it = m_Images.find(MenuItemState_Inactive);
+            TiXmlElement* pImgElem = pElem->FirstChildElement("InactiveImage");
+            if (it != m_Images.end() && pImgElem && pImgElem->GetText())
+            {
+                std::string path = pImgElem->GetText();
+                std::transform(path.begin(), path.end(), path.begin(), ::toupper);
+                const int w = it->second->GetWidth(), h = it->second->GetHeight();
+                japanesePicture = (path.find("/QUIT/005_AREYOUSURE.PCX") != std::string::npos && w == 228 && h == 31) ||
+                                  (path.find("/QUIT/001_YES.PCX") != std::string::npos && w == 120 && h == 35) ||
+                                  (path.find("/QUIT/003_NO.PCX") != std::string::npos && w == 140 && h == 35);
+            }
+        }
+        if (m_ReclawText.empty() && !japanesePicture)
         {
             const char* names[] = { "InactiveImage", "ActiveImage", "DisabledImage" };
             for (const char* n : names)
@@ -2506,6 +2794,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         if (scale != 100) m_ReclawSize = m_ReclawSize * scale / 100;
     }
 
+    ITEM_STEP("reclaw text");
     // <Position x="320" y="100" align="center" />: x is the item's centre, so
     // texts of any length (e.g. translated releases) stay centred.
     if (TiXmlElement* pPosElem = pElem->FirstChildElement("Position"))
@@ -2542,6 +2831,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         m_MenuItemImageList.push_back(pMenuItemImage);
     }*/
 
+    ITEM_STEP("position");
     std::string hotkeyStr;
     if (ParseValueFromXmlElem(&hotkeyStr, pElem->FirstChildElement("Hotkey")))
     {
@@ -2561,6 +2851,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         m_GeneratedEventList.push_back(pEvent);
     }
 
+    ITEM_STEP("events");
     if (TiXmlElement* pStateEnterEventsElem = pElem->FirstChildElement("StateEnterEvents"))
     {
         for (TiXmlElement* pEventElem = pStateEnterEventsElem->FirstChildElement("Event");
@@ -2641,6 +2932,18 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
     }
 
+    ITEM_STEP("key events");
+    if (m_Images.empty())
+    {
+        // nothing drawn for this item (no text in this language and no font):
+        // its own pictures rather than no menu at all
+        const char* names[] = { "InactiveImage", "ActiveImage", "DisabledImage" };
+        const MenuItemState states[] = { MenuItemState_Inactive, MenuItemState_Active, MenuItemState_Disabled };
+        for (int i = 0; i < 3; ++i)
+            if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement(names[i])))
+                m_Images.insert(std::make_pair(states[i], pImage));
+        if (!m_Images.empty()) LOG_WARNING("Menu item " + m_Name + ": no text for it, its pictures instead");
+    }
     if (m_Images.empty())
     {
         LOG_ERROR("No images for menu item: " + m_Name);
@@ -2794,9 +3097,44 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     {
         m_bVisible = Difficulty::Get() == m_VisibilityConditionType[10] - '0';
     }
-    else if (m_VisibilityConditionType == "FontReclaw" || m_VisibilityConditionType == "FontClassic")
+    else if (m_VisibilityConditionType == "FontReclaw" || m_VisibilityConditionType == "FontClassic" ||
+             m_VisibilityConditionType == "FontShaded")
     {
-        m_bVisible = MenuFont::IsReclaw() == (m_VisibilityConditionType == "FontReclaw");
+        // three: Classic (the game's letters), Shaded (with a shadow), ReClaw
+        const char* now = MenuFont::IsReclaw() ? "FontReclaw" : MenuFont::IsShaded() ? "FontShaded" : "FontClassic";
+        m_bVisible = m_VisibilityConditionType == now;
+    }
+    else if (m_VisibilityConditionType == "PcOnly")
+    {
+        // Main menu > Quit: PC only, as in CLAW.EXE (the browser tab is
+        // just closed, consoles go back with the system's own button)
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = true;
+#else
+        m_bVisible = false;
+#endif
+    }
+    else if (m_VisibilityConditionType == "PcOnly")
+    {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = true;
+#else
+        m_bVisible = false;
+#endif
+    }
+    else if (m_VisibilityConditionType == "PcFullscreenOn" || m_VisibilityConditionType == "PcFullscreenOff")
+    {
+        // Options > Graphics > fullscreen: PC only (consoles are always
+        // fullscreen, the browser has the Display page)
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = g_pApp->IsFullscreen() == (m_VisibilityConditionType == "PcFullscreenOn");
+#else
+        m_bVisible = false;
+#endif
+    }
+    else if (m_VisibilityConditionType == "FrontOn" || m_VisibilityConditionType == "FrontOff")
+    {
+        m_bVisible = BaseGameApp::FrontPlane() == (m_VisibilityConditionType == "FrontOn");
     }
     else if (m_VisibilityConditionType == "FpsOn" || m_VisibilityConditionType == "FpsOff")
     {
@@ -2838,6 +3176,14 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         m_bVisible = CheatCode::IsOn(m_VisibilityConditionType.substr(8));
     else if (m_VisibilityConditionType.compare(0, 9, "CheatOff:") == 0)
         m_bVisible = !CheatCode::IsOn(m_VisibilityConditionType.substr(9));
+    else if (m_VisibilityConditionType.compare(0, 15, "LanguageChoice:") == 0)
+    {
+        // LanguageChoice:<game|subtitles|movies>:<code>: the switch showing the current choice
+        const std::string rest = m_VisibilityConditionType.substr(15);
+        const size_t colon = rest.find(':');
+        if (colon != std::string::npos)
+            m_bVisible = GameLanguages::Choice(rest.substr(0, colon)) == rest.substr(colon + 1);
+    }
     else if (m_VisibilityConditionType.compare(0, 18, "LanguageAvailable:") == 0)
     {
         // Options > Language: one item per data/<code>/ folder
@@ -2868,6 +3214,8 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
             if (iOS) return 0;
             return document.fullscreenElement ? 1 : 0;
         });
+#elif defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = g_pApp->IsFullscreen();
 #endif
     }
     else if (m_VisibilityConditionType == "FullscreenOff")
@@ -2879,6 +3227,8 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
             if (iOS) return 0;
             return document.fullscreenElement ? 0 : 1;
         });
+#elif defined(RECLAW_DESKTOP_FULLSCREEN)
+        m_bVisible = !g_pApp->IsFullscreen();
 #else
         m_bVisible = true;
 #endif

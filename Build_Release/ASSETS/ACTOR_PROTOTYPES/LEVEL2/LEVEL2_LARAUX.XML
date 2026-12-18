@@ -7,8 +7,9 @@
         <AnimationPath>/LEVEL2/ANIS/RAUX/*.ANI</AnimationPath>
     </AnimationComponent>
     <HealthComponent>
-        <Health>100</Health>
-        <MaxHealth>100</MaxHealth>
+        <!-- CLAW.EXE: every boss has 100 HP against a 5-point sword; ReClaw's sword hits for 10, so 200 keeps the same 20 sword hits -->
+        <Health>200</Health>
+        <MaxHealth>200</MaxHealth>
     </HealthComponent>
     <LootComponent>
         <Item>60</Item>
@@ -31,7 +32,8 @@
             <ParryChance DamageType="DamageType_Bullet" Chance="100" />
             <ParryChance DamageType="DamageType_Magic" Chance="100" />
             <ParryChance DamageType="DamageType_Explosion" Chance="100" />
-            <ParryChance DamageType="DamageType_MeleeAttack" Chance="50" />
+            <!-- CLAW.EXE: projectiles always, sword blows 1 in 10 (0x481810) -->
+            <ParryChance DamageType="DamageType_MeleeAttack" Chance="10" />
         </ParryChances>
         <ParrySounds>
             <ParrySound>/LEVEL2/SOUNDS/RAUX/BLOCK1.WAV</ParrySound>
@@ -59,9 +61,10 @@
                 <AttackAnimFrameIdx>3</AttackAnimFrameIdx>
                 <AttackType>0</AttackType>
                 <AttackFxImageSet>NONE</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-30" y="0" />
-                <AttackAreaSize width="130" height="50" />
-                <Damage>10</Damage>
+                <!-- CLAW.EXE (0x480cb0): sword rect (-117,-4)..(-30,21), damage 5 -->
+                <AttackSpawnPositionOffset x="-73" y="8" />
+                <AttackAreaSize width="87" height="25" />
+                <Damage>5</Damage>
                 <AgroSensorFixture>
                     <FixtureType>EnemyAIMeleeSensor</FixtureType>
                     <CollisionShape>Rectangle</CollisionShape>
@@ -77,6 +80,50 @@
             </AttackAction>
         </Attacks>
     </MeleeAttackAIStateComponent>
+    <!-- CLAW.EXE 0x481ba0: with Claw behind him, now and then jumps over him -->
+    <!-- CLAW.EXE: touching LaRaux does not hurt Claw (every hit in the original fights takes 5, from his blows) -->
+    <DamageAuraComponent>
+        <Damage>0</Damage>
+    </DamageAuraComponent>
+    <LeapAIStateComponent>
+        <StatePriority>30</StatePriority>
+        <Mode>Over</Mode>
+        <Animation>jump</Animation>
+        <MinDistance>20</MinDistance>
+        <MaxDistance>20</MaxDistance>
+        <Chance>17</Chance>
+        <CheckEveryMs>500</CheckEveryMs>
+        <CooldownMs>0</CooldownMs>
+        <ContactDamage>5</ContactDamage>
+        <!-- CLAW.EXE 0x481a60: only when Claw is 150-300 px away -->
+        <ClawMinRange>150</ClawMinRange>
+    </LeapAIStateComponent>
+    <!-- CLAW.EXE 0x481a60 / 0x44f210: after every action one frame of LS_HOME
+         rolls the next one from Claw's zone (docs/ORYGINAL_BOSSOWIE.md) -->
+    <RauxMovesAIStateComponent>
+        <StatePriority>25</StatePriority>
+        <NearRange>100</NearRange>
+        <MidRange>150</MidRange>
+        <FarRange>300</FarRange>
+        <!-- CLAW.EXE: Claw within 20 px up / down (zone 1: 40) -->
+        <LevelRange>20</LevelRange>
+        <AdvanceSpeed>58</AdvanceSpeed>
+        <FastAdvanceSpeed>112</FastAdvanceSpeed>
+        <StepSpeed>145</StepSpeed>
+        <StrikeChance>100</StrikeChance>
+        <AheadMin>40</AheadMin>
+        <AheadMax>80</AheadMax>
+        <BackMin>75</BackMin>
+        <BackMax>125</BackMax>
+        <StrikeAnimation>strike</StrikeAnimation>
+        <AdvanceAnimation>advance</AdvanceAnimation>
+        <FastAdvanceAnimation>fastadvance</FastAdvanceAnimation>
+        <PauseAnimation>home</PauseAnimation>
+        <StrikeFrame>4</StrikeFrame>
+        <Damage>5</Damage>
+        <AttackOffset x="-73" y="8" />
+        <AttackSize width="87" height="25" />
+    </RauxMovesAIStateComponent>
     <LaRauxBossAIStateComponent>
         <StatePriority>100</StatePriority>
         <BossDialogAnimation>idle</BossDialogAnimation>

@@ -119,15 +119,17 @@ class ClawControllableComponent :
     public HealthObserver
 {
 public:
+    int GetClawStateId() const { return (int)m_State; }   // Autoplay (desktop test runs)
     // Save states (SaveState/ComponentStates.cpp)
     virtual void VSerializeState(StateArchive& ar) override;
     bool IsInBossFight() const { return m_bIsInBossFight; }
 
     // Lifting and throwing powder kegs: press to lift a keg in front of
     // Claw, press again and release to throw it (hold longer = farther).
-    void OnLiftPressed();
+    bool OnLiftPressed();
     void OnLiftReleased();
     bool IsCarrying();
+    bool IsWindingUpThrow() const { return m_bLiftHeld; }
 
     ClawControllableComponent();
     virtual ~ClawControllableComponent();
@@ -171,6 +173,7 @@ public:
     virtual bool IsClimbing() override;
 
     bool IsHoldingRope() { return m_State == ClawState_HoldingRope; }
+    bool IsStandingStill() const { return m_State == ClawState_Standing || m_State == ClawState_Idle; }
 
     // A sword swing in progress (defeated enemies can be hit again)
     bool IsMeleeAttacking() const
@@ -202,6 +205,8 @@ private:
     std::string FindAnimation(std::initializer_list<const char*> candidates);
     bool PlayOneShotAnimation(const std::string& animName);
     class PowderKegComponent* GetCarriedKeg();
+    class EnemyAIComponent* GetCarriedEnemy();
+    void ReleaseCarried(const Point& start, const Point& velocityPxPerSec, float kegGravityScale);
     void DropKeg();
     void ThrowKeg();
 
@@ -220,9 +225,11 @@ private:
     void UpdateDeathFall(uint32 msDiff);
     void FinishDeath(Animation* pAnimation);
     int m_OneShotAnimLeftMs;
+    bool ShouldTeeter(Direction& outGapDir);
     std::string m_AnimLift;
     std::string m_AnimDuckLift;
     std::string m_AnimThrow;
+    std::string m_AnimWindup;   // frame044, made in VPostInit
     std::string m_AnimCarryStand;
     std::string m_AnimCarryWalk;
     std::string m_AnimCarryJump;
@@ -232,6 +239,13 @@ private:
 
     int m_TakeDamageDuration;
     int m_TakeDamageTimeLeftMs;
+    int m_AttackEndLeftMs = 0;          // the last frame of a blow still showing (CLAW.EXE)
+    int m_KnockbackLeftMs = 0;          // CLAW.EXE: a hit slides Claw away from the attacker
+    double m_KnockbackDir = 0.0;
+public:
+    // horizontal speed (m/s) of the slide after a hit, 0 when none
+    double GetKnockbackSpeed() const { return m_KnockbackLeftMs > 0 ? m_KnockbackDir * 180.0 / 75.0 : 0.0; }
+private:
 
     int m_ThrowingTime;
 

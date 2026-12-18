@@ -44,4 +44,28 @@ namespace GameLanguages
     void RunMenu();
     // Saves a language for the next start (Options > Language page).
     void Choose(const std::string& code);
+
+    // Options > Language: three switches, each press goes to the next choice.
+    //   "game"      - the game data language (data/<code>/), used on the next start
+    //   "subtitles" - "auto" (as the game) or a language with subtitles
+    //                 (lang/<code>/subtitles/, movies/*_<code>.srt); at once
+    //   "movies"    - "auto" (the movies of the game data) or a data/<code>/
+    //                 folder with CLAW.FEC, or movies/<code>/ (remastered); at once
+    // The two last ones are kept in port_settings.txt.
+    std::vector<std::string> Choices(const std::string& setting);
+    std::string Choice(const std::string& setting);
+    // (game: the next data language is used at once - SwitchNow)
+    void Cycle(const std::string& setting);
+
+    // The game data of language `code` now (from the main menu): saved for
+    // the next start too. False when it could not be opened (nothing changes).
+    // The caller rebuilds the menu.
+    bool SwitchNow(const std::string& code);
+
+    // The language of the subtitles (the game's when "auto").
+    std::string SubtitleLanguage();
+    // The chosen movie language ("" = as the game) and its data/<code>/ folder
+    // ("" when it has none - only remastered movies in movies/<code>/).
+    std::string MovieLanguage();
+    std::string MovieDataFolder();
 }

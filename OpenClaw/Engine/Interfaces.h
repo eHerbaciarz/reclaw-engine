@@ -548,6 +548,15 @@ enum ActorPrototype
     ActorPrototype_Level14_PathElevator,
     ActorPrototype_Level14_TogglePeg,
 
+    // Level 13 Red Tail's knives and flare-gun shots
+    ActorPrototype_Level13_RedTailKnife,
+    ActorPrototype_Level13_RedTailBullet,
+    ActorPrototype_Level12_ShakeArea,
+    // Level 12 falling stalactites
+    ActorPrototype_Level12_Stalactite,
+    // Level 10 Marrow's pistol shot
+    ActorPrototype_Level10_MarrowBullet,
+
     ActorPrototype_Max
 };
 
@@ -634,6 +643,9 @@ public:
     virtual RaycastResult VRayCast(const Point& fromPoint, const Point& toPoint, uint32_t filterMask) = 0;
 
     virtual void VScaleActor(uint32_t actorId, double scale) = 0;
+    // Every solid box of the body becomes width x height (px), around its
+    // own middle. (Physics without boxes: nothing.)
+    virtual void VSetBoxSize(uint32_t actorId, const Point& size) { }
 
     // Save states: body transform, velocity, flags and collision filters.
     virtual void VSerializeBodyState(uint32_t actorId, class StateArchive& ar) { }

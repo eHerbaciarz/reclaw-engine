@@ -31,6 +31,12 @@ public:
     // Native builds: play a decoded WAV (e.g. MENUBED.WAV) as background music.
     // Audio keeps a reference so the resource cache cannot free it mid-song.
     void PlayMusicChunk(std::shared_ptr<Mix_Chunk> pChunk, bool looping);
+    // Pre-rendered music streamed from music/*.WAV (PS2, Dreamcast: no
+    // soundfont synth there; RECLAW_RENDER_MUSIC on a PC makes the files).
+    // HasMusicStream: is there one for this game path; PlayMusicStream: plays
+    // it (false: none, or it could not be played).
+    bool HasMusicStream(const std::string& gamePath);
+    bool PlayMusicStream(const std::string& gamePath, bool looping);
     void PauseMusic();
     void ResumeMusic();
     void StopMusic();

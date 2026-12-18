@@ -1,0 +1,42 @@
+ReClaw - skrypty testowe (folder "0 - Testing")
+================================================
+
+Gałęzie
+  claw-experimental  wszystkie nowe zmiany (lista: docs/ZMIANY.md na GitHubie)
+  claw-main-test     zmiany wybrane przez MK z experimental - sprawdzenie, czy nic się nie psuje
+  claw-main          wersja główna (po sprawdzeniu main-test)
+  claw-switch, claw-ps2, claw-dreamcast   szybkie testy jednej platformy
+
+Windows (paczka z GitHub Actions; raz: winget install --id GitHub.cli i gh auth login)
+  main.bat / main-test.bat / main-experimental.bat
+      najnowszy ReClaw z claw-main / claw-main-test / claw-experimental, samo okno
+  Comparision-main.bat / Comparision-main-test.bat / Comparision-main-experimental.bat
+      to samo, ale obok oryginału (builds\crazyhook-windows), ReClaw powtarza klawisze
+  Comparision-newphysics.bat
+      claw-experimental BEZ Box2D (nowa fizyka na kafelkach, tiles5 - jak na PS2) obok oryginału
+  Buildy: builds\reclaw-windows-main, -main-test, -experimental (stara fizyka Box2D),
+          -nobox-newphysics (nowa fizyka); stare foldery builds\reclaw-windows\<nazwa>
+          skrypt przenosi sam (z zapisami)
+  Zapis: zawartość builds\save jest kopiowana raz do save\ każdego buildu
+         (ponownie: usuń save\.zapis-skopiowany w danym buildzie), potem raz ustawiany
+         na 100 %: wszystkie poziomy i punkty kontrolne (każdy poziom trudności), gra
+         ukończona, bossowie odblokowani (ponownie: usuń save\.zapis-100)
+  Oryginał i dane gry: builds\crazyhook-windows (program .exe, CLAW.REZ albo folder Assets)
+
+Bossowie - szybki test oryginał vs ReClaw
+  boss-levels.bat     raz (i po zmianie danych gry): z CLAW.REZ/Assets w builds\crazyhook-windows
+                      robi własne poziomy CUSTOM\BOSS_02_LERAUXE.WWD ... BOSS_14_OMAR.WWD -
+                      cała plansza bez zmian, tylko Claw startuje tam, gdzie stawia go
+                      teleport do bossa. Potrzebny Python 3.
+  Oryginał:           Single Player -> Load Custom Level -> "Boss: ..."
+  ReClaw:             Własne poziomy -> "Boss: ..." (main*.bat / Comparision-*.bat podpinają
+                      ten sam folder CUSTOM jako data\pl\Custom)
+  Pliki powstają z Twoich danych gry - nie udostępniaj ich.
+
+Konsole (build testowy z release na GitHubie)
+  switch-test.bat     claw-switch    -> Ryujinx,  logi: logs\claw-switch\
+  ps2-test.bat         claw-ps2       -> PCSX2,    logi: logs\claw-ps2\
+  dreamcast-test.bat  claw-dreamcast -> Flycast,  logi: logs\claw-dreamcast\
+                      (obraz płyty robi reclaw_disc.py - potrzebny Python 3)
+  Ustawienia (ścieżki emulatorów) zapisują się w test_*.json obok skryptów;
+  ponowny wybór: dopisz -Setup (np. ps2-test.bat -Setup).

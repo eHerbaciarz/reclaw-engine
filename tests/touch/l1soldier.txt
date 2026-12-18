@@ -1,0 +1,14 @@
+# Level 1 soldier (CLAW.EXE logic Soldier, 0x48dc20) at 8545: Claw stands ~200 px from him
+# on his floor (shots), walks into him (blows), stands, walks away. Compare with CLAW.EXE
+# (RL:1, watch Soldier).
+wait 2000
+level 1
+waitplay
+@30 cmd teleport 8345 4060
+@40 log 50
+@41 watch Soldier 50 3000
+@400 down Right
+@470 up Right
+@800 down Left
+@860 up Left
+@1200 quit

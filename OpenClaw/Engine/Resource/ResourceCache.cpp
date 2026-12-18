@@ -1,6 +1,9 @@
+#include <new>
 #include <algorithm>
+#include "../Util/Watchdog.h"
 #include <cctype>
 #include <cstring>
+#include "../Util/StartupTrace.h"
 
 #include <libwap.h>
 
@@ -15,7 +18,7 @@ extern "C" { extern u32 __ctru_linear_heap, __ctru_linear_heap_size; }
 static char* CacheAlloc(uint32 size)
 {
     if (char* p = (char*)linearAlloc(size ? size : 1)) return p;
-    return new char[size];
+    return new (std::nothrow) char[size];
 }
 static void CacheFree(char* p)
 {
@@ -25,7 +28,9 @@ static void CacheFree(char* p)
     else delete[] p;
 }
 #else
-static char* CacheAlloc(uint32 size) { return new char[size]; }
+// (nothrow: a file that does not fit is skipped - PS2: the map screen's
+// 650 KB music after level 1 threw bad_alloc and the game restarted)
+static char* CacheAlloc(uint32 size) { return new (std::nothrow) char[size]; }
 static void CacheFree(char* p) { delete[] p; }
 #endif
 #include "../Util/StringUtil.h"
@@ -95,6 +100,12 @@ int32 ResourceRezArchive::VGetRawResource(Resource* r, char* outBuffer)
     {
         LOG_ERROR("Could not locate: " + r->GetName() + " in rezArchive: " + _rezArchiveFileName);
         return -1;
+    }
+
+    // Straight into outBuffer (no second copy of the file in memory)
+    if (WAP_ReadRezFileData(rezFile, outBuffer))
+    {
+        return rezFile->size;
     }
 
     // This this buffer is owner by libwap => we need to create our own
@@ -251,6 +262,18 @@ ResourceHandle::ResourceHandle(Resource& resource, char* buffer, uint32 size, Re
     _resourceCache = resCache;
 }
 
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+void ResourceHandle::FreeData()
+{
+    if (!_buffer) return;
+    CacheFree(_buffer);
+    _buffer = NULL;
+    // (no longer counted: the cache's size is what it really holds)
+    _resourceCache->MemoryHasBeenFreed(_size);
+    _size = 0;
+}
+#endif
+
 ResourceHandle::~ResourceHandle()
 {
     CacheFree(_buffer);
@@ -366,6 +389,7 @@ void ResourceCache::ClearKeptFiles()
 
 std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
 {
+    WATCH_FILE(r->GetName());
     std::shared_ptr<IResourceLoader> loader;
     std::shared_ptr<ResourceHandle> handle;
 
@@ -395,7 +419,7 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
     }
 
     int32 allocSize = rawSize + ((loader->VAddNullZero()) ? (1) : (0));
-    char* rawBuffer = loader->VUseRawFile() ? Allocate(allocSize) : new /*(std::nothrow)*/ char[allocSize];
+    char* rawBuffer = loader->VUseRawFile() ? Allocate(allocSize) : new (std::nothrow) char[allocSize];
     if (rawBuffer == NULL)
     {
         LOG_ERROR("Could not allocate enough memory for resource: " + r->GetName() + 
@@ -403,6 +427,7 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
         return nullptr;
     }
     memset(rawBuffer, 0, allocSize);
+    LOWMEM_TRACE("load: read " + r->GetName() + " (" + std::to_string(rawSize) + " bytes)");
 
     if (kept != s_KeptFiles.end())
     {
@@ -427,6 +452,19 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
     else // Or store meaningful arbitrary file format
     {
         size = loader->VGetLoadedResourceSize(rawBuffer, rawSize);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        // Memory: no loader writes into this buffer (sounds, XML, levels,
+        // animations keep what they make in their extra data) - it doubled
+        // every sound. Counted for the cache's size, not allocated.
+        if (!MakeRoom(size))
+        {
+            LOG_ERROR("Could not make room for resource: " + r->GetName() +
+                " in resource file: " + _resourceFile->VGetName());
+            return shared_ptr<ResourceHandle>();
+        }
+        _allocated += size;
+        buffer = NULL;
+#else
         buffer = Allocate(size);
         if (buffer == NULL)
         {
@@ -434,6 +472,7 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
                 " in resource file: " + _resourceFile->VGetName());
             return shared_ptr<ResourceHandle>();
         }
+#endif
          
         handle = std::shared_ptr<ResourceHandle>(new ResourceHandle(*r, buffer, size, this));
         bool success = loader->VLoadResource(rawBuffer, rawSize, handle);
@@ -457,6 +496,7 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
         return nullptr;
     }
 
+    LOWMEM_TRACE("load: done");
     _lruList.push_front(handle);
     _resourceMap[r->GetName()] = handle;
 
@@ -542,6 +582,26 @@ void ResourceCache::Free(std::shared_ptr<ResourceHandle> gonner)
     _resourceMap.erase(gonner->GetName());
 }
 
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+void ResourceCache::Drop(const std::string& name)
+{
+    Resource r(name);
+    auto it = _resourceMap.find(r.GetName());
+    if (it == _resourceMap.end())
+    {
+        return;
+    }
+    if (it->second)
+    {
+        Free(it->second);
+    }
+    else
+    {
+        _resourceMap.erase(it);
+    }
+}
+#endif
+
 void ResourceCache::MemoryHasBeenFreed(uint32 size)
 {
     _allocated -= size;
@@ -559,6 +619,15 @@ std::vector<std::string> ResourceCache::Match(const std::string pattern)
     // Everything is converted into lower case so maintain consistency
     std::string patternCopy = pattern;
     std::transform(patternCopy.begin(), patternCopy.end(), patternCopy.begin(), (int(*)(int)) std::tolower);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    {
+        auto cached = _matchCache.find(patternCopy);
+        if (cached != _matchCache.end())
+        {
+            return cached->second;
+        }
+    }
+#endif
 
     uint32 numFiles = _resourceFile->VGetNumResources();
     for (uint32 fileIdx = 0; fileIdx < numFiles; ++fileIdx)
@@ -575,6 +644,13 @@ std::vector<std::string> ResourceCache::Match(const std::string pattern)
         }
     }
 
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // (only a folder's worth: a whole level's list would cost memory)
+    if (matchingNames.size() <= 128)
+    {
+        _matchCache[patternCopy] = matchingNames;
+    }
+#endif
     return matchingNames;
 }
 using namespace std;

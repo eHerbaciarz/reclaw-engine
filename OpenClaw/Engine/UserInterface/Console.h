@@ -111,6 +111,10 @@ private:
     double _animationOffsetY;
 
     bool _isActive;
+    // The text that the opening key (` / ~) itself types arrives after the
+    // console opened: skipped, or the first command started with it.
+    bool _skipOpeningText = false;
+    Uint32 _openedAt = 0;
     uint16_t _commandLeftOffset;
     int16_t _leftOffset;
     uint16_t _lineHeight;

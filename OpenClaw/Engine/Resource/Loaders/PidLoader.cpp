@@ -152,6 +152,11 @@ static shared_ptr<Image> LoadImageUncached(const char* resourceString, WapPal* p
             return NULL;
         }
     }
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // Memory: the file's bytes are not needed once the picture exists
+    // (only the loaders read a PID's bytes)
+    handle->FreeData();
+#endif
 
     return extraData->GetImage();
 }

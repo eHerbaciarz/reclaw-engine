@@ -1,5 +1,6 @@
-#include <cmath>
 #include "Minimap.h"
+#include <cstdlib>   // (OpenOrbis: <cmath> first has no ::abs)
+#include <cmath>
 
 #include <algorithm>
 #include <vector>

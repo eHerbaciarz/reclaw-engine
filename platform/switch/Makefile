@@ -97,7 +97,11 @@ endif
 # own file to /switch/reclaw/data/CLAW.REZ on the SD card.
 #---------------------------------------------------------------------------------
 ROMFS_FILES := $(ROMFS)/config.xml $(ROMFS)/ASSETS.ZIP $(ROMFS)/clacon.ttf \
-               $(ROMFS)/console02.tga $(ROMFS)/music/soundfont.sf3 $(ROMFS)/splash.ttf $(ROMFS)/subtitles.ttf
+               $(ROMFS)/console02.tga $(ROMFS)/music/soundfont.sf3 $(ROMFS)/splash.ttf $(ROMFS)/subtitles.ttf \
+               $(ROMFS)/menufont.ttf
+# Translations of the port's texts (pl/en are built in, xx is the template)
+LANG_SRC    := $(filter-out lang/pl/% lang/en/% lang/xx/%,$(shell cd $(REPO)/Build_Release && find lang -name strings.txt 2>/dev/null))
+ROMFS_FILES += $(addprefix $(ROMFS)/,$(LANG_SRC))
 
 ASSETS_SRC := $(shell cd $(REPO)/Build_Release && find ASSETS -type f 2>/dev/null)
 
@@ -142,6 +146,10 @@ $(ROMFS)/subtitles.ttf: $(REPO)/Box2D/Data/DroidSans.ttf
 	@mkdir -p $(dir $@)
 	@cp $< $@
 
+$(ROMFS)/menufont.ttf: $(REPO)/ThirdParty/Fonts/EBGaramond/EBGaramond-ReClaw.ttf
+	@mkdir -p $(dir $@)
+	@cp $< $@
+
 $(ROMFS)/config.xml: config.xml
 	@mkdir -p $(dir $@)
 	@cp $< $@
@@ -160,6 +168,10 @@ $(ROMFS)/clacon.ttf $(ROMFS)/console02.tga: $(ROMFS)/%: $(REPO)/Build_Release/%
 	@cp $< $@
 
 $(ROMFS)/music/soundfont.sf3: $(REPO)/Build_Release/music/soundfont.sf3
+	@mkdir -p $(dir $@)
+	@cp $< $@
+
+$(ROMFS)/lang/%: $(REPO)/Build_Release/lang/%
 	@mkdir -p $(dir $@)
 	@cp $< $@
 

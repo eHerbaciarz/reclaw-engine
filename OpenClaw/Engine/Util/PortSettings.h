@@ -12,4 +12,6 @@ namespace PortSettings
     void SetBool(const std::string& key, bool value);
     int GetInt(const std::string& key, int defaultValue);
     void SetInt(const std::string& key, int value);
+    std::string GetString(const std::string& key, const std::string& defaultValue);
+    void SetString(const std::string& key, const std::string& value);
 }

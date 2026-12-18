@@ -1,5 +1,8 @@
 #include "../Graphics2D/CrtEffect.h"
 #include "CustomLevels.h"
+#include "Lang.h"
+#include "../Race/RaceUi.h"
+#include "GameFont.h"
 
 #ifndef __EMSCRIPTEN__
 
@@ -154,7 +157,30 @@ namespace
     {
         SDL_Texture* tex = nullptr;
         int w = 0, h = 0;   // in output pixels
+        shared_ptr<Image> img;   // (the menu's letters: the texture is the picture's)
     };
+
+    // Text in the menu's own letters (Font: Classic / Shaded) at percent of
+    // their size, w/h in output pixels; empty when a character is missing.
+    Text MakeLetters(const std::string& text, GameFont::Look look, int percent, double scale)
+    {
+        Text t;
+        if (MenuFont::IsReclaw() || !GameFont::Available()) return t;
+        std::string s;
+        for (char c : text) s += (c >= 'a' && c <= 'z') ? (char)(c - 32) : c;
+        if (s.empty() || !GameFont::Covers(s)) return t;
+        GameFont::Pixels px;
+        if (!GameFont::RenderPixels(s, look, -1, px)) return t;
+        if (percent != 100) px = GameFont::Scale(px, percent);
+        if (MenuFont::IsShaded())   // (Classic: no shadow, at any size)
+            px = percent != 100 ? GameFont::WithShadow(px, 2, 2, 200) : GameFont::WithShadow(px, 3, 3, 210);
+        t.img = GameFont::ToImage(px);
+        if (!t.img || !t.img->GetTexture()) return Text();
+        t.tex = t.img->GetTexture();
+        t.w = (int)(t.img->GetWidth() * scale);
+        t.h = (int)(t.img->GetHeight() * scale);
+        return t;
+    }
 
     // Gold menu-style text: dark outline under a gold fill.
     Text MakeText(SDL_Renderer* r, TTF_Font* font, const std::string& s, SDL_Color fill, SDL_Color edge, int outline)
@@ -181,13 +207,14 @@ namespace
 
     void FreeText(Text& t)
     {
-        if (t.tex) SDL_DestroyTexture(t.tex);
+        if (t.img) t.img.reset();
+        else if (t.tex) SDL_DestroyTexture(t.tex);
         t.tex = nullptr;
     }
 
     TTF_Font* OpenFont(int px)
     {
-        const std::string fontPath = Platform::SplashFont();
+        const std::string fontPath = Lang::TextFont();
         const char* paths[] = { fontPath.c_str() };
         for (const char* p : paths)
             if (TTF_Font* f = TTF_OpenFont(p, px)) return f;
@@ -291,7 +318,13 @@ namespace CustomLevels
 
         int outW = 0, outH = 0;
         SDL_Texture* pPrevTarget = SDL_GetRenderTarget(r);
+        // drawn in screen pixels: without the game's scale / view zoom
+        // (they doubled the whole screen with Scale 2)
+        float prevScaleX = 1.0f, prevScaleY = 1.0f;
+        SDL_RenderGetScale(r, &prevScaleX, &prevScaleY);
         SDL_SetRenderTarget(r, NULL);
+        SDL_RenderSetViewport(r, NULL);
+        SDL_RenderSetScale(r, 1.0f, 1.0f);
         SDL_GetRendererOutputSize(r, &outW, &outH);
         View v;
         v.scale = std::min(outW / (double)kScreenW, outH / (double)kScreenH);
@@ -306,6 +339,7 @@ namespace CustomLevels
             if (font) TTF_CloseFont(font);
             if (small) TTF_CloseFont(small);
             SDL_SetRenderTarget(r, pPrevTarget);
+            SDL_RenderSetScale(r, prevScaleX, prevScaleY);
             return false;
         }
 
@@ -323,12 +357,31 @@ namespace CustomLevels
         for (const Entry& e : levels)
         {
             std::string label = e.levelName.empty() ? e.fileName : e.levelName;
-            normal.push_back(MakeText(r, font, label, gold, edge, outline));
-            active.push_back(MakeText(r, font, label, goldLight, edge, outline));
+            Text n = MakeLetters(label, GameFont::Look::Normal, 80, v.scale);
+            Text a = MakeLetters(label, GameFont::Look::Active, 80, v.scale);
+            if (!n.tex || !a.tex) { FreeText(n); FreeText(a); n = MakeText(r, font, label, gold, edge, outline); a = MakeText(r, font, label, goldLight, edge, outline); }
+            normal.push_back(n);
+            active.push_back(a);
         }
-        Text empty;
+        // Nothing found: say so in the player's language, and where the
+        // folder is on this machine (two lines - the path is long)
+        Text empty, emptyPath;
         if (levels.empty())
-            empty = MakeText(r, small, "No .WWD files in the custom folder (e.g. /switch/reclaw/custom)", parchment, edge, 1);
+        {
+            empty = MakeLetters(Lang::Tr("BRAK PLIKÓW .WWD W FOLDERZE:", "NO .WWD FILES IN THE FOLDER:"),
+                                GameFont::Look::Normal, 60, v.scale);
+            if (!empty.tex)
+                empty = MakeText(r, small, Lang::Tr("Brak własnych poziomów (plików .WWD) w folderze:",
+                                                    "No custom levels (.WWD files) in the folder:"), parchment, edge, 1);
+            std::string folder = g_Roots.empty() ? std::string("custom") : g_Roots.front();
+            if (!folder.empty() && folder.back() != '/' && folder.back() != '\\') folder += "/";
+            folder += "custom";
+#if defined(_WIN32)
+            std::replace(folder.begin(), folder.end(), '/', '\\');
+#endif
+            emptyPath = MakeLetters(folder, GameFont::Look::Normal, 50, v.scale);
+            if (!emptyPath.tex) emptyPath = MakeText(r, small, folder, parchment, edge, 1);
+        }
 
         // Selection: 0..n-1 levels, n = back.
         int count = (int)levels.size();
@@ -396,6 +449,18 @@ namespace CustomLevels
             if (pBackground && pBackground->GetTexture())
             {
                 SDL_Rect bg = v.Map(0, 0, kScreenW, kScreenH);
+                if (pBackground->GetWidth() > 700 && pBackground->GetHeight() > 0)
+                {
+                    // ReClaw's widescreen menu background (ASSETS): the
+                    // screen's full height, centred, like the main menu
+                    int outW = 0, outH = 0;
+                    SDL_GetRendererOutputSize(r, &outW, &outH);
+                    const double s = outH / (double)pBackground->GetHeight();
+                    bg.w = (int)(pBackground->GetWidth() * s);
+                    bg.h = outH;
+                    bg.x = (outW - bg.w) / 2;
+                    bg.y = 0;
+                }
                 SDL_RenderCopy(r, pBackground->GetTexture(), NULL, &bg);
             }
             if (pTitle && pTitle->GetTexture())
@@ -437,6 +502,14 @@ namespace CustomLevels
             {
                 SDL_Rect dst = { v.offX + (int)(kScreenW * v.scale - empty.w) / 2, v.Map(0, 260, 0, 0).y, empty.w, empty.h };
                 SDL_RenderCopy(r, empty.tex, NULL, &dst);
+                if (emptyPath.tex)
+                {
+                    // a long path is squeezed to the screen's width
+                    int w = std::min(emptyPath.w, (int)(kScreenW * v.scale) - 2 * (int)(10 * v.scale));
+                    int h = emptyPath.w > 0 ? emptyPath.h * w / emptyPath.w : emptyPath.h;
+                    SDL_Rect dp = { v.offX + (int)(kScreenW * v.scale - w) / 2, dst.y + empty.h + (int)(6 * v.scale), w, h };
+                    SDL_RenderCopy(r, emptyPath.tex, NULL, &dp);
+                }
             }
 
             shared_ptr<Image> back = (sel == count && pBackActive) ? pBackActive : pBack;
@@ -456,7 +529,8 @@ namespace CustomLevels
                     std::string d = e.fileName;
                     if (!e.author.empty()) d += "  -  " + e.author;
                     if (e.baseLevel) d += "  -  LEVEL " + ToStr(e.baseLevel);
-                    details[sel] = MakeText(r, small, d, parchment, edge, 1);
+                    details[sel] = MakeLetters(d, GameFont::Look::Normal, 50, v.scale);
+                    if (!details[sel].tex) details[sel] = MakeText(r, small, d, parchment, edge, 1);
                 }
                 Text& t = details[sel];
                 if (t.tex)
@@ -477,6 +551,7 @@ namespace CustomLevels
                 SDL_RenderCopy(r, c->GetTexture(), NULL, &rr);
             }
             CrtEffect::BeforePresent(r);
+            RaceUi::DrawMenuCursor(r);
             SDL_RenderPresent(r);
             SDL_Delay(15);
         }
@@ -485,9 +560,11 @@ namespace CustomLevels
         for (Text& t : active) FreeText(t);
         for (Text& t : details) FreeText(t);
         FreeText(empty);
+        FreeText(emptyPath);
         TTF_CloseFont(font);
         TTF_CloseFont(small);
         SDL_SetRenderTarget(r, pPrevTarget);
+        SDL_RenderSetScale(r, prevScaleX, prevScaleY);
         BlockingInput::Flush();
         return picked;
     }

@@ -95,6 +95,7 @@ public:
 
     void SetExternalSourceSpeed(const Point& externalSpeed) { m_ExternalSourceSpeed = externalSpeed; }
     void SetMovingPlatformContact(b2Contact* pContact) { m_pMovingPlatformContact = pContact; }
+    bool IsOnMovingPlatform() const { return m_pMovingPlatformContact != NULL; }
 
     // Communication with IGamePhysics
     Point GetVelocity() { return m_pPhysics->VGetVelocity(m_pOwner->GetGUID()); }
@@ -113,6 +114,8 @@ public:
 
     void AddOverlappingGround(const b2Fixture* pGround);
     void RemoveOverlappingGround(const b2Fixture* pGround);
+    // Standing on an actor's platform (a peg, an elevator...) rather than on tiles
+    bool IsStandingOnActor() const;
 
     void AddOverlappingKinematicBody(const b2Body* pBody);
     void RemoveOverlappingKinematicBody(const b2Body* pBody);
@@ -136,6 +139,11 @@ private:
     int32 m_NumFootContacts;
 
     bool m_IsClimbing;
+    // Claw climbed out over the top of a ladder and Up is still held: Up does not take
+    // him onto the ladder again (CLAW.EXE: he stands there; ReClaw sank a few px, which
+    // took him below the "on top" tolerance and onto the ladder for a moment)
+    bool m_UpHeldSinceLadderTop = false;
+    float m_LastLadderTopY = 0.0f;        // top of the ladder last climbed (for the step off it)
     bool m_IsStopped;
     bool m_IsRunning;
     Direction m_Direction;
@@ -178,6 +186,22 @@ private:
     std::vector<const b2Body*> m_OverlappingKinematicBodiesList;
     std::vector<const b2Fixture*> m_OverlappingLaddersList;
     std::vector<const b2Fixture*> m_OverlappingGroundsList;
+
+    float LadderTopY();
+    float FootOffset();
+    bool LadderTopReached(float tolerance);
+
+    // Original (CLAW.EXE) movement, GlobalOptions::originalMovement:
+    // run build-up and the held jump (see VUpdate).
+    int m_RunMs = 0;               // running on the ground in one direction
+    int m_RunDir = 0;              // -1 / 1
+    bool m_OrigJump = false;       // rising part of a jump
+    int m_OrigJumpHoldMs = 0;      // how long the button was held (max 250)
+    float m_OrigJumpRate = 0.58f;  // px of height per ms held
+    float m_OrigJumpTarget = 0;    // height the jump will reach (px)
+    float m_OrigJumpLastHeight = 0;
+    double m_OrigJumpStartY = 0;   // Claw's y when the jump began
+    int m_OrigJumpFrames = 0;
 };
 
 #endif

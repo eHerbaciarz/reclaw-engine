@@ -1,5 +1,7 @@
 #include "BaseGameApp.h"
 #include "BaseGameLogic.h"
+#include "../UserInterface/HumanView.h"
+#include <algorithm>
 #include "../UserInterface/Console.h"
 
 #include "../Actor/Components/ControllerComponents/PowerupComponent.h"
@@ -81,6 +83,20 @@ void CommandHandler::HandleCommand(const char* command, void* userdata)
     COMMAND_SET_BOOL_VALUE("InfiniteJump", g_pApp->m_GameCheats.clawInfiniteJump);
     COMMAND_SET_BOOL_VALUE("PhysicsDebug", g_pApp->m_GameCheats.showPhysicsDebug);
 
+    {
+        std::string lower = commandStr;
+        std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
+        if (lower == "konamicode" || lower == "konami code" || lower == "konami")
+        {
+            HumanView* pView = g_pApp->GetHumanView();
+            if (pView && pView->UnlockCheatsFromConsole())
+                pConsole->AddLine("Konami code: cheats unlocked.", COLOR_GREEN);
+            else
+                pConsole->AddLine("Konami code: already unlocked.", COLOR_WHITE);
+            wasCommandExecuted = true;
+        }
+    }
+
     if (commandStr == "catnip")
     {
         AddPowerup(PowerupType_Catnip, 30000, wasCommandExecuted, commandStr, pConsole);
@@ -100,6 +116,11 @@ void CommandHandler::HandleCommand(const char* command, void* userdata)
     else if (commandStr == "invisible" || commandStr == "invisibility" || commandStr == "invis")
     {
         AddPowerup(PowerupType_Invisibility, 30000, wasCommandExecuted, commandStr, pConsole);
+    }
+    else if (commandStr == "godhits")
+    {
+        g_pApp->GetGameCheatsMutable()->clawGodHits = !g_pApp->GetGameCheats()->clawGodHits;
+        wasCommandExecuted = true;
     }
     else if (commandStr == "invulnerable" || commandStr == "invlr")
     {
@@ -192,6 +213,22 @@ void CommandHandler::HandleCommand(const char* command, void* userdata)
         wasCommandExecuted = true;
     }
 
+    // fullscreen: as Options > Graphics > Fullscreen (PC)
+    if (commandStr == "fullscreen")
+    {
+        g_pApp->SetFullscreen(!g_pApp->IsFullscreen());
+        wasCommandExecuted = true;
+    }
+    // resolution WxH: as Options > Graphics > Resolution, at once (PC)
+    if (commandArgs.size() == 2 && commandArgs[0] == "resolution")
+    {
+        int w = 0, h = 0;
+        if (sscanf(commandArgs[1].c_str(), "%dx%d", &w, &h) == 2 && g_pApp->ApplyResolutionNow(w, h))
+            pConsole->AddLine("Resolution " + commandArgs[1], COLOR_GREEN);
+        else
+            pConsole->AddLine("Resolution: WxH, e.g. resolution 1024x768 (PC)", COLOR_RED);
+        wasCommandExecuted = true;
+    }
     if (commandStr.find("winresize ") != std::string::npos && commandArgs.size() == 4)
     {
         g_pApp->SetWindowSize(std::stoi(commandArgs[1]), std::stoi(commandArgs[2]), std::stod(commandArgs[3]));

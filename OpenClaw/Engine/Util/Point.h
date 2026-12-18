@@ -48,7 +48,7 @@ public:
     float Length() const { return sqrt((float)(x*x + y*y)); }
 
     bool IsZero() { return (std::fabs(x) < DBL_EPSILON || std::fabs(y) < DBL_EPSILON); }
-    bool IsZeroXY() { return (std::fabs(x) < DBL_EPSILON && std::fabs(y) < DBL_EPSILON); }
+    bool IsZeroXY() const { return (std::fabs(x) < DBL_EPSILON && std::fabs(y) < DBL_EPSILON); }
 
     std::string ToString() { return ("[X: " + ToStr(x) + ", Y: " + ToStr(y) + "]"); }
 };

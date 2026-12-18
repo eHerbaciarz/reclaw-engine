@@ -1,5 +1,6 @@
 #include "../../Physics/FixtureAABB.h"
 #include "PhysicsComponent.h"
+#include "AnimationComponent.h"
 #include "../../Physics/ClawPhysics.h"
 #include "../../GameApp/BaseGameLogic.h"
 #include "../../GameApp/BaseGameApp.h"
@@ -344,7 +345,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
         }
     }
 
-    if (!m_IsJumping)
+    if (!m_IsJumping && !m_OrigJump)
     {
         m_MaxJumpHeight = m_pControllableComponent->GetMaxJumpHeight();
     }
@@ -372,7 +373,9 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
 
     if (m_pControllableComponent && !m_pControllableComponent->InPhysicsCapableState())
     {
-        SetVelocity(Point(0, 0));
+        // (CLAW.EXE: a hit slides Claw away from the attacker for a moment)
+        ClawControllableComponent* pClaw = dynamic_cast<ClawControllableComponent*>(m_pControllableComponent);
+        SetVelocity(Point(pClaw ? pClaw->GetKnockbackSpeed() : 0, 0));
         m_CurrentSpeed = Point(0, 0);
         m_ClimbingSpeed = Point(0, 0);
         m_IsClimbing = false;
@@ -445,6 +448,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
     // and does not contain uncomprehandable state machine
 
     //LOG("Climbing: " + ToStr(m_IsClimbing));
+    if (m_ClimbingSpeed.y > -DBL_EPSILON) m_UpHeldSinceLadderTop = false;   // Up let go
     if (m_IsClimbing)
     {
         // TODO: Climbing up when on top of the ladder should be disabled
@@ -503,13 +507,61 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
         if (m_OverlappingLaddersList.empty())
         {
             m_IsClimbing = false;
+            // Climbed off the top: step onto it instead of flying on upwards
+            // (that started a jump and the ladder loop).
+            if (GetVelocity().y < 0)
+            {
+                // feet on the top (a few px into the one-way top it lets him fall through)
+                if (m_LastLadderTopY > 0.0f)
+                {
+                    const Point pos = m_pOwner->GetPositionComponent()->GetPosition();
+                    m_pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(pos.x, m_LastLadderTopY - FootOffset() - 2.0));
+                }
+                SetVelocity(Point(0, 0));
+                m_IgnoreJump = true;
+                m_UpHeldSinceLadderTop = true;
+            }
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
             if (m_pControllableComponent) m_pControllableComponent->VOnClimbFinished();
+        }
+        else if (m_ClimbingSpeed.y < -DBL_EPSILON && LadderTopReached(0.0f))
+        {
+            // Feet at the top of the ladder: Claw steps onto it and stands
+            // there (CLAW.EXE), Up held does nothing more.
+            // feet exactly on the top: a few px into it the one-way top lets him through
+            {
+                const Point pos = m_pOwner->GetPositionComponent()->GetPosition();
+                m_pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(pos.x, LadderTopY() - FootOffset() - 2.0));
+            }
+            SetVelocity(Point(0, 0));
+            m_IsClimbing = false;
+            m_IgnoreJump = true;
+            m_UpHeldSinceLadderTop = true;
+            m_HeightInAir = 0;
+            m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
+            if (m_pControllableComponent) m_pControllableComponent->VOnClimbFinished();
+            m_ClimbingSpeed = Point(0, 0);
+            return;
         }
         else
         {
             //LOG("ClimbingSpeed: " + ToStr(m_ClimbingSpeed.y));
-            m_pPhysics->VSetLinearSpeedEx(m_pOwner->GetGUID(), Point(0, m_ClimbingSpeed.y));
+            m_LastLadderTopY = LadderTopY();
+            double climbVy = m_ClimbingSpeed.y;
+            if (g_pApp->GetGlobalOptions()->originalMovement && m_pOwner->GetName() == "Claw")
+            {
+                // CLAW.EXE climbs at 200 px/s (250 with catnip); the input
+                // sends 5 per full press.
+                bool catnip = false;
+                if (auto pPowerup = MakeStrongPtr(m_pOwner->GetComponent<PowerupComponent>()))
+                {
+                    catnip = pPowerup->HasPowerup(PowerupType_Catnip);
+                }
+                // MK's side-by-side recording: the original climbs ~241 px/s,
+                // about 1.2x what its code says - matched (catnip scaled alike)
+                climbVy = m_ClimbingSpeed.y / 5.0 * (catnip ? 301.0 : 241.0) / 75.0;
+            }
+            m_pPhysics->VSetLinearSpeedEx(m_pOwner->GetGUID(), Point(0, climbVy));
             if (m_pControllableComponent && fabs(m_ClimbingSpeed.y) < DBL_EPSILON)
             {
                 m_pControllableComponent->VOnStopClimbing();
@@ -629,11 +681,103 @@ set_velocity:
         Point velocity = GetVelocity();
 
         double ySpeed = m_CurrentSpeed.y;
-        if (m_pOwner->GetName() == "Claw")
+        const bool original = g_pApp->GetGlobalOptions()->originalMovement && m_pOwner->GetName() == "Claw";
+        bool hasCatnip = false;
+        if (auto pPowerupComp = MakeStrongPtr(m_pOwner->GetComponent<PowerupComponent>()))
         {
-            //LOG("CurrentSpeed.y: " + ToStr(m_CurrentSpeed.y));
+            hasCatnip = pPowerupComp->HasPowerup(PowerupType_Catnip);
         }
-        if (ySpeed < 0)
+
+        // Run build-up (CLAW.EXE): 1.5 s of running one way on the ground.
+        if (original)
+        {
+            const int dir = m_CurrentSpeed.x < -DBL_EPSILON ? -1 : (m_CurrentSpeed.x > DBL_EPSILON ? 1 : 0);
+            const bool grounded = IsOnGround() && !IsInAir();
+            if (dir != 0 && dir != m_RunDir) { m_RunMs = 0; m_RunDir = dir; }
+            else if (dir != 0 && grounded) m_RunMs += msDiff;
+            else if (dir == 0 && grounded) { m_RunMs = 0; m_RunDir = 0; }
+        }
+
+        // CLAW.EXE: carrying a keg Claw walks slowly (60 px/s), stands still
+        // while winding up a throw and cannot jump.
+        bool carrying = false, windingUp = false;
+        if (original)
+        {
+            if (auto pClaw = dynamic_cast<ClawControllableComponent*>(m_pControllableComponent))
+            {
+                carrying = pClaw->IsCarrying();
+                windingUp = carrying && pClaw->IsWindingUpThrow();
+            }
+            if (carrying && !m_OrigJump && ySpeed < 0)
+            {
+                ySpeed = 0;
+                m_CurrentSpeed.y = 0;
+            }
+        }
+
+        if (original && !m_bIsForcedUp)
+        {
+            // The jump of CLAW.EXE: a 45 px hop that grows while the button is
+            // held, for up to 250 ms (0.58 px per ms, 0.68 after a run
+            // build-up, 0.78 with catnip), rising on the curve of a 2250 px/s²
+            // fall (speed = sqrt(2 g * height left)), so it slows to the top.
+            if (ySpeed < 0 && !m_OrigJump && m_HeightInAir < 2)
+            {
+                m_OrigJump = true;
+                m_OrigJumpHoldMs = 0;
+                m_OrigJumpRate = hasCatnip ? 0.78f : (m_RunMs >= 1500 ? 0.68f : 0.58f);
+                m_OrigJumpTarget = 45.0f;
+                m_OrigJumpLastHeight = m_HeightInAir;
+                m_OrigJumpFrames = 0;
+                // where he took off from: the height of the jump is counted
+                // from here (see below)
+                m_OrigJumpStartY = m_pOwner->GetPositionComponent()->GetY() + m_HeightInAir;
+                m_MaxJumpHeight = (int)(250 * m_OrigJumpRate) + 4;
+                if (g_pApp->GetGameCheats()->clawInfiniteJump) m_MaxJumpHeight = 100000;
+            }
+            if (m_OrigJump)
+            {
+                // cheat "unlimited jump": he keeps rising while it is held
+                const bool unlimited = g_pApp->GetGameCheats()->clawInfiniteJump;
+                // (CLAW.EXE under Wine, 11.12: held 300 / 400 ms the jump tops out at
+                // 134 px - 231 ms of holding at 0.58 px per ms)
+                if (ySpeed < 0 && (unlimited || m_OrigJumpHoldMs < 231))
+                {
+                    m_OrigJumpHoldMs = std::min(231, m_OrigJumpHoldMs + (int)msDiff);
+                    m_OrigJumpTarget = std::max(m_OrigJumpTarget, m_OrigJumpHoldMs * m_OrigJumpRate);
+                    if (unlimited) m_OrigJumpTarget = std::max(m_OrigJumpTarget, (float)(m_OrigJumpStartY - m_pOwner->GetPositionComponent()->GetY()) + 60.0f);
+                }
+                // Height above the take-off, not m_HeightInAir: rising along a
+                // wall the foot sensor brushes the wall's tiles, a "landing"
+                // resets m_HeightInAir to 0 and the jump went on as if it had
+                // just started - a second 145 px rise from 127 px up, onto a
+                // step 192 px high the original cannot reach (MK 07.12).
+                const float risen = (float)(m_OrigJumpStartY - m_pOwner->GetPositionComponent()->GetY());
+                const float left = m_OrigJumpTarget - risen;
+                // a ceiling stops the rise: the height did not grow last step
+                const bool blocked = m_OrigJumpFrames > 2 &&
+                                     risen - m_OrigJumpLastHeight < 0.05f;
+                m_OrigJumpLastHeight = risen;
+                m_OrigJumpFrames++;
+                if (left <= 0.5f || blocked || m_IsFalling || m_IsClimbing ||
+                    m_pControllableComponent->VIsAttachedToRope())
+                {
+                    m_OrigJump = false;
+                    m_IgnoreJump = true;
+                    m_CurrentSpeed.y = 0;
+                    if (velocity.y < 0) SetVelocity(Point(velocity.x, 0));
+                }
+                else
+                {
+                    // CLAW.EXE (measured frame by frame): he rises at an even ~430 px/s
+                    // (7 px a frame) and stops within the last few px - not the slow
+                    // top of a fall's curve
+                    const double vPx = std::min(430.0, sqrt(2.0 * 2250.0 * left));
+                    SetVelocity(Point(velocity.x, -vPx / 75.0));
+                }
+            }
+        }
+        else if (ySpeed < 0)
         {
             SetVelocity(Point(velocity.x, -8.8));
 
@@ -647,18 +791,64 @@ set_velocity:
         if (fabs(m_CurrentSpeed.x) > DBL_EPSILON)
         {
             double runSpeed = g_pApp->GetGlobalOptions()->runSpeed;
-            if (auto pPowerupComp = MakeStrongPtr(m_pOwner->GetComponent<PowerupComponent>()))
+            if (original)
             {
-                if (pPowerupComp->HasPowerup(PowerupType_Catnip))
+                // CLAW.EXE: 225 px/s, 285 after the build-up, 300 with catnip;
+                // in the air always 225.
+                double px = 225.0;
+                if (IsOnGround() && !IsInAir())
                 {
-                    runSpeed = g_pApp->GetGlobalOptions()->powerupRunSpeed;
+                    px = hasCatnip ? 300.0 : (m_RunMs >= 1500 ? 285.0 : 225.0);
                 }
+                if (carrying)
+                {
+                    // 30 px/s in the code we read; MK's recording 07.12
+                    // (CLAW.EXE side by side) measures ~60 px/s walking
+                    // with a keg - the ground speeds measure faster than
+                    // the code too (above)
+                    px = windingUp ? 0.0 : 60.0;
+                    m_RunMs = 0;
+                    // winding up he stands, but still turns to the arrow
+                    // pressed (CLAW.EXE; he could not turn: the way he faces
+                    // comes from his speed)
+                    if (windingUp)
+                    {
+                        SetDirection(m_CurrentSpeed.x < 0 ? Direction_Left : Direction_Right);
+                    }
+                }
+                // ...and the legs move faster (frame times x0.9 / x0.8)
+                if (auto pAnim = MakeStrongPtr(m_pOwner->GetComponent<AnimationComponent>()))
+                {
+                    pAnim->SetFrameTimeScale(px == 300.0 ? 0.8f : (px == 285.0 ? 0.9f : 1.0f));
+                }
+                // The original moves faster than its code says: CLAW.EXE under
+                // Wine (11.12, frame by frame) walks 266-275 px/s - and as fast in
+                // the air (a jump, walking off a step), not the code's 225
+                // (MK's recordings: 261 / 321 after the build-up, scaled alike)
+                if (!carrying)
+                {
+                    if (px == 225.0) px = 270.0;
+                    else if (px == 285.0) px = 332.0;
+                    else if (px == 300.0) px = 350.0;
+                }
+                runSpeed = px / 75.0;
+            }
+            else if (hasCatnip)
+            {
+                runSpeed = g_pApp->GetGlobalOptions()->powerupRunSpeed;
             }
             SetVelocity(Point(m_CurrentSpeed.x < 0 ? -1.0 * runSpeed : runSpeed, velocity.y));
         }
         else
         {
             SetVelocity(Point(0, velocity.y));
+            if (original)
+            {
+                if (auto pAnim = MakeStrongPtr(m_pOwner->GetComponent<AnimationComponent>()))
+                {
+                    pAnim->SetFrameTimeScale(1.0f);
+                }
+            }
         }
 
         if (m_pMovingPlatformContact && fabs(m_CurrentSpeed.x) < DBL_EPSILON)
@@ -719,6 +909,11 @@ set_velocity:
 
         double maxJumpSpeed = -1.0 * fabs(g_pApp->GetGlobalOptions()->maxJumpSpeed);
         double maxFallSpeed = fabs(g_pApp->GetGlobalOptions()->maxFallSpeed);
+        if (original)
+        {
+            maxJumpSpeed = -1.0e9;                         // the curve sets it
+            maxFallSpeed = 1000.0 / 75.0;                  // CLAW.EXE: 1000 px/s
+        }
 
         if (velocity.y < maxJumpSpeed)
         {
@@ -731,9 +926,15 @@ set_velocity:
             SetVelocity(Point(velocity.x, maxFallSpeed));
             applyForce = false;
         }
+        if (original && m_OrigJump)
+        {
+            applyForce = false;                            // speed comes from the curve
+        }
         if (applyForce)
         {
-            m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
+            // CLAW.EXE falls at 2250 px/s² (Box2D: 9.8 m/s² x 75 px/m x scale)
+            const float scale = original ? (float)(2250.0 / (9.8 * 75.0)) : m_GravityScale;
+            m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), scale);
             //ApplyForce(m_pPhysics->GetGravity());
         }
         else
@@ -873,6 +1074,8 @@ void PhysicsComponent::OnBeginFootContact()
     }
 
     m_NumFootContacts++; 
+    // touching the next tile while taking off is not a landing
+    if (GetVelocity().y > -0.1) m_OrigJump = false;
     //LOG(ToStr(m_HeightInAir));
     if (!m_bIsForcedUp)
     {
@@ -989,6 +1192,31 @@ void PhysicsComponent::SetJumping(bool jumping)
     }
 }
 
+// Top edge (px) of the ladder Claw overlaps, or a huge value if none.
+float PhysicsComponent::LadderTopY()
+{
+    float top = 1.0e9f;
+    for (const b2Fixture* pLadderFixture : m_OverlappingLaddersList)
+    {
+        b2AABB aabb = ReclawFixtureAABB(pLadderFixture);
+        top = std::min(top, (float)MetersToPixels(aabb.lowerBound).y);
+    }
+    return top;
+}
+
+// From Claw's position (centre) down to the soles of his feet.
+float PhysicsComponent::FootOffset()
+{
+    return (float)(m_BodySize.y / 2 + 10);
+}
+
+bool PhysicsComponent::LadderTopReached(float tolerance)
+{
+    if (m_OverlappingLaddersList.empty()) return false;
+    const float footY = (float)m_pOwner->GetPositionComponent()->GetPosition().y + FootOffset();
+    return footY - tolerance <= LadderTopY();
+}
+
 bool PhysicsComponent::AttachToLadder()
 {
     if (!m_CanClimb)
@@ -1009,6 +1237,13 @@ bool PhysicsComponent::AttachToLadder()
         {
             return false;
         }
+    }
+    // Standing on top of a ladder, Up does nothing (as in the original):
+    // re-attaching here sent Claw up past the top, into a jump, a fall back
+    // onto the ladder and round again for as long as Up was held.
+    if (m_ClimbingSpeed.y < -DBL_EPSILON && (LadderTopReached(12.0f) || m_UpHeldSinceLadderTop))
+    {
+        return false;
     }
 
     shared_ptr<PositionComponent> pPositionComponent = m_pOwner->GetPositionComponent();
@@ -1084,6 +1319,18 @@ void PhysicsComponent::AddOverlappingGround(const b2Fixture* pGround)
         m_OverlappingGroundsList.push_back(pGround); 
         OnBeginFootContact();
     }
+}
+
+bool PhysicsComponent::IsStandingOnActor() const
+{
+    for (const b2Fixture* pGround : m_OverlappingGroundsList)
+    {
+        if (pGround && pGround->GetBody() && pGround->GetBody()->GetUserData() != nullptr)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 void PhysicsComponent::RemoveOverlappingGround(const b2Fixture* pGround)

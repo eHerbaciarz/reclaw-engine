@@ -1,0 +1,18 @@
+# Level 1: the ladder at x 1408-1472 (y 4352-4736, its foot above the
+# floor): jump onto it holding Up, climb to the top, then down a little,
+# let go and step off to the right.
+wait 2000
+level 1
+waitplay
+@30 cmd invulnerable
+@40 cmd teleport 1440 4780
+@60 log 100
+@100 down Up
+@101 tap Space 300
+@330 up Up
+@340 down Down
+@400 up Down
+@410 down Right
+@412 tap Space 200
+@480 up Right
+@560 quit

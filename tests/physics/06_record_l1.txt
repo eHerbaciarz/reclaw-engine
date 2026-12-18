@@ -1,0 +1,20 @@
+# Recorder test (run with RECLAW_RECORD=1): keys go through SDL's queue like
+# a player's, InputRecorder writes save/rec_L1_1.txt; replaying that file
+# must put Claw on the same spots ("summary" line: max off 0.0 px).
+wait 3000
+level 1
+waitplay
+@90 push down Right
+@160 push down Space
+@185 push up Space
+@300 push down Left
+@301 push up Right
+@330 push down Space
+@360 push up Space
+@420 push up Left
+@430 push down Right
+@520 push down Space
+@540 push up Space
+@700 push up Right
+@760 cmd menu
+@900 quit

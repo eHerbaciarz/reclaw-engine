@@ -53,6 +53,36 @@ static void LiftButton(uint32 actorId, bool pressed)
     }
 }
 
+bool ActorController::TryAttackLift()
+{
+    ClawControllableComponent* pClaw = GetClawControl(m_pControlledObject->VGetProperties()->GetActorId());
+    if (!pClaw)
+    {
+        return false;
+    }
+    const bool upOnly = m_InputKeys[SDLK_UP] && !m_InputKeys[SDLK_LEFT] && !m_InputKeys[SDLK_RIGHT];
+    if ((pClaw->IsCarrying() || upOnly) && pClaw->OnLiftPressed())
+    {
+        m_bAttackLift = true;
+        return true;
+    }
+    return false;
+}
+
+bool ActorController::EndAttackLift()
+{
+    if (!m_bAttackLift)
+    {
+        return false;
+    }
+    m_bAttackLift = false;
+    if (ClawControllableComponent* pClaw = GetClawControl(m_pControlledObject->VGetProperties()->GetActorId()))
+    {
+        pClaw->OnLiftReleased();
+    }
+    return true;
+}
+
 void ActorController::HandleAction(ActionType actionType)
 {
     switch(actionType)
@@ -65,6 +95,11 @@ void ActorController::HandleAction(ActionType actionType)
         }
         case ActionType_Attack:
         {
+            if (g_pApp->GetGlobalOptions()->originalMovement)
+            {
+                m_bPendingAttack = true;   // decided in OnUpdate
+                break;
+            }
             shared_ptr<EventData_Actor_Attack> pClimbEvent(new EventData_Actor_Attack(m_pControlledObject->VGetProperties()->GetActorId()));
             IEventMgr::Get()->VTriggerEvent(pClimbEvent);
             break;
@@ -99,6 +134,7 @@ void ActorController::OnUpdate(uint32 msDiff)
         // keep moving the character the moment the menu closes.
         m_GamepadMoveX = 0.0f;
         m_GamepadMoveY = 0.0f;
+        m_bPendingAttack = false;
         return;
     }
 
@@ -191,6 +227,21 @@ void ActorController::OnUpdate(uint32 msDiff)
         }
     }
 
+    // CLAW.EXE (checked under Wine: Left/Right and attack pressed in the same frame
+    // from standing -> walking, no blow; attack a frame later or while walking -> blow)
+    const bool movingX = fabs(moveX) > FLT_EPSILON;
+    if (m_bPendingAttack)
+    {
+        m_bPendingAttack = false;
+        ClawControllableComponent* pClaw = GetClawControl(m_pControlledObject->VGetProperties()->GetActorId());
+        const bool lost = movingX && !m_bWasMovingX && pClaw && pClaw->IsStandingStill();
+        if (!lost)
+        {
+            IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Actor_Attack(m_pControlledObject->VGetProperties()->GetActorId())));
+        }
+    }
+    m_bWasMovingX = movingX;
+
     if (fabs(climbY) > FLT_EPSILON)
     {
         shared_ptr<EventData_Start_Climb> pClimbEvent(new EventData_Start_Climb(m_pControlledObject->VGetProperties()->GetActorId(), Point(0, climbY)));
@@ -209,6 +260,22 @@ bool ActorController::VOnKeyDown(SDL_Keycode key)
     if (key == SDLK_F5) { SaveStateManager::Get()->RequestSave(); return true; }
     if (key == SDLK_F8) { SaveStateManager::Get()->RequestLoad(); return true; }
     if (key == SDLK_F6) { SaveStateManager::Get()->SetRewindHeld(true); return true; }
+#if defined(RECLAW_VIEW_ZOOM_KEYS)
+    // + / - as in CLAW.EXE (its play area): + shows more of the level, - less
+    // (the view zoom of Options > Graphics: 100, 90, 80, 70 %)
+    if (BaseGameApp::ViewZoomSupported())
+    {
+        const bool plus = key == SDLK_PLUS || key == SDLK_KP_PLUS || key == SDLK_EQUALS;
+        const bool minus = key == SDLK_MINUS || key == SDLK_KP_MINUS;
+        if (plus || minus)
+        {
+            const int zoom = BaseGameApp::ViewZoom();
+            const int next = plus ? std::max(70, zoom - 10) : std::min(100, zoom + 10);
+            if (next != zoom) g_pApp->SetViewZoom(next);
+            return true;
+        }
+    }
+#endif
     // Lift / throw powder kegs
     if (key == SDLK_z) { LiftButton(m_pControlledObject->VGetProperties()->GetActorId(), true); return true; }
 
@@ -234,7 +301,10 @@ bool ActorController::VOnKeyDown(SDL_Keycode key)
         }
         else if (SDL_GetScancodeFromKey(key) == SDL_SCANCODE_LCTRL)
         {
-            HandleAction(ActionType_Attack);
+            if (!TryAttackLift())
+            {
+                HandleAction(ActionType_Attack);
+            }
             return true;
         }
         else if (SDL_GetScancodeFromKey(key) == SDL_SCANCODE_LSHIFT)
@@ -260,6 +330,10 @@ bool ActorController::VOnKeyUp(SDL_Keycode key)
     }
     else
     {
+        if (SDL_GetScancodeFromKey(key) == SDL_SCANCODE_LCTRL && EndAttackLift())
+        {
+            return true;
+        }
         if (SDL_GetScancodeFromKey(key) == SDL_SCANCODE_LALT)
         {
             shared_ptr<EventData_Actor_Fire_Ended> pFireEndedEvent(new EventData_Actor_Fire_Ended(m_pControlledObject->VGetProperties()->GetActorId()));
@@ -504,7 +578,11 @@ bool ActorController::VOnGamepadButtonDown(GamepadButton button, float value)
         case GamepadButton::A:  // Jump
             return VOnKeyDown(SDLK_SPACE);
 
-        case GamepadButton::X:  // Attack (sword)
+        case GamepadButton::X:  // Attack (sword); with Up: lift, carrying: throw
+            if (TryAttackLift())
+            {
+                return true;
+            }
             HapticFeedback::Trigger(HapticPreset::Attack);
             HandleAction(ActionType_Attack);
             return true;
@@ -582,6 +660,10 @@ bool ActorController::VOnGamepadButtonUp(GamepadButton button)
         case GamepadButton::Y:
             LiftButton(m_pControlledObject->VGetProperties()->GetActorId(), false);
             return true;
+
+        case GamepadButton::X:
+            EndAttackLift();
+            return false;
 
         default:
             return false;

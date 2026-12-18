@@ -1,8 +1,10 @@
 #include "../Util/MemStats.h"
+#include "../Util/Watchdog.h"
 #include "../Platform/Platform.h"
 #include "../PortFeatures.h"
 #include <map>
 #include <cstdio>
+#include "../Actor/Components/PowderKegComponent.h"
 #include "../Actor/ActorFactory.h"
 #include "../UserInterface/HumanView.h"
 #include "../Util/StartupTrace.h"
@@ -29,6 +31,7 @@
 #include "../Actor/Components/ControllableComponent.h"
 
 #include "../Util/Converters.h"
+#include <cstring>
 #include "../Util/ClawLevelUtil.h"
 
 #include "GameSaves.h"
@@ -350,13 +353,17 @@ static shared_ptr<Image> LoadOriginalLoadingScreen(const std::string& path)
     }
     Resource resource(path);
     shared_ptr<ResourceHandle> handle = pRezCache->GetHandle(&resource);
-    if (!handle || !handle->GetDataBuffer())
+    if (!handle)
     {
         return nullptr;
     }
     shared_ptr<PcxResourceExtraData> extraData = std::static_pointer_cast<PcxResourceExtraData>(handle->GetExtraData());
     if (!extraData)
     {
+        if (!handle->GetDataBuffer())
+        {
+            return nullptr;
+        }
         extraData.reset(new PcxResourceExtraData());
         extraData->LoadImage(handle->GetDataBuffer(), handle->GetSize(), false, SDL_Color{ 0, 0, 0, 0 });
         if (!extraData->GetImage())
@@ -364,6 +371,9 @@ static shared_ptr<Image> LoadOriginalLoadingScreen(const std::string& path)
             return nullptr;
         }
         handle->SetExtraData(extraData);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        handle->FreeData();   // (memory: the picture exists)
+#endif
     }
     shared_ptr<Image> pImage = extraData->GetImage();
     // Only a classic 4:3 screen is useful as an overlay.
@@ -374,13 +384,56 @@ static shared_ptr<Image> LoadOriginalLoadingScreen(const std::string& path)
     return pImage;
 }
 
+// Fading like CLAW.EXE: the loading screen comes up from black (0.75 s,
+// no bar yet) and goes back to black when the level is ready (0.27 s).
+static float s_LoadingBrightness = 1.0f;
+static bool s_LoadingShowBar = true;
+static bool s_LoadingFading = false;
+static uint32 s_LoadingLastShownMs = 0;
+
+void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress);
+
+static void FadeLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress,
+                              float from, float to, uint32 ms, bool showBar)
+{
+    const uint32 start = SDL_GetTicks();
+    s_LoadingShowBar = showBar;
+    s_LoadingFading = true;
+    for (;;)
+    {
+        const uint32 t = SDL_GetTicks() - start;
+        const float k = t >= ms ? 1.0f : t / (float)ms;
+        s_LoadingBrightness = from + (to - from) * k;
+        RenderLoadingScreen(pBackground, renderRect, scale, progress);
+        if (t >= ms) break;
+        Util::Sleep(10);
+    }
+    s_LoadingBrightness = 1.0f;
+    s_LoadingShowBar = true;
+    s_LoadingFading = false;
+}
+
 void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Point& scale, float progress)
 {
+    WATCH_FRAME();   // (loading is not a stall)
     // While we are at it, eat incoming events
     SDL_Event evt;
     while (SDL_PollEvent(&evt))
     {
         g_pApp->OnEvent(evt);
+    }
+
+    // The bar is drawn at most every 50 ms while the level loads: each
+    // picture shown waits for the screen's refresh (vsync, ~16 ms), and the
+    // bar moving by 1 % ~100 times took ~1.5 s of level 1's ~2.8 s.
+    if (!s_LoadingFading && progress > 0.0f && progress < 100.0f)
+    {
+        const uint32 now = SDL_GetTicks();
+        if (now - s_LoadingLastShownMs < 50)
+        {
+            return;
+        }
+        s_LoadingLastShownMs = now;
     }
 
     SDL_Renderer* pRenderer = g_pApp->GetRenderer();
@@ -487,28 +540,36 @@ void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Po
         SDL_SetTextureAlphaMod(pTexture, 255);
     }
 
-    // Progress bar (centered within the 4:3 content area)
-    int progressFullLength = (int)(640.0 * uniformScale / 2);
-    int progressCurrLength = (int)((progressFullLength * progress) / 100.0f);
-    int progressHeight = (int)(3 * uniformScale);
-    int progressX = contentOffsetX + (int)(640.0 * uniformScale / 4);
-    int progressY = (int)(DESIGN_HEIGHT * uniformScale * 0.75);
+    // Progress bar as in CLAW.EXE: 180 x 10 (in 640 x 480) under "loading",
+    // dark red on black, no frame.
+    if (s_LoadingShowBar)
+    {
+        const double s = uniformScale;
+        const int x0 = contentOffsetX + (int)(230 * s + 0.5);
+        const int x1 = contentOffsetX + (int)(410 * s + 0.5);
+        const int y0 = (int)(347 * s + 0.5);
+        const int y1 = std::max(y0 + 2, (int)(357 * s + 0.5));
+        const float p = std::max(0.0f, std::min(100.0f, progress));
+        const int xf = x0 + (int)((x1 - x0) * p / 100.0f);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+        SDL_Rect empty = { xf, y0, x1 - xf, y1 - y0 };
+        SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, 255);
+        if (empty.w > 0) SDL_RenderFillRect(pRenderer, &empty);
+        SDL_Rect filled = { x0, y0, xf - x0, y1 - y0 };
+        SDL_SetRenderDrawColor(pRenderer, 93, 7, 0, 255);
+        if (filled.w > 0) SDL_RenderFillRect(pRenderer, &filled);
+    }
 
-    SDL_Rect totalProgressBarRect = { progressX, progressY, progressFullLength, progressHeight };
-    SDL_Rect remainingProgressBarRect = { progressX, progressY, progressCurrLength, progressHeight };
-
-    SDL_Texture* pTotalProgressBar = Util::CreateSDLTextureRect(
-        progressFullLength, progressHeight, COLOR_BLACK, pRenderer);
-    SDL_Texture* pRemainingProgressBar = Util::CreateSDLTextureRect(
-        remainingProgressBarRect.w, remainingProgressBarRect.h, COLOR_RED, pRenderer);
-
-    SDL_RenderCopy(pRenderer, pTotalProgressBar, NULL, &totalProgressBarRect);
-    SDL_RenderCopy(pRenderer, pRemainingProgressBar, NULL, &remainingProgressBarRect);
+    if (s_LoadingBrightness < 1.0f)
+    {
+        const float b = std::max(0.0f, s_LoadingBrightness);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, (Uint8)(255.0f * (1.0f - b) + 0.5f));
+        SDL_RenderFillRect(pRenderer, NULL);
+        SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_NONE);
+    }
 
     Util::RenderForcePresent(pRenderer);
-
-    SDL_DestroyTexture(pTotalProgressBar);
-    SDL_DestroyTexture(pRemainingProgressBar);
 
     SDL_RenderSetScale(pRenderer, savedScaleX, savedScaleY);
 }
@@ -541,6 +602,53 @@ static void TraceLevel(const char* step)
     STARTUP_TRACE(line);
     STARTUP_TRACE(std::string("  memory: ") + MemStats::Report());
 }
+
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+// PS2 / Dreamcast: what the level's actors take, per type (the Type
+// attribute: the object's image set) - which objects to slim down.
+namespace ActorMemByType
+{
+    struct Entry { int count = 0; int64_t heap = 0; int64_t textures = 0; uint32_t ms = 0; uint32_t worstMs = 0; };
+    static std::map<std::string, Entry> s_Types;
+
+    static void Add(const char* type, int64_t heap, int64_t textures, uint32_t ms)
+    {
+        Entry& e = s_Types[type ? type : "?"];
+        ++e.count;
+        e.heap += heap;
+        e.textures += textures;
+        e.ms += ms;
+        if (ms > e.worstMs) e.worstMs = ms;
+    }
+
+    // The 12 types taking the most heap, and the slowest ones
+    static void Report(const char* when)
+    {
+        std::vector<std::pair<std::string, Entry>> v(s_Types.begin(), s_Types.end());
+        std::sort(v.begin(), v.end(), [](const std::pair<std::string, Entry>& a, const std::pair<std::string, Entry>& b)
+                  { return a.second.heap > b.second.heap; });
+        char line[240];
+        snprintf(line, sizeof(line), "actor memory by type (%s, %d types):", when, (int)v.size());
+        STARTUP_TRACE(line);
+        for (size_t i = 0; i < v.size() && i < 12; ++i)
+        {
+            const Entry& e = v[i].second;
+            snprintf(line, sizeof(line), "  %-32s x%-4d heap %6d KB (%5d B each), of it textures %5d KB; %5u ms (worst %u ms)",
+                     v[i].first.c_str(), e.count, (int)(e.heap / 1024), (int)(e.heap / std::max(1, e.count)),
+                     (int)(e.textures / 1024), e.ms, e.worstMs);
+            STARTUP_TRACE(line);
+        }
+        std::sort(v.begin(), v.end(), [](const std::pair<std::string, Entry>& a, const std::pair<std::string, Entry>& b)
+                  { return a.second.ms > b.second.ms; });
+        for (size_t i = 0; i < v.size() && i < 5; ++i)
+        {
+            snprintf(line, sizeof(line), "  slowest: %-32s %u ms in all (worst %u ms)", v[i].first.c_str(), v[i].second.ms,
+                     v[i].second.worstMs);
+            STARTUP_TRACE(line);
+        }
+    }
+}
+#endif
 #else
 #define TraceLevel(step) do {} while (0)
 #endif
@@ -568,8 +676,8 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         s_LoadedFilter = Image::Filter();
     }
 
-#if defined(__3DS__) || defined(__PSL1GHT__)
-    // 3DS, PS3 memory: the menu's images and files (and the decoded pictures they
+#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // 3DS, PS3, PS2, Dreamcast memory: the menu's images and files (and the decoded pictures they
     // keep) leave the resource caches before the level is built.
     PidResourceLoader::ClearKept();
     WavResourceLoader::ClearKept();   // (all sounds were stopped above)
@@ -577,6 +685,24 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     g_pApp->GetResourceMgr()->VFlush();
     TraceLevel("caches flushed");
 #endif
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // Memory: every actor kept the text of its XML for save states (a tile
+    // plane hundreds of KB, an enemy ~8 KB - level 1 ran the PS2 out of
+    // memory). Kept only when save states (experimental) or a race use it.
+    ActorFactory::SetRecordCreationData(Platform::SupportsSaveStates() || Race::IsActive());
+#endif
+
+    // Time of each loading step, in reclaw.log (CLAW.EXE loads a level in
+    // about half the time - what takes it is seen here)
+    const uint32 loadStartMs = SDL_GetTicks();
+    uint32 loadStepMs = loadStartMs;
+    std::string loadSteps;
+    auto LoadStep = [&](const char* name)
+    {
+        const uint32 now = SDL_GetTicks();
+        loadSteps += std::string(loadSteps.empty() ? "" : ", ") + name + " " + ToStr((int)(now - loadStepMs));
+        loadStepMs = now;
+    };
 
     float loadingProgress = 0.0f;
     float lastProgress = 0.0f;
@@ -593,20 +719,34 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     SDL_Rect backgroundRect = { 0, 0, targetWidth, targetHeight };
     // Background loading image
     std::string backgroundPath = "/LEVEL" + ToStr(m_pCurrentLevel->m_LeveNumber) + "/SCREENS/LOADING.PCX";
-    shared_ptr<Image> pBackgroundImage = PcxResourceLoader::LoadAndReturnImage(backgroundPath.c_str());
+    shared_ptr<Image> pBackgroundImage;
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // The level's own 4:3 loading screen from CLAW.REZ (sharp; localized):
+    // the screen is 4:3, and the widened one from ASSETS is wider than the
+    // GPU allows - it was made half size (blurred) through a ~3 MB copy.
+    pBackgroundImage = LoadOriginalLoadingScreen(backgroundPath);
+    if (!pBackgroundImage)
+#endif
+    pBackgroundImage = PcxResourceLoader::LoadAndReturnImage(backgroundPath.c_str());
     assert(pBackgroundImage != nullptr);
     assert(pBackgroundImage->GetTexture() != NULL);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    s_pLoadingScreenOverlay.reset();   // (memory: the widened background is enough)
+#else
     s_pLoadingScreenOverlay = LoadOriginalLoadingScreen(backgroundPath);
+#endif
 
-    RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
+    FadeLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress, 0.0f, 1.0f, 750, false);
+    LoadStep("fade-in");
 
     // Preload the level's pictures and sounds - after the loading screen is
     // up (it used to happen before it: the menu froze for seconds on the
     // handhelds), with the bar moving.
     STARTUP_TRACE("level: preload");
-#if !defined(__3DS__) && !defined(__PSL1GHT__)
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
     // (3DS: the level does not fit the small cache anyway - no preload;
-    // PS3: all of the level's pictures took 73 MB - the game ran out of memory)
+    // PS3: all of the level's pictures took 73 MB - the game ran out of memory;
+    // PS2 / Dreamcast: the level's sounds alone ran the memory out)
     {
         std::vector<std::string> files = g_pApp->GetResourceCache()->Match(levelPath);
         for (size_t i = 0; i < files.size(); ++i)
@@ -621,6 +761,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     }
 #endif
     TraceLevel("preload done");
+    LoadStep("preload");
 
     // ============== LEVEL LOADING ==============
 
@@ -654,7 +795,13 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     assert(pWwd != NULL);
     TraceLevel(pWwd ? "WWD loaded" : "WWD FAILED");
 
-    TiXmlElement* pXmlLevelRoot = WwdToXml(pWwd, m_pCurrentLevel->GetLevelNumber());
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // (small consoles: the objects are made a few at a time below)
+    const bool streamObjects = true;
+#else
+    const bool streamObjects = false;
+#endif
+    TiXmlElement* pXmlLevelRoot = WwdToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), !streamObjects);
     TraceLevel("WWD converted");
     if (pXmlLevelRoot == NULL)
     {
@@ -739,6 +886,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 10.0f;
     TraceLevel("tiles described");
+    LoadStep("level file");
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
 
     // Get number of actors to estimate loading progress
@@ -746,24 +894,39 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     for (TiXmlElement* pActorElem = pXmlLevelRoot->FirstChildElement("Actor");
         pActorElem != NULL;
         pActorElem = pActorElem->NextSiblingElement("Actor"), numActors++);
+    if (streamObjects)
+    {
+        numActors += (int)WwdObjectCount(pWwd);
+    }
 
     // Leave 90% for actor's processing
-    float actorToPercent = (100.0f - loadingProgress - 5.0f) / (float)numActors;
+    float actorToPercent = (100.0f - loadingProgress - 5.0f) / (float)std::max(1, numActors);
 
     std::string palettePath = pLevelProperties->FirstChildElement("Palette")->GetText();
     std::replace(palettePath.begin(), palettePath.end(), '\\', '/');
     g_pApp->SetCurrentPalette(PalResourceLoader::LoadAndReturnPal(palettePath.c_str()));
 
     uint32 clawId = -1;
-    for (TiXmlElement* pActorElem = pXmlLevelRoot->FirstChildElement("Actor"), *pNextActorElem = nullptr;
-        pActorElem != NULL;
-        pActorElem = pNextActorElem)
+    // Creates one actor from its XML; false: the level cannot be loaded
+    auto createActor = [&](TiXmlElement* pActorElem) -> bool
     {
-        pNextActorElem = pActorElem->NextSiblingElement("Actor");
-        //LOG("Creating actor: " + std::string(pActorElem->Attribute("Type")));
-        //if (std::string(pActorElem->Attribute("Type")) != "Plane") break;
         StrongActorPtr pActor;
         const char* pActorType = pActorElem->Attribute("Type");
+#if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
+        const std::string typeForStats = pActorType ? pActorType : "?";
+        const int heapBefore = mallinfo().uordblks;
+        const int64_t texBefore = MemStats::g_TextureBytes;
+        const Uint32 msBefore = SDL_GetTicks();
+        struct StatsOnExit
+        {
+            const std::string& type; int heap; int64_t tex; Uint32 ms;
+            ~StatsOnExit()
+            {
+                ActorMemByType::Add(type.c_str(), (int64_t)mallinfo().uordblks - heap, MemStats::g_TextureBytes - tex,
+                                    SDL_GetTicks() - ms);
+            }
+        } statsOnExit{ typeForStats, heapBefore, texBefore, msBefore };
+#endif
         try
         {
             pActor = VCreateActor(pActorElem, NULL);
@@ -773,7 +936,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             // One broken actor must not end the game: say which and go on
             LOG_ERROR(std::string("Exception while creating actor ") + (pActorType ? pActorType : "?") + ": " + e.what());
             Platform::FlushLog();
-            continue;
+            return true;
         }
 #ifdef OPENCLAW_STARTUP_TRACE
         {
@@ -783,6 +946,9 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
                 char step[64];
                 snprintf(step, sizeof(step), "%d actors", s_created);
                 TraceLevel(step);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+                ActorMemByType::Report(step);
+#endif
             }
         }
 #endif
@@ -804,18 +970,60 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             return false;
         }
 
-#if defined(__3DS__)
-        // 3DS memory: the actor's XML is not needed once it exists (the
-        // level's XML is ~20 MB, more than is left for the actors).
-        pXmlLevelRoot->RemoveChild(pActorElem);
-#endif
-
         loadingProgress += actorToPercent;
         if ((loadingProgress - lastProgress) > 1.0f)
         {
             RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
             lastProgress = loadingProgress;
         }
+        return true;
+    };
+
+    // In the level's order: planes, (the "Actors" mark: the objects), Claw, HUD
+    for (TiXmlElement* pElem = pXmlLevelRoot->FirstChildElement(), *pNextElem = nullptr;
+        pElem != NULL;
+        pElem = pNextElem)
+    {
+        pNextElem = pElem->NextSiblingElement();
+        if (streamObjects && strcmp(pElem->Value(), "Actors") == 0)
+        {
+            // The objects a few at a time: their XML made, the actors created,
+            // the XML freed
+            const uint32 count = WwdObjectCount(pWwd);
+            const uint32 kChunk = 16;
+            for (uint32 first = 0; first < count; first += kChunk)
+            {
+                TiXmlElement chunk("Chunk");
+                WwdObjectsToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), &chunk, first, std::min(count, first + kChunk));
+                for (TiXmlElement* pObj = chunk.FirstChildElement("Actor"); pObj; pObj = pObj->NextSiblingElement("Actor"))
+                {
+                    if (!createActor(pObj)) return false;
+                }
+            }
+            TraceLevel("objects created");
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+            // Memory: the level file (all planes' tiles, ~0.8 MB in level 1)
+            // is not needed once its objects exist (read again next time)
+            if (!m_pCurrentLevel->IsCustomLevel())
+            {
+                pWwd = NULL;
+                g_pApp->GetResourceCache()->Drop(xmlLevelResource);
+                TraceLevel("level file freed");
+            }
+#endif
+            continue;
+        }
+        if (strcmp(pElem->Value(), "Actor") != 0)
+        {
+            continue;
+        }
+        if (!createActor(pElem)) return false;
+
+#if defined(__3DS__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        // 3DS (PS2, Dreamcast) memory: the actor's XML is not needed once it exists (the
+        // level's XML is ~20 MB, more than is left for the actors).
+        pXmlLevelRoot->RemoveChild(pElem);
+#endif
     }
 
     // Load game save data
@@ -835,10 +1043,21 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     }
     const CheckpointSave* pCheckpointSave = (m_pCurrentLevel->IsCustomLevel() || BossModes::IsActive()) ? &customStart :
         m_pGameSaveMgr->GetCheckpointSave(m_pCurrentLevel->m_LeveNumber, m_pCurrentLevel->m_LoadedCheckpoint);
-    assert(pCheckpointSave != NULL);
+    if (pCheckpointSave == NULL)
+    {
+        // A level the save game has not reached (e.g. started from a test
+        // script): fresh stats instead of a crash.
+        LOG_WARNING("No checkpoint save for level " + ToStr(m_pCurrentLevel->m_LeveNumber) + ", fresh start");
+        pCheckpointSave = &customStart;
+    }
 
     loadingProgress = 95.0f;
     TraceLevel("actors created");
+    LoadStep("actors");
+#if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
+    ActorMemByType::Report("all actors");
+    ActorMemByType::s_Types.clear();
+#endif
     if (Image::Filter() != 0)
         LOG_WARNING("Pixel filter " + ToStr(Image::Filter()) + ": " + ToStr(Image::FilteredCount()) + " pictures made with it so far");
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
@@ -879,6 +1098,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         const size_t soundBytes = g_pApp->GetResourceCache()->KeepFiles(sounds, 6u * 1024 * 1024);
         soundsLoaded = soundBytes / 1024;
         RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, 99.0f);
+    LoadStep("pictures+sounds");
         LOG_WARNING("Level preload: " + ToStr((int)imagesLoaded) + " of " + ToStr((int)images.size()) + " pictures" +
                     (imagesStopped ? " (stopped: GPU memory)" : "") + ", " + ToStr((int)sounds.size()) + " sound files, " +
                     ToStr((int)soundsLoaded) + " KB kept" + (soundsStopped ? "" : "") +
@@ -974,6 +1194,11 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 100.0f;   
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
+    LoadStep("rest");
+    FadeLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress, 1.0f, 0.0f, 270, true);
+    LoadStep("fade-out");
+    LOG_WARNING("Level " + ToStr(m_pCurrentLevel->GetLevelNumber()) + " loaded in " + ToStr((int)(SDL_GetTicks() - loadStartMs)) +
+                " ms (" + loadSteps + ")");
 
     LOG("Level loaded !");
     LOG("Level name: " + m_pCurrentLevel->m_LevelName);
@@ -1428,10 +1653,12 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
 #ifdef OPENCLAW_STARTUP_TRACE
             Uint64 perfA = SDL_GetPerformanceCounter();
 #endif
+            WATCH_PHASE("processes");
             if (m_pProcessMgr)
             {
                 m_pProcessMgr->UpdateProcesses(msDiff);
             }
+            WATCH_PHASE("physics");
 #ifdef OPENCLAW_STARTUP_TRACE
             Uint64 perfB = SDL_GetPerformanceCounter();
             g_PerfLogicTicks[0] += perfB - perfA;
@@ -1446,6 +1673,7 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
                 {
                     m_pPhysics->VOnUpdate(msDiff);
                     m_pPhysics->VSyncVisibleScene();
+                    PowderKegComponent::FollowCarriersAfterPhysics();
                 }
                 else
                 {
@@ -1505,10 +1733,12 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
     struct ViewsTimer { Uint64 t0; ~ViewsTimer() { g_PerfLogicTicks[2] += SDL_GetPerformanceCounter() - t0; } } viewsTimer{ perfViews };
 #endif
     // Update all game views
+    WATCH_PHASE("views (HUD, controls, sounds)");
     for (auto &pGameView : m_GameViews)
     {
         pGameView->VOnUpdate(msDiff);
     }
+    WATCH_PHASE("actors");
 #ifdef OPENCLAW_STARTUP_TRACE
     g_PerfLogicTicks[3] += SDL_GetPerformanceCounter() - perfViews;   // views alone
 #endif
@@ -1575,6 +1805,7 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
                 pActor->m_bPausedFar = false;
             }
 #endif
+            WATCH_ACTOR(actorIter.second->GetName());
             actorIter.second->Update(msAccumulation);
         }
         msAccumulation = 0;
@@ -1587,8 +1818,8 @@ void BaseGameLogic::VChangeState(GameState newState)
     {
         // Unload level if applicable
         UnloadLevel();
-#if defined(__3DS__)
-        // 3DS: the level's pictures (textures in the GPU's memory) and files
+#if defined(__3DS__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        // 3DS (PS2, Dreamcast: memory): the level's pictures (textures in the GPU's memory) and files
         // leave the caches before the menu's are made (going back to the menu
         // ran out of GPU memory: the game quit)
         g_pApp->GetResourceCache()->ClearKeptFiles();
@@ -1621,7 +1852,13 @@ void BaseGameLogic::VChangeState(GameState newState)
         // Lazy loading: Preload level-specific assets on-demand
         LOG("Loading assets for " + levelName + "...");
         std::string levelAssetPath = "/" + levelName + "/*";
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        // (PS2, Dreamcast: the whole level does not fit in memory - it ran out
+        // in the level's sounds; files are read when used)
+        (void)levelAssetPath;
+#else
         g_pApp->GetResourceCache()->Preload(levelAssetPath, NULL);
+#endif
         LOG("Level assets loaded for " + levelName);
 
         // Load saved level file, e.g. LEVEL1.xml
@@ -1746,6 +1983,11 @@ void BaseGameLogic::CreateSinglePhysicsTile(int x, int y, const TileCollisionPro
         Point position = Point(x + tileCollisionRect.collisionRect.x,
             y + tileCollisionRect.collisionRect.y);
         Point size = Point(tileCollisionRect.collisionRect.w, tileCollisionRect.collisionRect.h);
+#if !defined(__EMSCRIPTEN__)
+        static const bool s_dump = getenv("RECLAW_LADDERS") != NULL;
+        if (s_dump && tileCollisionRect.collisionType == CollisionType_Climb)
+            fprintf(stderr, "[ladder] %d %d %d %d\n", (int)position.x, (int)position.y, (int)size.x, (int)size.y);
+#endif
 
         m_pPhysics->VAddStaticGeometry(
             position, 

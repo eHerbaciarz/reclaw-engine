@@ -7,7 +7,7 @@
     <!-- MAIN (DEFAULT) PAGE -->
     <MenuPage>
         <PageName>MenuPage_Main</PageName>
-        <AutoLayout top="210" step="35" bottom="400" />
+        <AutoLayout top="210" step="35" bottom="420" />
         <MenuItem>
             <Name>MAIN_MENU_TEXT</Name>
             <Type>Text</Type>
@@ -28,9 +28,9 @@
                 <PageName>MenuPage_SinglePlayer</PageName>
             </GeneratedEvent>
         </MenuItem>
-        <MenuItem>
+        <!-- hidden for now (multiplayer) <MenuItem>
             <Name>MULTIPLAYER_BUTTON</Name>
-            <!-- experimental (alpha): shown with experimental=1 in port_settings.txt -->
+            [note: experimental (alpha): shown with experimental=1 in port_settings.txt ]
             <VisibilityCondition>
                 <ConditionType>Experimental</ConditionType>
             </VisibilityCondition>
@@ -40,11 +40,11 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/003_MULTIPLAYER.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/004_MULTIPLAYER.PCX</ActiveImage>
             <Position x="320" y="245" align="center" />
-            <!-- Race lobby: split screen or network (OpenClaw/Engine/Race) -->
+            [note: Race lobby: split screen or network (OpenClaw/Engine/Race) ]
             <GeneratedEvent>
                 <Type>StartRace</Type>
             </GeneratedEvent>
-        </MenuItem>
+        </MenuItem> -->
         <MenuItem>
             <Name>REPLAY_MOVIES_BUTTON</Name>
             <Type>Button</Type>
@@ -117,7 +117,66 @@
                 </GeneratedEvent>
             </KeyboardEvent>
         </MenuItem>
-        <!-- QUIT_BUTTON removed for WASM build - users can just close browser tab -->
+        <!-- Quit: PC only (as in CLAW.EXE); the browser tab is just closed -->
+        <MenuItem>
+            <Name>QUIT_BUTTON</Name>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <InactiveImage>/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX</InactiveImage>
+            <ActiveImage>/STATES/MENU/IMAGES/MAIN/013_QUIT.PCX</ActiveImage>
+            <Position x="320" y="420" align="center" />
+            <VisibilityCondition>
+                <ConditionType>PcOnly</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>SwitchPage</Type>
+                <PageName>MenuPage_QuitGame</PageName>
+            </GeneratedEvent>
+        </MenuItem>
+    </MenuPage>
+
+    <!-- QUIT CONFIRMATION PAGE (CLAW.EXE: Are You Sure? Yes / No) -->
+    <MenuPage>
+        <PageName>MenuPage_QuitGame</PageName>
+        <KeyboardEvent>
+            <KeyType>Escape</KeyType>
+            <GeneratedEvent>
+                <Type>SwitchPage</Type>
+                <PageName>MenuPage_Main</PageName>
+            </GeneratedEvent>
+        </KeyboardEvent>
+        <MenuItem>
+            <Name>QUIT_TITLE_TEXT</Name>
+            <Type>Text</Type>
+            <State>Inactive</State>
+            <InactiveImage>/STATES/MENU/IMAGES/MAIN/QUIT/005_AREYOUSURE.PCX</InactiveImage>
+            <Position x="320" y="210" align="center" />
+        </MenuItem>
+        <MenuItem>
+            <Name>QUIT_YES_BUTTON</Name>
+            <Type>Button</Type>
+            <Hotkey>Y</Hotkey>
+            <State>Inactive</State>
+            <InactiveImage>/STATES/MENU/IMAGES/MAIN/QUIT/001_YES.PCX</InactiveImage>
+            <ActiveImage>/STATES/MENU/IMAGES/MAIN/QUIT/002_YES.PCX</ActiveImage>
+            <Position x="320" y="280" align="center" />
+            <GeneratedEvent>
+                <Type>QuitGame</Type>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>QUIT_NO_BUTTON</Name>
+            <Type>Button</Type>
+            <Hotkey>N</Hotkey>
+            <State>Active</State>
+            <InactiveImage>/STATES/MENU/IMAGES/MAIN/QUIT/003_NO.PCX</InactiveImage>
+            <ActiveImage>/STATES/MENU/IMAGES/MAIN/QUIT/004_NO.PCX</ActiveImage>
+            <Position x="320" y="315" align="center" />
+            <GeneratedEvent>
+                <Type>SwitchPage</Type>
+                <PageName>MenuPage_Main</PageName>
+            </GeneratedEvent>
+        </MenuItem>
     </MenuPage>
     
     <!-- REPLAY MOVIES PAGE (original CD movies from CLAW.FEC; MOVIEn = movie n-1, listed 1..10). Positions as in the original: title under the logo, items 25 px apart -->
@@ -137,7 +196,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/033_TITLE.PCX</InactiveImage>
             <Position x="320" y="158" align="center" />
         </MenuItem>
-        <MenuItem>
+        <!-- hidden for now (movie 1, 'scene selection' picture in the Polish release) <MenuItem>
             <Name>MOVIE_ONE_BUTTON</Name>
             <Type>Button</Type>
             <State>Disabled</State>
@@ -154,7 +213,7 @@
                 <Type>PlayMovies</Type>
                 <MovieIndex>0</MovieIndex>
             </GeneratedEvent>
-        </MenuItem>
+        </MenuItem> -->
         <MenuItem>
             <Name>MOVIE_TWO_BUTTON</Name>
             <Type>Button</Type>
@@ -162,7 +221,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/004_MOVIETWO.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/005_MOVIETWO.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/006_MOVIETWO.PCX</DisabledImage>
-            <Position x="320" y="225" align="center" />
+            <Position x="320" y="200" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -180,7 +239,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/007_MOVIETHREE.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/008_MOVIETHREE.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/009_MOVIETHREE.PCX</DisabledImage>
-            <Position x="320" y="250" align="center" />
+            <Position x="320" y="225" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -198,7 +257,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/010_MOVIEFOUR.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/011_MOVIEFOUR.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/012_MOVIEFOUR.PCX</DisabledImage>
-            <Position x="320" y="275" align="center" />
+            <Position x="320" y="250" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -216,7 +275,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/013_MOVIEFIVE.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/014_MOVIEFIVE.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/015_MOVIEFIVE.PCX</DisabledImage>
-            <Position x="320" y="300" align="center" />
+            <Position x="320" y="275" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -234,7 +293,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/016_MOVIESIX.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/017_MOVIESIX.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/018_MOVIESIX.PCX</DisabledImage>
-            <Position x="320" y="325" align="center" />
+            <Position x="320" y="300" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -252,7 +311,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/019_MOVIESEVEN.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/020_MOVIESEVEN.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/021_MOVIESEVEN.PCX</DisabledImage>
-            <Position x="320" y="350" align="center" />
+            <Position x="320" y="325" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -270,7 +329,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/022_MOVIEEIGHT.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/023_MOVIEEIGHT.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/024_MOVIEEIGHT.PCX</DisabledImage>
-            <Position x="320" y="375" align="center" />
+            <Position x="320" y="350" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -288,7 +347,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/025_MOVIENINE.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/026_MOVIENINE.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/027_MOVIENINE.PCX</DisabledImage>
-            <Position x="320" y="400" align="center" />
+            <Position x="320" y="375" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -306,7 +365,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/028_MOVIETEN.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/029_MOVIETEN.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/030_MOVIETEN.PCX</DisabledImage>
-            <Position x="320" y="425" align="center" />
+            <Position x="320" y="400" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -323,7 +382,7 @@
             <State>Active</State>
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/031_BACK.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/032_BACK.PCX</ActiveImage>
-            <Position x="320" y="450" align="center" />
+            <Position x="320" y="425" align="center" />
             <GeneratedEvent>
                 <Type>SwitchPage</Type>
                 <PageName>MenuPage_Main</PageName>
@@ -2542,8 +2601,8 @@
                 <PageName>MenuPage_Options_EditPlayers</PageName>
             </GeneratedEvent>
         </MenuItem>
-        <MenuItem>
-            <!-- ReClaw: Options > Difficulty (each one has its own saves file); a click picks the next one -->
+        <!-- hidden for now (difficulty) <MenuItem>
+            [note: ReClaw: Options > Difficulty (each one has its own saves file); a click picks the next one ]
             <Name>DIFFICULTY_SUPEREASY_BUTTON</Name>
             <GameFontText en="DIFFICULTY: SUPER EASY">POZIOM TRUDNOŚCI: SUPER ŁATWY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2577,8 +2636,8 @@
                 <MenuItemName>DIFFICULTY_EASY_BUTTON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (difficulty) <MenuItem>
             <Name>DIFFICULTY_EASY_BUTTON</Name>
             <GameFontText en="DIFFICULTY: EASY">POZIOM TRUDNOŚCI: ŁATWY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2612,8 +2671,8 @@
                 <MenuItemName>DIFFICULTY_NORMAL_BUTTON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (difficulty) <MenuItem>
             <Name>DIFFICULTY_NORMAL_BUTTON</Name>
             <GameFontText en="DIFFICULTY: NORMAL">POZIOM TRUDNOŚCI: NORMALNY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2647,8 +2706,8 @@
                 <MenuItemName>DIFFICULTY_HARD_BUTTON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (difficulty) <MenuItem>
             <Name>DIFFICULTY_HARD_BUTTON</Name>
             <GameFontText en="DIFFICULTY: HARD">POZIOM TRUDNOŚCI: TRUDNY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2682,7 +2741,7 @@
                 <MenuItemName>DIFFICULTY_SUPEREASY_BUTTON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
-        </MenuItem>
+        </MenuItem> -->
         <MenuItem>
             <Name>CONTROLS_BUTTON</Name>
             <Type>Button</Type>
@@ -2739,20 +2798,15 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw: language of the game data (data/<code>/), only with
-                 more than one language folder -->
+            <!-- ReClaw: Options > Language (game data, subtitles, movies) -->
             <Name>LANGUAGE_BUTTON</Name>
             <GameFontText en="LANGUAGE">JĘZYK</GameFontText>
             <Type>Button</Type>
-            <State>Disabled</State>
+            <State>Inactive</State>
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/OPTIONS/LANGUAGE_{lang}_INACTIVE.png</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/OPTIONS/LANGUAGE_{lang}_ACTIVE.png</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/OPTIONS/LANGUAGE_{lang}_DISABLED.png</DisabledImage>
             <Position x="320" y="375" align="center" />
-            <StateCondition>
-                <ConditionForState>Inactive</ConditionForState>
-                <ConditionType>MultipleLanguages</ConditionType>
-            </StateCondition>
             <GeneratedEvent>
                 <Type>OpenLanguage</Type>
             </GeneratedEvent>
@@ -2774,7 +2828,7 @@
     <!-- GRAPHICS PAGE (ReClaw: Options > Graphics) -->
     <MenuPage>
         <PageName>MenuPage_Options_Graphics</PageName>
-        <AutoLayout top="190" step="40" bottom="390" />
+        <AutoLayout top="162" step="34" bottom="434" />
         <KeyboardEvent>
             <KeyType>Escape</KeyType>
             <GeneratedEvent>
@@ -2788,7 +2842,7 @@
             <GameFontUnderline>-2</GameFontUnderline>
             <Type>Text</Type>
             <State>Inactive</State>
-            <Position x="320" y="125" align="center" />
+            <Position x="320" y="115" align="center" />
         </MenuItem>
         <MenuItem>
             <!-- ReClaw: pictures smoothed or sharp pixels -->
@@ -3071,9 +3125,151 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw: menu texts in the game's pictures (classic) or in the ReClaw font -->
+            <!-- ReClaw: the front plane drawn or not (CLAW.EXE "No front plane") -->
+            <Name>FRONT_ON_BUTTON</Name>
+            <GameFontText en="FRONT PLANE: ON">PIERWSZY PLAN: TAK</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>FrontOn</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="371" align="center" />
+            <GeneratedEvent>
+                <Type>SetFrontPlane</Type>
+                <IsEnabled>false</IsEnabled>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>FRONT_ON_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>FRONT_ON_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>FRONT_OFF_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>FRONT_OFF_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw: the front plane drawn or not (CLAW.EXE "No front plane") -->
+            <Name>FRONT_OFF_BUTTON</Name>
+            <GameFontText en="FRONT PLANE: OFF">PIERWSZY PLAN: NIE</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>FrontOff</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="371" align="center" />
+            <GeneratedEvent>
+                <Type>SetFrontPlane</Type>
+                <IsEnabled>true</IsEnabled>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>FRONT_OFF_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>FRONT_OFF_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>FRONT_ON_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>FRONT_ON_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw: menu font - Classic (the game's letters), Shaded (with a shadow), ReClaw -->
+            <Name>FONT_CLASSIC_BUTTON</Name>
+            <GameFontText en="FONT: CLASSIC">FONT: KLASYCZNY</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>FontClassic</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="380" align="center" />
+            <GeneratedEvent>
+                <Type>SetMenuFont</Type>
+                <IsReclaw>false</IsReclaw>
+                <IsShadow>true</IsShadow>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw: menu font - Classic (the game's letters), Shaded (with a shadow), ReClaw -->
+            <Name>FONT_SHADED_BUTTON</Name>
+            <GameFontText en="FONT: SHADED">FONT: CIENIOWANY</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>FontShaded</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="380" align="center" />
+            <GeneratedEvent>
+                <Type>SetMenuFont</Type>
+                <IsReclaw>true</IsReclaw>
+                <IsShadow>false</IsShadow>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw: menu font - Classic (the game's letters), Shaded (with a shadow), ReClaw -->
             <Name>FONT_RECLAW_BUTTON</Name>
-            <GameFontText en="FONT: RECLAW">CZCIONKA: RECLAW</GameFontText>
+            <GameFontText en="FONT: RECLAW">FONT: RECLAW</GameFontText>
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>
@@ -3083,6 +3279,7 @@
             <GeneratedEvent>
                 <Type>SetMenuFont</Type>
                 <IsReclaw>false</IsReclaw>
+                <IsShadow>false</IsShadow>
             </GeneratedEvent>
             <GeneratedEvent>
                 <Type>ModifyMenuItemVisibility</Type>
@@ -3106,37 +3303,84 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw: menu texts in the game's pictures (classic) or in the ReClaw font -->
-            <Name>FONT_CLASSIC_BUTTON</Name>
-            <GameFontText en="FONT: CLASSIC">CZCIONKA: KLASYCZNA</GameFontText>
+            <!-- ReClaw (PC): the size the game draws at (list; at once, kept for the next start) -->
+            <Name>PC_RESOLUTION_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>
-                <ConditionType>FontClassic</ConditionType>
+                <ConditionType>PcOnly</ConditionType>
             </VisibilityCondition>
-            <Position x="320" y="380" align="center" />
+            <Position x="320" y="383" align="center" />
             <GeneratedEvent>
-                <Type>SetMenuFont</Type>
-                <IsReclaw>true</IsReclaw>
+                <Type>OpenResolution</Type>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw (PC): window / fullscreen -->
+            <Name>PC_FULLSCREEN_ON_BUTTON</Name>
+            <GameFontText en="FULLSCREEN: ON">PEŁNY EKRAN: TAK</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>PcFullscreenOn</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="385" align="center" />
+            <GeneratedEvent>
+                <Type>ToggleFullscreen</Type>
             </GeneratedEvent>
             <GeneratedEvent>
                 <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
+                <MenuItemName>PC_FULLSCREEN_ON_BUTTON</MenuItemName>
                 <IsVisible>false</IsVisible>
             </GeneratedEvent>
             <GeneratedEvent>
                 <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
+                <MenuItemName>PC_FULLSCREEN_ON_BUTTON</MenuItemName>
                 <State>Inactive</State>
             </GeneratedEvent>
             <GeneratedEvent>
                 <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
+                <MenuItemName>PC_FULLSCREEN_OFF_BUTTON</MenuItemName>
                 <IsVisible>true</IsVisible>
             </GeneratedEvent>
             <GeneratedEvent>
                 <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
+                <MenuItemName>PC_FULLSCREEN_OFF_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw (PC): window / fullscreen -->
+            <Name>PC_FULLSCREEN_OFF_BUTTON</Name>
+            <GameFontText en="FULLSCREEN: OFF">PEŁNY EKRAN: NIE</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>PcFullscreenOff</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="385" align="center" />
+            <GeneratedEvent>
+                <Type>ToggleFullscreen</Type>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>PC_FULLSCREEN_OFF_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>PC_FULLSCREEN_OFF_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>PC_FULLSCREEN_ON_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>PC_FULLSCREEN_ON_BUTTON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
         </MenuItem>
@@ -3154,10 +3398,11 @@
         </MenuItem>
     </MenuPage>
 
-    <!-- LANGUAGE PAGE (Options > Language, in the game's letters; one item per
-         data/<code>/ folder; the choice is used on the next start) -->
+    <!-- LANGUAGE PAGE (Options > Language: game data, subtitles and movie
+         languages, in the game's letters or an ordinary font) -->
     <MenuPage>
         <PageName>MenuPage_Options_Language</PageName>
+        <AutoLayout top="215" step="42" bottom="420" />
         <KeyboardEvent>
             <KeyType>Escape</KeyType>
             <GeneratedEvent>
@@ -3173,42 +3418,639 @@
             <State>Inactive</State>
             <Position x="320" y="160" align="center" />
         </MenuItem>
-        <MenuItem>
-            <Name>LANGUAGE_EN</Name>
-            <GameFontText en="ENGLISH">ENGLISH</GameFontText>
+        <!-- ReClaw: three switches; each press goes to the next choice (one item
+             per value, the one of the current choice is shown). Game: the data
+             language (data/<code>/), subtitles and movies (as the game or
+             another language that has them); all at once. -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_GAME_PL</Name>
+            <GameFontText en="GAME LANGUAGE: POLISH">JĘZYK GRY: POLSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
-            <State>Active</State>
+            <State>Inactive</State>
             <Position x="320" y="215" align="center" />
             <VisibilityCondition>
-                <ConditionType>LanguageAvailable:en</ConditionType>
+                <ConditionType>LanguageChoice:game:pl</ConditionType>
             </VisibilityCondition>
             <GeneratedEvent>
-                <Type>SetLanguage</Type>
-                <Language>en</Language>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
-            <Name>LANGUAGE_PL</Name>
-            <GameFontText en="POLSKI">POLSKI</GameFontText>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_GAME_EN</Name>
+            <GameFontText en="GAME LANGUAGE: ENGLISH">JĘZYK GRY: ANGIELSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="250" align="center" />
+            <Position x="320" y="215" align="center" />
             <VisibilityCondition>
-                <ConditionType>LanguageAvailable:pl</ConditionType>
+                <ConditionType>LanguageChoice:game:en</ConditionType>
             </VisibilityCondition>
             <GeneratedEvent>
-                <Type>SetLanguage</Type>
-                <Language>pl</Language>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_GAME_DE</Name>
+            <GameFontText en="GAME LANGUAGE: GERMAN">JĘZYK GRY: NIEMIECKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="215" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:game:de</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_GAME_FR</Name>
+            <GameFontText en="GAME LANGUAGE: FRENCH">JĘZYK GRY: FRANCUSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="215" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:game:fr</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_GAME_ES</Name>
+            <GameFontText en="GAME LANGUAGE: SPANISH">JĘZYK GRY: HISZPAŃSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="215" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:game:es</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_GAME_IT</Name>
+            <GameFontText en="GAME LANGUAGE: ITALIAN">JĘZYK GRY: WŁOSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="215" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:game:it</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_GAME_PT</Name>
+            <GameFontText en="GAME LANGUAGE: PORTUGUESE">JĘZYK GRY: PORTUGALSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="215" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:game:pt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_GAME_RU</Name>
+            <GameFontText en="GAME LANGUAGE: RUSSIAN">JĘZYK GRY: ROSYJSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="215" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:game:ru</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_GAME_RU-ALT</Name>
+            <GameFontText en="GAME LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK GRY: ROSYJSKI ALTERNATYWNY</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="215" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:game:ru-alt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_GAME_JP</Name>
+            <GameFontText en="GAME LANGUAGE: JAPANESE">JĘZYK GRY: JAPOŃSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="215" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:game:jp</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <MenuItem>
+            <Name>LANG_INTERFACE_AUTO</Name>
+            <GameFontText en="INTERFACE LANGUAGE: AS THE GAME">JĘZYK INTERFEJSU: JAK GRA</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:auto</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <Name>LANGUAGE_NOTE</Name>
-            <GameFontText en="THE LANGUAGE CHANGES|AFTER A RESTART OF THE GAME">JĘZYK ZMIENI SIĘ|PO PONOWNYM URUCHOMIENIU GRY</GameFontText>
-            <GameFontUnderline>-1</GameFontUnderline>
-            <GameFontScale>50</GameFontScale>
-            <Type>Text</Type>
+            <Name>LANG_INTERFACE_PL</Name>
+            <GameFontText en="INTERFACE LANGUAGE: POLISH">JĘZYK INTERFEJSU: POLSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="310" align="center" />
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:pl</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_EN</Name>
+            <GameFontText en="INTERFACE LANGUAGE: ENGLISH">JĘZYK INTERFEJSU: ANGIELSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:en</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_DE</Name>
+            <GameFontText en="INTERFACE LANGUAGE: GERMAN">JĘZYK INTERFEJSU: NIEMIECKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:de</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_FR</Name>
+            <GameFontText en="INTERFACE LANGUAGE: FRENCH">JĘZYK INTERFEJSU: FRANCUSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:fr</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_ES</Name>
+            <GameFontText en="INTERFACE LANGUAGE: SPANISH">JĘZYK INTERFEJSU: HISZPAŃSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:es</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_IT</Name>
+            <GameFontText en="INTERFACE LANGUAGE: ITALIAN">JĘZYK INTERFEJSU: WŁOSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:it</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_PT</Name>
+            <GameFontText en="INTERFACE LANGUAGE: PORTUGUESE">JĘZYK INTERFEJSU: PORTUGALSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:pt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_RU</Name>
+            <GameFontText en="INTERFACE LANGUAGE: RUSSIAN">JĘZYK INTERFEJSU: ROSYJSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:ru</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_JP</Name>
+            <GameFontText en="INTERFACE LANGUAGE: JAPANESE">JĘZYK INTERFEJSU: JAPOŃSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:jp</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_AUTO</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: AS THE GAME">JĘZYK NAPISÓW: JAK GRA</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:auto</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_PL</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: POLISH">JĘZYK NAPISÓW: POLSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:pl</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_EN</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: ENGLISH">JĘZYK NAPISÓW: ANGIELSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:en</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_DE</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: GERMAN">JĘZYK NAPISÓW: NIEMIECKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:de</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_FR</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: FRENCH">JĘZYK NAPISÓW: FRANCUSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:fr</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_ES</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: SPANISH">JĘZYK NAPISÓW: HISZPAŃSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:es</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_IT</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: ITALIAN">JĘZYK NAPISÓW: WŁOSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:it</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_PT</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: PORTUGUESE">JĘZYK NAPISÓW: PORTUGALSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:pt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_RU</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: RUSSIAN">JĘZYK NAPISÓW: ROSYJSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:ru</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_RU-ALT</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK NAPISÓW: ROSYJSKI ALTERNATYWNY</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:ru-alt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
+            <Name>LANG_SUBTITLES_JP</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: JAPANESE">JĘZYK NAPISÓW: JAPOŃSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:jp</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem> -->
+        <MenuItem>
+            <Name>LANG_MOVIES_AUTO</Name>
+            <GameFontText en="MOVIE LANGUAGE: AS THE GAME">JĘZYK FILMÓW: JAK GRA</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:auto</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_MOVIES_PL</Name>
+            <GameFontText en="MOVIE LANGUAGE: POLISH">JĘZYK FILMÓW: POLSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:pl</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_MOVIES_EN</Name>
+            <GameFontText en="MOVIE LANGUAGE: ENGLISH">JĘZYK FILMÓW: ANGIELSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:en</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_MOVIES_DE</Name>
+            <GameFontText en="MOVIE LANGUAGE: GERMAN">JĘZYK FILMÓW: NIEMIECKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:de</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_MOVIES_FR</Name>
+            <GameFontText en="MOVIE LANGUAGE: FRENCH">JĘZYK FILMÓW: FRANCUSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:fr</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_MOVIES_ES</Name>
+            <GameFontText en="MOVIE LANGUAGE: SPANISH">JĘZYK FILMÓW: HISZPAŃSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:es</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_MOVIES_IT</Name>
+            <GameFontText en="MOVIE LANGUAGE: ITALIAN">JĘZYK FILMÓW: WŁOSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:it</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_MOVIES_PT</Name>
+            <GameFontText en="MOVIE LANGUAGE: PORTUGUESE">JĘZYK FILMÓW: PORTUGALSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:pt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_MOVIES_RU</Name>
+            <GameFontText en="MOVIE LANGUAGE: RUSSIAN">JĘZYK FILMÓW: ROSYJSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:ru</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_MOVIES_RU-ALT</Name>
+            <GameFontText en="MOVIE LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK FILMÓW: ROSYJSKI ALTERNATYWNY</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:ru-alt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_MOVIES_JP</Name>
+            <GameFontText en="MOVIE LANGUAGE: JAPANESE">JĘZYK FILMÓW: JAPOŃSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="335" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:movies:jp</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>movies</Setting>
+            </GeneratedEvent>
         </MenuItem>
         <MenuItem>
             <Name>BACK_BUTTON</Name>

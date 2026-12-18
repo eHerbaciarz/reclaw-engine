@@ -1,6 +1,7 @@
 #ifndef HUMANVIEW_H_
 #define HUMANVIEW_H_
 
+#include "CustomLevels.h"
 #include "CheatCode.h"
 #include <SDL2/SDL.h>
 #include "../SharedDefines.h"
@@ -68,6 +69,8 @@ public:
 
     void SetCurrentLevelMusic(const std::string& music) { m_CurrentLevelMusic = music; }
 
+// The level is opening (behind black, then the roll): it plays only after.
+bool IsLevelRevealPending() const { return m_bLevelRevealPending || m_LevelRevealStart != 0; }
 shared_ptr<ScreenElementMenu> GetActiveMenu() { return m_pMenu ? m_pMenu : (m_pGameOverMenu ? m_pGameOverMenu : m_pIngameMenu); }
     // Options > Graphics > aspect classic: the level's 4:3 area (renderer's
     // scaled units; empty: the whole screen). Also sizes the camera to it.
@@ -108,6 +111,9 @@ protected:
     void StartNewGameDelegate(IEventDataPtr pEventData);
     void PlayMoviesDelegate(IEventDataPtr pEventData);
     void LoadCustomLevelDelegate(IEventDataPtr pEventData);
+public:
+    void StartCustomLevel(const CustomLevels::Entry& level);   // also Autoplay
+protected:
     void WorldFinishedLoadingDelegate(IEventDataPtr pEventData);
 
     // Level start: the view is revealed from left to right like in the
@@ -115,6 +121,11 @@ protected:
     bool m_bLevelRevealPending = false;
     uint32 m_LevelRevealStart = 0;
     void RenderLevelReveal(SDL_Renderer* pRenderer);
+    // Leaving the menu for a level: the menu goes dark first (CLAW.EXE: 0.5 s).
+    void FadeOutMenu(uint32 ms);
+    // (from the level: "Koniec gry" fades the level out, the menu unrolls)
+    void FadeOutScreen(uint32 ms);
+    bool m_bUnrollMenuOnEnter = false;
 
 public:
     // Short message at the top of the screen (quick save / load feedback).
@@ -144,6 +155,7 @@ protected:
     void SetFilterDelegate(IEventDataPtr pEventData);
     void SetCrtDelegate(IEventDataPtr pEventData);
     void SetFpsCounterDelegate(IEventDataPtr pEventData);
+    void SetFrontPlaneDelegate(IEventDataPtr pEventData);
     void SetMenuFontDelegate(IEventDataPtr pEventData);
     void SetDifficultyDelegate(IEventDataPtr pEventData);
     void OnCheatKey(CheatCode::Key key);
@@ -153,6 +165,10 @@ protected:
     void OpenLanguageDelegate(IEventDataPtr pEventData);
     void StartModeLevel(int level);
     virtual void VCreateSecondController(uint32 actorId) { }
+public:
+    // Console "konamicode": as if the Konami code was entered
+    bool UnlockCheatsFromConsole();
+protected:
     virtual void VDestroySecondController() { }
     shared_ptr<CameraNode> m_pCamera2;
     uint32 m_SecondActorId = 0;

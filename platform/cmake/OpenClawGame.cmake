@@ -14,6 +14,14 @@ if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 
+# RECLAW_NO_BOX2D (set ON by a platform before including this file): the game
+# without Box2D - tile physics "tiles5" only; Box2D's bodies, fixtures and
+# world come from OpenClaw/Engine/Physics/NoBox2D, and only Box2D's Common/
+# and shapes (Collision/Shapes, b2Collision, b2Distance) are built.
+if (NOT DEFINED RECLAW_NO_BOX2D)
+    set(RECLAW_NO_BOX2D OFF)
+endif()
+
 function(openclaw_sources out_var)
     file(GLOB_RECURSE sources CONFIGURE_DEPENDS
         "${OPENCLAW_REPO}/OpenClaw/*.cpp"
@@ -26,6 +34,10 @@ function(openclaw_sources out_var)
     list(FILTER sources EXCLUDE REGEX "/Audio/WebAudioAPI\\.cpp$")
     list(FILTER sources EXCLUDE REGEX "/libwap/Miniz\\.cpp$")                    # same miniz as Engine/Resource
     list(FILTER sources EXCLUDE REGEX "/Tinyxml/xmltest\\.cpp$")
+    if (RECLAW_NO_BOX2D)
+        list(FILTER sources EXCLUDE REGEX "/Box2D/Box2D/(Dynamics|Rope)/")
+        list(FILTER sources EXCLUDE REGEX "/Box2D/Box2D/Collision/b2(BroadPhase|DynamicTree|TimeOfImpact|CollideCircle|CollideEdge|CollidePolygon)\\.cpp$")
+    endif()
     # libsmacker (LGPL-2.1, C): decoder for the original Smacker cutscenes
     list(APPEND sources "${OPENCLAW_REPO}/ThirdParty/libsmacker/smacker.c")
     set(${out_var} ${sources} PARENT_SCOPE)
@@ -42,6 +54,12 @@ function(openclaw_add_game target)
         add_executable(${target} ${sources})
     endif()
 
+    if (RECLAW_NO_BOX2D)
+        # (its Box2D/Box2D.h is found before Box2D's own)
+        target_include_directories(${target} PRIVATE "${OPENCLAW_REPO}/OpenClaw/Engine/Physics/NoBox2D")
+        target_compile_definitions(${target} PRIVATE RECLAW_NO_BOX2D=1)
+        message(STATUS "Physics: without Box2D (tile physics tiles5 only)")
+    endif()
     target_include_directories(${target} PRIVATE
         "${OPENCLAW_REPO}/OpenClaw"
         "${OPENCLAW_REPO}/Box2D"
@@ -58,7 +76,7 @@ function(openclaw_add_game target)
 endfunction()
 
 # Remastered movies: movies/movie_XX.mpg (MPEG-1, pl_mpeg) always; movie_XX.mp4
-# (H.264 + AAC) when RECLAW_FFMPEG points to a static FFmpeg made by
+# (H.264 + AAC) and movie_XX.avi (Xvid + MP3) when RECLAW_FFMPEG points to a static FFmpeg made by
 # scripts/build_ffmpeg_min.sh (or the environment variable RECLAW_FFMPEG).
 set(RECLAW_FFMPEG "$ENV{RECLAW_FFMPEG}" CACHE PATH "prefix of a minimal static FFmpeg (optional)")
 function(openclaw_link_ffmpeg target)
@@ -67,7 +85,11 @@ function(openclaw_link_ffmpeg target)
         target_include_directories(${target} PRIVATE "${RECLAW_FFMPEG}/include")
         target_link_libraries(${target} PRIVATE
             "${RECLAW_FFMPEG}/lib/libavformat.a" "${RECLAW_FFMPEG}/lib/libavcodec.a" "${RECLAW_FFMPEG}/lib/libavutil.a")
-        message(STATUS "Remastered movies: .mp4 (FFmpeg in ${RECLAW_FFMPEG}) and .mpg")
+        if (WIN32)
+            target_link_libraries(${target} PRIVATE bcrypt)   # (libavutil's random seed)
+        endif()
+        target_link_libraries(${target} PRIVATE m)
+        message(STATUS "Remastered movies: .mp4 / .avi (FFmpeg in ${RECLAW_FFMPEG}) and .mpg")
     else()
         message(STATUS "Remastered movies: .mpg only (no RECLAW_FFMPEG)")
     endif()
@@ -95,22 +117,37 @@ function(openclaw_link_sdl target)
         # The PS4 toolchain links with ld.lld directly: only -L / -l are valid.
         list(FILTER ldflags INCLUDE REGEX "^-[Ll]")
         list(FILTER ldflags EXCLUDE REGEX "^-lpthread$|^-lm$")
+        # PacBrew's SDL2_mixer.pc no longer lists vorbisfile (music_ogg.c needs ov_*)
+        list(APPEND ldflags -lvorbisfile -lvorbis -logg)
     endif()
     target_link_libraries(${target} PRIVATE ${ldflags})
 endfunction()
 
 # Copies the files that ship with the port (no game data) into <dir>:
-#   config.xml ASSETS.ZIP clacon.ttf console02.tga splash.ttf music/soundfont.sf3
+#   config.xml ASSETS.ZIP clacon.ttf console02.tga splash.ttf subtitles.ttf menufont.ttf
+#   music/soundfont.sf3
 # as build outputs (packaging steps can depend on the files), plus the target
 # <name> that builds them.
 function(openclaw_stage_bundle name dir config)
     file(GLOB_RECURSE assets CONFIGURE_DEPENDS "${OPENCLAW_REPO}/Build_Release/ASSETS/*")
     set(outputs
         "${dir}/config.xml" "${dir}/ASSETS.ZIP" "${dir}/clacon.ttf" "${dir}/console02.tga"
-        "${dir}/splash.ttf" "${dir}/subtitles.ttf" "${dir}/music/soundfont.sf3")
+        "${dir}/splash.ttf" "${dir}/subtitles.ttf" "${dir}/menufont.ttf" "${dir}/music/soundfont.sf3")
+    # translations of the port's texts (pl/en are built in, xx is the template)
+    file(GLOB lang_files CONFIGURE_DEPENDS "${OPENCLAW_REPO}/Build_Release/lang/*/menu/strings.txt")
+    foreach(f ${lang_files})
+        get_filename_component(code_dir "${f}" DIRECTORY)
+        get_filename_component(code_dir "${code_dir}" DIRECTORY)
+        get_filename_component(code "${code_dir}" NAME)
+        if(NOT code MATCHES "^(pl|en|xx)$")
+            list(APPEND outputs "${dir}/lang/${code}/menu/strings.txt")
+            list(APPEND assets "${f}")
+        endif()
+    endforeach()
     add_custom_command(OUTPUT ${outputs}
         COMMAND bash "${OPENCLAW_REPO}/scripts/stage_bundle.sh" "${dir}" "${config}"
         DEPENDS ${assets} "${config}" "${OPENCLAW_REPO}/scripts/stage_bundle.sh"
+                "${OPENCLAW_REPO}/ThirdParty/Fonts/EBGaramond/EBGaramond-ReClaw.ttf"
         COMMENT "Staging the bundled files in ${dir}"
         VERBATIM)
     add_custom_target(${name} ALL DEPENDS ${outputs})

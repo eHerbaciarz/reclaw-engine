@@ -1,3 +1,6 @@
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#include <malloc.h>
+#endif
 #include <set>
 #include "RenderComponent.h"
 #include "../../GameApp/BaseGameApp.h"
@@ -95,8 +98,10 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
             shared_ptr<Image> image = PidResourceLoader::LoadAndReturnImage(imagePath.c_str(), palette);
             if (!image)
             {
+                // One bad picture (e.g. a damaged file in an unpacked Assets
+                // folder) must not take the whole plane / actor with it.
                 LOG_WARNING("Failed to load image: " + imagePath);
-                return false;
+                continue;
             }
 
             std::string imageNameKey = StripPathAndExtension(imagePath);
@@ -639,13 +644,43 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         return false;
     }
     int32 tileIdx = 0;
+    LOG_WARNING("Plane " + m_PlaneProperties.name + ": " + ToStr((int)m_ImageMap.size()) + " tile pictures");
 
     TileList tileList;
-    for (TiXmlElement* pTileNode = pTileElements->FirstChildElement(); 
-        pTileNode != NULL; 
-        pTileNode = pTileNode->NextSiblingElement())
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // (memory: the lists at their final size, not doubled while growing)
     {
-        std::string tileFileName(pTileNode->GetText());
+        const int64_t tiles = (int64_t)m_PlaneProperties.tilesOnAxisX * m_PlaneProperties.tilesOnAxisY;
+        if (tiles > 0 && tiles < (1 << 22))
+        {
+            tileList.reserve((size_t)tiles);
+            m_TileImageList.reserve((size_t)tiles);
+        }
+    }
+#endif
+    // The tiles come one element each, or (small consoles: one element per
+    // tile took tens of MB) as one text of numbers: <Tiles compact="1">.
+    const char* pCompact = pTileElements->Attribute("compact") ? pTileElements->GetText() : nullptr;
+    if (pTileElements->Attribute("compact") && !pCompact) pCompact = "";
+    TiXmlElement* pTileNode = pCompact ? nullptr : pTileElements->FirstChildElement();
+    for (;;)
+    {
+        std::string tileFileName;
+        if (pCompact)
+        {
+            while (*pCompact == ' ') ++pCompact;
+            if (!*pCompact) break;
+            const char* end = pCompact;
+            while (*end && *end != ' ') ++end;
+            tileFileName.assign(pCompact, end);
+            pCompact = end;
+        }
+        else
+        {
+            if (!pTileNode) break;
+            tileFileName = pTileNode->GetText() ? pTileNode->GetText() : "";
+            pTileNode = pTileNode->NextSiblingElement();
+        }
 
         // Temporarily keep track of the tiles stored
         int32 tileId = std::stoi(tileFileName);
@@ -702,17 +737,30 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         }
         else
         {
-            LOG_ERROR("Could not find plane tile: " + tileFileName + " on plane: " + m_PlaneProperties.name);
-            return false;
+            static std::set<std::string> s_ReportedOther;
+            if (s_ReportedOther.insert(m_PlaneProperties.name + "/" + tileFileName).second)
+            {
+                LOG_ERROR("Could not find plane tile: " + tileFileName + " on plane: " + m_PlaneProperties.name);
+            }
+            m_TileImageList.push_back(NULL);
         }
 
         tileIdx++;
     }
 
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    m_TileImageList.shrink_to_fit();
+    const int heapBeforeCollision = mallinfo().uordblks;
+#endif
     if (m_PlaneProperties.isMainPlane)
     {
         ProcessMainPlaneTiles(tileList);
     }
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    LOG_WARNING("Plane " + m_PlaneProperties.name + ": " + ToStr(m_PlaneProperties.tilesOnAxisX) + "x" +
+                ToStr(m_PlaneProperties.tilesOnAxisY) + " tiles (" + ToStr((int)(m_TileImageList.capacity() * sizeof(Image*) / 1024)) +
+                " KB list), collision " + ToStr((mallinfo().uordblks - heapBeforeCollision) / 1024) + " KB");
+#endif
 
     if (m_TileImageList.empty())
     {
@@ -720,15 +768,25 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         return false;
     }
 
-    int planeWidth = m_PlaneProperties.planePixelWidth;
-    int planeHeight = m_PlaneProperties.planePixelHeight * 2;
+    // The scene culls a plane by this rectangle in world (camera) space. A
+    // plane scrolling at N% of the camera covers 100/N times its own size
+    // there: level 13's background (30016 px at 50%) reaches x = 60032, so
+    // cutting it at 30016 left the Red Tail area (x ~ 37000) with no sky.
+    const int moveX = m_PlaneProperties.movementPercentX > 0 ? m_PlaneProperties.movementPercentX : 100;
+    const int moveY = m_PlaneProperties.movementPercentY > 0 ? m_PlaneProperties.movementPercentY : 100;
+    int planeWidth = (int)((int64_t)m_PlaneProperties.planePixelWidth * 100 / std::min(moveX, 100));
+    int planeHeight = (int)((int64_t)m_PlaneProperties.planePixelHeight * 100 / std::min(moveY, 100)) * 2;
+    // Wrapped planes are endless. Not INT32_MAX: newer SDL2 (MSYS2 2.32 on
+    // Windows) treats x + w overflowing as "no intersection", so wrapped
+    // background / front planes were never drawn.
+    const int kEndless = 1 << 28;
     if (m_PlaneProperties.isWrappedX)
     {
-        planeWidth = INT32_MAX;
+        planeWidth = kEndless;
     }
     if (m_PlaneProperties.isWrappedY)
     {
-        planeHeight = INT32_MAX;
+        planeHeight = kEndless;
     }
     
     m_PositionRect = { 0, 0, planeWidth, planeHeight };

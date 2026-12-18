@@ -72,9 +72,11 @@
         <GravityScale>0.000000</GravityScale>
         <ClampToGround>false</ClampToGround>
     </PhysicsComponent>
+    <!-- CLAW.EXE: the seagull hurts only with its strike (AttackRect (-26,-5)-(-5,22) set in frame 203, 10 damage; tests/touch/l5seagull.txt) - kept as its dive aura -->
     <DamageAuraComponent>
         <ActorFixture>
             <Size width="40" height="40" />
         </ActorFixture>
+        <Damage>10</Damage>
     </DamageAuraComponent>
 </Actor>

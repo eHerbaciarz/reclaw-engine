@@ -1,0 +1,13 @@
+# Level 1, the ladder at x 1408-1472 (y 4352-4736): jump onto it and keep Up held past
+# the top for 2 s. CLAW.EXE: Claw climbs out onto the floor and stays standing there
+# (MK: ReClaw got out and then climbed again for a second).
+wait 2000
+level 1
+waitplay
+@30 cmd invulnerable
+@40 cmd teleport 1440 4780
+@60 log 30
+@100 down Up
+@101 tap Space 300
+@520 up Up
+@560 quit

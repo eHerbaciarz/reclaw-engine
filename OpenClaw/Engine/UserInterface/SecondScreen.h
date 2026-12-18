@@ -17,6 +17,9 @@ namespace SecondScreen
     void Init();
     void Shutdown();
     bool IsActive();
+    // The fonts opened again (Options > Language: the text font of the new
+    // language, e.g. Cyrillic for Russian).
+    void ReloadFonts();
     // 3DS: the level's HUD (treasure, health, lives, weapons) is shown here
     // instead of on the top screen (less to draw there, 3D included).
     bool ShowsHud();

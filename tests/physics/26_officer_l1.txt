@@ -1,0 +1,85 @@
+# Test 12 (officer, level 1) with the enemies logged (watch).
+wait 2000
+level 1
+waitplay
+@20 cmd invulnerable
+@30 cmd teleport 1000 4250
+@40 log 100
+@40 watch Officer 250
+@40 watch Soldier 250
+@41 watch Officer 200
+@60 down Right
+@70 tap Left Ctrl 80
+@82 tap Left Ctrl 80
+@94 tap Left Ctrl 80
+@106 tap Left Ctrl 80
+@118 tap Left Ctrl 80
+@130 tap Left Ctrl 80
+@142 tap Left Ctrl 80
+@154 tap Left Ctrl 80
+@166 tap Left Ctrl 80
+@178 tap Left Ctrl 80
+@190 tap Left Ctrl 80
+@200 up Right
+@202 tap Left Ctrl 80
+@214 tap Left Ctrl 80
+@226 tap Left Ctrl 80
+@238 tap Left Ctrl 80
+@250 tap Left Ctrl 80
+@262 tap Left Ctrl 80
+@274 tap Left Ctrl 80
+@286 tap Left Ctrl 80
+@298 tap Left Ctrl 80
+@310 tap Left Ctrl 80
+@322 tap Left Ctrl 80
+@334 tap Left Ctrl 80
+@346 tap Left Ctrl 80
+@358 tap Left Ctrl 80
+@370 tap Left Ctrl 80
+@382 tap Left Ctrl 80
+@394 tap Left Ctrl 80
+@400 down Right
+@406 tap Left Ctrl 80
+@418 tap Left Ctrl 80
+@420 up Right
+@430 tap Left Ctrl 80
+@442 tap Left Ctrl 80
+@454 tap Left Ctrl 80
+@466 tap Left Ctrl 80
+@478 tap Left Ctrl 80
+@490 tap Left Ctrl 80
+@502 tap Left Ctrl 80
+@514 tap Left Ctrl 80
+@526 tap Left Ctrl 80
+@538 tap Left Ctrl 80
+@550 tap Left Ctrl 80
+@562 tap Left Ctrl 80
+@574 tap Left Ctrl 80
+@586 tap Left Ctrl 80
+@598 tap Left Ctrl 80
+@610 tap Left Ctrl 80
+@622 tap Left Ctrl 80
+@634 tap Left Ctrl 80
+@646 tap Left Ctrl 80
+@658 tap Left Ctrl 80
+@670 tap Left Ctrl 80
+@682 tap Left Ctrl 80
+@694 tap Left Ctrl 80
+@706 tap Left Ctrl 80
+@718 tap Left Ctrl 80
+@730 tap Left Ctrl 80
+@742 tap Left Ctrl 80
+@754 tap Left Ctrl 80
+@766 tap Left Ctrl 80
+@778 tap Left Ctrl 80
+@790 tap Left Ctrl 80
+@802 tap Left Ctrl 80
+@814 tap Left Ctrl 80
+@826 tap Left Ctrl 80
+@838 tap Left Ctrl 80
+@850 tap Left Ctrl 80
+@862 tap Left Ctrl 80
+@874 tap Left Ctrl 80
+@886 tap Left Ctrl 80
+@898 tap Left Ctrl 80
+@900 quit

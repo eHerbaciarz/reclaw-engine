@@ -1,0 +1,8 @@
+# Level 13 survey: every actor (watch *), wherever it is, every 250 ms for 30 s;
+# Claw stands at the start. Compare two runs with scripts/survey_compare.py.
+wait 2000
+level 13
+waitplay
+@20 cmd invulnerable
+@40 watch * 250 100000
+@1840 quit

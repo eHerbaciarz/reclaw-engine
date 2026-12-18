@@ -2573,12 +2573,13 @@ class EventData_Menu_Set_Menu_Font : public BaseEventData
 public:
     static const EventType sk_EventType;
 
-    explicit EventData_Menu_Set_Menu_Font(bool reclaw = false) : m_bReclaw(reclaw) { }
+    explicit EventData_Menu_Set_Menu_Font(bool reclaw = false, bool shadow = false) : m_bReclaw(reclaw), m_bShadow(shadow) { }
 
     bool IsReclaw() const { return m_bReclaw; }
+    bool IsShadow() const { return m_bShadow; }   // the game's letters with a shadow
 
     virtual const EventType& VGetEventType(void) const { return sk_EventType; }
-    virtual IEventDataPtr VCopy() const { return IEventDataPtr(new EventData_Menu_Set_Menu_Font(m_bReclaw)); }
+    virtual IEventDataPtr VCopy() const { return IEventDataPtr(new EventData_Menu_Set_Menu_Font(m_bReclaw, m_bShadow)); }
     virtual void VSerialize(std::ostringstream& out) const { }
     virtual void VDeserialize(std::istringstream& in) { }
 
@@ -2586,6 +2587,7 @@ public:
 
 private:
     bool m_bReclaw;
+    bool m_bShadow;
 };
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -2607,6 +2609,31 @@ public:
     virtual void VDeserialize(std::istringstream& in) { }
 
     virtual const char* GetName(void) const { return "EventData_Menu_Set_Fps_Counter"; }
+
+private:
+    bool m_bEnabled;
+};
+
+//---------------------------------------------------------------------------------------------------------------------
+// EventData_Menu_Set_Front_Plane
+// Options > Graphics: the front plane (pillars, bridges in front of Claw)
+// drawn or not - CLAW.EXE's "No front plane".
+//---------------------------------------------------------------------------------------------------------------------
+class EventData_Menu_Set_Front_Plane : public BaseEventData
+{
+public:
+    static const EventType sk_EventType;
+
+    explicit EventData_Menu_Set_Front_Plane(bool enabled = true) : m_bEnabled(enabled) { }
+
+    bool IsEnabled() const { return m_bEnabled; }
+
+    virtual const EventType& VGetEventType(void) const { return sk_EventType; }
+    virtual IEventDataPtr VCopy() const { return IEventDataPtr(new EventData_Menu_Set_Front_Plane(m_bEnabled)); }
+    virtual void VSerialize(std::ostringstream& out) const { }
+    virtual void VDeserialize(std::istringstream& in) { }
+
+    virtual const char* GetName(void) const { return "EventData_Menu_Set_Front_Plane"; }
 
 private:
     bool m_bEnabled;

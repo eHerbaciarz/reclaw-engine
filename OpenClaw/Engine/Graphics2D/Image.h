@@ -12,6 +12,8 @@ class Image
 public:
     Image();
     Image(SDL_Texture* pSDLTexture);
+    // Sampling follows Options > Graphics > smoothing (menu letters etc.)
+    void FollowSmoothing();
     ~Image();
 
     static SDL_Texture* GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer);

@@ -15,7 +15,12 @@
 //
 
 ActorPrototype ActorLogicToActorPrototype(const std::string& logic, int levelNumber);
-TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber);
+// includeObjects false (small consoles): the level's objects are left out
+// and made a few at a time with WwdObjectsToXml while the actors are created
+// (all of them as XML at once did not fit in the PS2's memory).
+TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects = true);
+uint32 WwdObjectCount(WapWwd* wapWwd);
+void WwdObjectsToXml(WapWwd* wapWwd, int levelNumber, TiXmlElement* root, uint32 begin, uint32 end);
 
 #define INSERT_POSITION_COMPONENT(x, y, rootElem) \
 { \
@@ -115,8 +120,10 @@ inline TiXmlElement* EyeCandyToXml(WwdObject* pWwdObject)
 {
     if (std::string(pWwdObject->logic).find("Ani") != std::string::npos)
     {
+        // CLAW.EXE (0x4638b0, 0x463820, 0x494e60): animated decorations
+        // (candles, torches...) cycle GAME_CYCLE100 - 100 ms a frame
         TiXmlElement* animElem = new TiXmlElement("AnimationComponent");
-        XML_ADD_1_PARAM_ELEMENT("Animation", "type", "cycle150", animElem);
+        XML_ADD_1_PARAM_ELEMENT("Animation", "type", "cycle100", animElem);
 
         return animElem;
     }
@@ -171,6 +178,17 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
 
     std::string logic = wwdObject->logic;
     std::string imageSet = wwdObject->imageSet;
+
+    // Decoration logics give an object with Z = 0 their own default Z
+    // (CLAW.EXE 0x463710 BehindCandy, 0x4636b0 FrontCandy, 0x4638b0 BehindAniCandy,
+    // 0x463820 FrontAniCandy, 0x463770 GooCoverup)
+    if (wwdObject->z == 0)
+    {
+        if (logic == "BehindCandy" || logic == "BehindAniCandy") { wwdObject->z = 990; }
+        else if (logic == "FrontCandy" || logic == "FrontAniCandy") { wwdObject->z = 5100; }
+        else if (logic == "GooCoverup") { wwdObject->z = 8010; }
+        else if (logic == "CrumblingPeg") { wwdObject->z = 2000; }     // CLAW.EXE 0x4a155c
+    }
 
     bool bIsMirrored = wwdObject->drawFlags & WAP_OBJECT_DRAW_FLAG_MIRROR;
     bool bIsInverted = wwdObject->drawFlags & WAP_OBJECT_DRAW_FLAG_INVERT;
@@ -311,12 +329,12 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             {
                 //soundVolume = (int)((float)soundVolume / 1.5f);
             }
-            if (levelNumber == 13)
+            // Level 13: the map names LEVEL_TRIGGER_BIRDSCALL5 (misspelt), the file is
+            // TRIGGER/BIRDCALL5. CLAW.EXE finds no such sound and stays silent; ReClaw
+            // plays the level's own file (MK's choice, 28.11)
+            if (levelNumber == 13 && sound == "LEVEL_TRIGGER_BIRDSCALL5")
             {
-                if (sound == "LEVEL_TRIGGER_BIRDSCALL5")
-                {
-                    sound = "/LEVEL13/SOUNDS/TRIGGER/BIRDCALL5.WAV";
-                }
+                sound = "/LEVEL13/SOUNDS/TRIGGER/BIRDCALL5.WAV";
             }
 
             SAFE_DELETE(pActorElem);
@@ -423,6 +441,15 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
                 enterCount = 1;
             }
 
+
+            // Sounds the level does not have. CLAW.EXE's level load (0x46d120) knows only
+            // the current level's, Claw's and the game's sounds, so in the original these
+            // triggers are silent; ReClaw borrows the same files from other levels (MK's
+            // choice, 28.11 - the files are byte for byte those other levels play):
+            //   level 3  TRIGGER/BIRDCALL2 -> the level's AMBIENT/BIRDCALL2
+            //   level 3  TRIGGER/1013      -> level 10's (also in levels 12, 13)
+            //   level 12 TRIGGER/1044      -> level 11's
+            //   level 12 TRIGGER/1005      -> level 11's (also in levels 3, 13)
             if ((levelNumber == 3) && (sound == "LEVEL_TRIGGER_BIRDCALL2"))
             {
                 sound = "LEVEL_AMBIENT_BIRDCALL2";
@@ -431,16 +458,13 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             {
                 sound = "/LEVEL10/SOUNDS/TRIGGER/1013.WAV";
             }
-            if ((levelNumber == 12))
+            if (levelNumber == 12 && sound == "LEVEL_TRIGGER_1044")
             {
-                if (sound == "LEVEL_TRIGGER_1044")
-                {
-                    sound = "/LEVEL11/SOUNDS/TRIGGER/1044.WAV";
-                } 
-                else if (sound == "LEVEL_TRIGGER_1005")
-                {
-                    sound = "/LEVEL11/SOUNDS/TRIGGER/1005.WAV";
-                }
+                sound = "/LEVEL11/SOUNDS/TRIGGER/1044.WAV";
+            }
+            else if (levelNumber == 12 && sound == "LEVEL_TRIGGER_1005")
+            {
+                sound = "/LEVEL11/SOUNDS/TRIGGER/1005.WAV";
             }
 
             SAFE_DELETE(pActorElem);
@@ -807,20 +831,54 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
 
         return ActorTemplates::CreateXmlData_Actor(actorProto, xmlOverrideList);
     }
+    else if (logic == "CannonSwitch")
+    {
+        // CLAW.EXE 0x4168c0: the lever beside Gabriel's cannon, idle until he orders a
+        // shot, then plays LEVEL_CANNONSWITCH_SWITCH once (GabrielCannonComponent::Fire)
+        pActorElem->SetAttribute("Type", "Level8_CannonSwitch");
+        TiXmlElement* pAnimElem = new TiXmlElement("AnimationComponent");
+        XML_ADD_TEXT_ELEMENT("AnimationPath", "/LEVEL8/ANIS/CANNONSWITCH/*.ANI", pAnimElem);
+        XML_ADD_TEXT_ELEMENT("PauseOnStart", "true", pAnimElem);
+        XML_ADD_TEXT_ELEMENT("PauseOnEnd", "true", pAnimElem);
+        pActorElem->LinkEndChild(pAnimElem);
+        return pActorElem;
+    }
     else if (logic.find("CannonButton") != std::string::npos)
     {
         SAFE_DELETE(pActorElem);
         return ActorTemplates::CreateXmlData_Actor(ActorPrototype_Level8_GabrielButton, actorPosition);
+    }
+    else if (logic == "Stalactite" && levelNumber == 12)
+    {
+        // CLAW.EXE 0x491990: falls when Claw is inside its UserRect1
+        SAFE_DELETE(pActorElem);
+        TiXmlElement* pElem = ActorTemplates::CreateXmlData_Actor(ActorPrototype_Level12_Stalactite, actorPosition);
+        if (pElem)
+        {
+            if (TiXmlElement* pComp = pElem->FirstChildElement("FallingStalactiteComponent"))
+            {
+                if (TiXmlElement* pArea = pComp->FirstChildElement("TriggerArea"))
+                {
+                    pArea->SetAttribute("left", wwdObject->userRect1.left);
+                    pArea->SetAttribute("top", wwdObject->userRect1.top);
+                    pArea->SetAttribute("right", wwdObject->userRect1.right);
+                    pArea->SetAttribute("bottom", wwdObject->userRect1.bottom);
+                }
+            }
+        }
+        return pElem;
     }
     else if (logic.find("GabrielCannon") != std::string::npos)
     {
         SAFE_DELETE(pActorElem);
         return ActorTemplates::CreateXmlData_Actor(ActorPrototype_Level8_GabrielCannon, actorPosition);
     }
-    else if (logic.find("Laser") != std::string::npos)
+    else if (logic == "Laser" && actorProto != ActorPrototype_None)
     {
+        // CLAW.EXE 0x456c70: "counter" ms off between shots
         SAFE_DELETE(pActorElem);
-        return NULL; // TODO
+        xmlOverrideList.push_back(XmlNodeOverride("Actor.LavaHazardComponent.Pause", wwdObject->counter > 0 ? wwdObject->counter : 1500));
+        return ActorTemplates::CreateXmlData_Actor(actorProto, xmlOverrideList);
     }
     else if (logic.find("Gabriel") != std::string::npos)
     {
@@ -873,6 +931,27 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             {
                 paramMap["PowerupDuration"] = ToStr(wwdObject->smarts);
             }
+        }
+
+        // Custom levels end on a checked flag (EndOfLevelPowerup with GAME_CHECKEDFLAG):
+        // CLAW.EXE takes any picture for the end-of-level pickup, so it is the map
+        // piece's pickup drawn with the level's own picture
+        if (logic == "EndOfLevelPowerup" && imageSet == "GAME_CHECKEDFLAG")
+        {
+            TiXmlElement* pFlagElem = ActorTemplates::CreateXmlData_PickupActor(PickupType_Mappiece, Point(wwdObject->x, wwdObject->y), true, paramMap);
+            if (pFlagElem)
+            {
+                pFlagElem->SetAttribute("Type", "GAME_CHECKEDFLAG");
+                if (TiXmlElement* pRender = pFlagElem->FirstChildElement("ActorRenderComponent"))
+                {
+                    if (TiXmlElement* pPath = pRender->FirstChildElement("ImagePath"))
+                    {
+                        pPath->Clear();
+                        pPath->LinkEndChild(new TiXmlText("/GAME/IMAGES/CHECKEDFLAG/*.PID"));
+                    }
+                }
+            }
+            return pFlagElem;
         }
 
         PickupType pickupType = ActorTemplates::StringToEnum_ImageSetToPickupType(wwdObject->imageSet);
@@ -1302,7 +1381,10 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
     // This silently handles them without logging an "Unknown logic" warning
     if (logic == "DoNothing" || logic == "DoNothingNormal" ||
         logic == "BehindAniCandy" || logic == "FrontCandy" ||
-        logic == "BehindCandy" || logic == "FrontAniCandy")
+        logic == "BehindCandy" || logic == "FrontAniCandy" ||
+        logic == "AniCycle" || logic == "AniCycleNormal" ||
+        logic == "GooCoverup" || // goo edge drawn over Claw (L2), CLAW.EXE 0x463770
+        logic == "RedTailSpikes") // its damage is Red Tail's (RedTailEncounter.cpp)
     {
         return pActorElem;
     }

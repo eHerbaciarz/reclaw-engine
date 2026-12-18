@@ -1,4 +1,5 @@
 #include "ProjectileAIComponent.h"
+#include "../../../Scene/SceneNodes.h"
 #include "../../../GameApp/BaseGameApp.h"
 #include "../../../GameApp/BaseGameLogic.h"
 #include "../../../GameApp/HapticFeedback.h"
@@ -161,6 +162,8 @@ void ProjectileAIComponent::Detonate()
     if (m_DamageType == DamageType_Explosion)
     {
         HapticFeedback::Trigger(HapticPreset::Explosion);
+        // CLAW.EXE 0x43c6b0 (CDynamite, LS_EXPLODING): 0.5 s of screen shake
+        CameraNode::Shake(500);
 
         ActorTemplates::CreateSingleAnimation(m_pOwner->GetPositionComponent()->GetPosition(), AnimationType_Explosion);
 

@@ -1,0 +1,9 @@
+# Level 11 fish at 14184,1871: Claw stays among them, no blows - how they hurt, what they
+# take. Compare with CLAW.EXE (RL:11, watch Fish).
+wait 2000
+level 11
+waitplay
+@30 cmd teleport 14250 1850
+@40 log 50
+@41 watch Fish 50 3000
+@1000 quit

@@ -1,3 +1,5 @@
+#include "LeapAIStateComponent.h"
+#include "../../../Util/Autoplay.h"
 #include "../../../GameApp/Difficulty.h"
 #include "EnemyAIStateComponent.h"
 
@@ -85,6 +87,16 @@ static shared_ptr<EnemyAttackAction> XmlToEnemyAttackActionPtr(TiXmlElement* pEl
     ParseValueFromXmlElem(&pAttackAction->isMirrored, pElem->FirstChildElement("IsMirrored"));
 
     pAttackAction->agroSensorFixture = ActorTemplates::XmlToActorFixtureDef(pElem->FirstChildElement("AgroSensorFixture"));
+
+    ParseValueFromXmlElem(&pAttackAction->maxDistance, pElem->FirstChildElement("MaxDistance"));
+    for (TiXmlElement* p = pElem->FirstChildElement("Sound"); p; p = p->NextSiblingElement("Sound"))
+    {
+        if (p->GetText()) pAttackAction->sounds.push_back(p->GetText());
+    }
+    for (TiXmlElement* p = pElem->FirstChildElement("Speech"); p; p = p->NextSiblingElement("Speech"))
+    {
+        if (p->GetText()) pAttackAction->speeches.push_back(p->GetText());
+    }
 
     return pAttackAction;
 }
@@ -355,6 +367,12 @@ bool PatrolEnemyAIStateComponent::VDelegateInit(TiXmlElement* pData)
     {
         m_RightPatrolBorder = std::stoi(pElem->GetText());
     }  
+    m_PresetLeftBorder = m_LeftPatrolBorder;
+    m_PresetRightBorder = m_RightPatrolBorder;
+    if (TiXmlElement* pElem = pData->FirstChildElement("PhaseShift"))
+    {
+        m_bPhaseShift = pElem->GetText() && std::string(pElem->GetText()) == "true";
+    }
     if (TiXmlElement* pElem = pData->FirstChildElement("RetainDirection"))
     {
         m_bRetainDirection = std::string(pElem->GetText()) == "true";
@@ -463,6 +481,26 @@ void PatrolEnemyAIStateComponent::VUpdate(uint32 msDiff)
         return;
     }
 
+    if (m_bPhaseShift)
+    {
+        if (m_PhaseStage != 0)
+        {
+            UpdatePhase(msDiff);
+            return;
+        }
+        m_PhaseCooldownMs = std::max(0, m_PhaseCooldownMs - (int)msDiff);
+        // CLAW.EXE decides again each time an action ends; walking on and
+        // on is checked every 2 s here.
+        if (m_pWalkAction->isActive && (m_PhaseWalkMs += msDiff) >= 2000)
+        {
+            m_PhaseWalkMs = 0;
+            if (TryStartPhase())
+            {
+                return;
+            }
+        }
+    }
+
     // If this unit does not have room to move, just let it be idle
     if (m_IsAlwaysIdle)
     {
@@ -505,6 +543,14 @@ void PatrolEnemyAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPrev
 void PatrolEnemyAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextState)
 {
     m_IsActive = false;
+    if (m_PhaseStage != 0)
+    {
+        m_PhaseStage = 0;
+        m_PhaseAlpha = 255;
+        m_pRenderComponent->SetAlpha(255);
+        m_pRenderComponent->SetVisible(true);
+        m_pEnemyAIComponent->SetPhased(false);
+    }
 
     // Since this state set speed to this actor, we need to stop it moving
     if (pNextState && pNextState->VGetStateType() != EnemyAIState_Falling)
@@ -577,14 +623,16 @@ void PatrolEnemyAIStateComponent::CalculatePatrolBorders()
         LOG_WARNING("Did not find raycastResultLeft intersection for actor: " + m_pOwner->GetName() +
             " with position: " + m_pOwner->GetPositionComponent()->GetPosition().ToString());
         // Dummy large value, should be sufficient
-        raycastResultLeft.deltaX = center.x - 10000;
+        // (deltaX is relative to the actor: it was center.x - 10000, which put the
+        // border far right of a rat beyond x 10000 and below 0 for one before it)
+        raycastResultLeft.deltaX = -10000;
     }
     if (!raycastResultRight.foundIntersection)
     {
         LOG_WARNING("Did not find raycastResultRight intersection for actor: " + m_pOwner->GetName() +
             " with position: " + m_pOwner->GetPositionComponent()->GetPosition().ToString());
         // Dummy large value, should be sufficient
-        raycastResultRight.deltaX = center.x + 10000;
+        raycastResultRight.deltaX = 10000;
     }
 
     double patrolLeftBorder = 0.0;
@@ -610,6 +658,9 @@ void PatrolEnemyAIStateComponent::CalculatePatrolBorders()
         patrolRightBorder = center.x + rightDelta;
     }
 
+    // (no wall and no hole within 10000 px: not past the level's left edge)
+    if (patrolLeftBorder < 1.0) patrolLeftBorder = 1.0;
+
     if (m_LeftPatrolBorder == 0 || m_LeftPatrolBorder < (int)patrolLeftBorder)
     {
         m_LeftPatrolBorder = (int)patrolLeftBorder + 25;
@@ -628,6 +679,7 @@ void PatrolEnemyAIStateComponent::CalculatePatrolBorders()
 
     m_LeftPatrolBorder += 10;
     m_RightPatrolBorder -= 10;
+    if (getenv("RECLAW_DBG_PATROL")) fprintf(stderr, "[patrol] %s#%u c=%.1f,%.1f h=%d rayL=%.1f rayR=%.1f holeL=%.1f holeR=%.1f -> %d..%d\n", m_pOwner->GetName().c_str(), (unsigned)m_pOwner->GetGUID(), center.x, center.y, aabb.h, raycastResultLeft.deltaX, raycastResultRight.deltaX, leftDelta, rightDelta, m_LeftPatrolBorder, m_RightPatrolBorder);
 
     // Not enough room for the unit to move, dont force it, it would fall
     if (m_LeftPatrolBorder >= m_RightPatrolBorder)
@@ -686,14 +738,118 @@ void PatrolEnemyAIStateComponent::ChangeDirection(Direction newDirection)
     }
 }
 
-void PatrolEnemyAIStateComponent::CommenceIdleBehaviour()
+// CLAW.EXE CChameleon (0x422e60, 0x422ff0, 0x4230c0, 0x423150, 0x423220):
+// when it picks its next action, one time in three it phases out (alpha
+// -10 every 5 ms), stays hidden 0-1.5 s, reappears at a random spot of its
+// patrol path (not where Claw stands), phases in (+10 every 5 ms) and does
+// not phase again for 1 s. While faded it cannot be hit.
+bool PatrolEnemyAIStateComponent::TryStartPhase()
 {
+    if (!m_bPhaseShift || m_PhaseStage != 0 || m_PhaseCooldownMs > 0 || m_IsAlwaysIdle)
+    {
+        return false;
+    }
+    if (rand() % 101 < 66)
+    {
+        return false;
+    }
+    m_PhaseStage = 1;
+    m_PhaseAlpha = 255;
+    m_PhaseStepMs = 0;
+    m_PhaseWalkMs = 0;
+    m_pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0.0, 0.0));
+    m_pEnemyAIComponent->SetPhased(true);
     if (m_pIdleAction)
     {
         m_pWalkAction->isActive = false;
         m_pIdleAction->isActive = true;
         m_pIdleAction->activeAnimIdx = 0;
         m_pAnimationComponent->SetAnimation(m_pIdleAction->animations[0]);
+    }
+    return true;
+}
+
+void PatrolEnemyAIStateComponent::UpdatePhase(uint32 msDiff)
+{
+    m_pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0.0, 0.0));
+    m_PhaseStepMs += msDiff;
+    const int steps = m_PhaseStepMs / 5;
+    m_PhaseStepMs %= 5;
+
+    if (m_PhaseStage == 1)
+    {
+        m_PhaseAlpha -= 10 * steps;
+        if (m_PhaseAlpha <= 0)
+        {
+            m_PhaseAlpha = 0;
+            m_pRenderComponent->SetVisible(false);
+            m_PhaseStage = 2;
+            m_PhaseHiddenMs = rand() % 1501;
+            // a random spot of the patrol path, unless Claw stands there
+            int left = std::min(m_LeftPatrolBorder, m_RightPatrolBorder);
+            int right = std::max(m_LeftPatrolBorder, m_RightPatrolBorder);
+            m_PhaseTargetX = m_pPositionComponent->GetX();
+            if (right > left)
+            {
+                double x = left + rand() % (right - left + 1);
+                StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+                double clawX = pClaw ? pClaw->GetPositionComponent()->GetX() : -1e9;
+                if (fabs(x - clawX) > 40)
+                {
+                    m_PhaseTargetX = x;
+                }
+            }
+        }
+        m_pRenderComponent->SetAlpha(m_PhaseAlpha);
+    }
+    else if (m_PhaseStage == 2)
+    {
+        m_PhaseHiddenMs -= msDiff;
+        if (m_PhaseHiddenMs <= 0)
+        {
+            m_pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(m_PhaseTargetX, m_pPositionComponent->GetY()));
+            m_pRenderComponent->SetVisible(true);
+            m_PhaseStage = 3;
+            m_PhaseStepMs = 0;
+        }
+    }
+    else if (m_PhaseStage == 3)
+    {
+        m_PhaseAlpha += 10 * steps;
+        if (m_PhaseAlpha >= 255)
+        {
+            m_PhaseAlpha = 255;
+            m_PhaseStage = 0;
+            m_PhaseCooldownMs = 1000;
+            m_pEnemyAIComponent->SetPhased(false);
+            m_pRenderComponent->SetAlpha(255);
+            ChangeDirection(m_Direction);
+            m_pEnemyAIComponent->EnterBestState(true);
+            return;
+        }
+        m_pRenderComponent->SetAlpha(m_PhaseAlpha);
+    }
+}
+
+void PatrolEnemyAIStateComponent::CommenceIdleBehaviour()
+{
+    if (TryStartPhase())
+    {
+        return;
+    }
+    if (m_pIdleAction)
+    {
+        m_pWalkAction->isActive = false;
+        m_pIdleAction->isActive = true;
+        // CLAW.EXE: the pause at the end of the patrol path is not always
+        // the same - on MK's recording (08.12, level 1) one officer stood
+        // ~1 s, another ~2 s or ~4 s. ReClaw always played all the idle
+        // animations (~4.5 s), so two officers on both sides of a ladder
+        // walked in step and one of them was always out of view. Now a
+        // random number of them (1..all) is played - the last ones.
+        const int idleCount = (int)m_pIdleAction->animations.size();
+        m_pIdleAction->activeAnimIdx = idleCount > 1 ? Util::GetRandomNumber(0, idleCount - 1) : 0;
+        m_pAnimationComponent->SetAnimation(m_pIdleAction->animations[m_pIdleAction->activeAnimIdx]);
         m_pAnimationComponent->GetCurrentAnimation()->SetDelay(m_pIdleAction->animDelay);
         m_pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0.0, 0.0));
         
@@ -955,6 +1111,7 @@ bool BaseAttackAIStateComponent::VDelegateInit(TiXmlElement* pData)
     }
 
     ParseValueFromXmlElem(&m_AttackDelay, pData->FirstChildElement("AttackDelay"));
+    ParseValueFromXmlElem(&m_PickOneAttack, pData->FirstChildElement("PickOneAttack"));
 
     if (TiXmlElement* pElem = pData->FirstChildElement("AttackSpeech"))
     {
@@ -1027,11 +1184,34 @@ void BaseAttackAIStateComponent::VExecuteAttack()
         m_pRenderComponent->SetMirrored(true);
     }
 
-    srand((long)this + time(NULL));
+    Autoplay::Srand((long)this + time(NULL));
 
-    // TODO: Pick randomly melee action ?
+    if (m_PickOneAttack && !m_AttackActions.empty())
+    {
+        std::vector<int> candidates;
+        for (int i = 0; i < (int)m_AttackActions.size(); ++i)
+        {
+            const uint32 maxD = m_AttackActions[i]->maxDistance;
+            if (maxD == 0 || fabs(closestEnemyOffset.x) <= maxD) candidates.push_back(i);
+        }
+        m_CurrentAttackActionIdx = candidates.empty() ? 0 : candidates[Util::GetRandomNumber(0, (int)candidates.size() - 1)];
+    }
+    if (m_CurrentAttackActionIdx >= (int)m_AttackActions.size())
+    {
+        return;
+    }
 
-    m_pAnimationComponent->SetAnimation(m_AttackActions[m_CurrentAttackActionIdx]->animation);
+    const shared_ptr<EnemyAttackAction>& pChosen = m_AttackActions[m_CurrentAttackActionIdx];
+    if (!pChosen->sounds.empty())
+    {
+        Util::PlaySimpleSound(pChosen->sounds[Util::GetRandomNumber(0, (int)pChosen->sounds.size() - 1)]);
+    }
+    if (!pChosen->speeches.empty())
+    {
+        Util::PlaySimpleSound(pChosen->speeches[Util::GetRandomNumber(0, (int)pChosen->speeches.size() - 1)]);
+    }
+
+    m_pAnimationComponent->SetAnimation(pChosen->animation);
 }
 
 void BaseAttackAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
@@ -1093,7 +1273,8 @@ void BaseAttackAIStateComponent::VOnAnimationFrameChanged(
 
         VOnAttackFrame(pAttack, dir, offset);
 
-        m_CurrentAttackActionIdx++;
+        // (one attack per swing: the animation's end finishes the state)
+        m_CurrentAttackActionIdx = m_PickOneAttack ? (int)m_AttackActions.size() : m_CurrentAttackActionIdx + 1;
     }
 }
 
@@ -1620,6 +1801,8 @@ void DiveAttackAIStateComponent::OnEnemyLeftAgroRange(Actor* pActor)
 // BaseBossAIStateComponennt
 //=====================================================================================================================
 
+uint32 BaseBossAIStateComponennt::s_BossActorId = INVALID_ACTOR_ID;
+
 BaseBossAIStateComponennt::BaseBossAIStateComponennt(std::string stateName)
     :
     BaseEnemyAIStateComponent("BaseBossAIStateComponent"),
@@ -1666,6 +1849,24 @@ void BaseBossAIStateComponennt::VPostInit()
     m_DefaultPosition = m_pPositionComponent->GetPosition();
 
     m_pAnimationComponent->SetAnimation(m_BossDialogAnimation);
+
+    s_BossActorId = m_pOwner->GetGUID();
+}
+
+void BaseBossAIStateComponennt::UpdateIntroStart(uint32 msDiff)
+{
+    if (m_IntroLeft < 0 || m_bBossFightStarted)
+    {
+        return;
+    }
+    m_IntroLeft -= (int)msDiff;
+    if (m_IntroLeft < 0)
+    {
+        m_IntroLeft = -1;
+        m_bStartedInIntro = true;
+        m_bBossFightStarted = true;
+        VOnBossFightStarted();
+    }
 }
 
 void BaseBossAIStateComponennt::VOnHealthChanged(int32 oldHealth, int32 newHealth, DamageType damageType, Point impactPoint, int sourceActorId)
@@ -1692,10 +1893,21 @@ void BaseBossAIStateComponennt::ActorEnteredBossAreaDelegate(IEventDataPtr pEven
     IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Boss_Health_Changed(100, m_pHealthComponent->GetHealth())));
 
     VOnActorEnteredBossArea();
+
+    m_IntroLeft = VIntroStartDelay();
+    m_bStartedInIntro = false;
 }
 
 void BaseBossAIStateComponennt::BossFightStartedDelegate(IEventDataPtr pEvent)
 {
+    m_IntroLeft = -1;
+    if (m_bStartedInIntro)
+    {
+        // (fighting since the intro: goes on as it is)
+        m_bStartedInIntro = false;
+        return;
+    }
+
     m_bBossFightStarted = true;
 
     VOnBossFightStarted();
@@ -1704,6 +1916,8 @@ void BaseBossAIStateComponennt::BossFightStartedDelegate(IEventDataPtr pEvent)
 void BaseBossAIStateComponennt::BossFightEndedDelegate(IEventDataPtr pEvent)
 {
     m_bBossFightStarted = false;
+    m_IntroLeft = -1;
+    m_bStartedInIntro = false;
 
     // Reset health if boss did not die (Claw died) and reset his position
     if (m_pHealthComponent->GetCurrentHealth() > 0)
@@ -1752,7 +1966,16 @@ bool LaRauxBossAIStateComponent::VDelegateInit(TiXmlElement* pData)
 
 void LaRauxBossAIStateComponent::VUpdate(uint32 msDiff)
 {
+    UpdateIntroStart(msDiff);
+}
 
+// CLAW.EXE: LaRaux waits in LS_IDLE (0x4819c0) - at least 4 s, then 5 % on every
+// 100 ms tick (measured: he goes for Claw 4.4 to 7.8 s after Claw lands on the stager)
+int LaRauxBossAIStateComponent::VIntroStartDelay()
+{
+    int ms = 4000;
+    while (rand() % 100 >= 5 && ms < 20000) ms += 100;
+    return ms;
 }
 
 void LaRauxBossAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
@@ -1767,11 +1990,20 @@ void LaRauxBossAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextS
 
 void LaRauxBossAIStateComponent::VOnBossFightStarted()
 {
+    // CLAW.EXE's way of choosing his moves (RauxMovesAIStateComponent), if he has it
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(true);
+    }
     m_pEnemyAIComponent->EnterBestState(true);
 }
 
 void LaRauxBossAIStateComponent::VOnBossFightEnded(bool isBossDead)
 {
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(false);
+    }
     if (isBossDead)
     {
         SoundInfo soundInfo(SOUND_GAME_AMULET_RISE);
@@ -1814,7 +2046,14 @@ bool KatherineBossAIStateComponent::VDelegateInit(TiXmlElement* pData)
 
 void KatherineBossAIStateComponent::VUpdate(uint32 msDiff)
 {
+    UpdateIntroStart(msDiff);
+}
 
+// CLAW.EXE (measured under Wine, 3 fights): Katherine has no wait of her own - her first
+// whip comes 0-0.4 s after Claw lands on the stager (her 100 ms tick, 40 % a whip)
+int KatherineBossAIStateComponent::VIntroStartDelay()
+{
+    return 0;
 }
 
 void KatherineBossAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
@@ -1829,11 +2068,20 @@ void KatherineBossAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNe
 
 void KatherineBossAIStateComponent::VOnBossFightStarted()
 {
+    // CLAW.EXE's way of choosing her moves (RauxMovesAIStateComponent, Katherine mode)
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(true);
+    }
     m_pEnemyAIComponent->EnterBestState(true);
 }
 
 void KatherineBossAIStateComponent::VOnBossFightEnded(bool isBossDead)
 {
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(false);
+    }
     if (isBossDead)
     {
         SoundInfo soundInfo(SOUND_GAME_AMULET_RISE);
@@ -1868,6 +2116,12 @@ bool WolvingtonBossAIStateComponent::VDelegateInit(TiXmlElement* pData)
     }
 
     return true;
+}
+
+// CLAW.EXE (measured): Wolvington walks about 0.3 s after Claw lands on the stager
+int WolvingtonBossAIStateComponent::VIntroStartDelay()
+{
+    return 300;
 }
 
 void WolvingtonBossAIStateComponent::VOnBossFightStarted()

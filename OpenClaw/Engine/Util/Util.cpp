@@ -99,6 +99,23 @@ namespace Util
     {
         return ((num > leftLimit) && (num < rightLimit));
     }
+
+    // Any double tile: the inside rectangle (corners inclusive, as in the WWD) and
+    // up to four outside bands around it - for the layouts the cases below miss
+    // (e.g. a floating ledge in custom levels: tiles 902, 910, 912 of GOBLE3)
+    inline void AddDoubleTileRectangles(const TileDescription* t, TileCollisionPrototype* proto)
+    {
+        const int W = (int)t->width, H = (int)t->height;
+        const int l = std::max(0, (int)t->rect.left), r = std::min(W - 1, (int)t->rect.right);
+        const int top = std::max(0, (int)t->rect.top), b = std::min(H - 1, (int)t->rect.bottom);
+        if (r < l || b < top) return;
+        const CollisionType in = CollisionType(t->insideAttrib), out = CollisionType(t->outsideAttrib);
+        proto->collisionRectangles.push_back({ in, SDL_Rect{ l, top, r - l + 1, b - top + 1 } });
+        if (top > 0) proto->collisionRectangles.push_back({ out, SDL_Rect{ 0, 0, W, top } });
+        if (b < H - 1) proto->collisionRectangles.push_back({ out, SDL_Rect{ 0, b + 1, W, H - b - 1 } });
+        if (l > 0) proto->collisionRectangles.push_back({ out, SDL_Rect{ 0, top, l, b - top + 1 } });
+        if (r < W - 1) proto->collisionRectangles.push_back({ out, SDL_Rect{ r + 1, top, W - r - 1, b - top + 1 } });
+    }
     using namespace std;
     void PrintWwdRect(WwdRect rect)
     {
@@ -321,7 +338,7 @@ namespace Util
             else if (IsInBetween(tileDesc->rect.left, 0, tileDesc->width - 1) && IsInBetween(tileDesc->rect.top, 0, tileDesc->height - 1) &&
                 (tileDesc->rect.right == tileDesc->width - 1) && IsInBetween(tileDesc->rect.bottom, 0, tileDesc->height - 1))
             {
-                LOG_ERROR("Case 12: Tile " + ToStr(tileDesc->tileId) + " not implemented !");
+                AddDoubleTileRectangles(tileDesc, tilePrototype);
                 //myfile << "Tile 12" << endl;
                 //assert(false && "Paring rects case: 12");
             }
@@ -366,6 +383,10 @@ namespace Util
             assert(false);
         }
 
+        if (tilePrototype->collisionRectangles.empty() && tileDesc->type == WAP_TILE_TYPE_DOUBLE)
+        {
+            AddDoubleTileRectangles(tileDesc, tilePrototype);
+        }
         if (tilePrototype->collisionRectangles.empty())
         {
             LOG_ERROR("Collision rectangles are empty for tile: " + ToStr(tileDesc->tileId));

@@ -32,6 +32,11 @@ enum EnemyAIState
     EnemyAIState_BrainAquatis,
     EnemyAIState_BrainRedTail,
     EnemyAIState_BrainOmar,
+    EnemyAIState_TigerGuard,
+    EnemyAIState_Leap,
+    EnemyAIState_Step,
+    EnemyAIState_WolvingtonMoves,
+    EnemyAIState_RauxMoves,
 };
 
 struct EnemyAIAction
@@ -235,6 +240,9 @@ public:
 
     int GetLeftPatrolBorder() { return m_LeftPatrolBorder; }
     int GetRightPatrolBorder() { return m_RightPatrolBorder; }
+    // the level's own MinX / MaxX for him (CLAW.EXE's [0xa8] / [0xc0]), 0 when not given
+    int GetPresetLeftBorder() { return m_PresetLeftBorder; }
+    int GetPresetRightBorder() { return m_PresetRightBorder; }
 
 private:
     void CalculatePatrolBorders();
@@ -242,6 +250,19 @@ private:
     void ChangeDirection(Direction newDirection);
     void CommenceIdleBehaviour();
     bool TryChaseEnemy();
+    bool TryStartPhase();
+    void UpdatePhase(uint32 msDiff);
+
+    // The chameleon of CLAW.EXE (<PhaseShift>): fades out, reappears
+    // somewhere else on its patrol path, fades in.
+    bool m_bPhaseShift = false;
+    int m_PhaseStage = 0;           // 0 none, 1 fading out, 2 hidden, 3 fading in
+    int m_PhaseAlpha = 255;
+    int m_PhaseStepMs = 0;
+    int m_PhaseHiddenMs = 0;
+    int m_PhaseCooldownMs = 0;
+    int m_PhaseWalkMs = 0;
+    double m_PhaseTargetX = 0.0;
 
     bool m_bInitialized;
     bool m_bRetainDirection;
@@ -253,6 +274,7 @@ private:
 
     int m_LeftPatrolBorder;
     int m_RightPatrolBorder;
+    int m_PresetLeftBorder = 0, m_PresetRightBorder = 0;
     bool m_bIsFlying;
 
     double m_PatrolSpeed;
@@ -425,6 +447,9 @@ private:
     int m_AttackSpeechSoundPlayChance;
 
     int m_CurrentAttackActionIdx;
+    // One attack per swing, picked at random among those whose MaxDistance the
+    // target is within (instead of all of them in a row)
+    bool m_PickOneAttack = false;
 
 protected:
     AttackActionList m_AttackActions;
@@ -600,8 +625,12 @@ public:
     virtual void VOnHealthChanged(int32 oldHealth, int32 newHealth, DamageType damageType, Point impactPoint, int sourceActorId) override;
     virtual void VOnHealthBelowZero(DamageType damageType, int sourceActorId) override;
 
+    // The level's boss (the last one made), for the boss stager's camera
+    static uint32 GetBossActorId() { return s_BossActorId; }
+
 private:
     void ActorEnteredBossAreaDelegate(IEventDataPtr pEvent);
+    static uint32 s_BossActorId;
     void BossFightStartedDelegate(IEventDataPtr pEvent);
     void BossFightEndedDelegate(IEventDataPtr pEvent);
 
@@ -611,6 +640,14 @@ protected:
     virtual void VOnActorEnteredBossArea() { }
     virtual void VOnBossFightStarted() { }
     virtual void VOnBossFightEnded(bool isBossDead) { }
+
+    // CLAW.EXE: some bosses fight already during the stager's intro (dialogs,
+    // title) - LaRaux, Katherine, Wolvington. ms after Claw enters the boss area
+    // (-1: only when the fight starts, after the title); VUpdate calls UpdateIntroStart
+    virtual int VIntroStartDelay() { return -1; }
+    void UpdateIntroStart(uint32 msDiff);
+    int m_IntroLeft = -1;
+    bool m_bStartedInIntro = false;
 
     bool m_bBossFightStarted;
     std::string m_BossDialogAnimation;
@@ -641,6 +678,7 @@ public:
     virtual bool VCanEnter() override { return m_bBossFightStarted == false; }
 
 protected:
+    virtual int VIntroStartDelay() override;
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };
@@ -669,6 +707,7 @@ public:
     virtual bool VCanEnter() override { return m_bBossFightStarted == false; }
 
 protected:
+    virtual int VIntroStartDelay() override;
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };
@@ -688,7 +727,7 @@ public:
     virtual bool VDelegateInit(TiXmlElement* pData) override;
 
     // EnemyAIStateComponent API
-    virtual void VUpdate(uint32 msDiff) override { }
+    virtual void VUpdate(uint32 msDiff) override { UpdateIntroStart(msDiff); }
     virtual void VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState) override { }
     virtual void VOnStateLeave(BaseEnemyAIStateComponent* pNextState) override { }
     virtual EnemyAIState VGetStateType() const override { return EnemyAIState_BrainWolvington; }
@@ -697,6 +736,7 @@ public:
     virtual bool VCanEnter() override { return m_bBossFightStarted == false; }
 
 protected:
+    virtual int VIntroStartDelay() override;
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };

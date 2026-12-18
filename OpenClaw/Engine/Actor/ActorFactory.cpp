@@ -54,6 +54,8 @@
 #include "Components/PowderKegComponent.h"
 #include "Components/ActorSpawnerComponent.h"
 #include "Components/EnemyAI/PunkRatAIStateComponent.h"
+#include "Components/EnemyAI/TigerGuardAIStateComponent.h"
+#include "Components/EnemyAI/LeapAIStateComponent.h"
 #include "Components/EnemyAI/Gabriel/GabrielEncounter.h"
 #include "Components/SawBladeComponent.h"
 #include "Components/ConveyorBeltComponent.h"
@@ -122,6 +124,7 @@ ActorFactory::ActorFactory()
     _componentFactory.Register<PathElevatorComponent>(PathElevatorComponent::GetIdFromName(PathElevatorComponent::g_Name));
     _componentFactory.Register<FloorSpikeComponent>(FloorSpikeComponent::GetIdFromName(FloorSpikeComponent::g_Name));
     _componentFactory.Register<LavaHazardComponent>(LavaHazardComponent::GetIdFromName(LavaHazardComponent::g_Name));
+    _componentFactory.Register<ShakeAreaComponent>(ShakeAreaComponent::GetIdFromName(ShakeAreaComponent::g_Name));
     _componentFactory.Register<RopeComponent>(RopeComponent::GetIdFromName(RopeComponent::g_Name));
     _componentFactory.Register<SteppingGroundComponent>(SteppingGroundComponent::GetIdFromName(SteppingGroundComponent::g_Name));
     _componentFactory.Register<SpringBoardComponent>(SpringBoardComponent::GetIdFromName(SpringBoardComponent::g_Name));
@@ -131,6 +134,11 @@ ActorFactory::ActorFactory()
     _componentFactory.Register<FallAIStateComponent>(FallAIStateComponent::GetIdFromName(FallAIStateComponent::g_Name));
     _componentFactory.Register<ActorSpawnerComponent>(ActorSpawnerComponent::GetIdFromName(ActorSpawnerComponent::g_Name));
     _componentFactory.Register<PunkRatAIStateComponent>(PunkRatAIStateComponent::GetIdFromName(PunkRatAIStateComponent::g_Name));
+    _componentFactory.Register<TigerGuardAIStateComponent>(TigerGuardAIStateComponent::GetIdFromName(TigerGuardAIStateComponent::g_Name));
+    _componentFactory.Register<LeapAIStateComponent>(LeapAIStateComponent::GetIdFromName(LeapAIStateComponent::g_Name));
+    _componentFactory.Register<StepAIStateComponent>(StepAIStateComponent::GetIdFromName(StepAIStateComponent::g_Name));
+    _componentFactory.Register<WolvingtonMovesAIStateComponent>(WolvingtonMovesAIStateComponent::GetIdFromName(WolvingtonMovesAIStateComponent::g_Name));
+    _componentFactory.Register<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::GetIdFromName(RauxMovesAIStateComponent::g_Name));
     _componentFactory.Register<GabrielAIStateComponent>(GabrielAIStateComponent::GetIdFromName(GabrielAIStateComponent::g_Name));
     _componentFactory.Register<GabrielCannonButtonComponent>(GabrielCannonButtonComponent::GetIdFromName(GabrielCannonButtonComponent::g_Name));
     _componentFactory.Register<GabrielCannonComponent>(GabrielCannonComponent::GetIdFromName(GabrielCannonComponent::g_Name));
@@ -144,6 +152,7 @@ ActorFactory::ActorFactory()
     _componentFactory.Register<AquatisTentacleComponent>();
     _componentFactory.Register<AquatisCrackComponent>();
     _componentFactory.Register<AquatisStalactiteComponent>();
+    _componentFactory.Register<FallingStalactiteComponent>();
     _componentFactory.Register<AquatisDynamiteComponent>();
     _componentFactory.Register<OmarAIStateComponent>();
     _componentFactory.Register<OmarSwordSpawnerComponent>();

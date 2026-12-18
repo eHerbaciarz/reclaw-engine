@@ -8,19 +8,26 @@
 #include <set>
 #include <map>
 #include <vector>
+#include <cstring>
 #include "PixelFilters.h"
 #include "../../../platform/common/reclaw_bleed.h"
+#if defined(RECLAW_PS2)
+#include "../GameApp/BaseGameApp.h"
+#include "../Logger/Logger.h"
+#endif
 int g_ReclawDeDithered = 0;
 
 namespace
 {
     // The pictures made from the game's images (their sampling follows
     // Image::SetSmooth).
-    std::set<SDL_Texture*>& SmoothTextures() { static std::set<SDL_Texture*> s; return s; }
+    // (never freed: pictures kept in statics are destroyed at exit after
+    // this set would be, and still take their texture out of it)
+    std::set<SDL_Texture*>& SmoothTextures() { static auto* s = new std::set<SDL_Texture*>; return *s; }
     bool g_Smooth = false;
     // The filterable pictures' file and palette (Image::FilterableImages)
     struct FilterSource { std::string path; WapPal* palette; };
-    std::map<Image*, FilterSource>& FilterSources() { static std::map<Image*, FilterSource> s; return s; }
+    std::map<Image*, FilterSource>& FilterSources() { static auto* s = new std::map<Image*, FilterSource>; return *s; }
     void AddSmoothTexture(SDL_Texture* t)
     {
 #if !defined(RECLAW_GPU)
@@ -53,6 +60,7 @@ void Image::SetSmooth(bool on)
 // Memory report (Util/MemStats.h): the bytes of the pictures' textures
 // (width x height x bytes per pixel, mirrored copies included).
 #include "../Util/MemStats.h"
+#include "../Util/StartupTrace.h"
 static void TrackTexture(SDL_Texture* t, int sign)
 {
     if (!t) return;
@@ -247,13 +255,214 @@ static SDL_Surface* ScaleDown(SDL_Surface* src, float scale)
 }
 #endif
 
+#if defined(RECLAW_PS2)
+// PS2: the game's pictures as 8-bit textures with a palette (CLUT) - half the
+// memory of 16-bit ones and the original's exact colours. libwap gives the
+// pixels as colours: they are matched back to the level's palette (all the
+// level's pictures then share one CLUT); a picture with colours of its own
+// (embedded palette) gets a palette made from them. NULL: not possible here
+// (16-bit then).
+extern "C" int SDL_PS2_SetTexturePalette(SDL_Texture* texture, const SDL_Color* colors, int ncolors);
+
+namespace
+{
+    // Level palette colour -> index (opaque entries; open addressing)
+    struct PaletteLookup
+    {
+        WAP_ColorRGBA source[256];
+        bool valid = false;
+        int transparent = -1;              // first see-through entry
+        uint32_t keys[1024];
+        int16_t slots[1024];
+        SDL_Color colors[256];
+
+        static uint32_t Key(const WAP_ColorRGBA& c) { return ((uint32_t)c.r << 16) | ((uint32_t)c.g << 8) | c.b; }
+        static uint32_t Hash(uint32_t k) { return (k * 2654435761u) >> 22; }   // 10 bits
+
+        void Build(const WapPal* pal)
+        {
+            memcpy(source, pal->colors, sizeof(source));
+            transparent = -1;
+            for (int i = 0; i < 1024; ++i) slots[i] = -1;
+            for (int i = 0; i < 256; ++i)
+            {
+                const WAP_ColorRGBA& c = pal->colors[i];
+                const bool opaque = c.a >= 128;
+                colors[i] = SDL_Color{ c.r, c.g, c.b, (Uint8)(opaque ? 255 : 0) };
+                if (!opaque)
+                {
+                    if (transparent < 0) transparent = i;
+                    continue;
+                }
+                const uint32_t k = Key(c);
+                for (uint32_t h = Hash(k);; h = (h + 1) & 1023)
+                {
+                    if (slots[h] < 0) { slots[h] = (int16_t)i; keys[h] = k; break; }
+                    if (keys[h] == k) break;                      // the first entry of a colour wins
+                }
+            }
+            valid = true;
+        }
+
+        int Find(const WAP_ColorRGBA& c) const
+        {
+            if (c.a < 128) return transparent;
+            const uint32_t k = Key(c);
+            for (uint32_t h = Hash(k);; h = (h + 1) & 1023)
+            {
+                if (slots[h] < 0) return -1;
+                if (keys[h] == k) return slots[h];
+            }
+        }
+    };
+
+    PaletteLookup g_LevelPalette;
+    int g_Paletted = 0, g_OwnPalette = 0, g_NotPaletted = 0;
+
+    bool PalettedTexturesSupported(SDL_Renderer* renderer)
+    {
+        static int s_Supported = -1;
+        if (s_Supported < 0)
+        {
+            s_Supported = 0;
+            SDL_RendererInfo info;
+            // config.xml <PalettedTextures>false</PalettedTextures>: 16-bit everywhere
+            if (g_pApp && !g_pApp->GetGameConfig()->palettedTextures)
+            {
+                LOG_WARNING("Pictures: 8-bit off in config.xml, 16-bit");
+                return false;
+            }
+            if (SDL_GetRendererInfo(renderer, &info) == 0)
+                for (Uint32 i = 0; i < info.num_texture_formats; ++i)
+                    if (info.texture_formats[i] == SDL_PIXELFORMAT_INDEX8) s_Supported = 1;
+            LOG_WARNING(s_Supported ? "Pictures: 8-bit with palettes" : "Pictures: no 8-bit textures, 16-bit");
+        }
+        return s_Supported == 1;
+    }
+
+    // An 8-bit surface (PCX: menus, screens) as an 8-bit texture with its
+    // palette; the colour key's entry see-through. NULL: 16-bit as before.
+    SDL_Texture* PalettedTextureFromSurface(SDL_Surface* surface, SDL_Renderer* renderer)
+    {
+        if (!surface || !surface->format || surface->format->BytesPerPixel != 1 || !surface->format->palette ||
+            surface->w <= 0 || surface->h <= 0 || !PalettedTexturesSupported(renderer))
+            return NULL;
+        const SDL_Palette* pal = surface->format->palette;
+        SDL_Color colors[256];
+        for (int i = 0; i < 256; ++i)
+        {
+            colors[i] = i < pal->ncolors ? pal->colors[i] : SDL_Color{ 0, 0, 0, 255 };
+            colors[i].a = 255;
+        }
+        Uint32 key = 0;
+        const bool keyed = SDL_GetColorKey(surface, &key) == 0 && key < 256;
+        if (keyed) colors[key].a = 0;
+        SDL_Texture* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_INDEX8, SDL_TEXTUREACCESS_STATIC, surface->w, surface->h);
+        if (!texture) return NULL;
+        bool ok = SDL_LockSurface(surface) == 0;
+        if (ok)
+        {
+            ok = SDL_UpdateTexture(texture, NULL, surface->pixels, surface->pitch) == 0;
+            SDL_UnlockSurface(surface);
+        }
+        if (!ok || SDL_PS2_SetTexturePalette(texture, colors, 256) != 0)
+        {
+            SDL_DestroyTexture(texture);
+            return NULL;
+        }
+        SDL_SetTextureBlendMode(texture, keyed ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+        return texture;
+    }
+
+    SDL_Texture* PalettedTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
+    {
+        const uint32_t width = pid->width, height = pid->height, count = pid->colorsCount;
+        if (!PalettedTexturesSupported(renderer) || width == 0 || height == 0 || count != width * height) return NULL;
+
+        std::vector<Uint8> indices(count);
+        bool opaque = true;
+        const SDL_Color* colors = NULL;
+        SDL_Color own[256];
+
+        // 1. the level's palette
+        const WapPal* pal = g_pApp ? g_pApp->GetCurrentPalette() : NULL;
+        bool matched = false;
+        if (pal)
+        {
+            if (!g_LevelPalette.valid || memcmp(g_LevelPalette.source, pal->colors, sizeof(g_LevelPalette.source)) != 0)
+                g_LevelPalette.Build(pal);
+            matched = true;
+            uint32_t lastKey = 0xFFFFFFFFu;
+            int last = -1;
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                const WAP_ColorRGBA& c = pid->colors[i];
+                const uint32_t k = c.a < 128 ? 0xFF000000u : PaletteLookup::Key(c);
+                int idx = (k == lastKey) ? last : g_LevelPalette.Find(c);
+                if (idx < 0) { matched = false; break; }
+                lastKey = k; last = idx;
+                if (c.a < 128) opaque = false;
+                indices[i] = (Uint8)idx;
+            }
+            if (matched) colors = g_LevelPalette.colors;
+        }
+        // 2. a palette from the picture's own colours (see-through = 0)
+        if (!matched)
+        {
+            opaque = true;
+            int n = 1;
+            own[0] = SDL_Color{ 0, 0, 0, 0 };
+            std::map<uint32_t, int> seen;
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                const WAP_ColorRGBA& c = pid->colors[i];
+                if (c.a < 128) { indices[i] = 0; opaque = false; continue; }
+                const uint32_t k = PaletteLookup::Key(c);
+                auto it = seen.find(k);
+                if (it == seen.end())
+                {
+                    if (n >= 256) { ++g_NotPaletted; return NULL; }
+                    own[n] = SDL_Color{ c.r, c.g, c.b, 255 };
+                    it = seen.emplace(k, n++).first;
+                }
+                indices[i] = (Uint8)it->second;
+            }
+            colors = own;
+        }
+
+        SDL_Texture* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_INDEX8, SDL_TEXTUREACCESS_STATIC, (int)width, (int)height);
+        if (!texture) { ++g_NotPaletted; return NULL; }
+        if (SDL_UpdateTexture(texture, NULL, indices.data(), (int)width) != 0 ||
+            SDL_PS2_SetTexturePalette(texture, colors, 256) != 0)
+        {
+            SDL_DestroyTexture(texture);
+            ++g_NotPaletted;
+            return NULL;
+        }
+        SDL_SetTextureBlendMode(texture, opaque ? SDL_BLENDMODE_NONE : SDL_BLENDMODE_BLEND);
+        if (matched) ++g_Paletted; else ++g_OwnPalette;
+        if (((g_Paletted + g_OwnPalette) & 255) == 1)
+            LOG_WARNING("8-bit pictures: " + std::to_string(g_Paletted) + " with the level's palette, " +
+                        std::to_string(g_OwnPalette) + " with their own, " + std::to_string(g_NotPaletted) + " 16-bit");
+        return texture;
+    }
+}
+#endif
+
 SDL_Texture* Image::GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
 {
     assert(pid != NULL);
     assert(renderer != NULL);
-    
+
     uint32_t width = pid->width;
     uint32_t height = pid->height;
+
+#if defined(RECLAW_PS2)
+    if (SDL_Texture* paletted = PalettedTextureFromPid(pid, renderer))
+    {
+        return paletted;
+    }
+#endif
 
 #if defined(__3DS__) || defined(__PSL1GHT__)
     // 3DS, PS3 (software rendering): ARGB8888 like the frame the game draws into,
@@ -476,6 +685,7 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
 {
     Image* pImage = new Image();
     SDL_RWops* pRWops = SDL_RWFromMem((void*)rawBuffer, size);
+    LOWMEM_TRACE("pcx: decode");
     SDL_Surface* pSurface = IMG_LoadPCX_RW(pRWops);
     if (pSurface == NULL)
     {
@@ -483,6 +693,13 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
         delete pImage;
         return NULL;
     }
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    {
+        char t[96];
+        snprintf(t, sizeof(t), "pcx: %dx%d, %d bit", pSurface->w, pSurface->h, pSurface->format ? pSurface->format->BitsPerPixel : 0);
+        LOWMEM_TRACE(t);
+    }
+#endif
 
     if (useColorKey && colorKey.a == 1 && colorKey.r == 0 && colorKey.g == 0 && colorKey.b == 0
         && pSurface->w > 0 && pSurface->h > 0)
@@ -509,8 +726,114 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
         SDL_SetColorKey(pSurface, SDL_TRUE, SDL_MapRGB(pSurface->format, colorKey.r, colorKey.g, colorKey.b));
     }
 
-    SDL_Texture* pTexture = SDL_CreateTextureFromSurface(renderer, pSurface);
+    // A picture larger than the GPU's textures (PS2: 1024x1024, e.g. the
+    // widened menu background) is made smaller; the image keeps its size,
+    // so it is simply drawn stretched.
+    const int fullW = pSurface->w, fullH = pSurface->h;
+    {
+        SDL_RendererInfo info;
+        if (SDL_GetRendererInfo(renderer, &info) == 0 && info.max_texture_width > 0 && info.max_texture_height > 0 &&
+            (fullW > info.max_texture_width || fullH > info.max_texture_height))
+        {
+            int w = fullW, h = fullH;
+            while (w > info.max_texture_width || h > info.max_texture_height) { w = (w + 1) / 2; h = (h + 1) / 2; }
+            SDL_Surface* pFull = SDL_ConvertSurfaceFormat(pSurface, SDL_PIXELFORMAT_ARGB8888, 0);
+            SDL_Surface* pSmall = pFull ? SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, SDL_PIXELFORMAT_ARGB8888) : NULL;
+            if (pSmall)
+            {
+                SDL_SetSurfaceBlendMode(pFull, SDL_BLENDMODE_NONE);
+                SDL_BlitScaled(pFull, NULL, pSmall, NULL);
+                Uint32 key = 0;
+                if (SDL_GetColorKey(pSurface, &key) == 0)
+                {
+                    Uint8 r, g, b;
+                    SDL_GetRGB(key, pSurface->format, &r, &g, &b);
+                    SDL_SetColorKey(pSmall, SDL_TRUE, SDL_MapRGB(pSmall->format, r, g, b));
+                }
+                SDL_FreeSurface(pSurface);
+                pSurface = pSmall;
+                LOG_WARNING("Picture " + std::to_string(fullW) + "x" + std::to_string(fullH) +
+                            " larger than the GPU allows: made " + std::to_string(w) + "x" + std::to_string(h));
+            }
+            if (pFull) SDL_FreeSurface(pFull);
+        }
+    }
+
+#if defined(RECLAW_SDL_SMOOTH)
+    {
+        // Smoothing samples the transparent pixels around a picture too:
+        // their colour (the key, often pink) showed as a fringe round the
+        // menus' words. Here the picture gets real transparency and the
+        // transparent pixels next to the ink take the ink's colour.
+        Uint32 key = 0;
+        if (SDL_GetColorKey(pSurface, &key) == 0)
+        {
+            Uint8 kr, kg, kb;
+            SDL_GetRGB(key, pSurface->format, &kr, &kg, &kb);
+            SDL_Surface* pRgba = SDL_ConvertSurfaceFormat(pSurface, SDL_PIXELFORMAT_ARGB8888, 0);
+            if (pRgba && SDL_LockSurface(pRgba) == 0)
+            {
+                const int w = pRgba->w, h = pRgba->h;
+                std::vector<Uint32> px((size_t)w * h);
+                for (int y = 0; y < h; ++y)
+                    memcpy(&px[(size_t)y * w], (Uint8*)pRgba->pixels + (size_t)y * pRgba->pitch, (size_t)w * 4);
+                const Uint32 keyRgb = ((Uint32)kr << 16) | ((Uint32)kg << 8) | kb;
+                for (Uint32& c : px) c = ((c & 0xFFFFFF) == keyRgb) ? 0u : (c | 0xFF000000u);
+                // two rounds: transparent pixels take the average of the
+                // opaque (or already filled) ones around them, alpha stays 0
+                std::vector<Uint8> filled((size_t)w * h);
+                for (size_t i = 0; i < px.size(); ++i) filled[i] = (px[i] >> 24) ? 1 : 0;
+                for (int round = 0; round < 2; ++round)
+                {
+                    std::vector<Uint32> next = px;
+                    std::vector<Uint8> nextFilled = filled;
+                    for (int y = 0; y < h; ++y)
+                        for (int x = 0; x < w; ++x)
+                        {
+                            size_t i = (size_t)y * w + x;
+                            if (filled[i]) continue;
+                            int n = 0, r = 0, g = 0, b = 0;
+                            for (int dy = -1; dy <= 1; ++dy)
+                                for (int dx = -1; dx <= 1; ++dx)
+                                {
+                                    int xx = x + dx, yy = y + dy;
+                                    if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                                    size_t j = (size_t)yy * w + xx;
+                                    if (!filled[j]) continue;
+                                    r += (px[j] >> 16) & 0xFF; g += (px[j] >> 8) & 0xFF; b += px[j] & 0xFF; ++n;
+                                }
+                            if (n)
+                            {
+                                next[i] = ((Uint32)(r / n) << 16) | ((Uint32)(g / n) << 8) | (Uint32)(b / n);
+                                nextFilled[i] = 1;
+                            }
+                        }
+                    px.swap(next);
+                    filled.swap(nextFilled);
+                }
+                for (int y = 0; y < h; ++y)
+                    memcpy((Uint8*)pRgba->pixels + (size_t)y * pRgba->pitch, &px[(size_t)y * w], (size_t)w * 4);
+                SDL_UnlockSurface(pRgba);
+                SDL_SetSurfaceBlendMode(pRgba, SDL_BLENDMODE_BLEND);
+                SDL_FreeSurface(pSurface);
+                pSurface = pRgba;
+            }
+            else if (pRgba)
+            {
+                SDL_FreeSurface(pRgba);
+            }
+        }
+    }
+#endif
+
+    LOWMEM_TRACE("pcx: texture");
+    SDL_Texture* pTexture = NULL;
+#if defined(RECLAW_PS2)
+    pTexture = PalettedTextureFromSurface(pSurface, renderer);   // (half the memory)
+#endif
+    if (!pTexture) pTexture = SDL_CreateTextureFromSurface(renderer, pSurface);
     SDL_FreeSurface(pSurface);
+    LOWMEM_TRACE(pTexture ? "pcx: texture ok" : "pcx: texture FAILED");
 
     if (pTexture == NULL)
     {
@@ -526,6 +849,11 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
         SDL_DestroyTexture(pTexture);
         return NULL;
     }
+    pImage->m_Width = fullW;    // (drawn at the full size)
+    pImage->m_Height = fullH;
+    // Options > smoothing covers the menus' PCX pictures too
+    AddSmoothTexture(pTexture);
+    LOWMEM_TRACE("pcx: image initialized");
 
     return pImage;
 }
@@ -559,6 +887,7 @@ Image* Image::CreatePngImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
         SDL_DestroyTexture(pTexture);
         return NULL;
     }
+    AddSmoothTexture(pTexture);     // menu PNGs: follow Options > smoothing too
 
     return pImage;
 }
@@ -618,6 +947,11 @@ bool Image::Initialize(WapPid* pid, SDL_Renderer* renderer, bool filterable)
     AddSmoothTexture(m_pTexture);
 
     return true;
+}
+
+void Image::FollowSmoothing()
+{
+    AddSmoothTexture(m_pTexture);
 }
 
 bool Image::Initialize(SDL_Texture* pTexture)

@@ -1,0 +1,9 @@
+# Level 1 start: walk right off the first step, a short jump, stop.
+wait 3000
+level 1
+waitplay
+@120 log 100
+@180 down Right
+@270 tap Space 300
+@360 up Right
+@420 quit

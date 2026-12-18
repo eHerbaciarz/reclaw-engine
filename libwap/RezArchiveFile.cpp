@@ -87,7 +87,11 @@ private:
     // The REZ directory jumps between its folders, so several blocks are kept
     // (least recently used one is replaced).
     static const size_t kBlock = 32 * 1024;
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    static const size_t kBlocks = 8;    // (2 MB of 32 was too much on the PS2)
+#else
     static const size_t kBlocks = 64;
+#endif
     struct Block { long long index = -1; size_t len = 0; unsigned long long used = 0; std::vector<char> data; };
 
     const Block* Get(long long index)
@@ -207,6 +211,30 @@ void ToLower(char* string)
 /*************************************************************************/
 /************************** API IMPLEMENTATIONS **************************/
 /*************************************************************************/
+
+int WAP_ReadRezFileData(RezFile* rezFile, char* out)
+{
+    // (ReClaw: straight into the caller's buffer - WAP_GetRezFileData reads
+    // into a buffer of its own first, a second copy of every file at load;
+    // on the PS2 a 650 KB sound needed 1.3 MB and did not fit)
+    if ((rezFile == NULL) || (rezFile->owner == NULL) || (out == NULL))
+    {
+        return 0;
+    }
+    if (g_rezFileDataMap.count(rezFile) != 0)
+    {
+        memcpy(out, g_rezFileDataMap[rezFile], rezFile->size);
+        return 1;
+    }
+    if (g_rezArchiveFileEntryMap.count(rezFile->owner) == 0)
+    {
+        return 0;
+    }
+    RezArchiveFileEntry* rezArchiveFileEntry = g_rezArchiveFileEntryMap[rezFile->owner];
+    SdlLockGuard<SdlMutex> lock(rezArchiveFileEntry->mutex);
+    rezArchiveFileEntry->fileStream->seekg(rezFile->offset, std::ios::beg);
+    return rezArchiveFileEntry->fileStream->read(out, rezFile->size) == (size_t)rezFile->size ? 1 : 0;
+}
 
 char* WAP_GetRezFileData(RezFile* rezFile)
 {
@@ -725,8 +753,10 @@ RezArchive* WAP_LoadRezArchive(const char* rezFilePath)
     // Get actual size of file we opened
     fileStream->seekg(0, std::ios::end);
     std::streamoff actualLoadedFileSize = fileStream->tellg();
-    // If this check fails, we did not load valid REZ file
-    if (expectedRezArchiveSize != actualLoadedFileSize)
+    // If this check fails, we did not load valid REZ file. A longer file is
+    // fine: repacked archives (the Russian Russobit-M release, "Leonardo's
+    // Claw game packer") keep the old directory after the new one.
+    if (expectedRezArchiveSize == 0 || (std::streamoff)expectedRezArchiveSize > actualLoadedFileSize)
     {
         WAP_DestroyRezArchive(rezArchive);
         return NULL;

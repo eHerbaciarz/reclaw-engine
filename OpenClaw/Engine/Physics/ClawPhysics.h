@@ -7,6 +7,9 @@
 #include "../SharedDefines.h"
 
 #include <Box2D/Box2D.h>
+#include "TileWorld.h"
+#include <algorithm>
+#include <iterator>
 
 typedef std::map<uint32, b2Body*> ActorIDToBox2DBodyMap;
 typedef std::map<b2Body*, uint32> Box2DBodyToActorIDMap;
@@ -71,6 +74,7 @@ public:
     virtual Point VGetPosition(uint32_t actorId) override;
 
     virtual SDL_Rect VGetAABB(uint32_t actorId, bool discardSensors) override;
+    virtual void VSetBoxSize(uint32_t actorId, const Point& size) override;
     virtual bool VIsActorOverlap(uint32_t actorId, FixtureType overlapType) override;
 
     virtual RaycastResult VRayCast(const Point& fromPoint, const Point& toPoint, uint32 filterMask) override;
@@ -80,7 +84,7 @@ public:
 private:
     virtual void VSerializeBodyState(uint32_t actorId, class StateArchive& ar) override;
     virtual void VFlushPendingChanges() override;
-    virtual bool VHasBody(uint32_t actorId) override { return FindBox2DBody(actorId) != NULL; }
+    virtual bool VHasBody(uint32_t actorId) override { return FindBox2DBody(actorId) != NULL || FindSensorActor(actorId) != NULL; }
 
     b2Body* FindBox2DBody(uint32 actorId);
     void ProcessPendingChanges();
@@ -111,6 +115,143 @@ private:
     Box2DBodyToActorIDMap m_BodyToActorMap;
     ActorIdAndBodyList m_ActorIdAndBodyList;
     std::set<uint32_t> m_FarPaused;   // bodies VSetFarPaused switched off
+
+    // <PhysicsEngine>tiles: solid / one-way / death tiles are not in Box2D;
+    // after every step each moving body is moved against them here.
+    bool m_UseTiles = false;
+    bool m_StatsLogged = false;
+    bool m_UseSensors = false;     // stage 2: still sensor actors outside Box2D
+    TileWorld m_TileWorld;
+    struct TileBodyStart { uint32_t actorId; b2Body* pBody; b2Vec2 position; uint32_t order; };
+    uint32_t m_LiteMasks = 0, m_LiteMasksAll = 0;   // (their masks)
+    struct LiteShape;
+    struct LitePeer { b2Body* pBody; LiteShape* pLite; float l, r; };   // (l, r: px at the start of the step)
+    float m_LitePeerWidth = 0.0f;
+    std::vector<LitePeer> m_LiteBits[32];           // bodies without fixtures by category bit (each step)
+    void RefreshLiteLists();
+    uint32_t m_LiteCats = 0, m_LiteCatsAll = 0;     // categories of the bodies without fixtures (not Claw's / all)
+    std::vector<b2Body*> m_ConvBodies;              // (bodies with converted sensors, sorted)
+    std::vector<TileBodyStart> m_TileBodies;
+    std::map<uint32_t, uint8_t> m_TileContacts;   // actor -> TileContact_* bits
+    void ResolveTiles();
+    void ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2& startPosition);
+    void UpdateTileContacts(uint32_t actorId, b2Body* pBody, uint8_t now);
+
+    // Tiles physics, stage 2: static actors made only of sensor boxes
+    // (treasure, health, warps, sound triggers) are not Box2D bodies either;
+    // every step the moving bodies are checked against them here and the
+    // trigger callbacks Box2D's contacts gave are called.
+    struct SensorFix { float l, t, r, b; uint32_t category, mask; uint8_t type; uint32_t actor; };   // (box relative to the actor)
+    struct SensorActor { uint32_t id; Actor* pActor; float x, y; bool active, removed; };
+    struct SensorPair
+    {
+        uint32_t fix; uint32_t otherId; const void* pFixture; int otherType;
+        bool operator<(const SensorPair& o) const
+        { return fix != o.fix ? fix < o.fix : (otherId != o.otherId ? otherId < o.otherId : pFixture < o.pFixture); }
+        bool operator==(const SensorPair& o) const { return fix == o.fix && otherId == o.otherId && pFixture == o.pFixture; }
+    };
+    std::vector<SensorFix> m_SensorFixes;
+    std::vector<SensorActor> m_SensorActors;
+    std::map<uint32_t, uint32_t> m_SensorIndex;   // actor -> m_SensorActors
+    TileWorld m_SensorGrid;
+    bool m_SensorGridDirty = false;
+    std::vector<SensorPair> m_SensorPairs, m_SensorPairsNew;
+    int m_SensorMoves = 0;
+    SensorActor* FindSensorActor(uint32_t actorId);
+    bool TryAddSensorActor(const ActorBodyDef* pDef);
+    void AddSensorFix(uint32_t actorIndex, const Point& size, const Point& offset, uint32_t category, uint32_t mask, int type);
+    void RemoveSensorActor(uint32_t actorId);
+    void PromoteSensorActor(uint32_t actorId);
+    void UpdateSensors();
+
+    // Stage 2b: sensor boxes of moving bodies (enemy hit box and attack
+    // ranges, damage auras, triggers of falling treasure) are not Box2D
+    // fixtures; they follow their body and are checked every step against
+    // the Box2D fixtures and the sensor actors.
+    struct AttachedSensor
+    {
+        uint32_t ownerId; b2Body* pBody;
+        float l, t, r, b;          // box relative to the body (circle: centre l,t, radius r)
+        uint32_t category, mask;
+        uint8_t type; bool circle, removed;
+        bool converted;            // tiles3: made from a fixture of the body itself (projectiles, damage areas)
+        bool part, solid;          // tiles4: one of Claw's fixtures (solid: it stops him at tiles and platforms)
+        float duckT;               // the body box's top while standing (it is cut down while he ducks)
+        bool ducked;
+    };
+    struct AttachedPair
+    {
+        uint32_t sensor; uint32_t otherId; const void* pOther; uint8_t kind;   // kind 0: Box2D fixture, 1: sensor actor box, 2: body without fixtures, 3: attached sensor
+        int otherType; bool otherStatic;
+        bool operator<(const AttachedPair& o) const
+        {
+            if (sensor != o.sensor) return sensor < o.sensor;
+            if (kind != o.kind) return kind < o.kind;
+            if (otherId != o.otherId) return otherId < o.otherId;
+            return pOther < o.pOther;
+        }
+        bool operator==(const AttachedPair& o) const
+        { return sensor == o.sensor && kind == o.kind && otherId == o.otherId && pOther == o.pOther; }
+    };
+    bool m_UseAttached = false;
+    std::vector<AttachedSensor> m_Attached;
+    std::vector<uint32_t> m_AttachedFree;
+    std::vector<AttachedPair> m_AttachedPairs, m_AttachedPairsNew;
+    bool TryAttachSensor(b2Body* pBody, const ActorFixtureDef* pDef);
+    void DetachSensors(b2Body* pBody);
+    void UpdateAttachedSensors();
+
+    // Stage 2c (<PhysicsEngine>tiles2, experimental): moving bodies that only
+    // meet tiles and platforms (enemies, falling treasure) keep their Box2D
+    // body for its motion but no fixtures - no broad-phase, no contacts. Their
+    // box is kept here and ResolveTiles stops it at tiles and at the
+    // platforms (elevators, pegs, ladder tops) and carries it on them.
+    struct LiteShape
+    {
+        float l, t, r, b;          // box relative to the body (px)
+        uint32_t category, mask;
+        uint32_t platformId;       // actor of the platform it stands on (0: none / not an actor)
+        b2Vec2 platformStart;      // where that platform was before the step
+        uint8_t type;              // fixture type of its solid fixture (tiles3: Crate, PowderKeg, Projectile)
+        float restitution, friction;
+        bool parts;                // tiles4: box made from its attached parts (Claw), they meet the rest
+    };
+    bool m_UseLite = false;
+    // Stage 2d (<PhysicsEngine>tiles3, experimental): projectiles, crates,
+    // powder kegs and damage areas without fixtures too. Their sensors become
+    // attached sensors (m_Converted), checked also against the other attached
+    // sensors; crates and kegs stand on each other, bounce and slide here.
+    bool m_UseLite3 = false;
+    std::vector<uint32_t> m_Converted;        // m_Attached indices made from a body's own fixtures
+    std::map<b2Body*, LiteShape> m_Lite;
+    void TryMakeLite(b2Body* pBody);
+    struct PlatRect { float l, t, r, b; bool oneWay; uint32_t actorId; b2Fixture* pFixture; uint8_t type; float dy; };   // (dy: px it moved down this step)
+    float m_StepSec = 0.0f;                     // (this step's length, for the platforms' moves)
+
+    // Stage 2e (<PhysicsEngine>tiles4, experimental): Claw without fixtures.
+    // His fixtures are attached parts; what Box2D's contacts did for him -
+    // standing on platforms, elevators carrying him, ladder tops, crumbling
+    // pegs, springboards, ladders, the foot sensor - is done here. The
+    // contacts PhysicsComponent keeps (ladder top, moving platform) are
+    // stand-ins it switches off / sets the friction of, read back here.
+    struct StandInContact : b2Contact
+    {
+        StandInContact() { m_flags = e_enabledFlag; m_friction = 0.0f; }
+        void Evaluate(b2Manifold*, const b2Transform&, const b2Transform&) override {}
+    };
+    struct ControllerLite
+    {
+        std::vector<b2Fixture*> ground;       // platforms he stands on (AddOverlappingGround)
+        StandInContact top, moving;
+    };
+    bool m_UseLite4 = false;
+    bool m_CreatingBody = false;  // (VAddActorBody adding its fixture list)
+    bool m_UseLite5 = false;      // stage 2f (tiles5): no moving body has fixtures, no Box2D solver
+    std::map<b2Body*, ControllerLite> m_Ctrl;
+    std::vector<b2Fixture*> m_GroundScratch;
+    void UpdateControllerGround(b2Body* pBody, ControllerLite& c, const std::vector<b2Fixture*>& now);
+    std::vector<PlatRect> m_PlatScratch;      // (reused every step: no allocations)
+    std::vector<b2Fixture*> m_PlatFound;
 };
 
 class KinematicComponent;

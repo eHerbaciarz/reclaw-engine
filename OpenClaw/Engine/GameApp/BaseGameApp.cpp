@@ -1,3 +1,10 @@
+#include "../Util/Autoplay.h"
+#include "../Util/InputRecorder.h"
+
+// The fraction of a ms the logic steps carry over (16, 17, 17 ms...): the
+// recorder writes it and the replay sets it, so both step alike.
+double g_LogicMsCarry = 0.0;
+#include "../Util/Watchdog.h"
 #include "../Util/MemStats.h"
 #include "../PortFeatures.h"
 #include <map>
@@ -55,6 +62,8 @@ static void DrawRefilterProgress(int done, int total);
 
 #include "BaseGameApp.h"
 #include "../Race/RaceUi.h"
+#include "../UserInterface/GameFont.h"
+#include "../UserInterface/Subtitles.h"
 #if !defined(__EMSCRIPTEN__)
 #include "../Audio/Native/SoundFontTrim.h"
 #endif
@@ -252,7 +261,7 @@ static void ShowStartupProgress(SDL_Renderer* r, int percent)
   static int s_TitleW = 0, s_TitleH = 0;
   if (!s_pTitle) {
     if (!TTF_WasInit()) TTF_Init();
-    if (TTF_Font* font = TTF_OpenFont(Platform::SplashFont().c_str(), std::max(16, h / 12))) {
+    if (TTF_Font* font = TTF_OpenFont(Lang::TextFont().c_str(), std::max(16, h / 12))) {
       if (SDL_Surface* sf = TTF_RenderUTF8_Blended(font, "ReClaw", SDL_Color{ 236, 196, 98, 255 })) {
         s_pTitle = SDL_CreateTextureFromSurface(r, sf);
         s_TitleW = sf->w; s_TitleH = sf->h;
@@ -320,14 +329,14 @@ bool BaseGameApp::Initialize(int argc, char **argv) {
   }
 
   ShowStartupProgress(m_pRenderer, 10);
-  STARTUP_TRACE("begin InitializeResources");
+  STARTUP_TRACE(std::string("begin InitializeResources, ") + MemStats::Report());
   if (!InitializeResources(m_GameOptions)) {
     STARTUP_TRACE("FAILED InitializeResources");
     return false;
   }
 
   ShowStartupProgress(m_pRenderer, 25);
-  STARTUP_TRACE("begin InitializeLocalization");
+  STARTUP_TRACE(std::string("begin InitializeLocalization, ") + MemStats::Report());
   if (!InitializeLocalization(m_GameOptions)) {
     STARTUP_TRACE("FAILED InitializeLocalization");
     return false;
@@ -352,6 +361,7 @@ bool BaseGameApp::Initialize(int argc, char **argv) {
     return false;
 
   STARTUP_TRACE("begin ReadActorXmlPrototypes");
+  STARTUP_TRACE(std::string("  memory: ") + MemStats::Report());
   if (!ReadActorXmlPrototypes(m_GameOptions)) {
     STARTUP_TRACE("FAILED ReadActorXmlPrototypes");
     return false;
@@ -376,9 +386,9 @@ bool BaseGameApp::Initialize(int argc, char **argv) {
   // Menu and UI assets load first, level assets load on-demand
   LOG("Loading critical assets (menu/UI)...");
   ShowStartupProgress(m_pRenderer, 40);
-#if !defined(__PSL1GHT__)
-  // (PS3: the menu's pictures load when shown - all of them up front took
-  // ~57 MB, and the level then ran out of memory)
+#if !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+  // (PS3, PS2, Dreamcast: the menu's pictures and sounds load when used - all
+  // of them up front took ~57 MB on the PS3; the PS2 stopped here)
   STARTUP_TRACE("preload " "/STATES/MENU/*");
   m_pResourceMgr->VPreload("/STATES/MENU/*", NULL, ORIGINAL_RESOURCE);
 #endif
@@ -387,6 +397,7 @@ bool BaseGameApp::Initialize(int argc, char **argv) {
   m_pResourceMgr->VPreload("/GAME/FONTS/*", NULL, ORIGINAL_RESOURCE);
   STARTUP_TRACE("preload " "/GAME/IMAGES/MENU/*");
   m_pResourceMgr->VPreload("/GAME/IMAGES/MENU/*", NULL, ORIGINAL_RESOURCE);
+  STARTUP_TRACE(std::string("  memory: ") + MemStats::Report());
 
   // Load custom assets
   ShowStartupProgress(m_pRenderer, 92);
@@ -581,6 +592,9 @@ void BaseGameApp::StepLoop() {
     uint32 now = SDL_GetTicks();
     double frameTime = (now - lastTime) / 1000.0; // Convert to seconds
     lastTime = now;
+    // Tester (RECLAW_FAST=1 with RECLAW_AUTOPLAY): 3 logic steps every frame,
+    // as fast as the machine runs - the steps are the same, only sooner.
+    if (Autoplay::Fast()) frameTime = 3 * m_fixedTimestep;
 
     // This occurs when recovering program from background or after load
     // We want to ignore these situations
@@ -690,10 +704,12 @@ void BaseGameApp::StepLoop() {
           if (padEvent.type == AppEventType::GamepadButtonDown) {
             TouchPad::OnControllerUsed();
           }
+          InputRecorder::OnAppEvent(padEvent);
           OnAppEvent(padEvent);
         }
         continue;
       }
+      InputRecorder::OnSdlEvent(event);
       OnEvent(event);
     }
 #endif
@@ -701,6 +717,7 @@ void BaseGameApp::StepLoop() {
     // PS3: the pads straight from ioPad.
     SdlGamepadInput::PollDirect([](const AppEvent &e, void *self) {
       if (e.type == AppEventType::GamepadButtonDown) TouchPad::OnControllerUsed();
+      InputRecorder::OnAppEvent(e);
       static_cast<BaseGameApp *>(self)->OnAppEvent(e);
     }, this);
 #endif
@@ -732,6 +749,17 @@ void BaseGameApp::StepLoop() {
         extern Uint64 g_PerfEventTicks;
         const Uint64 perfEv0 = SDL_GetPerformanceCounter();
 #endif
+        // Convert fixed timestep back to milliseconds for game logic. The
+        // fraction is carried over (16.67 ms = 16, 17, 17, ...): cutting it
+        // off made the whole game run 4% slower than real time.
+        g_LogicMsCarry += m_fixedTimestep * 1000.0;
+        uint32 fixedDeltaMs = static_cast<uint32>(g_LogicMsCarry);
+        g_LogicMsCarry -= fixedDeltaMs;
+        // Before the event queue: a replayed key is handled in the same step
+        // (and its queued events too) as the player's key it recorded.
+        InputRecorder::Tick();            // <RecordInput>: the player's keys for the tester
+        Autoplay::Tick(fixedDeltaMs);     // scripted test runs (desktop, RECLAW_AUTOPLAY)
+        WATCH_PHASE("event queue");
         IEventMgr::Get()->VUpdate(
             20); // Allow event queue to process for up to 20 ms
 #ifdef OPENCLAW_STARTUP_TRACE
@@ -743,8 +771,6 @@ void BaseGameApp::StepLoop() {
         // moved on the current tick (stationary actors render flat, no shake).
         m_logicTick++;
 
-        // Convert fixed timestep back to milliseconds for game logic
-        uint32 fixedDeltaMs = static_cast<uint32>(m_fixedTimestep * 1000.0);
 #ifdef OPENCLAW_STARTUP_TRACE
         // One step much longer than a frame: what it was spent on (reclaw.log).
         extern Uint64 g_PerfLogicTicks[4];
@@ -752,6 +778,7 @@ void BaseGameApp::StepLoop() {
         const Uint64 stepL0 = g_PerfLogicTicks[0], stepL1 = g_PerfLogicTicks[1], stepL2 = g_PerfLogicTicks[2], stepL3 = g_PerfLogicTicks[3];
         const int stepState = (int)m_pGame->GetGameState();
 #endif
+        WATCH_PHASE("game logic");
         m_pGame->VOnUpdate(fixedDeltaMs);
 #ifdef OPENCLAW_STARTUP_TRACE
         {
@@ -791,11 +818,14 @@ void BaseGameApp::StepLoop() {
         s_RefilterPending = false;
         PidResourceLoader::Refilter(&DrawRefilterProgress);
       }
+      WATCH_PHASE("drawing");
       for (auto &pGameView : m_pGame->m_GameViews) {
         // PROFILE_CPU("ONLY RENDER");
         pGameView->VOnRender(fixedDeltaMs);
       }
       SecondScreen::Update();
+      WATCH_PHASE("between frames (input, sound)");
+      WATCH_FRAME();
 #ifdef OPENCLAW_STARTUP_TRACE
       {
         Uint64 perfT2 = SDL_GetPerformanceCounter();
@@ -876,9 +906,14 @@ void BaseGameApp::StepLoop() {
             {
               extern int g_PerfBodiesMoving, g_PerfBodiesAwake, g_PerfContacts, g_PerfPhysicsSteps;
               const int n = std::max(1, g_PerfPhysicsSteps);
-              char phys[160];
-              snprintf(phys, sizeof(phys), "perf physics: %d moving bodies (%d awake), %d contacts per step",
-                       g_PerfBodiesMoving / n, g_PerfBodiesAwake / n, g_PerfContacts / n);
+              extern Uint64 g_PerfPhysPhase[6];
+              const double pf = 1000.0 / (double)SDL_GetPerformanceFrequency() / n;
+              char phys[300];
+              snprintf(phys, sizeof(phys), "perf physics: %d moving bodies (%d awake), %d contacts per step; ms/step: sensors %.2f, attached %.2f,"
+                       " bodies %.2f, move %.2f, resolve %.2f, pending %.2f",
+                       g_PerfBodiesMoving / n, g_PerfBodiesAwake / n, g_PerfContacts / n, g_PerfPhysPhase[0] * pf, g_PerfPhysPhase[1] * pf,
+                       g_PerfPhysPhase[2] * pf, g_PerfPhysPhase[3] * pf, g_PerfPhysPhase[4] * pf, g_PerfPhysPhase[5] * pf);
+              for (Uint64& t : g_PerfPhysPhase) t = 0;
               g_PerfBodiesMoving = g_PerfBodiesAwake = g_PerfContacts = g_PerfPhysicsSteps = 0;
               STARTUP_TRACE(phys);
               STARTUP_TRACE(std::string("perf memory: ") + MemStats::Report());
@@ -961,10 +996,25 @@ int32 BaseGameApp::Run() {
   return 0;
 }
 
+static double s_PixelDensity = 1.0;   // window points -> renderer pixels (high DPI)
+
 void BaseGameApp::OnEvent(SDL_Event &event) {
+  if (s_PixelDensity != 1.0) {
+    // mouse in points; the game works in pixels
+    if (event.type == SDL_MOUSEMOTION) {
+      event.motion.x = (Sint32)(event.motion.x * s_PixelDensity);
+      event.motion.y = (Sint32)(event.motion.y * s_PixelDensity);
+      event.motion.xrel = (Sint32)(event.motion.xrel * s_PixelDensity);
+      event.motion.yrel = (Sint32)(event.motion.yrel * s_PixelDensity);
+    } else if (event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP) {
+      event.button.x = (Sint32)(event.button.x * s_PixelDensity);
+      event.button.y = (Sint32)(event.button.y * s_PixelDensity);
+    }
+  }
   switch (event.type) {
   case SDL_QUIT:
   case SDL_APP_TERMINATING: {
+    STARTUP_TRACE(event.type == SDL_QUIT ? "quit requested (SDL_QUIT)" : "quit requested (SDL_APP_TERMINATING)");
     m_IsRunning = false;
     break;
   }
@@ -975,7 +1025,10 @@ void BaseGameApp::OnEvent(SDL_Event &event) {
             {
       // With a fixed RenderSize the game's resolution does not follow the window.
       if (!m_pRenderTarget)
+      {
         OnDisplayChange(event.window.data1, event.window.data2);
+        SDL_RenderSetViewport(m_pRenderer, NULL);   // (Resolution changed in the game)
+      }
     } else if (event.window.event == SDL_WINDOWEVENT_RESTORED) {
       VOnRestore();
     } else if (event.window.event == SDL_WINDOWEVENT_MINIMIZED) {
@@ -1131,6 +1184,7 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
       renderSizeElem->Attribute("width", &m_GameOptions.renderWidth);
       renderSizeElem->Attribute("height", &m_GameOptions.renderHeight);
     }
+    ParseValueFromXmlElem(&m_GameOptions.maxFps, displayElem->FirstChildElement("MaxFps"));
     ParseValueFromXmlElem(&m_GameOptions.useVerticalSync,
                           displayElem->FirstChildElement("UseVerticalSync"));
     ParseValueFromXmlElem(&m_GameOptions.isFullscreen,
@@ -1139,6 +1193,43 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
         &m_GameOptions.isFullscreenDesktop,
         displayElem->FirstChildElement("IsFullscreenDesktop"));
   }
+#if !defined(__EMSCRIPTEN__)
+  // RECLAW_WINDOW=WxH[@SCALE] (desktop): a window of this size, not
+  // fullscreen - e.g. 1280x960@2 shows 640x480 of the level, like CLAW.EXE.
+  if (const char *win = getenv("RECLAW_WINDOW"))
+  {
+    int w = 0, h = 0;
+    double sc = 0.0;
+    if (sscanf(win, "%dx%d@%lf", &w, &h, &sc) >= 2 && w > 0 && h > 0)
+    {
+      m_GameOptions.windowWidth = w;
+      m_GameOptions.windowHeight = h;
+      if (sc > 0.0) m_GameOptions.scale = sc;
+      m_GameOptions.isFullscreen = false;
+      m_GameOptions.isFullscreenDesktop = false;
+    }
+  }
+#endif
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // Options > Graphics > Resolution (also changed in the game, ApplyResolutionNow): the
+  // size saved last time instead of config.xml's, with the
+  // same view of the level (scale grows with the height); not over RECLAW_WINDOW
+  m_ConfigWindowWidth = m_GameOptions.windowWidth;
+  m_ConfigWindowHeight = m_GameOptions.windowHeight;
+  if (!getenv("RECLAW_WINDOW"))
+  {
+    int w = 0, h = 0;
+    if (sscanf(Resolution().c_str(), "%dx%d", &w, &h) == 2 && w >= 320 && h >= 240 &&
+        m_GameOptions.windowHeight > 0)
+    {
+      if (m_GameOptions.scale > 0.0) m_GameOptions.scale *= (double)h / m_GameOptions.windowHeight;
+      m_GameOptions.windowWidth = w;
+      m_GameOptions.windowHeight = h;
+      LOG_WARNING("Resolution " + ToStr(w) + "x" + ToStr(h) + " (Options > Graphics), scale " +
+                  ToStr(m_GameOptions.scale));
+    }
+  }
+#endif
 
 #ifdef __EMSCRIPTEN__
   // Default to 4:3 (640x480) in windowed mode
@@ -1169,6 +1260,8 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
                           audioElem->FirstChildElement("MusicVolume"));
     ParseValueFromXmlElem(&m_GameOptions.soundOn,
                           audioElem->FirstChildElement("SoundOn"));
+    ParseValueFromXmlElem(&m_GameOptions.audioDriver,
+                          audioElem->FirstChildElement("AudioDriver"));
     ParseValueFromXmlElem(&m_GameOptions.musicOn,
                           audioElem->FirstChildElement("MusicOn"));
   }
@@ -1189,6 +1282,8 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     DO_AND_CHECK(ParseValueFromXmlElem(
         &m_GameOptions.resourceCacheSize,
         assetsElem->FirstChildElement("ResourceCacheSize")));
+    ParseValueFromXmlElem(&m_GameOptions.palettedTextures,
+                          assetsElem->FirstChildElement("PalettedTextures"));
 #if defined(__3DS__)
     // Also for config.xml files written by older versions (24 MB)
     m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 16u);
@@ -1196,8 +1291,10 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     // PS3: ~200 MB for everything (150 MB of cache left no room for the music)
     m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 40u);
 #elif defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
-    // PS2: 32 MB of memory for everything
-    m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 4u);
+    // PS2: 32 MB of memory for everything. 2 MB: what the cache counts is
+    // now what it holds (sounds, XML; pictures' bytes are freed) - level 1
+    // ran out of memory a minute in with 4 MB of it
+    m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 2u);
 #endif
     ParseValueFromXmlElem(&m_GameOptions.tempDir,
                           assetsElem->FirstChildElement("TempDir"));
@@ -1298,6 +1395,15 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
         &m_GlobalOptions.maxFallSpeed,
         pGlobalOptionsRootElem->FirstChildElement("MaxFallSpeed"));
     ParseValueFromXmlElem(
+        &m_GlobalOptions.originalMovement,
+        pGlobalOptionsRootElem->FirstChildElement("OriginalMovement"));
+    ParseValueFromXmlElem(
+        &m_GlobalOptions.physicsEngine,
+        pGlobalOptionsRootElem->FirstChildElement("PhysicsEngine"));
+    ParseValueFromXmlElem(
+        &m_GlobalOptions.recordInput,
+        pGlobalOptionsRootElem->FirstChildElement("RecordInput"));
+    ParseValueFromXmlElem(
         &m_GlobalOptions.idleSoundQuoteIntervalMs,
         pGlobalOptionsRootElem->FirstChildElement("IdleSoundQuoteInterval"));
     ParseValueFromXmlElem(
@@ -1327,6 +1433,12 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     ParseValueFromXmlElem(
         &m_GlobalOptions.lookUpOrDownSpeed,
         pGlobalOptionsRootElem->FirstChildElement("LookUpOrDownSpeed"));
+    // Looking up / down as CLAW.EXE does (MK's recording 07.12): the view
+    // starts moving after 1 s of ducking or looking up (it was 1.5 s) and
+    // goes 200 px (it was 250). A config.xml saved before has the old
+    // defaults - they are taken as "default", other values as chosen.
+    if (m_GlobalOptions.startLookUpOrDownTime == 1500) m_GlobalOptions.startLookUpOrDownTime = 1000;
+    if (m_GlobalOptions.maxLookUpOrDownDistance == 250) m_GlobalOptions.maxLookUpOrDownDistance = 200;
     ParseValueFromXmlElem(
         &m_GlobalOptions.scoreScreenPalPath,
         pGlobalOptionsRootElem->FirstChildElement("ScoreScreenPalPath"));
@@ -1444,7 +1556,7 @@ bool BaseGameApp::ViewZoomSupported() {
 #if defined(RECLAW_GPU)
   if (ReclawGpu_Active()) return true;
 #endif
-#if defined(RECLAW_SDL_SMOOTH)
+#if defined(RECLAW_SDL_VIEW_ZOOM)
   return s_ViewBaseScale > 0.0;
 #else
   return false;
@@ -1463,7 +1575,11 @@ bool BaseGameApp::SmoothSupported() {
 }
 
 bool BaseGameApp::Smooth() {
+#if defined(RECLAW_SDL_SMOOTH_DEFAULT_OFF)
+  return PortSettings::GetInt("smooth", 0) != 0;
+#else
   return PortSettings::GetInt("smooth", 1) != 0;
+#endif
 }
 
 void BaseGameApp::SetSmooth(bool on) {
@@ -1477,8 +1593,160 @@ void BaseGameApp::SetSmooth(bool on) {
 #endif
 #if defined(RECLAW_SDL_SMOOTH)
   Image::SetSmooth(on);
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // the fullscreen picture's fitting into the screen follows it too
+  if (m_pRenderTarget)
+    SDL_SetTextureScaleMode(m_pRenderTarget, on ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+#endif
   LOG_WARNING(std::string("Pictures ") + (on ? "smoothed" : "sharp"));
 #endif
+}
+
+bool BaseGameApp::IsFullscreen() {
+  if (!m_pWindow) return false;
+  return (SDL_GetWindowFlags(m_pWindow) &
+          (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP)) != 0;
+}
+
+// PC fullscreen: the window takes the desktop's size and the game keeps
+// drawing at the size it had in the window, into a picture (render target)
+// that PresentFrame fits into the screen (black bars where the aspect
+// ratio differs) and GetMouseState maps the mouse back through. So the
+// level, its scale and the view zoom stay exactly as in the window. The
+// picture is made the first time; back in the window it is copied 1:1.
+void BaseGameApp::SetFullscreen(bool on) {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  if (!m_pWindow || !m_pRenderer) return;
+  if (on && !m_pRenderTarget) {
+    int w = 0, h = 0;
+    SDL_GetRendererOutputSize(m_pRenderer, &w, &h);
+    SDL_Texture *target = w > 0 && h > 0
+        ? SDL_CreateTexture(m_pRenderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, w, h)
+        : nullptr;
+    float sx = 1.0f, sy = 1.0f;
+    SDL_RenderGetScale(m_pRenderer, &sx, &sy);
+    if (target && SDL_SetRenderTarget(m_pRenderer, target) == 0) {
+      SDL_SetTextureScaleMode(target, Smooth() ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+      SDL_RenderSetScale(m_pRenderer, sx, sy);   // (a new target starts at 1)
+      m_pRenderTarget = target;
+      m_GameOptions.renderWidth = w;
+      m_GameOptions.renderHeight = h;
+      LOG_WARNING("Fullscreen: the game keeps drawing at " + ToStr(w) + "x" + ToStr(h));
+    } else {
+      LOG_WARNING("Fullscreen: no render target (" + std::string(SDL_GetError()) + ")");
+      if (target) SDL_DestroyTexture(target);
+      return;
+    }
+  }
+  SDL_SetWindowFullscreen(m_pWindow, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+  // back in the window: as big as the picture (the resolution may have changed meanwhile)
+  if (!on && m_pRenderTarget && m_GameOptions.renderWidth > 0 && m_GameOptions.renderHeight > 0)
+    SDL_SetWindowSize(m_pWindow, std::max(1, (int)std::lround(m_GameOptions.renderWidth / s_PixelDensity)),
+                      std::max(1, (int)std::lround(m_GameOptions.renderHeight / s_PixelDensity)));
+  PortSettings::SetInt("fullscreen", on ? 1 : 0);
+  LOG_WARNING(std::string("Fullscreen ") + (on ? "on" : "off"));
+#else
+  (void)on;
+#endif
+}
+
+std::string BaseGameApp::Resolution() {
+  return PortSettings::GetString("resolution", "");
+}
+
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+// The resolutions of Graphics > Resolution for an aspect: classic 4:3, widescreen 16:9.
+static const std::vector<const char*>& ResolutionSizes(bool classic) {
+  static const std::vector<const char*> kClassic = { "640x480", "800x600", "1024x768", "1152x864",
+                                                     "1280x960", "1400x1050", "1600x1200", "1920x1440" };
+  static const std::vector<const char*> kWide = { "1024x576", "1280x720", "1366x768", "1600x900",
+                                                  "1920x1080", "2560x1440" };
+  return classic ? kClassic : kWide;
+}
+#endif
+
+void BaseGameApp::RunResolutionMenu() {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  const std::vector<const char*>& kSizes = ResolutionSizes(AspectClassic());
+  const std::string current = Resolution();
+  const std::string configSize = ToStr(m_ConfigWindowWidth) + "x" + ToStr(m_ConfigWindowHeight);
+  RaceUi::ListScreen s;
+  s.title = Lang::Tr("Rozdzielczość", "Resolution");
+  std::vector<std::string> values = { "" };
+  s.items.push_back(std::string(Lang::Tr("Domyślna", "Default")) + " (" + configSize + ")");
+  for (const char* v : kSizes) { values.push_back(v); s.items.push_back(v); }
+  for (size_t i = 0; i < values.size(); ++i)
+    if (values[i] == current) { s.items[i] = "> " + s.items[i] + " <"; s.selected = (int)i; }
+  s.footer.push_back(Lang::Tr("Zmienia się od razu, widok planszy zostaje ten sam.",
+                              "Changes at once; the view of the level stays the same."));
+  s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
+  const int choice = RaceUi::Run(m_pRenderer, s);
+  if (choice < 0 || choice >= (int)values.size() || values[choice] == current) return;
+  int w = m_ConfigWindowWidth, h = m_ConfigWindowHeight;
+  if (!values[choice].empty()) sscanf(values[choice].c_str(), "%dx%d", &w, &h);
+  PortSettings::SetString("resolution", values[choice]);
+  LOG_WARNING("Resolution: " + (values[choice].empty() ? configSize + " (config.xml)" : values[choice]));
+  if (!ApplyResolutionNow(w, h))
+    RaceUi::ShowMessage(m_pRenderer, s.title + ": " + ToStr(w) + "x" + ToStr(h),
+        { Lang::Tr("Gra uruchomi się w tej rozdzielczości przy następnym starcie.",
+                   "The game starts at this resolution next time.") });
+#endif
+}
+
+bool BaseGameApp::ApplyResolutionNow(int w, int h) {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  if (!m_pWindow || !m_pRenderer || w < 320 || h < 240 || m_WindowSize.y <= 0) return false;
+  const int oldH = (int)m_WindowSize.y;
+  // the fullscreen picture (also kept after leaving fullscreen): made anew at the new size
+  if (m_pRenderTarget) {
+    SDL_Texture *target = SDL_CreateTexture(m_pRenderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, w, h);
+    if (!target) {
+      LOG_WARNING("Resolution: no new picture (" + std::string(SDL_GetError()) + ")");
+      return false;
+    }
+    SDL_SetTextureScaleMode(target, Smooth() ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+    SDL_SetRenderTarget(m_pRenderer, target);
+    SDL_DestroyTexture(m_pRenderTarget);
+    m_pRenderTarget = target;
+    m_GameOptions.renderWidth = w;
+    m_GameOptions.renderHeight = h;
+  }
+  if (!IsFullscreen()) {
+    // window size in points (high DPI desktop: the game counts pixels)
+    SDL_SetWindowSize(m_pWindow, std::max(1, (int)std::lround(w / s_PixelDensity)),
+                      std::max(1, (int)std::lround(h / s_PixelDensity)));
+    SDL_SetWindowPosition(m_pWindow, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+  }
+  m_WindowSize.Set(w, h);
+  m_GameOptions.windowWidth = w;
+  m_GameOptions.windowHeight = h;
+  // the same view of the level: the scale follows the height
+  if (s_ViewBaseScale > 0.0) s_ViewBaseScale *= (double)h / oldH;
+  else s_ViewBaseScale = m_GameOptions.scale * h / oldH;
+  m_GameOptions.scale = s_ViewBaseScale * (ViewZoomSupported() ? ViewZoom() / 100.0 : 1.0);
+  SDL_RenderSetScale(m_pRenderer, (float)m_GameOptions.scale, (float)m_GameOptions.scale);
+  SDL_RenderSetViewport(m_pRenderer, NULL);   // (the whole new size)
+  if (HumanView *pView = GetHumanView()) {
+    if (shared_ptr<CameraNode> pCamera = pView->GetCamera()) {
+      pCamera->SetScale((float)m_GameOptions.scale, (float)m_GameOptions.scale);
+      pCamera->SetSize(w, h);
+    }
+  }
+  LOG_WARNING("Resolution now " + ToStr(w) + "x" + ToStr(h) + ", scale " + ToStr(m_GameOptions.scale));
+  return true;
+#else
+  (void)w; (void)h;
+  return false;
+#endif
+}
+
+bool BaseGameApp::FrontPlane() {
+  return PortSettings::GetInt("front_plane", 1) != 0;
+}
+
+void BaseGameApp::SetFrontPlane(bool on) {
+  PortSettings::SetInt("front_plane", on ? 1 : 0);
+  LOG_WARNING(std::string("Front plane ") + (on ? "on" : "off"));
 }
 
 bool BaseGameApp::AspectClassic() {
@@ -1486,8 +1754,32 @@ bool BaseGameApp::AspectClassic() {
 }
 
 void BaseGameApp::SetAspectClassic(bool classic) {
+  const bool before = AspectClassic();
   PortSettings::SetInt("aspect_classic", classic ? 1 : 0);
   LOG_WARNING(std::string("Aspect ") + (classic ? "classic (4:3)" : "widescreen"));
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // A chosen resolution of the other aspect: the nearest height of this one's list
+  // (1024x768 -> 1366x768), at once. Default (config.xml size) stays.
+  const std::string current = Resolution();
+  if (before == classic || current.empty()) return;
+  const std::vector<const char*>& sizes = ResolutionSizes(classic);
+  for (const char* v : sizes) if (current == v) return;
+  int cw = 0, ch = 0;
+  if (sscanf(current.c_str(), "%dx%d", &cw, &ch) != 2) return;
+  const char* best = nullptr;
+  int bestDiff = 1 << 30, bw = 0, bh = 0;
+  for (const char* v : sizes) {
+    int w = 0, h = 0;
+    sscanf(v, "%dx%d", &w, &h);
+    if (std::abs(h - ch) < bestDiff) { bestDiff = std::abs(h - ch); best = v; bw = w; bh = h; }
+  }
+  if (!best) return;
+  PortSettings::SetString("resolution", best);
+  LOG_WARNING("Resolution: " + current + " -> " + best + " (aspect)");
+  if (g_pApp) g_pApp->ApplyResolutionNow(bw, bh);
+#else
+  (void)before;
+#endif
 }
 
 int BaseGameApp::Filter() {
@@ -1535,6 +1827,9 @@ void BaseGameApp::SetViewZoom(int percent) {
     // (the menus draw at scale 1 and put this scale back after each frame;
     // the level's camera takes the new size at once)
     m_GameOptions.scale = s_ViewBaseScale * ViewZoom() / 100.0;
+    // (+ / - on PC change it during play, with no menu frame to set it)
+    if (!m_pRenderTarget)
+      SDL_RenderSetScale(m_pRenderer, (float)m_GameOptions.scale, (float)m_GameOptions.scale);
     if (HumanView *pView = GetHumanView()) {
       if (shared_ptr<CameraNode> pCamera = pView->GetCamera()) {
         pCamera->SetScale((float)m_GameOptions.scale, (float)m_GameOptions.scale);
@@ -1545,7 +1840,29 @@ void BaseGameApp::SetViewZoom(int percent) {
   }
 }
 
+// Without vsync a fast PC drew 1000+ frames a second for nothing: wait out
+// the rest of the frame (<MaxFps>, default 60; 0 = no cap). Desktop only.
+static void LimitFrameRate(const GameOptions& options) {
+#if !defined(__EMSCRIPTEN__) && !defined(__SWITCH__) && !defined(__vita__) && !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(_EE) && !defined(__WIIU__) && !defined(_arch_dreamcast) && !defined(__ORBIS__) && !defined(__ANDROID__)
+  if (options.useVerticalSync || options.maxFps <= 0) return;
+  static Uint64 s_Next = 0;
+  const Uint64 freq = SDL_GetPerformanceFrequency();
+  const Uint64 frame = freq / (Uint64)options.maxFps;
+  Uint64 now = SDL_GetPerformanceCounter();
+  if (s_Next == 0 || now > s_Next + frame) s_Next = now;   // first frame / fell behind
+  while (now < s_Next) {
+    const Uint64 leftMs = (s_Next - now) * 1000 / freq;
+    if (leftMs > 1) SDL_Delay((Uint32)(leftMs - 1));
+    now = SDL_GetPerformanceCounter();
+  }
+  s_Next += frame;
+#else
+  (void)options;
+#endif
+}
+
 void BaseGameApp::PresentFrame(bool present) {
+  if (present) LimitFrameRate(m_GameOptions);
 #if defined(RECLAW_GPU)
   // GPU drawing (3DS, PS3): the game's frame is the screen itself
   if (m_pRenderTarget && m_pRenderTarget == ReclawGpu_GameFrame()) {
@@ -1554,6 +1871,7 @@ void BaseGameApp::PresentFrame(bool present) {
   }
 #endif
   if (!m_pRenderTarget) {
+    Autoplay::AfterRender(m_pRenderer);
     if (present) { CrtEffect::BeforePresent(m_pRenderer); SDL_RenderPresent(m_pRenderer); }
     return;
   }
@@ -1582,6 +1900,7 @@ void BaseGameApp::PresentFrame(bool present) {
     SDL_RenderClear(m_pRenderer);
   }
   SDL_RenderCopy(m_pRenderer, m_pRenderTarget, NULL, &dst);
+  Autoplay::AfterRender(m_pRenderer);
 #ifdef OPENCLAW_STARTUP_TRACE
   const Uint64 pf1 = SDL_GetPerformanceCounter();
   g_PerfRenderTicks[7] += pf1 - pf0;
@@ -1638,6 +1957,23 @@ void BaseGameApp::RegisterEngineEvents() {
 bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
   LOG(">>>>> Initializing display...");
 
+#if defined(_WIN32)
+  // Sharp on a scaled desktop (125% / 150%...): without DPI awareness
+  // Windows (or SDL3 under sdl2-compat) draws the game at the window's
+  // nominal size and blows the picture up - blurry next to CLAW.EXE with
+  // cnc-ddraw. The window keeps its size on screen; the game draws in
+  // real pixels (below: pixel density).
+  SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
+  SDL_SetHint("SDL_WINDOWS_DPI_SCALING", "1");
+#endif
+  if (!gameOptions.audioDriver.empty()) {
+    // config.xml <AudioDriver>dummy</AudioDriver>: the whole mixer runs, but
+    // nothing reaches the sound hardware (PS2: no audsrv / SPU2 - to check
+    // whether PCSX2's crash comes from there)
+    // (older SDL2: no SDL_HINT_AUDIODRIVER; the environment variable works everywhere)
+    SDL_setenv("SDL_AUDIODRIVER", gameOptions.audioDriver.c_str(), 1);
+    LOG_WARNING("Audio driver from config.xml: " + gameOptions.audioDriver);
+  }
   STARTUP_TRACE("SDL_Init");
   if (SDL_Init(SDL_INIT_TIMER | SDL_INIT_AUDIO | SDL_INIT_VIDEO) != 0) {
     LOG_ERROR("Failed to initialize SDL2 library. Error: %s" +
@@ -1647,6 +1983,9 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
 
   STARTUP_TRACE("SDL_CreateWindow");
   Uint32 windowFlags = SDL_WINDOW_SHOWN;
+#if defined(_WIN32) || (defined(__APPLE__) && !defined(__IPHONEOS__))
+  windowFlags |= SDL_WINDOW_ALLOW_HIGHDPI;
+#endif
 #ifdef __WIIU__
   // The game on the TV; the GamePad shows the status screen (SecondScreen).
   windowFlags |= SDL_WINDOW_WIIU_TV_ONLY;
@@ -1708,6 +2047,30 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
   }
 
   STARTUP_TRACE("renderer created");
+
+#if defined(_WIN32) || (defined(__APPLE__) && !defined(__IPHONEOS__))
+  {
+    // High-DPI window: the renderer has more pixels than the window has
+    // points. Everything below works in pixels, so the window size and the
+    // game's scale grow by that density (125% desktop: x1.25).
+    int outW = 0, outH = 0, winW = 0, winH = 0;
+    SDL_GetRendererOutputSize(m_pRenderer, &outW, &outH);
+    SDL_GetWindowSize(m_pWindow, &winW, &winH);
+    if (winW > 0 && outW > winW) {
+      const double density = (double)outW / winW;
+      LOG_WARNING("Window " + ToStr(winW) + "x" + ToStr(winH) + " points, " + ToStr(outW) + "x" + ToStr(outH) +
+                  " pixels: drawing at the pixel size (density " + ToStr(density) + ")");
+      gameOptions.windowWidth = outW;
+      gameOptions.windowHeight = outH;
+      m_GameOptions.windowWidth = outW;
+      m_GameOptions.windowHeight = outH;
+      if (gameOptions.scale > 0.0) gameOptions.scale *= density;
+      if (&gameOptions != &m_GameOptions && m_GameOptions.scale > 0.0) m_GameOptions.scale *= density;
+      m_WindowSize.Set(outW, outH);
+      s_PixelDensity = density;
+    }
+  }
+#endif
 
 #if defined(__ANDROID__) || defined(OPENCLAW_PORTMASTER) || defined(OPENCLAW_STEAMDECK)
   // Phones, tablets, Linux handhelds and the Steam Deck: the same 480 lines
@@ -1838,7 +2201,7 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
     }
   }
 #endif
-#if defined(RECLAW_SDL_SMOOTH)
+#if defined(RECLAW_SDL_VIEW_ZOOM)
   // Switch, Vita: the game draws straight onto the screen at its scale;
   // Options > view zoom shows more of the level (a smaller scale).
   if (!m_pRenderTarget && gameOptions.scale > 0.0) {
@@ -1850,6 +2213,13 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
                      (float)gameOptions.scale);
 #if defined(RECLAW_GPU) || defined(RECLAW_SDL_SMOOTH)
   if (SmoothSupported()) SetSmooth(Smooth());
+#endif
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // Options > Graphics > fullscreen, as left last time (not when the
+  // config's own fullscreen or RECLAW_WINDOW decide)
+  if (!getenv("RECLAW_WINDOW") && !gameOptions.isFullscreen && !gameOptions.isFullscreenDesktop &&
+      PortSettings::GetInt("fullscreen", 0) != 0)
+    SetFullscreen(true);
 #endif
   Image::SetFilter(Filter());
 
@@ -2050,6 +2420,59 @@ bool BaseGameApp::InitializeResources(GameOptions &gameOptions) {
 }
 
 //---------------------------------------------------------------------------------------------------------------------
+// BaseGameApp::SwitchGameData - Options > Language, the game data of another
+// language without restarting
+//---------------------------------------------------------------------------------------------------------------------
+bool BaseGameApp::SwitchGameData(const std::string& rezPath) {
+  if (!m_pResourceMgr || rezPath.empty()) return false;
+  LOG_WARNING("Switching the game data to " + rezPath);
+  const Uint32 t0 = SDL_GetTicks();
+
+  // Nothing may play or keep the old data's bytes
+  if (m_pAudio) {
+    m_pAudio->StopAllSounds();
+    m_pAudio->StopMusic();
+  }
+  PidResourceLoader::ClearKept();
+  WavResourceLoader::ClearKept();
+  if (std::shared_ptr<ResourceCache> pCache = GetResourceCache()) pCache->ClearKeptFiles();
+  m_pResourceMgr->VFlush();
+
+  IResourceMgr *pOld = m_pResourceMgr;
+  const std::string oldRez = m_GameOptions.rezArchive;
+  const std::string oldFolder = m_GameOptions.assetsFolder;
+  m_pResourceMgr = nullptr;
+  m_GameOptions.assetsFolder = "";
+  m_GameOptions.rezArchive = rezPath;
+  if (!InitializeResources(m_GameOptions)) {
+    LOG_ERROR("Could not open the game data " + rezPath + " - keeping " + oldRez);
+    if (m_pResourceMgr) m_RetiredResourceMgrs.push_back(m_pResourceMgr);
+    m_pResourceMgr = pOld;
+    m_GameOptions.rezArchive = oldRez;
+    m_GameOptions.assetsFolder = oldFolder;
+    Lang::Detect(m_GameOptions.language);
+    return false;
+  }
+  m_RetiredResourceMgrs.push_back(pOld);
+
+  // The language follows: the menu letters, subtitles, the menu's assets
+  GameFont::Reset();
+  Subtitles::LanguageChanged();
+  RaceUi::FreeTextCache();
+  SecondScreen::ReloadFonts();   // (3DS bottom screen, Wii U GamePad)
+#if !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+  m_pResourceMgr->VPreload("/STATES/MENU/*", NULL, ORIGINAL_RESOURCE);
+#endif
+  m_pResourceMgr->VPreload("/GAME/FONTS/*", NULL, ORIGINAL_RESOURCE);
+  m_pResourceMgr->VPreload("/GAME/IMAGES/MENU/*", NULL, ORIGINAL_RESOURCE);
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+  m_pResourceMgr->VPreload("*", NULL, CUSTOM_RESOURCE);
+#endif
+  LOG_WARNING("Game data switched in " + ToStr((int)(SDL_GetTicks() - t0)) + " ms (language " + Lang::Code() + ")");
+  return true;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
 // BaseGameApp::InitializeFont
 //---------------------------------------------------------------------------------------------------------------------
 bool BaseGameApp::InitializeFont(GameOptions &gameOptions) {
@@ -2103,6 +2526,7 @@ bool BaseGameApp::ReadActorXmlPrototypes(GameOptions &gameOptions) {
     LOG_TRACE("Detected reload of actor prototypes !");
     m_ActorXmlPrototypeMap.clear();
   }
+  m_ActorXmlPrototypeFiles.clear();
 
   std::vector<std::string> xmlActorPrototypeFiles =
       m_pResourceMgr->VMatch("/ACTOR_PROTOTYPES/*.XML");
@@ -2118,6 +2542,19 @@ bool BaseGameApp::ReadActorXmlPrototypes(GameOptions &gameOptions) {
     } else {
       // LOG(protoFile + ": " + protoName);
       ActorPrototype actorProto = StringToEnum_ActorPrototype(protoName);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+      // (the XML of all ~190 prototypes would take several MB: the cache
+      // counts only the file sizes, not the parsed XML, so it is emptied
+      // every few files)
+      m_ActorXmlPrototypeFiles[actorProto] = protoFile;
+      if (m_ActorXmlPrototypeFiles.size() % 10 == 0) {
+        m_pResourceMgr->VFlush(CUSTOM_RESOURCE);
+      }
+      if (m_ActorXmlPrototypeFiles.size() % 50 == 0) {
+        STARTUP_TRACE("  prototypes: " + std::to_string(m_ActorXmlPrototypeFiles.size()) + ", " + MemStats::Report());
+      }
+      continue;
+#endif
 
       // Create our own pointer
       TiXmlNode *pDuplicateNode = pActorProtoElem->Clone();
@@ -2138,6 +2575,10 @@ bool BaseGameApp::ReadActorXmlPrototypes(GameOptions &gameOptions) {
     }
   }
 
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+  m_pResourceMgr->VFlush(CUSTOM_RESOURCE);
+  STARTUP_TRACE("  prototypes: " + std::to_string(m_ActorXmlPrototypeFiles.size()) + " files, " + MemStats::Report());
+#endif
   bool loadedAllRequired = true;
 
   // When I provide specific purpose API, I should be very dilligent
@@ -2145,7 +2586,8 @@ bool BaseGameApp::ReadActorXmlPrototypes(GameOptions &gameOptions) {
        actorPrototypeIdx < ActorPrototype_Max; actorPrototypeIdx++) {
     auto findIt =
         m_ActorXmlPrototypeMap.find(ActorPrototype(actorPrototypeIdx));
-    if (findIt == m_ActorXmlPrototypeMap.end()) {
+    if (findIt == m_ActorXmlPrototypeMap.end() &&
+        m_ActorXmlPrototypeFiles.find(ActorPrototype(actorPrototypeIdx)) == m_ActorXmlPrototypeFiles.end()) {
       LOG_ERROR("Actor prototype: \"" +
                 EnumToString_ActorPrototype(ActorPrototype(actorPrototypeIdx)) +
                 std::string("\" was not found !"));
@@ -2699,6 +3141,20 @@ private:
 TiXmlElement *BaseGameApp::GetActorPrototypeElem(ActorPrototype proto) {
   auto findIt = m_ActorXmlPrototypeMap.find(proto);
   if (findIt == m_ActorXmlPrototypeMap.end()) {
+    // (low-memory consoles: read on first use)
+    auto fileIt = m_ActorXmlPrototypeFiles.find(proto);
+    if (fileIt != m_ActorXmlPrototypeFiles.end()) {
+      TiXmlElement *pElem =
+          XmlResourceLoader::LoadAndReturnRootXmlElement(fileIt->second.c_str());
+      if (pElem) {
+        TiXmlElement *pOwn = pElem->Clone()->ToElement();
+        findIt = m_ActorXmlPrototypeMap.insert(std::make_pair(proto, pOwn)).first;
+      } else {
+        LOG_ERROR("Could not read actor prototype " + fileIt->second);
+      }
+    }
+  }
+  if (findIt == m_ActorXmlPrototypeMap.end()) {
     LOG_ERROR("Failed to find ActorPrototype: " + ToStr((int)proto));
   }
   assert(findIt != m_ActorXmlPrototypeMap.end());
@@ -2752,6 +3208,7 @@ void BaseGameApp::RemoveAllDelegates() {
 }
 
 void BaseGameApp::QuitGameDelegate(IEventDataPtr pEventData) {
+  STARTUP_TRACE("quit requested (EventData_Quit_Game)");
   Terminate();
   exit(0);
 }
@@ -2767,6 +3224,7 @@ TiXmlElement *CreateDefaultDisplayConfig() {
                           ToStr(768).c_str(), display);
   XML_ADD_TEXT_ELEMENT("Scale", "1", display);
   XML_ADD_TEXT_ELEMENT("UseVerticalSync", "true", display);
+  XML_ADD_TEXT_ELEMENT("MaxFps", "60", display);
   XML_ADD_TEXT_ELEMENT("IsFullscreen", "false", display);
   XML_ADD_TEXT_ELEMENT("IsFullscreenDesktop", "false", display);
 
@@ -2879,6 +3337,8 @@ void BaseGameApp::RegisterTouchRecognizers(ITouchHandler &touchHandler) {
 }
 
 std::shared_ptr<ResourceCache> BaseGameApp::GetResourceCache() const {
+  // (the memory report in the startup trace asks before InitializeResources)
+  if (!m_pResourceMgr) return nullptr;
   return m_pResourceMgr->VGetResourceCacheFromName(ORIGINAL_RESOURCE);
 }
 

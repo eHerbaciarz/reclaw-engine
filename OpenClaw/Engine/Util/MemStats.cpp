@@ -1,4 +1,12 @@
 #include "MemStats.h"
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST) || defined(__3DS__) || defined(__vita__) || defined(__SWITCH__) || (defined(__linux__) && !defined(__ANDROID__))
+#include <malloc.h>
+#define RECLAW_HAVE_MALLINFO 1
+#endif
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#include <unistd.h>
+#include <cstdlib>
+#endif
 #include "../GameApp/BaseGameApp.h"
 #include "../GameApp/BaseGameLogic.h"
 #include "../Resource/ResourceCache.h"
@@ -23,8 +31,22 @@ namespace MemStats
         {
             actors = (long long)g_pApp->GetGameLogic()->GetActorMap().size();
         }
-        snprintf(line, sizeof(line), "textures %lld (%lld KB), sounds %lld (%lld KB), resource cache %lld KB, actors %lld",
-                 (long long)g_TextureCount, (long long)(g_TextureBytes / 1024),
+        long long heapKb = -1;
+#ifdef RECLAW_HAVE_MALLINFO
+        heapKb = (long long)(mallinfo().uordblks / 1024);
+#endif
+        char heap[128] = "";
+        if (heapKb >= 0) snprintf(heap, sizeof(heap), "heap %lld KB, ", heapKb);
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+        {
+            // (the small consoles: how much the heap has taken from the system;
+            // ps2sdk's sbrk does not stop at the stack, so no probing here)
+            const struct mallinfo mi = mallinfo();
+            snprintf(heap, sizeof(heap), "heap %lld KB (arena %lld KB), ", heapKb, (long long)(mi.arena / 1024));
+        }
+#endif
+        snprintf(line, sizeof(line), "%stextures %lld (%lld KB), sounds %lld (%lld KB), resource cache %lld KB, actors %lld",
+                 heap, (long long)g_TextureCount, (long long)(g_TextureBytes / 1024),
                  (long long)g_SoundCount, (long long)(g_SoundBytes / 1024), cacheKb, actors);
         return line;
     }

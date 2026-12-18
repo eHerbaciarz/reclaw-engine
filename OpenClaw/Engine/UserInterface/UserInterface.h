@@ -158,6 +158,9 @@ private:
 
 public:
     void RefreshActivePageVisibility();
+    // Focus the shown item whose name starts with namePrefix (a switch of
+    // several items, one per value, after its value changed).
+    void FocusVisibleItem(const std::string& namePrefix);
     void SetMenuItemVisibleOnAllPages(const std::string& menuItemName, bool visible);
 private:
     void ModifyMenuItemVisibilityDelegate(IEventDataPtr pEventData);
@@ -179,6 +182,13 @@ private:
 
     MenuPageMap m_MenuPageMap;
     shared_ptr<ScreenElementMenuPage> m_pActiveMenuPage;
+
+    // Small consoles (PS2, Dreamcast): only the first page is built with the
+    // menu; the others are built when entered and dropped when left (all of
+    // them did not fit in the PS2's memory). Their XML is kept here.
+    std::map<MenuPage, shared_ptr<TiXmlNode>> m_LazyPages;
+    std::vector<shared_ptr<ScreenElementMenuPage>> m_RetiredPages;   // (freed on the next update)
+    bool ActivatePage(MenuPage pageType);
 
     // Claw character animation (main menu only, persists across page switches)
     // Phases: walk in from left → idle → walk out to right after ~10s
@@ -223,6 +233,8 @@ public:
 
     shared_ptr<ScreenElementMenuItem> FindMenuItemByName(std::string name);
     const MenuItemList& GetMenuItems() const { return m_MenuItems; }
+    // Focus one item (by its index in GetMenuItems()).
+    bool FocusItem(int idx) { return FocusMenuItemAtIdx(idx, false); }
 
 private:
     void DeactivateAllMenuItems();
@@ -387,6 +399,7 @@ private:
     SDL_Scancode m_Hotkey;
 
     MenuItemImageMap m_Images;
+    MenuItemImageMap m_ShadedImages;   // Options > Graphics > Font: Shaded
 
     // Options > Graphics > Font: ReClaw - the item's text in the port's font
     // (pictures made when the item is first drawn, dropped on a page change)

@@ -1,0 +1,83 @@
+# Level 6 boss (Wolvington): Claw dropped on the boss stager (tpto), invulnerable;
+# walks towards the boss and attacks now and then. The boss' moves are logged (watch).
+wait 2000
+level 6
+waitplay
+@30 cmd invulnerable
+@31 cmd InfiniteAmmo 1
+@40 tpto Level6_BossStager 1164 0 -120
+@41 log 250
+@42 watch Wolvington 250
+@300 down Right
+@340 up Right
+@350 tap Left Ctrl 80
+@390 tap Left Ctrl 80
+@390 down Left
+@420 tap Space 300
+@420 up Left
+@480 down Right
+@520 up Right
+@530 tap Left Ctrl 80
+@570 tap Left Ctrl 80
+@600 tap Space 300
+@660 down Right
+@700 up Right
+@710 tap Left Ctrl 80
+@750 tap Left Ctrl 80
+@750 down Left
+@780 tap Space 300
+@780 up Left
+@840 down Right
+@880 up Right
+@890 tap Left Ctrl 80
+@930 tap Left Ctrl 80
+@960 tap Space 300
+@1020 down Right
+@1060 up Right
+@1070 tap Left Ctrl 80
+@1110 tap Left Ctrl 80
+@1110 down Left
+@1140 tap Space 300
+@1140 up Left
+@1200 down Right
+@1240 up Right
+@1250 tap Left Ctrl 80
+@1290 tap Left Ctrl 80
+@1320 tap Space 300
+@1380 down Right
+@1420 up Right
+@1430 tap Left Ctrl 80
+@1470 tap Left Ctrl 80
+@1470 down Left
+@1500 tap Space 300
+@1500 up Left
+@1560 down Right
+@1600 up Right
+@1610 tap Left Ctrl 80
+@1650 tap Left Ctrl 80
+@1680 tap Space 300
+@1740 down Right
+@1780 up Right
+@1790 tap Left Ctrl 80
+@1830 tap Left Ctrl 80
+@1830 down Left
+@1860 tap Space 300
+@1860 up Left
+@1920 down Right
+@1960 up Right
+@1970 tap Left Ctrl 80
+@2010 tap Left Ctrl 80
+@2040 tap Space 300
+@2100 down Right
+@2140 up Right
+@2150 tap Left Ctrl 80
+@2190 tap Left Ctrl 80
+@2190 down Left
+@2220 tap Space 300
+@2220 up Left
+@2280 down Right
+@2320 up Right
+@2330 tap Left Ctrl 80
+@2370 tap Left Ctrl 80
+@2400 tap Space 300
+@2400 quit

@@ -14,6 +14,7 @@
 #include "../Resource/ResourceMgr.h"
 #include "../Resource/ResourceCache.h"
 #include "../Util/PortSettings.h"
+#include "../GameApp/GameLanguages.h"
 #include "Lang.h"
 
 namespace
@@ -161,7 +162,8 @@ namespace
         if (name.compare(0, 7, "sounds/") == 0) rel = "subtitles/dialogue/" + name.substr(7) + ".srt";
         else if (name.compare(0, 6, "movie_") == 0) rel = "subtitles/movies/" + name + ".srt";
         else rel = "subtitles/" + name + ".srt";
-        std::vector<std::string> codes = { Lang::Code() };
+        // the language chosen in Options > Language (the game's by default)
+        std::vector<std::string> codes = { GameLanguages::SubtitleLanguage() };
         if (codes[0] != "en") codes.push_back("en");
         const std::string lang = codes[0];
         const std::string names[2] = { name + "_" + lang, name };
@@ -330,6 +332,12 @@ namespace Subtitles
             g_SettingLoaded = true;
         }
         return g_Enabled;
+    }
+
+    void LanguageChanged()
+    {
+        StopTrack();
+        g_TrackCache.clear();
     }
 
     void SetEnabled(bool enabled)

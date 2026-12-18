@@ -1,3 +1,4 @@
+#include "../Util/Autoplay.h"
 #include "ActorTemplates.h"
 #include "../GameApp/BaseGameApp.h"
 #include "../GameApp/BaseGameLogic.h"
@@ -596,6 +597,11 @@ namespace ActorTemplates
 
     std::string GetSoundPathFromClawPath(const std::string& sound)
     {
+        // already a path (a sound borrowed from another level)
+        if (!sound.empty() && sound[0] == '/')
+        {
+            return sound;
+        }
         if (sound.find("_") == std::string::npos)
         {
             LOG_WARNING("Cannot convert sound: " + sound);
@@ -1200,7 +1206,7 @@ namespace ActorTemplates
 
         pActorElem->LinkEndChild(CreateTriggerComponent(1, false, false));
 
-        srand((long)pActorElem + time(NULL));
+        Autoplay::Srand((long)pActorElem + time(NULL));
         double speedX = 0.5 + (rand() % 100) / 50.0;
         double speedY = -(1 + (rand() % 100) / 50.0);
 
@@ -1476,12 +1482,12 @@ namespace ActorTemplates
         return pActor;
     }
 
-    TiXmlElement* CreateXmlData_ProjectileActor(const std::string& imageSet, uint32 damage, DamageType damageType, Direction direction, const Point& position, CollisionFlag collisionFlag, uint32 collisionMask, int sourceActorId)
+    TiXmlElement* CreateXmlData_ProjectileActor(const std::string& imageSet, uint32 damage, DamageType damageType, Direction direction, const Point& position, CollisionFlag collisionFlag, uint32 collisionMask, int sourceActorId, double speedPxPerSec = 0.0)
     {
         TiXmlElement* pActor = new TiXmlElement("Actor");
         pActor->SetAttribute("Type", imageSet.c_str());
 
-        double speed = 9.5;
+        double speed = speedPxPerSec > 0.0 ? speedPxPerSec / 75.0 : 9.5;
         if (direction == Direction_Left) { speed *= -1; }
 
         pActor->LinkEndChild(CreatePositionComponent(position.x, position.y));
@@ -1902,6 +1908,22 @@ namespace ActorTemplates
 
         //----------- TogglePeg properties
         DO_AND_CHECK(SetTiXmlNodeValue(pActorElem, "Actor.CrumblingPegAIComponent.CrumbleDelay", crumbleDelay));
+
+        //----------- Collision: CLAW.EXE's per-level rect (0x454340, the
+        // rect at +0x78), around the object's position - not the picture.
+        // Its top is 46 px above the position (32 in level 6); the bush
+        // pictures of level 4 reach ~12 px higher, too high to jump onto
+        // from the ground below.
+        int level = 0;
+        size_t lp = imagePath.find("LEVEL");
+        if (lp != std::string::npos) level = std::atoi(imagePath.c_str() + lp + 5);
+        const int left = level == 6 ? -36 : -24, top = level == 6 ? -32 : -46, right = level == 6 ? 35 : 24;
+        const int height = 32;   // (a ledge: only its top is stood on)
+        DO_AND_CHECK(SetTiXmlNode2Attribute(pActorElem, "Actor.PhysicsComponent.CollisionSize",
+            "width", right - left, "height", height));
+        // (PositionOffset moves both the body and its box: half of it each)
+        DO_AND_CHECK(SetTiXmlNode2Attribute(pActorElem, "Actor.PhysicsComponent.PositionOffset",
+            "x", (left + right) / 4, "y", (top + height / 2) / 2));
 
         return pActorElem;
     }
@@ -2534,7 +2556,8 @@ namespace ActorTemplates
         const Point& position,
         CollisionFlag collisionFlag, 
         uint32 collisionMask,
-        int sourceActorId)
+        int sourceActorId,
+        double speedPxPerSec)
     {
         return CreateAndReturnActor(CreateXmlData_ProjectileActor(
             imageSet, 
@@ -2544,7 +2567,8 @@ namespace ActorTemplates
             position, 
             collisionFlag, 
             collisionMask,
-            sourceActorId));
+            sourceActorId,
+            speedPxPerSec));
     }
 
     StrongActorPtr CreateAreaDamage(const Point& position, const Point& size, int32 damage, CollisionFlag collisionFlag, const std::string& shape, DamageType damageType, Direction hitDirection, int sourceActorId, const Point& positionOffset, const std::string& imageSet, zIndexes zCoord)

@@ -57,7 +57,8 @@
         <AttackRange x="150" y="120" />
         <AttackAreaSize width="110" height="70" />
         <AttackOffsetX>55</AttackOffsetX>
-        <Damage>10</Damage>
+        <!-- CLAW.EXE (0x495f70): 5 when the WWD gives no damage (it gives none) -->
+        <Damage>5</Damage>
         <AttackInterval>900</AttackInterval>
     </AquatisTentacleComponent>
 </Actor>

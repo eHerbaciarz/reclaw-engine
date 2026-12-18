@@ -1,0 +1,14 @@
+# Does touching an enemy hurt Claw? Level 2 officer: Claw keeps walking into him (and
+# through him), no blows. Compare Claw's hits with the officer's frames (CLAW.EXE: run RL:2,
+# scripts/original/convert_autoplay.py, watch Officer).
+wait 2000
+level 2
+waitplay
+@30 cmd teleport 1230 4350
+@40 log 50
+@41 watch Officer 50 3000
+@60 down Right
+@700 up Right
+@720 down Left
+@1300 up Left
+@1320 quit

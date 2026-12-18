@@ -1,8 +1,9 @@
 #include "../../Graphics2D/CrtEffect.h"
+#include "../../Util/Watchdog.h"
 #include "../../Util/StartupTrace.h"
 #include "MoviePlayer.h"
 
-#ifndef __EMSCRIPTEN__
+#if !defined(__EMSCRIPTEN__)
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_mixer.h>
@@ -27,6 +28,8 @@ extern "C" {
 #include "../../Platform/Input/BlockingInput.h"
 #include "../../UserInterface/Subtitles.h"
 #include "../../Platform/Platform.h"
+#include "../../GameApp/GameLanguages.h"
+#include "../../UserInterface/Lang.h"
 #include "RemasterDecoder.h"
 
 namespace
@@ -214,7 +217,16 @@ namespace
     {
         if (g_Indexed) return;
         g_Indexed = true;
-        for (const std::string& root : g_Roots)
+        // Options > Language > movies: that language's data/<code>/ first
+        std::vector<std::string> roots = g_Roots;
+        std::string chosen = GameLanguages::MovieDataFolder();
+        if (!chosen.empty())
+        {
+            if (chosen.back() == '/') chosen.pop_back();
+            roots.insert(roots.begin(), chosen);
+            LOG_WARNING("Movies: language " + GameLanguages::MovieLanguage() + " (" + chosen + ")");
+        }
+        for (const std::string& root : roots)
         {
             if (!IsDir(root)) continue;
             std::string fec = FindChild(root, "claw.fec");
@@ -276,7 +288,47 @@ namespace
     void FlushInput() { BlockingInput::Flush(); }
     bool AppAlive() { return BlockingInput::AppAlive(); }
 
+    // Texture format for the Smacker pictures. ARGB8888 everywhere, except
+    // where the game uses 16-bit pictures (PS2, Dreamcast): there a format the
+    // renderer takes as it is - the PS2 renderer has no ARGB8888, so SDL
+    // converted every picture pixel by pixel (the movies ran at 10-15 fps).
+    Uint32 MovieTextureFormat(SDL_Renderer* r)
+    {
+#if defined(RECLAW_TEXTURE_16BIT)
+        SDL_RendererInfo info;
+        if (SDL_GetRendererInfo(r, &info) == 0)
+        {
+            const Uint32 wanted[] = { SDL_PIXELFORMAT_ARGB1555, SDL_PIXELFORMAT_ABGR1555, SDL_PIXELFORMAT_RGB565,
+                                      SDL_PIXELFORMAT_BGR565, SDL_PIXELFORMAT_ARGB8888, SDL_PIXELFORMAT_ABGR8888 };
+            for (Uint32 f : wanted)
+            {
+                for (Uint32 i = 0; i < info.num_texture_formats; ++i)
+                {
+                    if (info.texture_formats[i] == f) return f;
+                }
+            }
+        }
+#else
+        (void)r;
+#endif
+        return SDL_PIXELFORMAT_ARGB8888;
+    }
+
     //---------------------------------------------------------------- playback
+    // Part of the movie texture to draw. PS2 / Dreamcast: the GPU rounds a
+    // texture up to a power of two (640 -> 1024) and repeats it, so the
+    // smoothing at the edges took in texels from past the picture (on the PS2:
+    // leftovers of other pictures in video memory - a grey and red stripe
+    // down the left edge of the movie). One pixel off each edge (all black in
+    // the movies) keeps the smoothing inside the picture.
+    SDL_Rect MovieSourceRect(int w, int h)
+    {
+#if defined(RECLAW_TEXTURE_16BIT)
+        if (w > 2 && h > 2) return SDL_Rect{ 1, 1, w - 2, h - 2 };
+#endif
+        return SDL_Rect{ 0, 0, w, h };
+    }
+
     PlayResult PlaySource(SDL_Renderer* r, const MovieSource& m, int index)
     {
         STARTUP_TRACE("movie: open");
@@ -312,9 +364,26 @@ namespace
 
         SDL_Texture* pPrevTarget = SDL_GetRenderTarget(r);
         SDL_SetRenderTarget(r, NULL);
-        SDL_Texture* tex = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, (int)w, (int)h);
+        Uint32 texFormat = MovieTextureFormat(r);
+        SDL_Texture* tex = SDL_CreateTexture(r, texFormat, SDL_TEXTUREACCESS_STREAMING, (int)w, (int)h);
+        if (!tex && texFormat != SDL_PIXELFORMAT_ARGB8888)
+        {
+            texFormat = SDL_PIXELFORMAT_ARGB8888;
+            tex = SDL_CreateTexture(r, texFormat, SDL_TEXTUREACCESS_STREAMING, (int)w, (int)h);
+        }
         if (tex) SDL_SetTextureScaleMode(tex, SDL_ScaleModeLinear);
-        std::vector<uint32_t> pixels(w * h);
+        SDL_PixelFormat* pTexFormat = SDL_AllocFormat(texFormat);
+        const int texBpp = SDL_BYTESPERPIXEL(texFormat);
+        std::vector<uint8_t> pixels;
+        // Palette -> texture colours, rebuilt only when the palette changes
+        uint32_t lut[256];
+        unsigned char lutPalette[768];
+        bool lutReady = false;
+#if defined(RECLAW_TEXTURE_16BIT)
+        const bool writeIntoTexture = true;    // (PS2: straight into the texture's memory)
+#else
+        const bool writeIntoTexture = false;
+#endif
 
         // Audio: decoded chunks go into an SDL_AudioStream that converts to the
         // mixer's format; an effect on a looping silent chunk feeds it out.
@@ -357,13 +426,40 @@ namespace
             if (!tex) return;
             const unsigned char* pal = smk_get_palette(s);
             const unsigned char* src = smk_get_video(s);
-            if (pal && src)
+            if (pal && src && pTexFormat)
             {
-                uint32_t lut[256];
-                for (int i = 0; i < 256; ++i)
-                    lut[i] = 0xFF000000u | (pal[i * 3] << 16) | (pal[i * 3 + 1] << 8) | pal[i * 3 + 2];
-                for (unsigned long i = 0; i < w * h; ++i) pixels[i] = lut[src[i]];
-                SDL_UpdateTexture(tex, NULL, pixels.data(), (int)(w * 4));
+                if (!lutReady || memcmp(lutPalette, pal, sizeof(lutPalette)) != 0)
+                {
+                    for (int i = 0; i < 256; ++i)
+                        lut[i] = SDL_MapRGBA(pTexFormat, pal[i * 3], pal[i * 3 + 1], pal[i * 3 + 2], 255);
+                    memcpy(lutPalette, pal, sizeof(lutPalette));
+                    lutReady = true;
+                }
+                void* dst = nullptr;
+                int pitch = 0;
+                const bool locked = writeIntoTexture && SDL_LockTexture(tex, NULL, &dst, &pitch) == 0;
+                if (!locked)
+                {
+                    pixels.resize((size_t)w * h * texBpp);
+                    dst = pixels.data();
+                    pitch = (int)w * texBpp;
+                }
+                for (unsigned long y = 0; y < h; ++y)
+                {
+                    const unsigned char* s = src + y * w;
+                    if (texBpp == 2)
+                    {
+                        Uint16* d = (Uint16*)((Uint8*)dst + y * pitch);
+                        for (unsigned long x = 0; x < w; ++x) d[x] = (Uint16)lut[s[x]];
+                    }
+                    else
+                    {
+                        Uint32* d = (Uint32*)((Uint8*)dst + y * pitch);
+                        for (unsigned long x = 0; x < w; ++x) d[x] = lut[s[x]];
+                    }
+                }
+                if (locked) SDL_UnlockTexture(tex);
+                else SDL_UpdateTexture(tex, NULL, pixels.data(), pitch);
             }
             int outW = 0, outH = 0;
             SDL_GetRendererOutputSize(r, &outW, &outH);
@@ -377,7 +473,8 @@ namespace
                              (int)(dispW * scale), (int)(dispH * scale) };
             SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
             SDL_RenderClear(r);
-            SDL_RenderCopy(r, tex, NULL, &dst);
+            const SDL_Rect srcRect = MovieSourceRect((int)w, (int)h);
+            SDL_RenderCopy(r, tex, &srcRect, &dst);
             Subtitles::Render(r);
             CrtEffect::BeforePresent(r);
             SDL_RenderPresent(r);
@@ -429,6 +526,14 @@ namespace
         Subtitles::StartTrack(trackName);
 
         Uint32 start = SDL_GetTicks();
+        const Sint32 frameMs = (Sint32)(usf / 1000.0) > 0 ? (Sint32)(usf / 1000.0) : 1;
+        // A console too slow for every picture skips some (never more than
+        // kMaxDropped in a row), so the picture keeps up with the sound.
+        const int kMaxDropped = 3;
+        int droppedInRow = 0;
+        unsigned long shown = 0, dropped = 0;
+        Uint64 decodeTicks = 0, pictureTicks = 0;
+        const double perfMs = 1000.0 / (double)SDL_GetPerformanceFrequency();
         for (unsigned long frame = 0; status != SMK_ERROR; ++frame)
         {
             Uint32 due = start + (Uint32)(frame * usf / 1000.0);
@@ -440,10 +545,38 @@ namespace
                 SDL_Delay(2);
             }
             if (skipped) break;
-            drawFrame();
+            // The buttons once per picture too: when every picture is late
+            // the wait above never runs (PS2: the movie could not be skipped)
+            skipped = SkipRequested();
+            if (skipped) break;
+            WATCH_FRAME();   // (a movie is not a stall)
+            if ((Sint32)(SDL_GetTicks() - due) <= frameMs || droppedInRow >= kMaxDropped)
+            {
+                const Uint64 t0 = SDL_GetPerformanceCounter();
+                drawFrame();
+                pictureTicks += SDL_GetPerformanceCounter() - t0;
+                droppedInRow = 0;
+                ++shown;
+            }
+            else
+            {
+                ++droppedInRow;
+                ++dropped;
+            }
             if (frame + 1 >= frameCount) break;
+            const Uint64 t1 = SDL_GetPerformanceCounter();
             status = smk_next(s);
             pushAudio();
+            decodeTicks += SDL_GetPerformanceCounter() - t1;
+        }
+        {
+            const unsigned long decoded = shown + dropped;
+            char line[256];
+            snprintf(line, sizeof(line),
+                     "Movie %d: %lux%lu, %.1f fps, %s; %lu pictures shown, %lu skipped; per picture: decoding %.1f ms, showing %.1f ms",
+                     index, w, h, 1000000.0 / usf, SDL_GetPixelFormatName(texFormat), shown, dropped,
+                     decoded ? decodeTicks * perfMs / decoded : 0.0, shown ? pictureTicks * perfMs / shown : 0.0);
+            LOG_WARNING(line);
         }
 
         if (!skipped && hasAudio)
@@ -475,6 +608,7 @@ namespace
 
         Subtitles::StopTrack();
         if (tex) SDL_DestroyTexture(tex);
+        if (pTexFormat) SDL_FreeFormat(pTexFormat);
         SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
         SDL_RenderClear(r);
         CrtEffect::BeforePresent(r);
@@ -486,24 +620,49 @@ namespace
     }
 
     //---------------------------------------------------------------- remastered movies
-    // <ReClaw folder>/movies/movie_XX.mp4 (H.264 + AAC, builds with FFmpeg)
-    // or movie_XX.mpg (MPEG-1 + MP2, everywhere) replace movie XX of CLAW.FEC.
-    // Guidelines: docs/FILMY.md. Not on Vita / 3DS (Platform::SupportsRemasteredMovies).
+    // <ReClaw folder>/movies/movie_XX.mp4 (H.264 + AAC) or movie_XX.avi (Xvid +
+    // MP3, as Crazy Hook plays them) - both builds with FFmpeg - or
+    // movie_XX.mpg (MPEG-1 + MP2, everywhere) replace movie XX of CLAW.FEC.
+    // Crazy Hook's names work too: CLAW0.avi .. CLAW8.avi are movies 1..9
+    // (movie 0, the logo, has none). Guidelines: docs/FILMY.md.
+    // (isMp4: played by FFmpeg)
     std::string RemasterPath(int index, bool* isMp4)
     {
         if (!Platform::SupportsRemasteredMovies()) return "";
-        std::string dir = Platform::RootDir() + "movies";
-        if (!IsDir(dir)) return "";
+        std::string base = Platform::RootDir() + "movies";
+        if (!IsDir(base)) return "";
+        // movies/<language>/ first (the movie language of Options > Language,
+        // else the game data's: its dub), then movies/
+        std::string lang = GameLanguages::MovieLanguage();
+        if (lang.empty()) lang = Lang::DataCode();
+        std::vector<std::string> dirs;
+        std::string sub = FindChild(base, lang);
+        if (!sub.empty() && IsDir(sub)) dirs.push_back(sub);
+        dirs.push_back(base);
         char name[32];
-        if (RemasterMovies::HasFfmpeg())
+        for (const std::string& dir : dirs)
         {
-            snprintf(name, sizeof(name), "movie_%02d.mp4", index);
-            std::string p = FindChild(dir, name);
-            if (!p.empty() && IsFile(p)) { *isMp4 = true; return p; }
+            for (int crazyHook = 0; crazyHook < 2; ++crazyHook)
+            {
+                if (crazyHook && index < 1) break;
+                auto fileName = [&](const char* ext)
+                {
+                    if (crazyHook) snprintf(name, sizeof(name), "claw%d.%s", index - 1, ext);
+                    else snprintf(name, sizeof(name), "movie_%02d.%s", index, ext);
+                    return std::string(name);
+                };
+                if (RemasterMovies::HasFfmpeg())
+                {
+                    for (const char* ext : { "mp4", "avi" })
+                    {
+                        std::string p = FindChild(dir, fileName(ext));
+                        if (!p.empty() && IsFile(p)) { *isMp4 = true; return p; }
+                    }
+                }
+                std::string p = FindChild(dir, fileName("mpg"));
+                if (!p.empty() && IsFile(p)) { *isMp4 = false; return p; }
+            }
         }
-        snprintf(name, sizeof(name), "movie_%02d.mpg", index);
-        std::string p = FindChild(dir, name);
-        if (!p.empty() && IsFile(p)) { *isMp4 = false; return p; }
         return "";
     }
 
@@ -630,6 +789,10 @@ namespace
                 SDL_Delay(1);
             }
             if (skipped) break;
+            // (buttons once per picture too, also when every picture is late)
+            skipped = SkipRequested();
+            if (skipped) break;
+            WATCH_FRAME();   // (a movie is not a stall)
             ++frames;
             // Counted for the log: pictures shown more than two frames late.
             if ((Sint32)(SDL_GetTicks() - due) > 66) ++late;
@@ -666,7 +829,8 @@ namespace
                                  (int)(texW * scale), (int)(texH * scale) };
                 SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
                 SDL_RenderClear(r);
-                SDL_RenderCopy(r, tex, NULL, &dst);
+                const SDL_Rect srcRect = MovieSourceRect(texW, texH);
+                SDL_RenderCopy(r, tex, &srcRect, &dst);
                 Subtitles::Render(r);
                 CrtEffect::BeforePresent(r);
                 SDL_RenderPresent(r);
@@ -732,8 +896,18 @@ namespace
     }
 
     // A movie by index: the remastered file if there is one, else CLAW.FEC.
+    // Full-screen pictures are placed in output pixels: the game's render
+    // scale (a window with Scale > 1) must not enlarge them once more.
+    struct UnscaledRender
+    {
+        SDL_Renderer* r; float sx = 1.0f, sy = 1.0f;
+        explicit UnscaledRender(SDL_Renderer* rr) : r(rr) { if (r) { SDL_RenderGetScale(r, &sx, &sy); SDL_RenderSetScale(r, 1.0f, 1.0f); } }
+        ~UnscaledRender() { if (r) SDL_RenderSetScale(r, sx, sy); }
+    };
+
     PlayResult PlayIndex(SDL_Renderer* r, int index)
     {
+        UnscaledRender unscaled(r);
         bool isMp4 = false;
         std::string remaster = RemasterPath(index, &isMp4);
         if (!remaster.empty())
@@ -777,6 +951,13 @@ namespace MoviePlayer
     {
         BuildIndex();
         return MovieCount() > 0;
+    }
+
+    void LanguageChanged()
+    {
+        g_Movies.clear();
+        g_Indexed = false;
+        g_RemasterCount = -1;
     }
 
     int GetMovieCount()
@@ -838,6 +1019,7 @@ namespace MoviePlayer
 {
     void SetSearchRoots(const std::vector<std::string>&, const std::string&) { }
     bool IsAvailable() { return false; }
+    void LanguageChanged() { }
     void PlayStartupMovies(SDL_Renderer*) { }
     void PlayAfterLevel(SDL_Renderer*, int) { }
     void PlayReplay(SDL_Renderer*, int) { }

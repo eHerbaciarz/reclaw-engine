@@ -14,6 +14,7 @@ public:
 
     virtual bool VDelegateInit(TiXmlElement* pData) override;
     virtual void VPostInit() override;
+    virtual void VUpdate(uint32 msDiff) override;
 
     // EnemyAIStateComponent API
 
@@ -49,6 +50,16 @@ private:
 
     Actor* m_pCannonActor;
     AnimationComponent* m_pCannonAnimationComponent;
+
+    // CLAW.EXE 0x476000: the rat paces x-30 .. x+15 behind its cannon at 60 px/s
+    // and lights it at one end (LS_MOVINGRIGHT / LS_MOVINGLEFT / LS_STRIKE / LS_RECOIL)
+    void StartWalking(int dir);
+    void StartStrike();
+    enum RatPhase { RatPhase_Walk, RatPhase_Strike, RatPhase_Recoil };
+    RatPhase m_RatPhase = RatPhase_Walk;
+    int m_WalkDir = 1;
+    double m_MinX = 0.0;
+    double m_MaxX = 0.0;
 };
 
 #endif

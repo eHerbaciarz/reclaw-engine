@@ -718,6 +718,7 @@ struct EnemyAttackAction
         projectileProto = ActorPrototype_None;
         attackFxImageSet = "NONE";
         isMirrored = false;
+        maxDistance = 0;
     }
 
     ActorPrototype projectileProto;
@@ -743,6 +744,12 @@ struct EnemyAttackAction
     // Enemy agro range bound to this attack action - attack action
     // can only be performed when enemy is within it
     ActorFixtureDef agroSensorFixture;
+
+    // With PickOneAttack: only when the target is at most this far (0 = any)
+    uint32 maxDistance;
+    // One of each list plays when the attack starts (e.g. a whip crack, a taunt)
+    std::vector<std::string> sounds;
+    std::vector<std::string> speeches;
 };
 
 //-------------------------------------------------------------------------------------------------

@@ -62,6 +62,7 @@ struct GameOptions {
     rezArchive = "CLAW.REZ";
     customArchive = "ASSETS.ZIP";
     resourceCacheSize = 50;
+    palettedTextures = true;
     tempDir = ".";
     savesFile = "SAVES.XML";
     userDirectory = "";
@@ -84,6 +85,8 @@ struct GameOptions {
   int renderHeight;
   double scale;
   bool useVerticalSync;
+  // frames per second cap when vsync is off (0 = no cap)
+  int maxFps = 60;
   bool isFullscreen;
   bool isFullscreenDesktop;
 
@@ -108,6 +111,8 @@ struct GameOptions {
   std::string rezArchive;
   std::string customArchive;
   unsigned resourceCacheSize;
+  bool palettedTextures;   // <PalettedTextures>: 8-bit pictures with palettes (PS2)
+  std::string audioDriver;  // <Audio><AudioDriver>: SDL audio driver (e.g. "dummy" = silent, no sound hardware)
   std::string tempDir;
   std::string savesFile;
   std::string language;   // <Language>: auto / pl / en (port texts)
@@ -129,7 +134,12 @@ struct GameCheats {
     clawInfiniteAmmo = false;
     clawInvincible = false;
     clawInfiniteJump = false;
+    clawGodHits = false;
   }
+
+  // CrazyHook's -GOD for comparisons: Claw takes hits as usual, his health comes back
+  // a moment later (console "godhits")
+  bool clawGodHits;
 
   // Environment
   bool showPhysicsDebug;
@@ -153,9 +163,9 @@ struct GlobalOptions {
     powerupRunSpeed = 5.5f;
     maxJumpHeight = 150;
     powerupMaxJumpHeight = 200;
-    startLookUpOrDownTime = 1500;
+    startLookUpOrDownTime = 1000;   // CLAW.EXE (recording 07.12)
     freezeTime = 2000;
-    maxLookUpOrDownDistance = 250;
+    maxLookUpOrDownDistance = 200;
     lookUpOrDownSpeed = 250;
     clawRunningSpeed = 5.0;
     // springBoardSpringHeight = 450;
@@ -164,10 +174,23 @@ struct GlobalOptions {
     loadAllLevelSaves = false;
     showPosition = true;
     gameLogicFps = 60;  // Game logic update rate (independent of display FPS)
+    originalMovement = true;
+    physicsEngine = "box2d";
+    recordInput = false;
   }
 
   double maxJumpSpeed;
   double maxFallSpeed;
+  // Claw moves like in CLAW.EXE: walk 225 px/s, 285 after 1.5 s of running,
+  // a jump that rises on a curve and grows while the button is held
+  // (PhysicsComponent). false = the old OpenClaw movement.
+  bool originalMovement;
+  // <PhysicsEngine>: "box2d" (default) or "tiles" - the level's tiles out of
+  // Box2D, bodies moved against them by ClawPhysics (TileWorld.h)
+  std::string physicsEngine;
+  // <RecordInput>: write the keys / pad buttons pressed in levels to
+  // save/rec_*.txt (and "[rec]" lines in the log) - a replay for the tester
+  bool recordInput;
   int idleSoundQuoteIntervalMs;
   double platformSpeedModifier;
   float runSpeed;
@@ -291,12 +314,37 @@ public:
   inline SDL_Renderer *GetRenderer() const { return m_pRenderer; }
   // TODO: Memory leak most likely
   inline WapPal *GetCurrentPalette() const { return m_pPalette; }
-  void SetCurrentPalette(WapPal *palette) { m_pPalette = palette; }
+  // A copy is kept: the palette given lives in the resource cache and goes
+  // when the cache drops it (PS2: 2 MB cache, flushed before menus) - the
+  // pointer then read freed memory, and pictures loaded later were decoded
+  // with garbage colours (green boxes around sprites, broken HUD digits).
+  // (PS2/Dreamcast only: elsewhere the cache is big enough, and the pixel
+  // filter's Refilter tells levels apart by this pointer)
+  void SetCurrentPalette(WapPal *palette)
+  {
+#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+    m_pPalette = palette;
+    return;
+#endif
+    if (palette) {
+      memmove(&m_PaletteCopy, palette, sizeof(m_PaletteCopy));
+      m_pPalette = &m_PaletteCopy;
+    } else {
+      m_pPalette = NULL;
+    }
+  }
   // Deprecated. Use GetResourceMgr()
   std::shared_ptr<ResourceCache> GetResourceCache() const;
   inline IResourceMgr *GetResourceMgr() const { return m_pResourceMgr; }
 
   BaseGameLogic *GetGameLogic() const { return m_pGame; }
+
+  // Options > Language: the game data of another language at once (from the
+  // main menu only): the resources of rezPath (CLAW.REZ or an Assets folder)
+  // replace the current ones, the port's texts and the menu letters follow.
+  // The caller rebuilds the menu. False (and nothing changed) when the new
+  // data cannot be opened.
+  bool SwitchGameData(const std::string& rezPath);
   HumanView *GetHumanView() const;
 
   // Single source of truth for "is a menu currently active" — the main menu,
@@ -376,6 +424,18 @@ public:
   static bool SmoothSupported();
   static bool Smooth();
   // Options > Graphics: the level in classic 4:3 (false: widescreen)
+  // Options > Graphics: the front plane drawn (CLAW.EXE "No front plane")
+  static bool FrontPlane();
+  // Options > Graphics > Resolution (PC): the size the game draws at (the window;
+  // fullscreen fits it into the screen). port_settings.txt resolution=WxH, empty =
+  // the size from config.xml. RunResolutionMenu: the list - applied at once (the view
+  // of the level stays: the scale grows with the height) and saved for the next start.
+  static std::string Resolution();
+  void RunResolutionMenu();
+  // The game draws at w x h from now on (window or fullscreen picture), the view of the
+  // level kept; false when it could not (e.g. no render target). Console: resolution WxH
+  bool ApplyResolutionNow(int w, int h);
+  static void SetFrontPlane(bool on);
   static bool AspectClassic();
   static void SetAspectClassic(bool classic);
   // Options > Graphics: pixel filter of the level's pictures (experimental;
@@ -383,6 +443,10 @@ public:
   static int Filter();
   static void SetFilter(int kind);
   void SetSmooth(bool on);
+  // PC: Options > Graphics > fullscreen (the desktop's size, the game's
+  // picture fitted into it); remembered in port_settings.txt
+  bool IsFullscreen();
+  void SetFullscreen(bool on);
   const GlobalOptions *GetGlobalOptions() const { return &m_GlobalOptions; }
   const ControlOptions *GetControlOptions() const { return &m_ControlOptions; }
   const DebugOptions *GetDebugOptions() const { return &m_DebugOptions; }
@@ -399,7 +463,10 @@ protected:
   virtual bool VPerformStartupTests();
 
   BaseGameLogic *m_pGame;
-  IResourceMgr *m_pResourceMgr;
+  IResourceMgr *m_pResourceMgr = nullptr;
+  // Resource managers of game data switched away from (SwitchGameData):
+  // emptied, but kept, as resources still held somewhere point into them.
+  std::vector<IResourceMgr *> m_RetiredResourceMgrs;
   EventMgr *m_pEventMgr;
   TTF_Font *m_pConsoleFont;
   Audio *m_pAudio;
@@ -445,12 +512,14 @@ private:
   SDL_Renderer *m_pRenderer;
   SDL_Texture *m_pRenderTarget = nullptr;
   WapPal *m_pPalette;
+  WapPal m_PaletteCopy;
 
   bool m_IsRunning;
   bool m_QuitRequested;
   bool m_IsQuitting;
 
   Point m_WindowSize;
+  int m_ConfigWindowWidth = 0, m_ConfigWindowHeight = 0;   // config.xml's size (Resolution: Default)
 
   int m_PointerX = 0;
   int m_PointerY = 0;
@@ -463,6 +532,9 @@ private:
   DebugOptions m_DebugOptions;
 
   ActorXmlPrototypeMap m_ActorXmlPrototypeMap;
+  // Low-memory consoles (PS2, Dreamcast): only where each prototype is; its
+  // XML is read the first time an actor of that kind is made.
+  std::map<ActorPrototype, std::string> m_ActorXmlPrototypeFiles;
   LevelMetadataMap m_LevelMetadataMap;
 
   // Fixed timestep variables for frame-rate independent game logic

@@ -35,4 +35,7 @@ namespace RaceUi
     void DrawText(SDL_Renderer* pRenderer, const std::string& text, int px, int x, int y, int align,
                   SDL_Color fill = SDL_Color{ 250, 230, 180, 255 });
     void FreeTextCache();
+    // The menu's sword cursor at the mouse, animated like in the menus (for
+    // the screens that draw themselves: lists, the custom level picker)
+    void DrawMenuCursor(SDL_Renderer* pRenderer);
 }

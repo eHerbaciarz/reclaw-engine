@@ -31,6 +31,9 @@ namespace MoviePlayer
     // True when the movie files were found.
     bool IsAvailable();
 
+    // Options > Language > movies: the movies are looked for again.
+    void LanguageChanged();
+
     // Startup sequence (logo / intro).
     void PlayStartupMovies(SDL_Renderer* pRenderer);
 

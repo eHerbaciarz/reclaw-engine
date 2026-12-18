@@ -199,11 +199,12 @@ inline bool ParseValueFromXmlElem(bool* pDest, TiXmlElement* pElemSource)
     if (pElemSource && pElemSource->GetText())
     {
         std::string opt = pElemSource->GetText();
-        if (opt == "true")
+        // (also 1 / 0: <RecordInput>1</RecordInput> was silently ignored)
+        if (opt == "true" || opt == "1")
         {
             *pDest = true;
         }
-        else if (opt == "false")
+        else if (opt == "false" || opt == "0")
         {
             *pDest = false;
         }

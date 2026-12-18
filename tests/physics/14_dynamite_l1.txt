@@ -1,0 +1,83 @@
+# Level 1: dynamite - switch to it, then walk right throwing one every 1.2 s
+# (invulnerable, infinite ammo): it bounces, slides and blows up crates and enemies.
+wait 2000
+level 1
+waitplay
+@30 cmd invulnerable
+@31 cmd InfiniteAmmo 1
+@40 tap Left Shift 60
+@50 tap Left Shift 60
+@60 log 250
+@80 down Right
+@110 up Right
+@116 tap Left Alt 300
+@152 down Right
+@182 up Right
+@188 tap Left Alt 300
+@224 down Right
+@254 up Right
+@260 tap Left Alt 300
+@296 down Right
+@326 up Right
+@332 tap Left Alt 300
+@368 down Right
+@398 up Right
+@404 tap Left Alt 300
+@440 down Right
+@470 up Right
+@476 tap Left Alt 300
+@512 down Right
+@542 up Right
+@548 tap Left Alt 300
+@584 down Right
+@614 up Right
+@620 tap Left Alt 300
+@656 down Right
+@686 up Right
+@692 tap Left Alt 300
+@728 down Right
+@758 up Right
+@764 tap Left Alt 300
+@800 down Right
+@830 up Right
+@836 tap Left Alt 300
+@872 down Right
+@902 up Right
+@908 tap Left Alt 300
+@944 down Right
+@974 up Right
+@980 tap Left Alt 300
+@1016 down Right
+@1046 up Right
+@1052 tap Left Alt 300
+@1088 down Right
+@1118 up Right
+@1124 tap Left Alt 300
+@1160 down Right
+@1190 up Right
+@1196 tap Left Alt 300
+@1232 down Right
+@1262 up Right
+@1268 tap Left Alt 300
+@1304 down Right
+@1334 up Right
+@1340 tap Left Alt 300
+@1376 down Right
+@1406 up Right
+@1412 tap Left Alt 300
+@1448 down Right
+@1478 up Right
+@1484 tap Left Alt 300
+@1520 down Right
+@1550 up Right
+@1556 tap Left Alt 300
+@1592 down Right
+@1622 up Right
+@1628 tap Left Alt 300
+@1664 down Right
+@1694 up Right
+@1700 tap Left Alt 300
+@1736 down Right
+@1766 up Right
+@1772 tap Left Alt 300
+@1900 quit
