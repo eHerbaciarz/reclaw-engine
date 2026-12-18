@@ -1654,14 +1654,20 @@ std::string BaseGameApp::Resolution() {
   return PortSettings::GetString("resolution", "");
 }
 
-void BaseGameApp::RunResolutionMenu() {
 #if defined(RECLAW_DESKTOP_FULLSCREEN)
-  // the sizes of the chosen Graphics > Aspect: classic 4:3, widescreen 16:9
+// The resolutions of Graphics > Resolution for an aspect: classic 4:3, widescreen 16:9.
+static const std::vector<const char*>& ResolutionSizes(bool classic) {
   static const std::vector<const char*> kClassic = { "640x480", "800x600", "1024x768", "1152x864",
                                                      "1280x960", "1400x1050", "1600x1200", "1920x1440" };
   static const std::vector<const char*> kWide = { "1024x576", "1280x720", "1366x768", "1600x900",
                                                   "1920x1080", "2560x1440" };
-  const std::vector<const char*>& kSizes = AspectClassic() ? kClassic : kWide;
+  return classic ? kClassic : kWide;
+}
+#endif
+
+void BaseGameApp::RunResolutionMenu() {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  const std::vector<const char*>& kSizes = ResolutionSizes(AspectClassic());
   const std::string current = Resolution();
   const std::string configSize = ToStr(m_ConfigWindowWidth) + "x" + ToStr(m_ConfigWindowHeight);
   RaceUi::ListScreen s;
@@ -1748,8 +1754,32 @@ bool BaseGameApp::AspectClassic() {
 }
 
 void BaseGameApp::SetAspectClassic(bool classic) {
+  const bool before = AspectClassic();
   PortSettings::SetInt("aspect_classic", classic ? 1 : 0);
   LOG_WARNING(std::string("Aspect ") + (classic ? "classic (4:3)" : "widescreen"));
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // A chosen resolution of the other aspect: the nearest height of this one's list
+  // (1024x768 -> 1366x768), at once. Default (config.xml size) stays.
+  const std::string current = Resolution();
+  if (before == classic || current.empty()) return;
+  const std::vector<const char*>& sizes = ResolutionSizes(classic);
+  for (const char* v : sizes) if (current == v) return;
+  int cw = 0, ch = 0;
+  if (sscanf(current.c_str(), "%dx%d", &cw, &ch) != 2) return;
+  const char* best = nullptr;
+  int bestDiff = 1 << 30, bw = 0, bh = 0;
+  for (const char* v : sizes) {
+    int w = 0, h = 0;
+    sscanf(v, "%dx%d", &w, &h);
+    if (std::abs(h - ch) < bestDiff) { bestDiff = std::abs(h - ch); best = v; bw = w; bh = h; }
+  }
+  if (!best) return;
+  PortSettings::SetString("resolution", best);
+  LOG_WARNING("Resolution: " + current + " -> " + best + " (aspect)");
+  if (g_pApp) g_pApp->ApplyResolutionNow(bw, bh);
+#else
+  (void)before;
+#endif
 }
 
 int BaseGameApp::Filter() {
