@@ -28,7 +28,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 |---|---|---|
 | Oficerowie nie chodzą w miejscu (18.12, 59ae69b0) | poziom 1: oficerowie przy skrzyniach / ścianach dochodzą do końca trasy i zawracają albo stają; żaden nie spada z półki | nie |
 | Góra drabiny (18.12, 58a685ab) | poziom 1, drabina x 1408–1472: wejść na górę i trzymać strzałkę w górę – Claw stoi, po chwili patrzy w górę, bez ponownego łapania drabiny | nie |
-| Rozdzielczość PC (18.12, eb1d177a) | Opcje → Grafika → Rozdzielczość (też w pauzie): wybór z listy, komunikat; po restarcie okno w tej wielkości, widok planszy ten sam; pełny ekran dopasowuje | nie |
+| Rozdzielczość PC (18.12, eb1d177a, a9d91320) | Opcje → Grafika → Rozdzielczość (też w pauzie): po wyborze okno od razu w nowej wielkości, widok planszy ten sam, menu i HUD na miejscu; w pełnym ekranie ostrość się zmienia; po wyjściu z pełnego ekranu okno w wybranej wielkości; po restarcie ta sama | nie (sprawdzone pod Xvfb) |
 | Cyfry literami gry (18.12, 08b935f5) | Wczytaj poziom: „CLAW - LEVEL 14” cały literami menu (także w polskim REZ – cyfry z obrazków listy poziomów) | nie |
 | Drugi ekran po zmianie języka (10.12, 5d25be41) | New 3DS: data/pl + data/ru, Opcje → Język → Język gry na rosyjski: dolny ekran (nazwa poziomu, wyścig) cyrylicą od razu; i z powrotem | nieprzetestowane |
 | Język gry od razu (10.12, 6a13c613) | data/pl + data/en: Opcje → Język → Język gry: menu od razu w drugim języku (obrazki, teksty portu, litery), muzyka menu gra dalej, potem nowa gra / wczytanie – poziom, dźwięki i filmy w nowym języku; kilka przełączeń pod rząd (pamięć! 3DS, PS3, Vita); reclaw.log: „Game data switched in … ms” | nieprzetestowane |

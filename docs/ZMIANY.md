@@ -65,6 +65,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Oficerowie: zablokowani przez ścianę / skrzynię tuż przed końcem trasy albo bez podłogi przed sobą zawracają (było: szli w miejscu w nieskończoność, jeden spadał z półki) – poziom 1, porównane z CLAW.EXE | 59ae69b0 |
 | [ ] | [wspólne] Drabina: po wyjściu na górę z wciśniętą strzałką w górę Claw stoi (było: zapadał się kilka px i na chwilę znowu łapał drabinę) | 58a685ab |
 | [ ] | [PC] Opcje > Grafika > Rozdzielczość (menu główne i menu pauzy): lista od 640x480 do 2560x1440 + Domyślna (z config.xml), działa od następnego uruchomienia, widok planszy ten sam | eb1d177a |
+| [ ] | [PC] Rozdzielczość zmienia się od razu, bez wychodzenia z gry (w menu, w pauzie, w pełnym ekranie); konsola: `resolution 1024x768`, `fullscreen` | a9d91320 |
 | [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
