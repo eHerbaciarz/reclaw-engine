@@ -395,6 +395,7 @@ private:
     std::vector<std::string> m_ParrySoundList;
     ParryChanceMap m_ParryChanceMap;
     IgnoreParryInAnimList m_IgnoreParryInAnimList;
+    bool m_bNoParryChain = false;
 };
 
 //=====================================================================================================================

@@ -982,6 +982,7 @@ bool ParryEnemyAIStateComponent::VDelegateInit(TiXmlElement* pData)
         }
     }
 
+    ParseValueFromXmlElem(&m_bNoParryChain, pData->FirstChildElement("NoParryChain"));
     DO_AND_CHECK(ParseValueFromXmlElem(&m_ParryAnimFrameIdx, pData->FirstChildElement("ParryAnimFrameIdx")));
     DO_AND_CHECK(ParseValueFromXmlElem(&m_ParryAnimation, pData->FirstChildElement("ParryAnimation")));
 
@@ -1050,7 +1051,8 @@ bool ParryEnemyAIStateComponent::CanParry(DamageType damageType, EnemyAIState cu
     int parryRand = Util::GetRandomNumber(1, 100);
 
     // If unit is capable of parrying and it is already parrying, he should be able to parry again
-    if (currentState == EnemyAIState_Parry)
+    // (<NoParryChain>true</NoParryChain>: every blow has its own chance)
+    if (currentState == EnemyAIState_Parry && !m_bNoParryChain)
     {
         parryRand = 0;
     }
@@ -2050,10 +2052,12 @@ void KatherineBossAIStateComponent::VUpdate(uint32 msDiff)
 }
 
 // CLAW.EXE (measured under Wine, 3 fights): Katherine has no wait of her own - her first
-// whip comes 0-0.4 s after Claw lands on the stager (her 100 ms tick, 40 % a whip)
+// whip comes 0-0.4 s after Claw lands on the stager. In ReClaw that felt too early
+// (MK): she waits for the end of the intro (her name gone from the screen), as the
+// other bosses do.
 int KatherineBossAIStateComponent::VIntroStartDelay()
 {
-    return 0;
+    return -1;
 }
 
 void KatherineBossAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
