@@ -708,23 +708,23 @@ void ScreenElementMenu::VOnUpdate(uint32 msDiff)
     }
 }
 
-// "0.1 alfa" in the bottom-right corner of the main menu: the original game
-// shows its version there in small white letters.
-static void RenderVersion(SDL_Renderer* pRenderer)
+// "0.2 alfa" in the bottom-right corner of the main menu and "by Herbaciarz"
+// in the bottom-left: the original game shows its version and the player's
+// name there in small white letters.
+static void RenderCornerText(SDL_Renderer* pRenderer, const std::string& text, bool right,
+                             SDL_Texture*& pTex, int& w, int& h, int& texPx, std::string& texText)
 {
-    static SDL_Texture* s_pText = nullptr;
-    static int s_W = 0, s_H = 0, s_Px = 0;
     int px = std::max(10, (int)(16 * g_MenuScale.y));
-    if (!s_pText || s_Px != px)
+    if (!pTex || texPx != px || texText != text)
     {
-        if (s_pText) { SDL_DestroyTexture(s_pText); s_pText = nullptr; }
-        s_Px = px;
+        if (pTex) { SDL_DestroyTexture(pTex); pTex = nullptr; }
+        texPx = px;
+        texText = text;
         if (!TTF_WasInit() && TTF_Init() != 0) return;
         TTF_Font* pFont = TTF_OpenFont(Platform::BundlePath("subtitles.ttf").c_str(), px);
         if (!pFont) return;
         // Thick letters like the original's "1.4.5.4".
         TTF_SetFontStyle(pFont, TTF_STYLE_BOLD);
-        std::string text = std::string(RECLAW_VERSION " ") + Lang::Tr(RECLAW_STAGE_PL, RECLAW_STAGE_EN);
         SDL_Surface* pWhite = TTF_RenderUTF8_Blended(pFont, text.c_str(), SDL_Color{ 255, 255, 255, 255 });
         SDL_Surface* pShadow = TTF_RenderUTF8_Blended(pFont, text.c_str(), SDL_Color{ 0, 0, 0, 160 });
         TTF_CloseFont(pFont);
@@ -738,21 +738,35 @@ static void RenderVersion(SDL_Renderer* pRenderer)
                 SDL_Rect sh = { 1, 1, pShadow->w, pShadow->h };  // dark edge below-right
                 SDL_BlitSurface(pShadow, NULL, pBoth, &sh);
                 SDL_BlitSurface(pWhite, NULL, pBoth, NULL);
-                s_pText = SDL_CreateTextureFromSurface(pRenderer, pBoth);
-                s_W = pBoth->w;
-                s_H = pBoth->h;
+                pTex = SDL_CreateTextureFromSurface(pRenderer, pBoth);
+                w = pBoth->w;
+                h = pBoth->h;
                 SDL_FreeSurface(pBoth);
             }
         }
         if (pWhite) SDL_FreeSurface(pWhite);
         if (pShadow) SDL_FreeSurface(pShadow);
-        if (!s_pText) return;
+        if (!pTex) return;
     }
-    int right = (int)(g_MenuOffset.x + 640 * g_MenuScale.x);
+    int left = (int)g_MenuOffset.x;
+    int rightEdge = (int)(g_MenuOffset.x + 640 * g_MenuScale.x);
     int bottom = (int)(g_MenuOffset.y + 480 * g_MenuScale.y);
     int margin = (int)(4 * g_MenuScale.y);
-    SDL_Rect r = { right - s_W - margin, bottom - s_H - margin, s_W, s_H };
-    SDL_RenderCopy(pRenderer, s_pText, NULL, &r);
+    SDL_Rect r = { right ? rightEdge - w - margin : left + margin, bottom - h - margin, w, h };
+    SDL_RenderCopy(pRenderer, pTex, NULL, &r);
+}
+
+static void RenderVersion(SDL_Renderer* pRenderer)
+{
+    static SDL_Texture* s_pVer = nullptr;
+    static int s_VW = 0, s_VH = 0, s_VPx = 0;
+    static std::string s_VText;
+    RenderCornerText(pRenderer, std::string(RECLAW_VERSION " ") + Lang::Tr(RECLAW_STAGE_PL, RECLAW_STAGE_EN),
+                     true, s_pVer, s_VW, s_VH, s_VPx, s_VText);
+    static SDL_Texture* s_pBy = nullptr;
+    static int s_BW = 0, s_BH = 0, s_BPx = 0;
+    static std::string s_BText;
+    RenderCornerText(pRenderer, "by " RECLAW_AUTHOR, false, s_pBy, s_BW, s_BH, s_BPx, s_BText);
 }
 
 void ScreenElementMenu::VOnRender(uint32 msDiff)
