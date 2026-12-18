@@ -2740,7 +2740,26 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             if (t && !polish && code != "en") t = Lang::Tr(t, t);
             if (t) m_ReclawText = MenuFont::Prettify(t, sentenceCase);
         }
-        if (m_ReclawText.empty())
+        // The Japanese release's quit question and its Yes / No are in
+        // Japanese ("終了しますか？", "はい(Y)", "いいえ(N)"): those pictures
+        // stay (no English text for them in the ReClaw font) unless the
+        // texts are in another language (Options > Language > interface)
+        bool japanesePicture = false;
+        if (!Lang::Mismatch() && m_ReclawText.empty())
+        {
+            auto it = m_Images.find(MenuItemState_Inactive);
+            TiXmlElement* pImgElem = pElem->FirstChildElement("InactiveImage");
+            if (it != m_Images.end() && pImgElem && pImgElem->GetText())
+            {
+                std::string path = pImgElem->GetText();
+                std::transform(path.begin(), path.end(), path.begin(), ::toupper);
+                const int w = it->second->GetWidth(), h = it->second->GetHeight();
+                japanesePicture = (path.find("/QUIT/005_AREYOUSURE.PCX") != std::string::npos && w == 228 && h == 31) ||
+                                  (path.find("/QUIT/001_YES.PCX") != std::string::npos && w == 120 && h == 35) ||
+                                  (path.find("/QUIT/003_NO.PCX") != std::string::npos && w == 140 && h == 35);
+            }
+        }
+        if (m_ReclawText.empty() && !japanesePicture)
         {
             const char* names[] = { "InactiveImage", "ActiveImage", "DisabledImage" };
             for (const char* n : names)
