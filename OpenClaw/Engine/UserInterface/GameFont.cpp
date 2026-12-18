@@ -1508,7 +1508,7 @@ namespace
     // Rows from the top of a capital to the baseline (0: no capital).
     int CapHeightOf(const std::map<uint32_t, Glyph>& m)
     {
-        for (uint32_t c : { (uint32_t)'O', (uint32_t)'H', (uint32_t)'N', (uint32_t)'E', (uint32_t)'C', 0x041Eu, 0x041Du })
+        for (uint32_t c : std::initializer_list<uint32_t>{ (uint32_t)'O', (uint32_t)'H', (uint32_t)'N', (uint32_t)'E', (uint32_t)'C', 0x041Eu, 0x041Du })
         {
             auto it = m.find(c);
             if (it != m.end() && it->second.w > 0) return kAbove - TopRow(it->second) + 1;
@@ -1712,7 +1712,7 @@ namespace
         }
         // the stem: the longest run of letter pixels across the middle of I
         // or T (Т) - a lone stem there
-        for (uint32_t c : { (uint32_t)'I', (uint32_t)'T', 0x0422u })
+        for (uint32_t c : std::initializer_list<uint32_t>{ (uint32_t)'I', (uint32_t)'T', 0x0422u })
         {
             auto it = g_Glyphs.find(c);
             if (it == g_Glyphs.end() || it->second.w <= 0 || g_Style.capH <= 0) continue;
@@ -1793,7 +1793,7 @@ namespace
             double sumG = 0, sumD = 0;
             int nG = 0, nD = 0;
             const int H = kAbove + kBelow;
-            for (uint32_t c : { (uint32_t)'O', (uint32_t)'H', (uint32_t)'E', (uint32_t)'N', (uint32_t)'D',
+            for (uint32_t c : std::initializer_list<uint32_t>{ (uint32_t)'O', (uint32_t)'H', (uint32_t)'E', (uint32_t)'N', (uint32_t)'D',
                                 0x041Eu, 0x041Du, 0x0415u, 0x041Fu, 0x0422u })
             {
                 auto it = g_Glyphs.find(c);
