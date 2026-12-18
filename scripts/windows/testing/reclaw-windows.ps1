@@ -296,25 +296,25 @@ Start-Sleep -Milliseconds 500
 
 Write-Host "Oryginal: $($OryginalExe.FullName)"
 $claw = Start-Process $OryginalExe.FullName -WorkingDirectory $Oryginal -PassThru
-Start-Sleep -Seconds 2
-$env:RECLAW_MIRROR_KEYS = "1"
-# rozmiar jak okno oryginalu (cnc-ddraw: 1148x861) przy skalowaniu Windows 150%:
-# 765x574 punktow = 1148x861 pikseli; skala 1.195 = widac 640x480 planszy
-$env:RECLAW_WINDOW = "765x574@1.195"
-$reclaw = Start-Process (Join-Path $ReClawDir "ReClaw.exe") -WorkingDirectory $ReClawDir -PassThru
 
-# --- 5. Okna obok siebie -------------------------------------------------------
+# --- 5. Okna: ReClaw tej samej wielkosci co oryginal, obok siebie ------------------
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
 public static class Okna {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+    [DllImport("shcore.dll")] public static extern int GetDpiForMonitor(IntPtr mon, int type, out uint dx, out uint dy);
 }
 "@
+# rozmiary w prawdziwych pikselach (bez tego Windows przelicza je przy skalowaniu 125/150 %)
+[Okna]::SetProcessDPIAware() | Out-Null
 
 function Czekaj-NaOkno($proc, $nazwa) {
     for ($i = 0; $i -lt 60; $i++) {
@@ -327,8 +327,57 @@ function Czekaj-NaOkno($proc, $nazwa) {
 }
 
 $hClaw = Czekaj-NaOkno $claw $OryginalExe.Name
+Start-Sleep -Seconds 2   # (cnc-ddraw ustawia rozmiar okna chwile po starcie)
+
+# ReClaw: wnetrze okna tej samej wielkosci co oryginalu (w pikselach); ReClaw liczy okno
+# w punktach (piksele / skalowanie Windows), skala = widac 640x480 planszy jak w CLAW.EXE
+$c = New-Object Okna+RECT
+[Okna]::GetClientRect($hClaw, [ref]$c) | Out-Null
+$wPx = $c.R - $c.L; $hPx = $c.B - $c.T
+# skalowanie Windows na monitorze oryginalu (125 % = 120 dpi, 150 % = 144 dpi)
+$dpi = 96
+try {
+    $dx = [uint32]0; $dy = [uint32]0
+    $mon = [Okna]::MonitorFromWindow($hClaw, 2)
+    if ([Okna]::GetDpiForMonitor($mon, 0, [ref]$dx, [ref]$dy) -eq 0 -and $dx -ge 96) { $dpi = $dx }
+} catch { }
+$skalaWin = $dpi / 96.0
+function Ustaw-OknoReClaw($wPt, $hPt) {
+    $skala = ($hPt / 480.0).ToString("0.####", [Globalization.CultureInfo]::InvariantCulture)
+    $env:RECLAW_WINDOW = "${wPt}x${hPt}@$skala"
+}
+$zmierzone = ($wPx -ge 320 -and $hPx -ge 240)
+if ($zmierzone) {
+    Ustaw-OknoReClaw ([int][Math]::Round($wPx / $skalaWin)) ([int][Math]::Round($hPx / $skalaWin))
+    Write-Host "Okno oryginalu: ${wPx}x${hPx} pikseli (skalowanie Windows $([int]($skalaWin * 100)) %) -> ReClaw $env:RECLAW_WINDOW"
+} else {
+    # nie udalo sie zmierzyc: jak okno cnc-ddraw 1148x861 przy skalowaniu 150 %
+    $env:RECLAW_WINDOW = "765x574@1.195"
+    Write-Host "Nie zmierzylem okna oryginalu (${wPx}x${hPx}) - ReClaw $env:RECLAW_WINDOW" -ForegroundColor Yellow
+}
+$env:RECLAW_MIRROR_KEYS = "1"
+$reclaw = Start-Process (Join-Path $ReClawDir "ReClaw.exe") -WorkingDirectory $ReClawDir -PassThru
 $hRe = Czekaj-NaOkno $reclaw "ReClaw"
 Start-Sleep -Seconds 1
+
+# sprawdzenie: gdy okno ReClaw wyszlo innej wielkosci (inne przeliczanie skalowania),
+# ReClaw raz od nowa z poprawionym rozmiarem
+if ($zmierzone) {
+    $c2 = New-Object Okna+RECT
+    [Okna]::GetClientRect($hRe, [ref]$c2) | Out-Null
+    $wRe = $c2.R - $c2.L; $hRe2 = $c2.B - $c2.T
+    if ($hRe2 -gt 0 -and [Math]::Abs($hRe2 - $hPx) -gt 4) {
+        $m = $hPx / [double]$hRe2
+        $p = $env:RECLAW_WINDOW -split '[x@]'
+        Ustaw-OknoReClaw ([int][Math]::Round([int]$p[0] * $m)) ([int][Math]::Round([int]$p[1] * $m))
+        Write-Host "ReClaw wyszedl ${wRe}x${hRe2} pikseli, oryginal ${wPx}x${hPx} - uruchamiam ponownie: $env:RECLAW_WINDOW" -ForegroundColor Yellow
+        Stop-Process -Id $reclaw.Id -Force
+        Start-Sleep -Milliseconds 500
+        $reclaw = Start-Process (Join-Path $ReClawDir "ReClaw.exe") -WorkingDirectory $ReClawDir -PassThru
+        $hRe = Czekaj-NaOkno $reclaw "ReClaw"
+        Start-Sleep -Seconds 1
+    }
+}
 
 $SWP_NOSIZE = 0x0001; $SWP_NOZORDER = 0x0004
 [Okna]::ShowWindow($hClaw, 9) | Out-Null   # przywroc, gdyby byl zminimalizowany
