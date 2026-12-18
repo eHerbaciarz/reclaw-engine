@@ -29,6 +29,8 @@ namespace
             g_Interface = PortSettings::GetString("interface_language", "auto");
             std::transform(g_Interface.begin(), g_Interface.end(), g_Interface.begin(), ::tolower);
             if (g_Interface == "auto") g_Interface.clear();
+            // no separate interface choice for Russian Alternative (same texts)
+            if (g_Interface == "ru-alt") g_Interface = "ru";
         }
         return g_Interface;
     }
