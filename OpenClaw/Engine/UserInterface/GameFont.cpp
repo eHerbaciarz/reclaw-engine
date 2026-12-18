@@ -611,6 +611,7 @@ namespace
 
     // the letters of the other releases the player has (after Build())
     void Harvest(const std::string& mainCode);
+    std::string DrawFontPath();
 
     // code: the release (its tables of letters); harvest: only the letters
     // cut from its pictures (another release's, for Harvest())
@@ -1430,6 +1431,13 @@ namespace
 
         // the real letters in place of the ones put together
         for (auto& kv : g_Harvest) glyphs[kv.first] = kv.second;
+        // Z turned from N (English menus) is too small next to the other
+        // capitals: drawn instead (Ż then gets its dot on that one)
+        if (!g_CutCodes.count('Z') && !g_Harvest.count('Z') && !DrawFontPath().empty())
+        {
+            glyphs.erase('Z');
+            if (!g_CutCodes.count(0x017B)) glyphs.erase(0x017B);
+        }
         g_Glyphs.swap(glyphs);
         g_Pics.swap(pics);
         g_Underline = underline;
