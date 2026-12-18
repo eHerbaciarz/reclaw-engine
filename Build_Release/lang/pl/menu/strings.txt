@@ -50,6 +50,10 @@ You lost! = Porażka
 Try again! = Spróbuj jeszcze raz!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
+Resolution = Rozdzielczość
+Default = Domyślna
+Changes at once; the view of the level stays the same. = Zmienia się od razu, widok planszy zostaje ten sam.
+The game starts at this resolution next time. = Gra uruchomi się w tej rozdzielczości przy następnym starcie.
 Preparing the music = Przygotowanie muzyki
 only at the first start = tylko przy pierwszym uruchomieniu
 
@@ -227,6 +231,13 @@ End Game = Zakończ grę
 Defeat = Pokonaj
 This level does not say which game level its graphics come from = Nie wiadomo, z którego poziomu gry ten poziom bierze grafiki
 (no LEVELx paths in the .WWD file). = (brak ścieżek LEVELx w pliku .WWD).
+There is only one version of the game = Jest tylko jedna wersja gry
+Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Inny język: włóż jego CLAW.REZ (i CLAW.FEC z filmami)
+"into " = "do folderu "
+" (en = English, de = German...)" = " (en = angielski, de = niemiecki...)"
+Then this option switches the language at once, menus too. = Potem ta opcja przełącza język od razu, razem z menu.
+Only the menu texts in another language: Interface language (below). = Same teksty menu w innym języku: Język interfejsu (niżej).
+Game language = Język gry
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = KODY
@@ -260,6 +271,7 @@ FRONT PLANE: OFF = PIERWSZY PLAN: NIE
 FONT: CLASSIC = FONT: KLASYCZNY
 FONT: SHADED = FONT: CIENIOWANY
 FONT: RECLAW = FONT: RECLAW
+RESOLUTION = ROZDZIELCZOŚĆ
 FULLSCREEN: ON = PEŁNY EKRAN: TAK
 FULLSCREEN: OFF = PEŁNY EKRAN: NIE
 SUBTITLES: ON = NAPISY: TAK
@@ -289,6 +301,16 @@ GAME LANGUAGE: ITALIAN = JĘZYK GRY: WŁOSKI
 GAME LANGUAGE: PORTUGUESE = JĘZYK GRY: PORTUGALSKI
 GAME LANGUAGE: RUSSIAN = JĘZYK GRY: ROSYJSKI
 GAME LANGUAGE: JAPANESE = JĘZYK GRY: JAPOŃSKI
+INTERFACE LANGUAGE: AS THE GAME = JĘZYK INTERFEJSU: JAK GRA
+INTERFACE LANGUAGE: POLISH = JĘZYK INTERFEJSU: POLSKI
+INTERFACE LANGUAGE: ENGLISH = JĘZYK INTERFEJSU: ANGIELSKI
+INTERFACE LANGUAGE: GERMAN = JĘZYK INTERFEJSU: NIEMIECKI
+INTERFACE LANGUAGE: FRENCH = JĘZYK INTERFEJSU: FRANCUSKI
+INTERFACE LANGUAGE: SPANISH = JĘZYK INTERFEJSU: HISZPAŃSKI
+INTERFACE LANGUAGE: ITALIAN = JĘZYK INTERFEJSU: WŁOSKI
+INTERFACE LANGUAGE: PORTUGUESE = JĘZYK INTERFEJSU: PORTUGALSKI
+INTERFACE LANGUAGE: RUSSIAN = JĘZYK INTERFEJSU: ROSYJSKI
+INTERFACE LANGUAGE: JAPANESE = JĘZYK INTERFEJSU: JAPOŃSKI
 SUBTITLE LANGUAGE: AS THE GAME = JĘZYK NAPISÓW: JAK GRA
 SUBTITLE LANGUAGE: POLISH = JĘZYK NAPISÓW: POLSKI
 SUBTITLE LANGUAGE: ENGLISH = JĘZYK NAPISÓW: ANGIELSKI

@@ -50,6 +50,10 @@ You lost! = Вы проиграли!
 Try again! = Попробуйте ещё раз!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
+Resolution = Разрешение
+Default = По умолчанию
+Changes at once; the view of the level stays the same. = Меняется сразу; вид уровня остаётся тем же.
+The game starts at this resolution next time. = В следующий раз игра запустится в этом разрешении.
 Preparing the music = Подготовка музыки
 only at the first start = только при первом запуске
 
@@ -227,6 +231,13 @@ End Game = Закончить игру
 Defeat = Победите
 This level does not say which game level its graphics come from = Уровень не указывает, из какого уровня игры взята его графика
 (no LEVELx paths in the .WWD file). = (в файле .WWD нет путей LEVELx).
+There is only one version of the game = Есть только одна версия игры
+Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Другой язык: положите его CLAW.REZ (и CLAW.FEC с видео)
+"into " = "в папку "
+" (en = English, de = German...)" = " (en = английский, de = немецкий...)"
+Then this option switches the language at once, menus too. = Тогда эта опция сразу меняет язык, вместе с меню.
+Only the menu texts in another language: Interface language (below). = Только тексты меню на другом языке: язык интерфейса (ниже).
+Game language = Язык игры
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = Коды
@@ -260,6 +271,7 @@ FRONT PLANE: OFF = Передний план: выкл
 FONT: CLASSIC = Шрифт: классический
 FONT: SHADED = Шрифт: с тенью
 FONT: RECLAW = Шрифт: ReClaw
+RESOLUTION = Разрешение
 FULLSCREEN: ON = Полный экран: вкл
 FULLSCREEN: OFF = Полный экран: выкл
 SUBTITLES: ON = Субтитры: вкл
@@ -289,6 +301,16 @@ GAME LANGUAGE: ITALIAN = Язык игры: итальянский
 GAME LANGUAGE: PORTUGUESE = Язык игры: португальский
 GAME LANGUAGE: RUSSIAN = Язык игры: русский
 GAME LANGUAGE: JAPANESE = Язык игры: японский
+INTERFACE LANGUAGE: AS THE GAME = Язык интерфейса: как в игре
+INTERFACE LANGUAGE: POLISH = Язык интерфейса: польский
+INTERFACE LANGUAGE: ENGLISH = Язык интерфейса: английский
+INTERFACE LANGUAGE: GERMAN = Язык интерфейса: немецкий
+INTERFACE LANGUAGE: FRENCH = Язык интерфейса: французский
+INTERFACE LANGUAGE: SPANISH = Язык интерфейса: испанский
+INTERFACE LANGUAGE: ITALIAN = Язык интерфейса: итальянский
+INTERFACE LANGUAGE: PORTUGUESE = Язык интерфейса: португальский
+INTERFACE LANGUAGE: RUSSIAN = Язык интерфейса: русский
+INTERFACE LANGUAGE: JAPANESE = Язык интерфейса: японский
 SUBTITLE LANGUAGE: AS THE GAME = Язык субтитров: как в игре
 SUBTITLE LANGUAGE: POLISH = Язык субтитров: польский
 SUBTITLE LANGUAGE: ENGLISH = Язык субтитров: английский

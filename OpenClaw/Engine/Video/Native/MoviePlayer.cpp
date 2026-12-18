@@ -632,9 +632,9 @@ namespace
         std::string base = Platform::RootDir() + "movies";
         if (!IsDir(base)) return "";
         // movies/<language>/ first (the movie language of Options > Language,
-        // else the game's), then movies/
+        // else the game data's: its dub), then movies/
         std::string lang = GameLanguages::MovieLanguage();
-        if (lang.empty()) lang = Lang::Code();
+        if (lang.empty()) lang = Lang::DataCode();
         std::vector<std::string> dirs;
         std::string sub = FindChild(base, lang);
         if (!sub.empty() && IsDir(sub)) dirs.push_back(sub);

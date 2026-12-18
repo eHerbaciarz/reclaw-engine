@@ -292,11 +292,17 @@ namespace GameLanguages
         if (setting == "game")
         {
             for (const Entry& e : g_Languages) out.push_back(e.code);
-            if (out.empty()) out.push_back(Lang::Code());
+            if (out.empty()) out.push_back(Lang::DataCode());
             return out;
         }
         out.push_back("auto");
         std::vector<std::string> codes(std::begin(kKnownCodes), std::end(kKnownCodes));
+        if (setting == "interface")
+        {
+            // the port's texts: every language with lang/<code>/menu/strings.txt
+            for (const std::string& c : codes) if (Lang::HasTexts(c)) out.push_back(c);
+            return out;
+        }
         for (const Entry& e : g_Languages)
             if (std::find(codes.begin(), codes.end(), e.code) == codes.end()) codes.push_back(e.code);
         if (setting == "movies") codes.insert(codes.end(), std::begin(kMovieOnlyCodes), std::end(kMovieOnlyCodes));
@@ -312,9 +318,10 @@ namespace GameLanguages
         if (setting == "game")
         {
             std::string chosen = g_pApp && g_pApp->GetGameConfig() ? Lower(g_pApp->GetGameConfig()->language) : g_Current;
-            if (chosen.empty() || chosen == "auto") chosen = g_Current.empty() ? Lang::Code() : g_Current;
+            if (chosen.empty() || chosen == "auto") chosen = g_Current.empty() ? Lang::DataCode() : g_Current;
             return chosen;
         }
+        if (setting == "interface") return Lang::InterfaceChoice();
         std::string c = Lower(PortSettings::GetString(SettingKey(setting), "auto"));
         // a language whose files are gone: as the game again
         std::vector<std::string> all = Choices(setting);
@@ -333,6 +340,12 @@ namespace GameLanguages
         if (setting == "game")
         {
             if (!SwitchNow(next)) Choose(next);   // (could not open it: on the next start)
+            return;
+        }
+        if (setting == "interface")
+        {
+            Lang::SetInterface(next);
+            Subtitles::LanguageChanged();   // (subtitles "as the game" follow the texts)
             return;
         }
         PortSettings::SetString(SettingKey(setting), next);

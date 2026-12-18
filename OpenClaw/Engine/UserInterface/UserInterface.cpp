@@ -189,7 +189,7 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem, std::strin
     for (size_t pos; (pos = imagePath.find("{platform}")) != std::string::npos;)
         imagePath.replace(pos, 10, Platform::ControlsStyle());
     for (size_t pos; (pos = imagePath.find("{lang}")) != std::string::npos;)
-        imagePath.replace(pos, 6, Lang::Get() == Lang::Polish ? "pl" : "en");
+        imagePath.replace(pos, 6, Lang::Get() == Lang::Polish ? "pl" : "en");   // (texts of the port: its language)
 
     // Transform to lowercase to support all naming conventions
     std::transform(imagePath.begin(), imagePath.end(), imagePath.begin(), (int(*)(int)) std::tolower);
@@ -2570,7 +2570,24 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         const char* t = Lang::Code() == "pl" ? pFontElem->GetText() : pFontElem->Attribute("en");
         usesGameFont = t && GameFont::Available();
         // menus with small letters lack some letters: then the pictures stay
-        if (usesGameFont && GameFont::MixedCase()) usesGameFont = GameFont::Covers(Lang::Tr(t, t));
+        // (texts in another language than the game data: the ordinary font below)
+        if (usesGameFont && GameFont::MixedCase() && !Lang::Mismatch()) usesGameFont = GameFont::Covers(Lang::Tr(t, t));
+        if (t && Lang::Mismatch()) usesGameFont = true;
+    }
+    // Texts in another language than the game data (Options > Language >
+    // interface): the release's pictures say the wrong thing, so an item
+    // with a known picture text is drawn in letters (the game's ones when
+    // it has all of them, else an ordinary font)
+    std::string pictureText;
+    if (!usesGameFont && Lang::Mismatch())
+    {
+        if (TiXmlElement* pImgElem = pElem->FirstChildElement("InactiveImage"))
+            if (pImgElem->GetText())
+                if (const char* t = MenuFont::PictureText(pImgElem->GetText(), Lang::Code() == "pl"))
+                {
+                    pictureText = t;
+                    usesGameFont = true;
+                }
     }
     if (!usesGameFont)
     {
@@ -2606,19 +2623,22 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     // Polish release the item is drawn in the game's own menu letters instead
     // of the pictures above. <GameFontUnderline>: letter to underline (default
     // 0, -1 none, -2 all).
-    if (TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText"))
+    // The element's text is Polish; en="..." gives the English one (items
+    // without it keep their pictures in the English release). Other
+    // languages: the English text through lang/<code>/menu/strings.txt (the
+    // English one when it is not translated). pictureText: the text of a
+    // picture item, see above.
+    if (pElem->FirstChildElement("GameFontText") || !pictureText.empty())
     {
-        // The element's text is Polish; en="..." gives the English one (items
-        // without it keep their pictures in the English release). Other
-        // languages: the English text through lang/<code>/menu/strings.txt
-        // (the English one when it is not translated).
+        TiXmlElement* pFontElem = pElem->FirstChildElement("GameFontText");
         std::string translated;
-        const char* fontText = pFontElem->GetText();
-        if (Lang::Code() != "pl")
+        const char* fontText = pFontElem ? pFontElem->GetText() : nullptr;
+        if (pFontElem && Lang::Code() != "pl")
         {
             fontText = pFontElem->Attribute("en");
             if (fontText && Lang::Code() != "en") fontText = (translated = Lang::Tr(fontText, fontText)).c_str();
         }
+        if (!pFontElem) fontText = pictureText.c_str();
         if (fontText && GameFont::Available())
         {
             int underline = 0;

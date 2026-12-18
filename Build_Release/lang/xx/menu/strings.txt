@@ -50,6 +50,10 @@ You lost! =
 Try again! =
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
+Resolution =
+Default =
+Changes at once; the view of the level stays the same. =
+The game starts at this resolution next time. =
 Preparing the music =
 only at the first start =
 
@@ -227,6 +231,13 @@ End Game =
 Defeat =
 This level does not say which game level its graphics come from =
 (no LEVELx paths in the .WWD file). =
+There is only one version of the game =
+Another language: put its CLAW.REZ (and CLAW.FEC with the movies) =
+"into " =
+" (en = English, de = German...)" =
+Then this option switches the language at once, menus too. =
+Only the menu texts in another language: Interface language (below). =
+Game language =
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS =
@@ -260,6 +271,7 @@ FRONT PLANE: OFF =
 FONT: CLASSIC =
 FONT: SHADED =
 FONT: RECLAW =
+RESOLUTION =
 FULLSCREEN: ON =
 FULLSCREEN: OFF =
 SUBTITLES: ON =
@@ -289,6 +301,16 @@ GAME LANGUAGE: ITALIAN =
 GAME LANGUAGE: PORTUGUESE =
 GAME LANGUAGE: RUSSIAN =
 GAME LANGUAGE: JAPANESE =
+INTERFACE LANGUAGE: AS THE GAME =
+INTERFACE LANGUAGE: POLISH =
+INTERFACE LANGUAGE: ENGLISH =
+INTERFACE LANGUAGE: GERMAN =
+INTERFACE LANGUAGE: FRENCH =
+INTERFACE LANGUAGE: SPANISH =
+INTERFACE LANGUAGE: ITALIAN =
+INTERFACE LANGUAGE: PORTUGUESE =
+INTERFACE LANGUAGE: RUSSIAN =
+INTERFACE LANGUAGE: JAPANESE =
 SUBTITLE LANGUAGE: AS THE GAME =
 SUBTITLE LANGUAGE: POLISH =
 SUBTITLE LANGUAGE: ENGLISH =

@@ -50,6 +50,10 @@ You lost! = Hai perso!
 Try again! = Riprova!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
+Resolution = Risoluzione
+Default = Predefinita
+Changes at once; the view of the level stays the same. = Cambia subito; la vista del livello resta la stessa.
+The game starts at this resolution next time. = Il gioco partirà con questa risoluzione la prossima volta.
 Preparing the music = Preparazione della musica
 only at the first start = solo al primo avvio
 
@@ -227,6 +231,13 @@ End Game = Termina partita
 Defeat = Sconfiggi
 This level does not say which game level its graphics come from = Questo livello non indica da quale livello del gioco provenga la grafica
 (no LEVELx paths in the .WWD file). = (nessun percorso LEVELx nel file .WWD).
+There is only one version of the game = C'è una sola versione del gioco
+Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Altra lingua: metti il suo CLAW.REZ (e CLAW.FEC con i filmati)
+"into " = "in "
+" (en = English, de = German...)" = " (en = inglese, de = tedesco...)"
+Then this option switches the language at once, menus too. = Allora questa opzione cambia subito la lingua, anche dei menu.
+Only the menu texts in another language: Interface language (below). = Solo i testi dei menu in un'altra lingua: lingua dell'interfaccia (sotto).
+Game language = Lingua del gioco
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = TRUCCHI
@@ -260,6 +271,7 @@ FRONT PLANE: OFF = PRIMO PIANO: NO
 FONT: CLASSIC = CARATTERE: CLASSICO
 FONT: SHADED = CARATTERE: OMBREGGIATO
 FONT: RECLAW = CARATTERE: RECLAW
+RESOLUTION = RISOLUZIONE
 FULLSCREEN: ON = SCHERMO INTERO: SÌ
 FULLSCREEN: OFF = SCHERMO INTERO: NO
 SUBTITLES: ON = SOTTOTITOLI: SÌ
@@ -289,6 +301,16 @@ GAME LANGUAGE: ITALIAN = LINGUA DEL GIOCO: ITALIANO
 GAME LANGUAGE: PORTUGUESE = LINGUA DEL GIOCO: PORTOGHESE
 GAME LANGUAGE: RUSSIAN = LINGUA DEL GIOCO: RUSSO
 GAME LANGUAGE: JAPANESE = LINGUA DEL GIOCO: GIAPPONESE
+INTERFACE LANGUAGE: AS THE GAME = LINGUA DELL'INTERFACCIA: COME IL GIOCO
+INTERFACE LANGUAGE: POLISH = LINGUA DELL'INTERFACCIA: POLACCO
+INTERFACE LANGUAGE: ENGLISH = LINGUA DELL'INTERFACCIA: INGLESE
+INTERFACE LANGUAGE: GERMAN = LINGUA DELL'INTERFACCIA: TEDESCO
+INTERFACE LANGUAGE: FRENCH = LINGUA DELL'INTERFACCIA: FRANCESE
+INTERFACE LANGUAGE: SPANISH = LINGUA DELL'INTERFACCIA: SPAGNOLO
+INTERFACE LANGUAGE: ITALIAN = LINGUA DELL'INTERFACCIA: ITALIANO
+INTERFACE LANGUAGE: PORTUGUESE = LINGUA DELL'INTERFACCIA: PORTOGHESE
+INTERFACE LANGUAGE: RUSSIAN = LINGUA DELL'INTERFACCIA: RUSSO
+INTERFACE LANGUAGE: JAPANESE = LINGUA DELL'INTERFACCIA: GIAPPONESE
 SUBTITLE LANGUAGE: AS THE GAME = LINGUA DEI SOTTOTITOLI: COME IL GIOCO
 SUBTITLE LANGUAGE: POLISH = LINGUA DEI SOTTOTITOLI: POLACCO
 SUBTITLE LANGUAGE: ENGLISH = LINGUA DEI SOTTOTITOLI: INGLESE

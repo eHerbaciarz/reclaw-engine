@@ -588,12 +588,12 @@ namespace
             g_Tried = false;
             return;
         }
-        if (Lang::Code() == "pl")
+        if (Lang::DataCode() == "pl")
         {
             kSources = kSourcesPl; kSourceCount = (int)(sizeof(kSourcesPl) / sizeof(kSourcesPl[0]));
             kGlyphs = kGlyphsPl; kGlyphCount = (int)(sizeof(kGlyphsPl) / sizeof(kGlyphsPl[0]));
         }
-        else if (Lang::Code() == "en" || Lang::Code() == "jp" || Lang::Code() == "ja")
+        else if (Lang::DataCode() == "en" || Lang::DataCode() == "jp" || Lang::DataCode() == "ja")
         {
             kSources = kSourcesEn; kSourceCount = (int)(sizeof(kSourcesEn) / sizeof(kSourcesEn[0]));
             kGlyphs = kGlyphsEn; kGlyphCount = (int)(sizeof(kGlyphsEn) / sizeof(kGlyphsEn[0]));
@@ -601,7 +601,7 @@ namespace
             kUnderlineSource = 9;   // the O of OPTIONS
             kUnderlineX0 = 5; kUnderlineX1 = 31;
         }
-        else if (Lang::Code() == "de")
+        else if (Lang::DataCode() == "de")
         {
             kSources = kSourcesDe; kSourceCount = (int)(sizeof(kSourcesDe) / sizeof(kSourcesDe[0]));
             kGlyphs = kGlyphsDe; kGlyphCount = (int)(sizeof(kGlyphsDe) / sizeof(kGlyphsDe[0]));
@@ -609,9 +609,9 @@ namespace
             kUnderlineSource = 3;   // (the German pictures have no underline)
             kUnderlineX0 = 121; kUnderlineX1 = 141;
         }
-        else if (Lang::Code() == "es" || Lang::Code() == "pt" || Lang::Code() == "ru")
+        else if (Lang::DataCode() == "es" || Lang::DataCode() == "pt" || Lang::DataCode() == "ru")
         {
-            const std::string code = Lang::Code();
+            const std::string code = Lang::DataCode();
             if (code == "es")
             {
                 kSources = kSourcesEs; kSourceCount = (int)(sizeof(kSourcesEs) / sizeof(kSourcesEs[0]));
@@ -634,10 +634,10 @@ namespace
         }
         else
         {
-            LOG_WARNING("GameFont: no menu letters for language " + Lang::Code());
+            LOG_WARNING("GameFont: no menu letters for language " + Lang::DataCode());
             return;
         }
-        LOG_WARNING("GameFont: building the menu letters (" + Lang::Code() + ")");
+        LOG_WARNING("GameFont: building the menu letters (" + Lang::DataCode() + ")");
         g_Pics.resize(kSourceCount);
         for (int i = 0; i < kSourceCount; ++i)
         {
@@ -1388,6 +1388,9 @@ namespace GameFont
         // Menus with small letters lack some letters altogether: no text
         // with holes in it (the callers use an ordinary font then).
         if (g_MixedCase && !Covers(utf8)) return false;
+        // Texts in another language than the game data (Options > Language >
+        // interface): only when the release's letters have all of them
+        if (Lang::Mismatch() && !Covers(utf8)) return false;
 
         // Lines of glyph codes.
         std::vector<std::vector<uint32_t>> lines(1);
@@ -1584,10 +1587,19 @@ namespace GameFont
     bool Covers(const std::string& utf8)
     {
         if (!Available()) return false;
+        // Texts in another language than the game data: a marked letter
+        // must be there itself (no Ą drawn as A, no Ü as U)
+        const bool strict = Lang::Mismatch();
         for (uint32_t cp : Decode(utf8))
         {
             if (cp == ' ' || cp == '|' || cp == '\n') continue;
-            if (FindGlyph(cp)) continue;
+            if (const Glyph* g = FindGlyph(cp))
+            {
+                if (!strict || BaseLetter(cp) == cp || cp == 0x0451 || cp == 0x0401) continue;
+                uint32_t o = g_MixedCase ? OtherCase(cp) : 0;
+                if (g_Glyphs.count(cp) || (o && g_Glyphs.count(o))) continue;
+                (void)g;
+            }
             return false;
         }
         return true;
