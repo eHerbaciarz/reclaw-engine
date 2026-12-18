@@ -108,6 +108,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Zremasterowane filmy na każdej platformie: `movies/movie_XX.mp4` (H.264+AAC), `.avi` (Xvid+MP3, jak w Crazy Hooku), `.mpg` (MPEG-1); FFmpeg w buildach CI (atomowe operacje dla FFmpeg na PS2); na PS2 znów filmy i strona „Odtwórz film” – zbyt ciężkie formaty zablokujemy po testach | 258cca7, 3209276, f7dfde7 |
 | [ ] | PS4: naprawione budowanie (Minimap.cpp, biblioteki Vorbis) | 3209276, f7dfde7 |
 | [ ] | Filmy: przyciski sprawdzane w każdej klatce (na PS2 filmu nie dało się pominąć); PS2/DC: obraz filmu w 16-bitowym formacie renderera zamiast konwersji SDL, spóźnione klatki pomijane, linia w logu o tempie filmu; w logu lista padów; bez smugi na lewej krawędzi filmu | cb484da, e932e27 |
+| [ ] | Filmy w folderach języków jak w Crazy Hooku: `movies/PL/`, `movies/EN/`… (wielkie litery też), pliki `CLAW0.avi`–`CLAW8.avi` = filmy 1–9 (logo z CLAW.FEC), brakujący plik = oryginał; `movies/RU-ALT/` jako „Russian Alternative” w przełączniku Język filmów | 99bcc20e |
 
 ## Menu i interfejs [wspólne]
 
@@ -151,6 +152,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Wczytywanie poziomu jak w oryginale: menu gaśnie (0,5 s), ekran wczytywania rozjaśnia się z czerni (0,75 s) i gaśnie po wczytaniu (0,27 s); pasek jak w oryginale (180×10, ciemnoczerwony na czarnym); wałek odsłaniający poziom pokazuje dalszy kawałek poziomu w lustrze, ze światłem pośrodku (bez zdublowanych pasów) | 2e0a869 |
 | [ ] | Wałek otwierający poziom: obraz na wałku w pełnej wielkości przy pełnym ekranie (był pomniejszony, bo zrzut poziomu miał rozmiar okna); w reclaw.log linia „Level opening: …” z rozmiarami | 3764620 |
 | [ ] | Wałek rusza dopiero, gdy Claw stoi (poziom działa chwilę za czarnym ekranem, ~10 klatek) – na wałku nie ma już Clawa w pozie wspinania / spadania | b65a167d |
+| [ ] | Opcje → Język → Język interfejsu: teksty portu (menu, komunikaty, napisy „jak gra”) w innym języku niż dane gry, przy jednym CLAW.REZ; napisy w menu literami z gry, gdy wydanie ma wszystkie litery, inaczej zwykłym fontem; grafika, głosy, ekrany wczytywania i filmy „jak gra” zostają z REZ. Przy okazji: klucz `" (en = English…)"` w strings.txt znów czytany (miał „ = ” w środku) i przetłumaczone teksty rozdzielczości / „jedna wersja gry” | fa25c425 |
 
 ## Windows / macOS [PC]
 
@@ -235,4 +237,3 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | Skrypty: oryginał z builds\crazyhook-windows, ps-test → ps2-test | c6798a7 |
 | [ ] | Skrypty: paczka Windows szukana w buildach danej gałęzi (wcześniej starsze gałęzie ginęły za 50 najnowszymi paczkami); komunikat, gdy Windows się nie zbudował | f235370 |
 | [ ] | Nowy zestaw skryptów testowych (main / main-test / experimental, Switch / PS2 / Dreamcast) i gałęzie claw-main-test, claw-switch, claw-dreamcast | 3f5ab16, 328a568 |
-| [ ] | Filmy w folderach języków jak w Crazy Hooku: `movies/PL/`, `movies/EN/`… (wielkie litery też), pliki `CLAW0.avi`–`CLAW8.avi` = filmy 1–9 (logo z CLAW.FEC), brakujący plik = oryginał; `movies/RU-ALT/` jako „Russian Alternative” w przełączniku Język filmów | 99bcc20e |
