@@ -1656,8 +1656,12 @@ std::string BaseGameApp::Resolution() {
 
 void BaseGameApp::RunResolutionMenu() {
 #if defined(RECLAW_DESKTOP_FULLSCREEN)
-  static const char* kSizes[] = { "640x480", "800x600", "1024x768", "1280x720", "1280x960",
-                                  "1366x768", "1600x900", "1600x1200", "1920x1080", "2560x1440" };
+  // the sizes of the chosen Graphics > Aspect: classic 4:3, widescreen 16:9
+  static const std::vector<const char*> kClassic = { "640x480", "800x600", "1024x768", "1152x864",
+                                                     "1280x960", "1400x1050", "1600x1200", "1920x1440" };
+  static const std::vector<const char*> kWide = { "1024x576", "1280x720", "1366x768", "1600x900",
+                                                  "1920x1080", "2560x1440" };
+  const std::vector<const char*>& kSizes = AspectClassic() ? kClassic : kWide;
   const std::string current = Resolution();
   const std::string configSize = ToStr(m_ConfigWindowWidth) + "x" + ToStr(m_ConfigWindowHeight);
   RaceUi::ListScreen s;
