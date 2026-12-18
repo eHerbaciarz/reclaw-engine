@@ -3708,21 +3708,6 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <Name>LANG_INTERFACE_RU-ALT</Name>
-            <GameFontText en="INTERFACE LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK INTERFEJSU: ROSYJSKI ALTERNATYWNY</GameFontText>
-            <GameFontScale>80</GameFontScale>
-            <Type>Button</Type>
-            <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
-            <VisibilityCondition>
-                <ConditionType>LanguageChoice:interface:ru-alt</ConditionType>
-            </VisibilityCondition>
-            <GeneratedEvent>
-                <Type>CycleLanguage</Type>
-                <Setting>interface</Setting>
-            </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
             <Name>LANG_INTERFACE_JP</Name>
             <GameFontText en="INTERFACE LANGUAGE: JAPANESE">JĘZYK INTERFEJSU: JAPOŃSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
