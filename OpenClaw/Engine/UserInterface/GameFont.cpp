@@ -5,14 +5,20 @@
 #include <cstdint>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <vector>
 
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_ttf.h>
 
 #include "../GameApp/BaseGameApp.h"
 #include "../Graphics2D/Image.h"
 #include "../Resource/ResourceMgr.h"
 #include "../Resource/ResourceCache.h"
+#include "../Resource/ResourceDirectory.h"
+#include "../GameApp/GameLanguages.h"
+#include "../Platform/Platform.h"
+#include "../Resource/Miniz.h"
 #include "Lang.h"
 
 namespace
@@ -572,28 +578,58 @@ namespace
         return it != g_Glyphs.end() && it->second.w > 0;
     }
 
+    // Another release's data (GameFont: letters the release in use lacks,
+    // see Harvest()): pictures are read from it instead of the game's
+    IResourceFile* g_pAltFile = nullptr;
+
+    bool ReadPic(const std::string& path, Pic& pic)
+    {
+        if (g_pAltFile)
+        {
+            Resource r(path);
+            const int32 size = g_pAltFile->VGetRawResourceSize(&r);
+            if (size <= 0) return false;
+            std::vector<char> buf((size_t)size);
+            if (g_pAltFile->VGetRawResource(&r, buf.data()) != size) return false;
+            return DecodePcx(buf.data(), (size_t)size, pic);
+        }
+        if (!g_pApp || !g_pApp->GetResourceMgr()) return false;
+        Resource res(path);
+        shared_ptr<ResourceHandle> h = g_pApp->GetResourceMgr()->VGetHandle(&res);
+        return h && h->GetDataBuffer() && DecodePcx(h->GetDataBuffer(), h->GetSize(), pic);
+    }
+
     int TopRow(const Glyph& g)
     {
         auto parts = RowParts(g);
         return parts.empty() ? kAbove : parts.front().first;
     }
 
-    void Build()
+    // Letters of the release in use cut from its pictures (the others were
+    // put together from them, and a real one of another release is better)
+    std::map<uint32_t, int> g_CutCodes;
+
+    // the letters of the other releases the player has (after Build())
+    void Harvest(const std::string& mainCode);
+
+    // code: the release (its tables of letters); harvest: only the letters
+    // cut from its pictures (another release's, for Harvest())
+    void Build(const std::string& code, bool harvest)
     {
         g_Tried = true;
-        if (!g_pApp || !g_pApp->GetResourceMgr())
+        if (!g_pAltFile && (!g_pApp || !g_pApp->GetResourceMgr()))
         {
             // too early (no resources yet): try again on the next call
             LOG_WARNING("GameFont: resources not ready yet");
             g_Tried = false;
             return;
         }
-        if (Lang::DataCode() == "pl")
+        if (code == "pl")
         {
             kSources = kSourcesPl; kSourceCount = (int)(sizeof(kSourcesPl) / sizeof(kSourcesPl[0]));
             kGlyphs = kGlyphsPl; kGlyphCount = (int)(sizeof(kGlyphsPl) / sizeof(kGlyphsPl[0]));
         }
-        else if (Lang::DataCode() == "en" || Lang::DataCode() == "jp" || Lang::DataCode() == "ja")
+        else if (code == "en" || code == "jp" || code == "ja")
         {
             kSources = kSourcesEn; kSourceCount = (int)(sizeof(kSourcesEn) / sizeof(kSourcesEn[0]));
             kGlyphs = kGlyphsEn; kGlyphCount = (int)(sizeof(kGlyphsEn) / sizeof(kGlyphsEn[0]));
@@ -601,7 +637,7 @@ namespace
             kUnderlineSource = 9;   // the O of OPTIONS
             kUnderlineX0 = 5; kUnderlineX1 = 31;
         }
-        else if (Lang::DataCode() == "de")
+        else if (code == "de")
         {
             kSources = kSourcesDe; kSourceCount = (int)(sizeof(kSourcesDe) / sizeof(kSourcesDe[0]));
             kGlyphs = kGlyphsDe; kGlyphCount = (int)(sizeof(kGlyphsDe) / sizeof(kGlyphsDe[0]));
@@ -609,9 +645,8 @@ namespace
             kUnderlineSource = 3;   // (the German pictures have no underline)
             kUnderlineX0 = 121; kUnderlineX1 = 141;
         }
-        else if (Lang::DataCode() == "es" || Lang::DataCode() == "pt" || Lang::DataCode() == "ru")
+        else if (code == "es" || code == "pt" || code == "ru")
         {
-            const std::string code = Lang::DataCode();
             if (code == "es")
             {
                 kSources = kSourcesEs; kSourceCount = (int)(sizeof(kSourcesEs) / sizeof(kSourcesEs[0]));
@@ -634,10 +669,10 @@ namespace
         }
         else
         {
-            LOG_WARNING("GameFont: no menu letters for language " + Lang::DataCode());
+            LOG_WARNING("GameFont: no menu letters for language " + code);
             return;
         }
-        LOG_WARNING("GameFont: building the menu letters (" + Lang::DataCode() + ")");
+        LOG_WARNING("GameFont: building the menu letters (" + code + ")");
         g_Pics.resize(kSourceCount);
         for (int i = 0; i < kSourceCount; ++i)
         {
@@ -645,11 +680,8 @@ namespace
             // letters from the pictures it shares with the English release
             if (kSources == kSourcesEn)
             {
-                Resource probe(kSources[i].path);
-                shared_ptr<ResourceHandle> ph = g_pApp->GetResourceMgr()->VGetHandle(&probe);
                 Pic pp;
-                if (ph && ph->GetDataBuffer() && DecodePcx(ph->GetDataBuffer(), ph->GetSize(), pp) &&
-                    (pp.w != kSources[i].w || pp.h != kSources[i].h))
+                if (ReadPic(kSources[i].path, pp) && (pp.w != kSources[i].w || pp.h != kSources[i].h))
                 {
                     LOG_WARNING(std::string("GameFont: English menus of another release (") + kSources[i].path + "), shared pictures only");
                     kSources = kSourcesEnShared; kSourceCount = (int)(sizeof(kSourcesEnShared) / sizeof(kSourcesEnShared[0]));
@@ -661,9 +693,7 @@ namespace
                     continue;
                 }
             }
-            Resource res(kSources[i].path);
-            shared_ptr<ResourceHandle> h = g_pApp->GetResourceMgr()->VGetHandle(&res);
-            if (!h || !h->GetDataBuffer() || !DecodePcx(h->GetDataBuffer(), h->GetSize(), g_Pics[i]))
+            if (!ReadPic(kSources[i].path, g_Pics[i]))
             {
                 LOG_WARNING(std::string("GameFont: cannot read ") + kSources[i].path);
                 return;
@@ -683,6 +713,15 @@ namespace
             bool below = g_MixedCase || r.code == 'J' || r.code == 0x0118;
             g_Glyphs[r.code] = Cut(g_Pics[r.src], r.x0, r.x1, below);
             if (r.code != ':') RemoveSpecks(g_Glyphs[r.code], 8);
+            if (!harvest) g_CutCodes[r.code] = 1;
+        }
+        if (harvest && !g_MixedCase)
+        {
+            // another release: only the letters it really has
+            for (auto it = g_Glyphs.begin(); it != g_Glyphs.end();)
+                it = it->second.w > 0 ? std::next(it) : g_Glyphs.erase(it);
+            g_Ok = true;
+            return;
         }
 
         // Releases with small letters: the letters as they are. The shapes
@@ -703,6 +742,7 @@ namespace
             for (auto it = g_Glyphs.begin(); it != g_Glyphs.end();)
                 it = it->second.w > 0 ? std::next(it) : g_Glyphs.erase(it);
             g_Ok = true;
+            if (!harvest) Harvest(code);
             LOG_WARNING("GameFont: menu letters of the game ready, small letters too (" + ToStr((int)g_Glyphs.size()) + ")");
             return;
         }
@@ -1051,10 +1091,8 @@ namespace
             for (int d = 1; d <= 10; ++d)
             {
                 const uint32_t code = d == 10 ? '0' : (uint32_t)('0' + d);
-                Resource res(kLevelPics[d - 1]);
-                shared_ptr<ResourceHandle> h = g_pApp->GetResourceMgr()->VGetHandle(&res);
                 Pic pic;
-                if (!h || !h->GetDataBuffer() || !DecodePcx(h->GetDataBuffer(), h->GetSize(), pic)) continue;
+                if (!ReadPic(kLevelPics[d - 1], pic)) continue;
                 // parts: runs of columns with lit pixels (the black-ish edging joins them)
                 auto lit = [&](int x, int y) {
                     const uint32_t c = pic.px[(size_t)y * pic.w + x];
@@ -1090,6 +1128,7 @@ namespace
                         g.px[(size_t)gy * g.w + x + 1] = pic.px[(size_t)sy * pic.w + sx];
                     }
                 g_Glyphs[code] = g;
+                if (!harvest) g_CutCodes[code] = 1;
                 ++made;
             }
             if (made) LOG_WARNING("GameFont: digits from the level list (" + ToStr(made) + ")");
@@ -1121,6 +1160,7 @@ namespace
             it = it->second.w > 0 ? std::next(it) : g_Glyphs.erase(it);
 
         g_Ok = true;
+        if (!harvest) Harvest(code);
         LOG_WARNING("GameFont: menu letters of the game ready (" + ToStr((int)g_Glyphs.size()) + ")");
     }
 
@@ -1172,6 +1212,8 @@ namespace
         return 0;
     }
 
+    uint32_t Upper(uint32_t cp);
+
     std::vector<uint32_t> Decode(const std::string& s)
     {
         std::vector<uint32_t> out;
@@ -1192,28 +1234,565 @@ namespace
                 out.push_back(cp);
                 continue;
             }
-            // upper case
-            if (cp >= 'a' && cp <= 'z') cp -= 32;
-            switch (cp)
-            {
-                case 0x0105: cp = 0x0104; break;   // ą
-                case 0x0107: cp = 0x0106; break;   // ć
-                case 0x0119: cp = 0x0118; break;   // ę
-                case 0x0142: cp = 0x0141; break;   // ł (Ł made from L)
-                case 0x0144: cp = 0x0143; break;   // ń
-                case 0x00F3: cp = 0x00D3; break;   // ó
-                case 0x015B: cp = 0x015A; break;   // ś
-                case 0x017A: cp = 0x0179; break;   // ź
-                case 0x017C: cp = 0x017B; break;   // ż
-                case 0x00ED: cp = 0x00CD; break;   // í
-                case 0x00F6: cp = 0x00D6; break;   // ö
-                case 0x0161: cp = 0x0160; break;   // š
-                case 0x010D: cp = 0x010C; break;   // č
-                default: break;
-            }
+            // upper case (the menus of this release have capitals only)
+            cp = Upper(cp);
             out.push_back(cp);
         }
         return out;
+    }
+
+    // ------------------------------------------------------ the whole font
+    // The menus of a release have only the letters of its own texts. The
+    // rest (other languages' letters, accents, digits, punctuation) comes,
+    // the first time a text needs it, from:
+    //   1. another release in data/<code>/ that has the letter (the same
+    //      lettering, cut the same way - Harvest()),
+    //   2. the letter without its mark (from the game) with the mark drawn
+    //      on it (Ą = A + ogonek, Ü = U + two dots, Й = И + breve),
+    //   3. menufont.ttf (EB Garamond) shaded and coloured like the game's
+    //      letters: gold, lit from the top left, the right and lower edge
+    //      darker, a dark shadow to the lower right (Style, DrawStyled()).
+    // Nothing of the game's pictures ships with ReClaw: all of it is made
+    // from the player's own data, each start.
+    // (scripts: generated with Python's unicodedata - the letter without its mark)
+    const uint16_t kDecomp[][2] = {
+        { 0x00C0, 0x0041 }, { 0x00C1, 0x0041 }, { 0x00C2, 0x0041 }, { 0x00C3, 0x0041 }, { 0x00C4, 0x0041 },
+        { 0x00C5, 0x0041 }, { 0x00C7, 0x0043 }, { 0x00C8, 0x0045 }, { 0x00C9, 0x0045 }, { 0x00CA, 0x0045 },
+        { 0x00CB, 0x0045 }, { 0x00CC, 0x0049 }, { 0x00CD, 0x0049 }, { 0x00CE, 0x0049 }, { 0x00CF, 0x0049 },
+        { 0x00D1, 0x004E }, { 0x00D2, 0x004F }, { 0x00D3, 0x004F }, { 0x00D4, 0x004F }, { 0x00D5, 0x004F },
+        { 0x00D6, 0x004F }, { 0x00D8, 0x004F }, { 0x00D9, 0x0055 }, { 0x00DA, 0x0055 }, { 0x00DB, 0x0055 },
+        { 0x00DC, 0x0055 }, { 0x00DD, 0x0059 }, { 0x00E0, 0x0061 }, { 0x00E1, 0x0061 }, { 0x00E2, 0x0061 },
+        { 0x00E3, 0x0061 }, { 0x00E4, 0x0061 }, { 0x00E5, 0x0061 }, { 0x00E7, 0x0063 }, { 0x00E8, 0x0065 },
+        { 0x00E9, 0x0065 }, { 0x00EA, 0x0065 }, { 0x00EB, 0x0065 }, { 0x00EC, 0x0069 }, { 0x00ED, 0x0069 },
+        { 0x00EE, 0x0069 }, { 0x00EF, 0x0069 }, { 0x00F1, 0x006E }, { 0x00F2, 0x006F }, { 0x00F3, 0x006F },
+        { 0x00F4, 0x006F }, { 0x00F5, 0x006F }, { 0x00F6, 0x006F }, { 0x00F8, 0x006F }, { 0x00F9, 0x0075 },
+        { 0x00FA, 0x0075 }, { 0x00FB, 0x0075 }, { 0x00FC, 0x0075 }, { 0x00FD, 0x0079 }, { 0x00FF, 0x0079 },
+        { 0x0100, 0x0041 }, { 0x0101, 0x0061 }, { 0x0102, 0x0041 }, { 0x0103, 0x0061 }, { 0x0104, 0x0041 },
+        { 0x0105, 0x0061 }, { 0x0106, 0x0043 }, { 0x0107, 0x0063 }, { 0x0108, 0x0043 }, { 0x0109, 0x0063 },
+        { 0x010A, 0x0043 }, { 0x010B, 0x0063 }, { 0x010C, 0x0043 }, { 0x010D, 0x0063 }, { 0x010E, 0x0044 },
+        { 0x010F, 0x0064 }, { 0x0110, 0x0044 }, { 0x0111, 0x0064 }, { 0x0112, 0x0045 }, { 0x0113, 0x0065 },
+        { 0x0114, 0x0045 }, { 0x0115, 0x0065 }, { 0x0116, 0x0045 }, { 0x0117, 0x0065 }, { 0x0118, 0x0045 },
+        { 0x0119, 0x0065 }, { 0x011A, 0x0045 }, { 0x011B, 0x0065 }, { 0x011C, 0x0047 }, { 0x011D, 0x0067 },
+        { 0x011E, 0x0047 }, { 0x011F, 0x0067 }, { 0x0120, 0x0047 }, { 0x0121, 0x0067 }, { 0x0122, 0x0047 },
+        { 0x0123, 0x0067 }, { 0x0124, 0x0048 }, { 0x0125, 0x0068 }, { 0x0126, 0x0048 }, { 0x0127, 0x0068 },
+        { 0x0128, 0x0049 }, { 0x0129, 0x0069 }, { 0x012A, 0x0049 }, { 0x012B, 0x0069 }, { 0x012C, 0x0049 },
+        { 0x012D, 0x0069 }, { 0x012E, 0x0049 }, { 0x012F, 0x0069 }, { 0x0130, 0x0049 }, { 0x0134, 0x004A },
+        { 0x0135, 0x006A }, { 0x0136, 0x004B }, { 0x0137, 0x006B }, { 0x0139, 0x004C }, { 0x013A, 0x006C },
+        { 0x013B, 0x004C }, { 0x013C, 0x006C }, { 0x013D, 0x004C }, { 0x013E, 0x006C }, { 0x013F, 0x004C },
+        { 0x0140, 0x006C }, { 0x0141, 0x004C }, { 0x0142, 0x006C }, { 0x0143, 0x004E }, { 0x0144, 0x006E },
+        { 0x0145, 0x004E }, { 0x0146, 0x006E }, { 0x0147, 0x004E }, { 0x0148, 0x006E }, { 0x014C, 0x004F },
+        { 0x014D, 0x006F }, { 0x014E, 0x004F }, { 0x014F, 0x006F }, { 0x0150, 0x004F }, { 0x0151, 0x006F },
+        { 0x0154, 0x0052 }, { 0x0155, 0x0072 }, { 0x0156, 0x0052 }, { 0x0157, 0x0072 }, { 0x0158, 0x0052 },
+        { 0x0159, 0x0072 }, { 0x015A, 0x0053 }, { 0x015B, 0x0073 }, { 0x015C, 0x0053 }, { 0x015D, 0x0073 },
+        { 0x015E, 0x0053 }, { 0x015F, 0x0073 }, { 0x0160, 0x0053 }, { 0x0161, 0x0073 }, { 0x0162, 0x0054 },
+        { 0x0163, 0x0074 }, { 0x0164, 0x0054 }, { 0x0165, 0x0074 }, { 0x0166, 0x0054 }, { 0x0167, 0x0074 },
+        { 0x0168, 0x0055 }, { 0x0169, 0x0075 }, { 0x016A, 0x0055 }, { 0x016B, 0x0075 }, { 0x016C, 0x0055 },
+        { 0x016D, 0x0075 }, { 0x016E, 0x0055 }, { 0x016F, 0x0075 }, { 0x0170, 0x0055 }, { 0x0171, 0x0075 },
+        { 0x0172, 0x0055 }, { 0x0173, 0x0075 }, { 0x0174, 0x0057 }, { 0x0175, 0x0077 }, { 0x0176, 0x0059 },
+        { 0x0177, 0x0079 }, { 0x0178, 0x0059 }, { 0x0179, 0x005A }, { 0x017A, 0x007A }, { 0x017B, 0x005A },
+        { 0x017C, 0x007A }, { 0x017D, 0x005A }, { 0x017E, 0x007A }, { 0x0400, 0x0415 }, { 0x0401, 0x0415 },
+        { 0x0403, 0x0413 }, { 0x0407, 0x0406 }, { 0x040C, 0x041A }, { 0x040D, 0x0418 }, { 0x040E, 0x0423 },
+        { 0x0419, 0x0418 }, { 0x0439, 0x0438 }, { 0x0450, 0x0435 }, { 0x0451, 0x0435 }, { 0x0453, 0x0433 },
+        { 0x0457, 0x0456 }, { 0x045C, 0x043A }, { 0x045D, 0x0438 }, { 0x045E, 0x0443 },
+    };
+
+    uint32_t DecompBase(uint32_t cp)
+    {
+        for (const auto& d : kDecomp) if (d[0] == cp) return d[1];
+        return 0;
+    }
+
+    const Glyph* FindGlyph(uint32_t cp);
+
+    // Letters of the other releases the player has (data/<code>/).
+    std::map<uint32_t, Glyph> g_Harvest;
+    bool g_HarvestDone = false;
+
+    // Rows from the top of a capital to the baseline (0: no capital).
+    int CapHeightOf(const std::map<uint32_t, Glyph>& m)
+    {
+        for (uint32_t c : { (uint32_t)'O', (uint32_t)'H', (uint32_t)'N', (uint32_t)'E', (uint32_t)'C', 0x041Eu, 0x041Du })
+        {
+            auto it = m.find(c);
+            if (it != m.end() && it->second.w > 0) return kAbove - TopRow(it->second) + 1;
+        }
+        return 0;
+    }
+
+    // Scaled about the baseline (num/den), nearest pixel.
+    Glyph ScaleGlyph(const Glyph& g, int num, int den)
+    {
+        const int H = kAbove + kBelow;
+        Glyph out;
+        out.w = std::max(1, (g.w * num + den / 2) / den);
+        out.px.assign((size_t)out.w * H, 0);
+        for (int y = 0; y < H; ++y)
+            for (int x = 0; x < out.w; ++x)
+            {
+                const int sy = kAbove + (int)std::floor((y - kAbove) * (double)den / num + 0.5);
+                const int sx = std::min(g.w - 1, x * den / num);
+                if (sy >= 0 && sy < H) out.px[(size_t)y * out.w + x] = g.px[(size_t)sy * g.w + sx];
+            }
+        return out;
+    }
+
+    // --menu-font (ExportFromData): the release and the other ones given there
+    std::string g_CliCode;
+    std::vector<std::pair<std::string, std::string>> g_CliOthers;
+
+    IResourceFile* OpenData(const std::string& path)
+    {
+        IResourceFile* file = ResourceDirectory::LooksLikeAssetsFolder(path) ? (IResourceFile*)new ResourceDirectory(path)
+                                                                             : (IResourceFile*)new ResourceRezArchive(path);
+        if (file->VOpen()) return file;
+        delete file;
+        return nullptr;
+    }
+
+    // Releases drawn in the same lettering (their menu pictures side by
+    // side): the Polish menus (a light Roman, all capitals); the English,
+    // Japanese, Spanish and Portuguese ones (a heavy Roman - English only in
+    // capitals); the German and Russian ones (a plain serif in flat yellow).
+    // Letters are only taken from a release of the same lettering.
+    int Family(const std::string& code)
+    {
+        if (code == "pl") return 1;
+        if (code == "de" || code == "ru") return 3;
+        return 2;
+    }
+
+    void Harvest(const std::string& mainCode)
+    {
+        g_HarvestDone = true;
+        std::vector<std::pair<std::string, std::string>> others = g_CliOthers;
+        if (g_CliCode.empty())
+        {
+            if (!g_pApp || !g_pApp->GetGameConfig()) return;
+            for (const GameLanguages::Entry& e : GameLanguages::Available())
+                if (!e.data.empty()) others.push_back({ e.code, g_pApp->GetGameConfig()->assetsFolder + e.data });
+        }
+        IResourceFile* const mainFile = g_pAltFile;
+        // the state of the release in use, back after the others
+        std::map<uint32_t, Glyph> glyphs;
+        glyphs.swap(g_Glyphs);
+        std::vector<Pic> pics;
+        pics.swap(g_Pics);
+        const Glyph underline = g_Underline;
+        const bool english = g_English, mixed = g_MixedCase, ok = g_Ok, tried = g_Tried;
+        const Source* sources = kSources; const int sourceCount = kSourceCount;
+        const GlyphRef* refs = kGlyphs; const int refCount = kGlyphCount;
+        const int uSrc = kUnderlineSource, uX0 = kUnderlineX0, uX1 = kUnderlineX1;
+        const int capMain = CapHeightOf(glyphs);
+
+        for (const auto& other : others)
+        {
+            const std::string& code = other.first;
+            const std::string& path = other.second;
+            if (code == mainCode || Family(code) != Family(mainCode)) continue;
+            std::unique_ptr<IResourceFile> file(OpenData(path));
+            if (!file) continue;
+            g_pAltFile = file.get();
+            g_Glyphs.clear();
+            g_Pics.clear();
+            g_English = g_MixedCase = g_Ok = false;
+            Build(code, true);
+            g_pAltFile = mainFile;
+            if (!g_Ok) continue;
+            const int cap = CapHeightOf(g_Glyphs);
+            // letters of another size lose their shape when scaled: drawn instead
+            if (cap <= 0 || capMain <= 0 || std::abs(cap - capMain) > 2)
+            {
+                LOG_WARNING("GameFont: the " + code + " release's letters are another size (" + ToStr(cap) + " px, not " +
+                            ToStr(capMain) + "): not taken");
+                continue;
+            }
+            int n = 0;
+            for (auto& kv : g_Glyphs)
+            {
+                const uint32_t c = kv.first;
+                if (c < 'A' || g_Harvest.count(c)) continue;
+                if (g_CutCodes.count(c))
+                {
+                    // a capital of the release in use, but shorter than the
+                    // others (cut from a smaller word): the other release's one
+                    const bool capital = (c >= 'A' && c <= 'Z') || (c >= 0x0410 && c <= 0x042F);
+                    auto own = glyphs.find(c);
+                    if (!capital || own == glyphs.end() || kAbove - TopRow(own->second) + 1 >= capMain * 9 / 10) continue;
+                }
+                // (L: the cut ones lose their foot under the next letter, so
+                // the one made of E stays - when there is one)
+                if (c == 'L' && glyphs.count('L')) continue;
+                g_Harvest[c] = cap != capMain ? ScaleGlyph(kv.second, capMain, cap) : kv.second;
+                ++n;
+            }
+            LOG_WARNING("GameFont: " + ToStr(n) + " letters from the " + code + " release (" + path + ")");
+        }
+
+        // the real letters in place of the ones put together
+        for (auto& kv : g_Harvest) glyphs[kv.first] = kv.second;
+        g_Glyphs.swap(glyphs);
+        g_Pics.swap(pics);
+        g_Underline = underline;
+        g_English = english; g_MixedCase = mixed; g_Ok = ok; g_Tried = tried;
+        kSources = sources; kSourceCount = sourceCount;
+        kGlyphs = refs; kGlyphCount = refCount;
+        kUnderlineSource = uSrc; kUnderlineX0 = uX0; kUnderlineX1 = uX1;
+    }
+
+    // Colours of the game's letters (learnt from them: Style()).
+    struct LetterStyle
+    {
+        bool learnt = false;
+        uint32_t middle = 0xFF62DDEFu;   // (R 239, G 221, B 98)
+        uint32_t lit = 0xFF68E4F6u;      // the left / top edge
+        uint32_t dark = 0xFF38818Bu;     // the right / lower edge
+        uint32_t shadow = 0xFF000000u;
+        int capH = 0;
+        int stem = 0;        // width of a capital's stem (I, H) in the game's letters
+        int bolder = 0;      // columns added to (or, below 0, taken from) the drawn shapes to match it
+    } g_Style;
+
+    int Luma(uint32_t c) { return ((c & 0xFF) * 3 + ((c >> 8) & 0xFF) * 6 + ((c >> 16) & 0xFF)) / 10; }
+
+    // 0 middle, 1 lit edge, 2 dark edge, for each pixel of a letter's shape
+    // (m: w x h, 1 = ink). The menus' stems are 5 pixels: lit, bright,
+    // bright, dark, dark; thin strokes keep a lit pixel and one dark.
+    std::vector<uint8_t> Classify(const std::vector<uint8_t>& m, int w, int h)
+    {
+        std::vector<int> dl(m.size()), dr(m.size()), du(m.size()), dd(m.size());
+        for (int y = 0; y < h; ++y)
+        {
+            for (int x = 0; x < w; ++x) { size_t i = (size_t)y * w + x; dl[i] = m[i] ? (x ? dl[i - 1] : 0) + 1 : 0; }
+            for (int x = w - 1; x >= 0; --x) { size_t i = (size_t)y * w + x; dr[i] = m[i] ? (x < w - 1 ? dr[i + 1] : 0) + 1 : 0; }
+        }
+        for (int x = 0; x < w; ++x)
+        {
+            for (int y = 0; y < h; ++y) { size_t i = (size_t)y * w + x; du[i] = m[i] ? (y ? du[i - w] : 0) + 1 : 0; }
+            for (int y = h - 1; y >= 0; --y) { size_t i = (size_t)y * w + x; dd[i] = m[i] ? (y < h - 1 ? dd[i + w] : 0) + 1 : 0; }
+        }
+        std::vector<uint8_t> cls(m.size(), 0);
+        for (size_t i = 0; i < m.size(); ++i)
+        {
+            if (!m[i]) continue;
+            const int wid = dl[i] + dr[i] - 1, hei = du[i] + dd[i] - 1;
+            const bool dark = (dr[i] <= 2 && wid >= 4 && dl[i] >= 3) || (dr[i] == 1 && wid >= 2 && wid < 4) ||
+                              (dd[i] <= 2 && hei >= 4 && du[i] >= 3) || (dd[i] == 1 && hei >= 2 && hei < 4);
+            cls[i] = dark ? 2 : (dl[i] == 1 || du[i] == 1) ? 1 : 0;
+        }
+        return cls;
+    }
+
+    void LearnStyle()
+    {
+        if (g_Style.learnt) return;
+        g_Style.learnt = true;
+        g_Style.capH = CapHeightOf(g_Glyphs);
+        const int H = kAbove + kBelow;
+        std::map<uint32_t, int> counts[4];
+        for (const auto& kv : g_Glyphs)
+        {
+            const uint32_t c = kv.first;
+            const bool letter = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= 0x0410 && c <= 0x044F);
+            const Glyph& g = kv.second;
+            if (!letter || g.w <= 0) continue;
+            std::vector<uint8_t> m((size_t)g.w * H, 0);
+            for (size_t i = 0; i < m.size(); ++i) m[i] = (g.px[i] >> 24) && Luma(g.px[i]) >= 45;
+            std::vector<uint8_t> cls = Classify(m, g.w, H);
+            for (size_t i = 0; i < m.size(); ++i)
+            {
+                if (!(g.px[i] >> 24)) continue;
+                counts[m[i] ? cls[i] : 3][g.px[i] | 0xFF000000u]++;
+            }
+        }
+        // the stem: the longest run of letter pixels across the middle of I (or H)
+        for (uint32_t c : { (uint32_t)'I', (uint32_t)'H', 0x0418u, 0x041Du })
+        {
+            auto it = g_Glyphs.find(c);
+            if (it == g_Glyphs.end() || it->second.w <= 0 || g_Style.capH <= 0) continue;
+            const Glyph& g = it->second;
+            const int y = kAbove - g_Style.capH / 2;
+            int run = 0, best = 0;
+            for (int x = 0; x < g.w; ++x)
+            {
+                const uint32_t px = g.px[(size_t)y * g.w + x];
+                run = ((px >> 24) && Luma(px) >= 45) ? run + 1 : 0;
+                best = std::max(best, run);
+            }
+            g_Style.stem = best;
+            break;
+        }
+        uint32_t* out[4] = { &g_Style.middle, &g_Style.lit, &g_Style.dark, &g_Style.shadow };
+        for (int k = 0; k < 4; ++k)
+        {
+            int best = 0;
+            for (const auto& c : counts[k]) if (c.second > best) { best = c.second; *out[k] = c.first; }
+        }
+        LOG_WARNING("GameFont: letter colours learnt, capitals " + ToStr(g_Style.capH) + " px");
+    }
+
+    // The shape of a character at 1x: m (w x rows), rows [0, baseRow) above
+    // the baseline.
+    struct Shape
+    {
+        int w = 0, h = 0, baseRow = 0;
+        std::vector<uint8_t> m;
+        bool At(int x, int y) const { return x >= 0 && y >= 0 && x < w && y < h && m[(size_t)y * w + x]; }
+    };
+
+    bool DrawShape(uint32_t cp, Shape& s);
+
+    // menufont.ttf, at 4x the size where its capitals are as tall as the
+    // game's (drawn at 4x, then each 4x4 block is one pixel).
+    TTF_Font* g_pDrawFont = nullptr;
+    bool g_DrawTried = false;
+
+    std::string DrawFontPath()
+    {
+        const std::string candidates[] = {
+            Platform::BundlePath("menufont.ttf"),
+            "menufont.ttf",
+            "ThirdParty/Fonts/EBGaramond/EBGaramond-ReClaw.ttf",
+            "../../ThirdParty/Fonts/EBGaramond/EBGaramond-ReClaw.ttf",
+        };
+        for (const std::string& c : candidates)
+            if (FILE* f = fopen(c.c_str(), "rb")) { fclose(f); return c; }
+        return "";
+    }
+
+    bool OpenDrawFont()
+    {
+        if (g_DrawTried) return g_pDrawFont != nullptr;
+        g_DrawTried = true;
+        LearnStyle();
+        const std::string path = DrawFontPath();
+        if (path.empty() || g_Style.capH <= 0)
+        {
+            LOG_WARNING("GameFont: no menufont.ttf - letters the game lacks are not drawn");
+            return false;
+        }
+        if (!TTF_WasInit()) TTF_Init();
+        TTF_Font* probe = TTF_OpenFont(path.c_str(), 200);
+        if (!probe) return false;
+        int minx, maxx, miny, maxy, adv;
+        const int capRef = TTF_GlyphMetrics(probe, 'H', &minx, &maxx, &miny, &maxy, &adv) == 0 ? maxy : 0;
+        TTF_CloseFont(probe);
+        if (capRef <= 0) return false;
+        const int size = (int)std::lround(200.0 * g_Style.capH * 4 / capRef);
+        g_pDrawFont = TTF_OpenFont(path.c_str(), size);
+        if (!g_pDrawFont) return false;
+        // as heavy as the game's letters: the drawn I's stem against theirs
+        Shape i;
+        if (g_Style.stem > 0 && DrawShape('I', i))
+        {
+            int best = 0;
+            const int y = i.baseRow - g_Style.capH / 2;
+            for (int x = 0, run = 0; x < i.w; ++x) { run = i.At(x, y) ? run + 1 : 0; best = std::max(best, run); }
+            g_Style.bolder = std::max(-3, std::min(4, g_Style.stem - best));
+        }
+        LOG_WARNING("GameFont: " + path + " for the letters the game lacks (" + ToStr(size) + " pt at 4x, stems " +
+                    ToStr(g_Style.stem) + " px, +" + ToStr(g_Style.bolder) + ")");
+        return true;
+    }
+
+    bool DrawShape(uint32_t cp, Shape& s)
+    {
+        if (!g_pDrawFont || cp > 0xFFFF || !TTF_GlyphIsProvided(g_pDrawFont, (Uint16)cp)) return false;
+        char utf8[5] = {};
+        if (cp < 0x80) utf8[0] = (char)cp;
+        else if (cp < 0x800) { utf8[0] = (char)(0xC0 | (cp >> 6)); utf8[1] = (char)(0x80 | (cp & 0x3F)); }
+        else { utf8[0] = (char)(0xE0 | (cp >> 12)); utf8[1] = (char)(0x80 | ((cp >> 6) & 0x3F)); utf8[2] = (char)(0x80 | (cp & 0x3F)); }
+        SDL_Color white = { 255, 255, 255, 255 };
+        SDL_Surface* raw = TTF_RenderUTF8_Blended(g_pDrawFont, utf8, white);
+        if (!raw) return false;
+        SDL_Surface* surf = SDL_ConvertSurfaceFormat(raw, SDL_PIXELFORMAT_ARGB8888, 0);
+        SDL_FreeSurface(raw);
+        if (!surf) return false;
+        const int asc = TTF_FontAscent(g_pDrawFont);
+        const int pad = (4 - asc % 4) % 4;   // the baseline on a 4-pixel row
+        s.w = (surf->w + 3) / 4;
+        s.h = (surf->h + pad + 3) / 4;
+        s.baseRow = (asc + pad) / 4;
+        s.m.assign((size_t)s.w * s.h, 0);
+        SDL_LockSurface(surf);
+        for (int y = 0; y < s.h; ++y)
+            for (int x = 0; x < s.w; ++x)
+            {
+                int sum = 0;
+                for (int j = 0; j < 4; ++j)
+                {
+                    const int sy = y * 4 + j - pad;
+                    if (sy < 0 || sy >= surf->h) continue;
+                    const uint32_t* row = (const uint32_t*)((const uint8_t*)surf->pixels + (size_t)sy * surf->pitch);
+                    for (int i = 0; i < 4; ++i)
+                    {
+                        const int sx = x * 4 + i;
+                        if (sx < surf->w) sum += row[sx] >> 24;
+                    }
+                }
+                s.m[(size_t)y * s.w + x] = sum / 16 > 100;
+            }
+        SDL_UnlockSurface(surf);
+        SDL_FreeSurface(surf);
+        // heavier strokes, like the game's (each ink pixel also to the right)
+        if (g_Style.bolder > 0)
+        {
+            Shape b = s;
+            b.w = s.w + g_Style.bolder;
+            b.m.assign((size_t)b.w * b.h, 0);
+            for (int y = 0; y < s.h; ++y)
+                for (int x = 0; x < s.w; ++x)
+                    if (s.m[(size_t)y * s.w + x])
+                        for (int k = 0; k <= g_Style.bolder; ++k) b.m[(size_t)y * b.w + x + k] = 1;
+            s = b;
+        }
+        // lighter strokes: only the ones thicker than the game's stems lose
+        // pixels on their right (thin strokes and hairlines stay)
+        if (g_Style.bolder < 0 && g_Style.stem > 0)
+            for (int y = 0; y < s.h; ++y)
+            {
+                int run = 0;
+                for (int x = 0; x <= s.w; ++x)
+                {
+                    const bool ink = x < s.w && s.m[(size_t)y * s.w + x];
+                    if (ink) { ++run; continue; }
+                    const int cut = std::min(run - g_Style.stem, -g_Style.bolder);
+                    for (int k = 1; k <= cut; ++k) s.m[(size_t)y * s.w + x - k] = 0;
+                    run = 0;
+                }
+            }
+        return true;
+    }
+
+    // A shape coloured like the game's letters, shadow included, onto a glyph
+    // (x0 / dy: where; the shadow only where the glyph has no ink yet).
+    void Paint(Glyph& g, const Shape& s, int x0, int dy)
+    {
+        const int H = kAbove + kBelow;
+        std::vector<uint8_t> cls = Classify(s.m, s.w, s.h);
+        auto put = [&](int x, int y, uint32_t c, bool onlyEmpty) {
+            const int gx = x + x0, gy = y - s.baseRow + kAbove + 1 + dy;
+            if (gx < 0 || gx >= g.w || gy < 0 || gy >= H) return;
+            uint32_t& p = g.px[(size_t)gy * g.w + gx];
+            if (onlyEmpty && (p >> 24)) return;
+            p = c;
+        };
+        for (int y = 0; y <= s.h; ++y)
+            for (int x = 0; x <= s.w; ++x)
+                if (!s.At(x, y) && (s.At(x - 1, y) || s.At(x, y - 1) || s.At(x - 1, y - 1))) put(x, y, g_Style.shadow, true);
+        const uint32_t colours[3] = { g_Style.middle, g_Style.lit, g_Style.dark };
+        for (int y = 0; y < s.h; ++y)
+            for (int x = 0; x < s.w; ++x)
+                if (s.m[(size_t)y * s.w + x]) put(x, y, colours[cls[(size_t)y * s.w + x]], false);
+    }
+
+    bool InkBox(const Shape& s, int& x0, int& x1, int& y0)
+    {
+        x0 = s.w; x1 = -1; y0 = s.h;
+        for (int y = 0; y < s.h; ++y)
+            for (int x = 0; x < s.w; ++x)
+                if (s.m[(size_t)y * s.w + x]) { x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); }
+        return x1 >= x0;
+    }
+
+    // 3. the whole character from menufont.ttf
+    bool DrawStyled(uint32_t cp, Glyph& out)
+    {
+        Shape s;
+        if (!DrawShape(cp, s)) return false;
+        out.w = s.w + 1;
+        out.px.assign((size_t)out.w * (kAbove + kBelow), 0);
+        Paint(out, s, 0, 0);
+        return true;
+    }
+
+    // 2. the game's letter with the mark of menufont.ttf's own letter: what
+    // the marked letter has more than the plain one there, put where it sits
+    // on the game's letter.
+    bool DrawMark(uint32_t cp, uint32_t baseCp, const Glyph& base, Glyph& out)
+    {
+        Shape marked, plain;
+        if (!DrawShape(cp, marked) || !DrawShape(baseCp, plain)) return false;
+        Shape mark = marked;
+        int count = 0;
+        for (int y = 0; y < mark.h; ++y)
+            for (int x = 0; x < mark.w; ++x)
+            {
+                bool near = false;
+                for (int j = -1; j <= 1 && !near; ++j)
+                    for (int i = -1; i <= 1 && !near; ++i) near = plain.At(x + i, y + j);
+                if (near) mark.m[(size_t)y * mark.w + x] = 0;
+                count += mark.m[(size_t)y * mark.w + x];
+            }
+        if (count < 2) return false;
+        int px0, px1, py0, mx0, mx1, my0;
+        if (!InkBox(plain, px0, px1, py0) || !InkBox(mark, mx0, mx1, my0)) return false;
+        // the game's letter: its ink columns and its top (its gold, not the shadow)
+        const int H = kAbove + kBelow;
+        int bx0 = base.w, bx1 = -1, by0 = H;
+        for (int y = 0; y < H; ++y)
+            for (int x = 0; x < base.w; ++x)
+            {
+                const uint32_t c = base.px[(size_t)y * base.w + x];
+                if ((c >> 24) && Luma(c) >= 45) { bx0 = std::min(bx0, x); bx1 = std::max(bx1, x); by0 = std::min(by0, y); }
+            }
+        if (bx1 < bx0) return false;
+        // across: the mark keeps its place against the letter's middle
+        int dx = (bx0 + bx1) / 2 - (px0 + px1) / 2;
+        // up and down: a mark above follows the letter's top, one below or
+        // through it stays on the baseline
+        const int plainTop = py0 - plain.baseRow + kAbove + 1;
+        const bool above = my0 < py0;
+        const int dy = above ? by0 - plainTop : 0;
+        // room for a mark wider than the letter (Ą's ogonek, Ç's cedilla)
+        const int left = std::max(0, -(mx0 + dx));
+        const int right = std::max(0, mx1 + dx + 2 - base.w + left);
+        out.w = base.w + left + right;
+        out.px.assign((size_t)out.w * H, 0);
+        for (int y = 0; y < H; ++y)
+            for (int x = 0; x < base.w; ++x) out.px[(size_t)y * out.w + x + left] = base.px[(size_t)y * base.w + x];
+        Paint(out, mark, dx + left, dy);
+        return true;
+    }
+
+    // Letters made since the start (each made once).
+    std::map<uint32_t, int> g_Making;
+
+    const Glyph* Complete(uint32_t cp)
+    {
+        if (!g_Ok || cp < 0x21 || g_Making.count(cp)) return nullptr;
+        g_Making[cp] = 1;
+        Glyph made;
+        bool ok = false;
+        // (1. another release's letters are already among them: Harvest())
+        // 2. its plain letter with the mark drawn on it
+        if (!ok)
+            if (uint32_t base = DecompBase(cp))
+                if (const Glyph* b = FindGlyph(base))
+                {
+                    const Glyph plain = *b;
+                    ok = OpenDrawFont() && DrawMark(cp, base, plain, made);
+                }
+        // 3. drawn whole
+        if (!ok) ok = OpenDrawFont() && DrawStyled(cp, made);
+        g_Making.erase(cp);
+        if (!ok) return nullptr;
+        return &(g_Glyphs[cp] = made);
+    }
+
+    uint32_t Upper(uint32_t cp)
+    {
+        if (cp >= 'a' && cp <= 'z') return cp - 32;
+        if (cp == 0x00DF) return 0x1E9E;                           // ß -> ẞ
+        if (cp >= 0xE0 && cp <= 0xFE && cp != 0xF7) return cp - 32;
+        if (cp == 0xFF) return 0x0178;
+        if (cp >= 0x0100 && cp <= 0x0137 && (cp & 1)) return cp - 1;
+        if (cp >= 0x0139 && cp <= 0x0148 && !(cp & 1)) return cp - 1;
+        if (cp >= 0x014A && cp <= 0x0177 && (cp & 1)) return cp - 1;
+        if (cp >= 0x0179 && cp <= 0x017E && !(cp & 1)) return cp - 1;
+        if (cp >= 0x0430 && cp <= 0x044F) return cp - 32;
+        if (cp >= 0x0450 && cp <= 0x045F) return cp - 80;
+        if (cp == 0x0491) return 0x0490;
+        return cp;
     }
 
     // Kerning after L (and Ł): its picture keeps the room of the letter's
@@ -1222,7 +1801,10 @@ namespace
     const Glyph* FindGlyph(uint32_t cp)
     {
         auto it = g_Glyphs.find(cp);
-        if (it == g_Glyphs.end()) it = g_Glyphs.find(BaseLetter(cp));
+        if (it != g_Glyphs.end()) return &it->second;
+        // made from another release, from the plain letter and a mark, or drawn
+        if (const Glyph* made = Complete(cp)) return made;
+        it = g_Glyphs.find(BaseLetter(cp));
         if (it == g_Glyphs.end() && g_MixedCase)
         {
             // a letter the menus have only in the other case
@@ -1374,11 +1956,127 @@ namespace GameFont
         kGlyphs = kGlyphsPl; kGlyphCount = 0;
         kUnderlineSource = 0;
         kUnderlineX0 = 3; kUnderlineX1 = 39;
+        // the whole font: made again from the new release
+        g_Harvest.clear();
+        g_HarvestDone = false;
+        g_CutCodes.clear();
+        g_Making.clear();
+        g_Style = LetterStyle();
+        if (g_pDrawFont) TTF_CloseFont(g_pDrawFont);
+        g_pDrawFont = nullptr;
+        g_DrawTried = false;
+    }
+
+    int ExportFromData(const std::string& data, const std::string& code, const std::string& out,
+                       const std::vector<std::pair<std::string, std::string>>& others)
+    {
+        std::unique_ptr<IResourceFile> file(OpenData(data));
+        if (!file) { fprintf(stderr, "cannot open %s\n", data.c_str()); return 1; }
+        Reset();
+        g_CliCode = code;
+        g_CliOthers = others;
+        g_pAltFile = file.get();
+        Build(code, false);
+        const bool ok = g_Ok && ExportSheet(out);
+        g_pAltFile = nullptr;
+        Reset();
+        g_CliCode.clear();
+        g_CliOthers.clear();
+        fprintf(stderr, ok ? "menu letters written to %s\n" : "no menu letters (%s)\n", out.c_str());
+        return ok ? 0 : 1;
+    }
+
+    // Every letter of the languages ReClaw has texts for, and then some
+    // (Czech, Slovak, Hungarian, Ukrainian), in rows; for the player to see
+    // what the menus can show. save/menu_font_<code>.png
+    bool ExportSheet(const std::string& path)
+    {
+        if (!Available()) return false;
+        static const char* kRows[] = {
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789",
+            "abcdefghijklmnopqrstuvwxyz .,:;!?-'\"()/&%+",
+            "\xC4\x84\xC4\x86\xC4\x98\xC5\x81\xC5\x83\xC3\x93\xC5\x9A\xC5\xB9\xC5\xBB "
+                "\xC4\x85\xC4\x87\xC4\x99\xC5\x82\xC5\x84\xC3\xB3\xC5\x9B\xC5\xBA\xC5\xBC "
+                "\xC3\x84\xC3\x96\xC3\x9C\xE1\xBA\x9E \xC3\xA4\xC3\xB6\xC3\xBC\xC3\x9F",
+            "\xC3\x80\xC3\x82\xC3\x86\xC3\x87\xC3\x88\xC3\x89\xC3\x8A\xC3\x8B\xC3\x8E\xC3\x8F\xC3\x94\xC5\x92\xC3\x99\xC3\x9B\xC5\xB8 "
+                "\xC3\xA0\xC3\xA2\xC3\xA6\xC3\xA7\xC3\xA8\xC3\xA9\xC3\xAA\xC3\xAB\xC3\xAE\xC3\xAF\xC3\xB4\xC5\x93\xC3\xB9\xC3\xBB\xC3\xBF",
+            "\xC3\x81\xC3\x8D\xC3\x91\xC3\x9A\xC3\x8C\xC3\x92\xC3\x83\xC3\x95 \xC3\xA1\xC3\xAD\xC3\xB1\xC3\xBA\xC3\xAC\xC3\xB2\xC3\xA3\xC3\xB5 \xC2\xA1\xC2\xBF\xC2\xAB\xC2\xBB",
+            "\xC4\x8C\xC4\x8E\xC4\x9A\xC5\x87\xC5\x98\xC5\xA0\xC5\xA4\xC5\xAE\xC5\xBD\xC4\xB9\xC4\xBD\xC5\x94\xC5\x90\xC5\xB0 "
+                "\xC4\x8D\xC4\x8F\xC4\x9B\xC5\x88\xC5\x99\xC5\xA1\xC5\xA5\xC5\xAF\xC5\xBE\xC4\xBA\xC4\xBE\xC5\x95\xC5\x91\xC5\xB1",
+            "\xD0\x90\xD0\x91\xD0\x92\xD0\x93\xD0\x94\xD0\x95\xD0\x81\xD0\x96\xD0\x97\xD0\x98\xD0\x99\xD0\x9A\xD0\x9B\xD0\x9C\xD0\x9D\xD0\x9E\xD0\x9F"
+                "\xD0\xA0\xD0\xA1\xD0\xA2\xD0\xA3\xD0\xA4\xD0\xA5\xD0\xA6\xD0\xA7\xD0\xA8\xD0\xA9\xD0\xAA\xD0\xAB\xD0\xAC\xD0\xAD\xD0\xAE\xD0\xAF \xD0\x84\xD0\x86\xD0\x87\xD2\x90",
+            "\xD0\xB0\xD0\xB1\xD0\xB2\xD0\xB3\xD0\xB4\xD0\xB5\xD1\x91\xD0\xB6\xD0\xB7\xD0\xB8\xD0\xB9\xD0\xBA\xD0\xBB\xD0\xBC\xD0\xBD\xD0\xBE\xD0\xBF"
+                "\xD1\x80\xD1\x81\xD1\x82\xD1\x83\xD1\x84\xD1\x85\xD1\x86\xD1\x87\xD1\x88\xD1\x89\xD1\x8A\xD1\x8B\xD1\x8C\xD1\x8D\xD1\x8E\xD1\x8F \xD1\x94\xD1\x96\xD1\x97\xD2\x91",
+        };
+        const int H = kAbove + kBelow, gap = 3;
+        std::vector<std::vector<const Glyph*>> rows;
+        int W = 1;
+        for (const char* r : kRows)
+        {
+            std::vector<const Glyph*> row;
+            int w = 0;
+            const std::string text(r);
+            for (size_t i = 0; i < text.size();)
+            {
+                const unsigned char c = (unsigned char)text[i];
+                const int n = c < 0x80 ? 1 : (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : 4;
+                uint32_t cp = n == 1 ? c : n == 2 ? (c & 0x1F) : n == 3 ? (c & 0x0F) : (c & 0x07);
+                for (int k = 1; k < n && i + k < text.size(); ++k) cp = (cp << 6) | ((unsigned char)text[i + k] & 0x3F);
+                i += n;
+                const Glyph* g = cp == ' ' ? nullptr : FindGlyph(cp);
+                row.push_back(g);
+                w += (g ? g->w : kSpace) + gap;
+            }
+            rows.push_back(row);
+            W = std::max(W, w + 8);
+        }
+        const int rowH = H + 6, Ht = rowH * (int)rows.size() + 8;
+        std::vector<uint32_t> img((size_t)W * Ht, 0xFF3C1E1Eu);   // dark green-blue ground
+        int y0 = 4;
+        for (const auto& row : rows)
+        {
+            int x = 4;
+            for (const Glyph* g : row)
+            {
+                if (!g) { x += kSpace + gap; continue; }
+                for (int y = 0; y < H; ++y)
+                    for (int gx = 0; gx < g->w; ++gx)
+                    {
+                        const uint32_t c = g->px[(size_t)y * g->w + gx];
+                        if ((c >> 24) && x + gx < W) img[(size_t)(y0 + y) * W + x + gx] = c;
+                    }
+                x += g->w + gap;
+            }
+            y0 += rowH;
+        }
+        size_t len = 0;
+        void* png = tdefl_write_image_to_png_file_in_memory(img.data(), W, Ht, 4, &len);
+        if (!png) return false;
+        bool ok = false;
+        if (FILE* f = fopen(path.c_str(), "wb"))
+        {
+            ok = fwrite(png, 1, len, f) == len;
+            fclose(f);
+        }
+        mz_free(png);
+        if (ok) LOG_WARNING("GameFont: all the letters in " + path);
+        return ok;
     }
 
     bool Available()
     {
-        if (!g_Tried) Build();
+        if (!g_Tried)
+        {
+            Build(Lang::DataCode(), false);
+            // PC: every letter once as a picture for the player to look at
+            // (save/menu_font_<code>.png; deleted, it is written again)
+            if (g_Ok && !Platform::IsConsole())
+            {
+                const std::string sheet = Platform::DataDir() + "menu_font_" + Lang::DataCode() + ".png";
+                if (FILE* f = fopen(sheet.c_str(), "rb")) fclose(f);
+                else ExportSheet(sheet);
+            }
+        }
         return g_Ok;
     }
 

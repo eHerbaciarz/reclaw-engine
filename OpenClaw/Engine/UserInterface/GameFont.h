@@ -8,12 +8,15 @@
 // so menu items the port adds look like the original ones. Nothing from the
 // game is stored in the port: only where the letters are (GameFont.cpp).
 //
-// Letters available (Polish release): A-Z without Q X, Ą Ć Ę Ó Ś Ź Ż Ń, and
-// for names Í Ö Š Č; ':' '.' '·' '–' and space; no digits. English release:
-// A-Z without Q X, Ö Ż, the same marks; other marked letters are drawn plain. German
-// release: the English letters (V, J, Z… put together the same way) and Ä Ö Ü. Lower case is drawn as
-// upper case, except in the Spanish, Portuguese and Russian releases, whose menus
-// have small letters (both cases are cut; a missing letter takes the other case). L, H, V and the extra marks are put together from other letters.
+// Letters cut from the release's menus: Polish A-Z without H Q V X plus Ó Ę Ś Ź;
+// English A-Z without J Q X Z; German without J L Q V X Y, plus Ü; Spanish,
+// Portuguese, Russian: about 40 letters in both cases. The rest is made the
+// first time a text needs it (GameFont.cpp, "the whole font"): from another
+// release the player has in data/<code>/, from the plain letter with the mark
+// drawn on it (Ą, Ü, Ñ, Й...), or drawn whole from menufont.ttf in the
+// game's colours and shading (Cyrillic for a Latin release, digits, ß, Æ...).
+// Lower case is drawn as upper case, except in the Spanish, Portuguese and
+// Russian releases, whose menus have small letters.
 
 #include <cstdint>
 #include <memory>
@@ -33,8 +36,17 @@ namespace GameFont
 
     // True when the menu pictures of a known release (Polish, English) are there.
     bool Available();
-    // True when every letter of the text can be drawn (no digits, no '!').
+    // True when every letter of the text can be drawn.
     bool Covers(const std::string& utf8);
+
+    // Every letter of the languages ReClaw knows, in rows, as a PNG (for the
+    // player to look at). False when the letters are not there.
+    bool ExportSheet(const std::string& path);
+    // reclaw --menu-font <CLAW.REZ or Assets> <code> <out.png> [<code>=<data>...]:
+    // the same without starting the game (the others: releases to take
+    // missing letters from). Returns the exit code.
+    int ExportFromData(const std::string& data, const std::string& code, const std::string& out,
+                       const std::vector<std::pair<std::string, std::string>>& others);
     // Spanish, Portuguese, Russian releases: menu letters in both cases
     // (texts keep their case; some letters are missing - see Covers).
     bool MixedCase();

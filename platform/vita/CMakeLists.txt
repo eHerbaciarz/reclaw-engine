@@ -77,4 +77,5 @@ vita_create_vpk(reclaw.vpk ${VITA_TITLEID} eboot.bin
     FILE ${BUNDLE}/console02.tga console02.tga
     FILE ${BUNDLE}/splash.ttf splash.ttf
     FILE ${BUNDLE}/subtitles.ttf subtitles.ttf
+    FILE ${BUNDLE}/menufont.ttf menufont.ttf
     FILE ${BUNDLE}/music/soundfont.sf3 music/soundfont.sf3)

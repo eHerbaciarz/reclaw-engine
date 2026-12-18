@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copies the files that ship with the port (no game data) into a folder:
-#   config.xml ASSETS.ZIP clacon.ttf console02.tga splash.ttf subtitles.ttf music/soundfont.sf3
+#   config.xml ASSETS.ZIP clacon.ttf console02.tga splash.ttf subtitles.ttf menufont.ttf
+#   music/soundfont.sf3
 #   lang/<code>/menu/strings.txt (translations of the port's texts; not pl/en,
 #   which are built in, nor the empty template xx)
 # Usage: scripts/stage_bundle.sh <out dir> [config.xml to use]
@@ -14,6 +15,7 @@ cp "$CONFIG" "$OUT/config.xml"
 cp "$REPO/Build_Release/clacon.ttf" "$REPO/Build_Release/console02.tga" "$OUT/"
 cp "$REPO/ThirdParty/Fonts/CinzelDecorative/CinzelDecorative-Bold.ttf" "$OUT/splash.ttf"
 cp "$REPO/Box2D/Data/DroidSans.ttf" "$OUT/subtitles.ttf"   # subtitles (Apache 2.0)
+cp "$REPO/ThirdParty/Fonts/EBGaramond/EBGaramond-ReClaw.ttf" "$OUT/menufont.ttf"   # menu letters the game lacks (OFL)
 cp "$REPO/Build_Release/music/soundfont.sf3" "$OUT/music/"
 for f in "$REPO"/Build_Release/lang/*/menu/strings.txt; do
     code="$(basename "$(dirname "$(dirname "$f")")")"

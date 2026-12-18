@@ -166,7 +166,7 @@ namespace
     void ExtractAndroidBundle(const std::string& to)
     {
         static const char* kFiles[] = { "config.xml", "ASSETS.ZIP", "clacon.ttf", "console02.tga",
-                                        "splash.ttf", "subtitles.ttf", "music/soundfont.sf3",
+                                        "splash.ttf", "subtitles.ttf", "menufont.ttf", "music/soundfont.sf3",
                                         // translations (scripts/stage_bundle.sh)
                                         "lang/de/menu/strings.txt", "lang/fr/menu/strings.txt",
                                         "lang/es/menu/strings.txt", "lang/it/menu/strings.txt",
