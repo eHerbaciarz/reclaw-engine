@@ -3542,6 +3542,21 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            <Name>LANG_GAME_RU-ALT</Name>
+            <GameFontText en="GAME LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK GRY: ROSYJSKI ALTERNATYWNY</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="215" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:game:ru-alt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>game</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
             <Name>LANG_GAME_JP</Name>
             <GameFontText en="GAME LANGUAGE: JAPANESE">JĘZYK GRY: JAPOŃSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3692,6 +3707,21 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            <Name>LANG_INTERFACE_RU-ALT</Name>
+            <GameFontText en="INTERFACE LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK INTERFEJSU: ROSYJSKI ALTERNATYWNY</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:ru-alt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
             <Name>LANG_INTERFACE_JP</Name>
             <GameFontText en="INTERFACE LANGUAGE: JAPANESE">JĘZYK INTERFEJSU: JAPOŃSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3835,6 +3865,21 @@
             <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:ru</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>subtitles</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_SUBTITLES_RU-ALT</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK NAPISÓW: ROSYJSKI ALTERNATYWNY</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="295" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:subtitles:ru-alt</ConditionType>
             </VisibilityCondition>
             <GeneratedEvent>
                 <Type>CycleLanguage</Type>

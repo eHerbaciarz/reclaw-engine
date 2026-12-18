@@ -753,8 +753,10 @@ RezArchive* WAP_LoadRezArchive(const char* rezFilePath)
     // Get actual size of file we opened
     fileStream->seekg(0, std::ios::end);
     std::streamoff actualLoadedFileSize = fileStream->tellg();
-    // If this check fails, we did not load valid REZ file
-    if (expectedRezArchiveSize != actualLoadedFileSize)
+    // If this check fails, we did not load valid REZ file. A longer file is
+    // fine: repacked archives (the Russian Russobit-M release, "Leonardo's
+    // Claw game packer") keep the old directory after the new one.
+    if (expectedRezArchiveSize == 0 || (std::streamoff)expectedRezArchiveSize > actualLoadedFileSize)
     {
         WAP_DestroyRezArchive(rezArchive);
         return NULL;

@@ -79,6 +79,9 @@ a „Język” w Opcjach jest wyłączony. Z kilkoma: pierwszy start po angielsk
 (`en`), potem język wybrany w **Opcje → Język** – zapisany w
 `save/config.xml`, zmienia się po ponownym uruchomieniu gry. CLAW.REZ
 wrzucony prosto do `data/` też działa (jako jedyny język).
+Rosyjski: `data/ru/` to oficjalne wydanie Russobit-M (menu z przyciskami
+300 px), `data/ru-alt/` – „Russian Alternative” (rosyjskie menu z paczki
+Crazy Hook); bez folderu gra rozpoznaje oba po obrazkach menu.
 
 **Sterowanie (Switch):** B – skok, Y – szabla, A – strzał/magia/dynamit,
 X – podnieś/rzuć beczkę, L – zmiana broni, + – pauza, − – mapa poziomu,

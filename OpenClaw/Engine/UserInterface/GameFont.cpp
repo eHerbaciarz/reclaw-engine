@@ -201,8 +201,40 @@ namespace
         { 0x00FA, 6, 32, 51 },
     };
 
-    // Russian release: its own menu font, small letters too (mixed case).
+    // Russian release (Russobit-M, translated by Revolt Games): its menus in
+    // capitals of their own (Cyrillic, gold), every button picture 300 px wide.
+    // No Ш, Ъ, Ю in them (drawn, see "the whole font").
     const Source kSourcesRu[] = {
+        { "/STATES/MENU/IMAGES/MAIN/001_SINGLEPLAYER.PCX", 300, 36 },             // 0 ОДИНОЧНАЯ ИГРА
+        { "/STATES/MENU/IMAGES/MAIN/003_MULTIPLAYER.PCX", 300, 36 },              // 1 СЕТЕВАЯ ИГРА
+        { "/STATES/MENU/IMAGES/MAIN/005_REPLAYMOVIES.PCX", 300, 36 },             // 2 ПОВТОР ВИДЕО
+        { "/STATES/MENU/IMAGES/MAIN/008_OPTIONS.PCX", 300, 36 },                  // 3 НАСТРОЙКИ
+        { "/STATES/MENU/IMAGES/MAIN/010_HELP.PCX", 300, 36 },                     // 4 ПОМОЩЬ
+        { "/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX", 300, 36 },                     // 5 ВЫХОД
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/003_DIFFICULTY.PCX", 300, 36 },       // 6 СЛОЖНОСТЬ
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/010_DISPLAY.PCX", 300, 36 },          // 7 ГРАФИКА
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/EDIT/003_INFO.PCX", 300, 35 },        // 8 ИНФОРМАЦИЯ
+        { "/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/007_MOVIETHREE.PCX", 320, 35 },  // 9 ПОБЕГ
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/007_AUDIO.PCX", 300, 36 },            // 10 ЗВУК
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/013_AREA.PCX", 548, 35 },     // 11 РАЗМЕР ЭКРАНА:
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/005_DETAIL.PCX", 400, 35 },   // 12 ДЕТАЛИЗАЦИЯ: НИЗКАЯ
+        { "/STATES/MENU/IMAGES/MAIN/OPTIONS/DISPLAY/001_DEPTH.PCX", 400, 35 },    // 13 ГЛУБИНА ЦВЕТА: 8 БИТ
+        { "/STATES/MENU/IMAGES/MAIN/QUIT/005_AREYOUSURE.PCX", 320, 35 },          // 14 ЗАКОНЧИТЬ ИГРУ?
+    };
+    const GlyphRef kGlyphsRu[] = {
+        { '8', 13, 296, 313 }, { ':', 12, 228, 237 }, { '?', 14, 283, 297 }, { 0x0410, 0, 159, 178 },
+        { 0x0411, 9, 152, 170 }, { 0x0412, 1, 110, 128 }, { 0x0413, 0, 230, 244 }, { 0x0414, 0, 31, 50 },
+        { 0x0415, 1, 58, 74 }, { 0x0416, 6, 117, 142 }, { 0x0417, 10, 111, 127 }, { 0x0418, 0, 51, 73 },
+        { 0x0419, 3, 174, 196 }, { 0x041A, 3, 197, 215 }, { 0x041B, 6, 78, 98 }, { 0x041C, 4, 125, 149 },
+        { 0x041D, 0, 74, 95 }, { 0x041E, 0, 13, 29 }, { 0x041F, 2, 39, 60 }, { 0x0420, 0, 246, 263 },
+        { 0x0421, 1, 41, 57 }, { 0x0422, 1, 75, 91 }, { 0x0423, 10, 147, 165 }, { 0x0424, 7, 134, 155 },
+        { 0x0425, 5, 143, 163 }, { 0x0426, 8, 193, 212 }, { 0x0427, 0, 115, 136 }, { 0x0429, 4, 169, 195 },
+        { 0x042B, 5, 115, 141 }, { 0x042C, 4, 197, 215 }, { 0x042D, 11, 140, 156 }, { 0x042F, 0, 180, 199 },
+    };
+
+    // Russian Alternative release (the Russian menus of the Crazy Hook package,
+    // pictures as large as the English ones): small letters too (mixed case).
+    const Source kSourcesRuAlt[] = {
         { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/001_SOUNDON.PCX", 544, 35 },    // 0 Звук: Вкл
         { "/STATES/MENU/IMAGES/MAIN/015_CREDITS.PCX", 164, 35 },                  // 1 Авторы
         { "/STATES/MENU/IMAGES/MAIN/OPTIONS/010_DISPLAY.PCX", 160, 35 },          // 2 Графика
@@ -224,7 +256,7 @@ namespace
         { "/STATES/MENU/IMAGES/MAIN/OPTIONS/005_CONTROLS.PCX", 200, 35 },         // 18 Управление
         { "/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX", 96, 41 },                     // 19 Выход
     };
-    const GlyphRef kGlyphsRu[] = {
+    const GlyphRef kGlyphsRuAlt[] = {
         { ':', 0, 54, 57 }, { 0x0410, 1, 36, 53 }, { 0x0412, 0, 75, 90 }, { 0x0413, 2, 30, 44 }, { 0x0414, 3, 193, 209 },
         { 0x0417, 4, 33, 44 }, { 0x0418, 5, 88, 104 }, { 0x041C, 6, 73, 93 }, { 0x041D, 7, 122, 138 }, { 0x041E, 8, 93, 109 },
         { 0x041F, 9, 66, 82 }, { 0x0420, 10, 2, 15 }, { 0x0421, 11, 61, 76 }, { 0x0423, 12, 93, 109 }, { 0x0430, 13, 149, 159 },
@@ -243,7 +275,7 @@ namespace
     int kGlyphCount = 0;
     bool g_English = false;
     // Releases whose menus use small letters too (Spanish, Portuguese,
-    // Russian): texts keep their case, letters hang below the line.
+    // Russian Alternative): texts keep their case, letters hang below the line.
     bool g_MixedCase = false;
 
     // The baseline sits on row 27 of a text picture, like in the original
@@ -646,7 +678,15 @@ namespace
             kUnderlineSource = 3;   // (the German pictures have no underline)
             kUnderlineX0 = 121; kUnderlineX1 = 141;
         }
-        else if (code == "es" || code == "pt" || code == "ru")
+        else if (code == "ru")
+        {
+            kSources = kSourcesRu; kSourceCount = (int)(sizeof(kSourcesRu) / sizeof(kSourcesRu[0]));
+            kGlyphs = kGlyphsRu; kGlyphCount = (int)(sizeof(kGlyphsRu) / sizeof(kGlyphsRu[0]));
+            g_English = true;       // baseline from the whole picture
+            kUnderlineSource = 0;   // (no hotkey underlines in these menus)
+            kUnderlineX0 = 0; kUnderlineX1 = 1;
+        }
+        else if (code == "es" || code == "pt" || code == "ru-alt")
         {
             if (code == "es")
             {
@@ -660,8 +700,8 @@ namespace
             }
             else
             {
-                kSources = kSourcesRu; kSourceCount = (int)(sizeof(kSourcesRu) / sizeof(kSourcesRu[0]));
-                kGlyphs = kGlyphsRu; kGlyphCount = (int)(sizeof(kGlyphsRu) / sizeof(kGlyphsRu[0]));
+                kSources = kSourcesRuAlt; kSourceCount = (int)(sizeof(kSourcesRuAlt) / sizeof(kSourcesRuAlt[0]));
+                kGlyphs = kGlyphsRuAlt; kGlyphCount = (int)(sizeof(kGlyphsRuAlt) / sizeof(kGlyphsRuAlt[0]));
             }
             g_English = true;     // baseline from the whole picture
             g_MixedCase = true;
@@ -710,11 +750,63 @@ namespace
         for (int gi = 0; gi < kGlyphCount; ++gi)
         {
             const GlyphRef& r = kGlyphs[gi];
-            // J, Ę go under the line; with small letters any letter may (g, j, p, у...)
-            bool below = g_MixedCase || r.code == 'J' || r.code == 0x0118;
+            // J, Ę, Д, Ц, Щ go under the line; with small letters any letter may (g, j, p, у...)
+            bool below = g_MixedCase || r.code == 'J' || r.code == 0x0118 || r.code == 0x0414 || r.code == 0x0426 ||
+                         r.code == 0x0429;
             g_Glyphs[r.code] = Cut(g_Pics[r.src], r.x0, r.x1, below);
             if (r.code != ':') RemoveSpecks(g_Glyphs[r.code], 8);
             if (!harvest) g_CutCodes[r.code] = 1;
+        }
+        // Russian menus without Ш, Ъ, Ю: from their own letters. Ш: Щ above
+        // the line; Ъ: the left arm of Т before Ь; Ю: Н up to the middle of
+        // its bar, then О.
+        if (kGlyphs == kGlyphsRu)
+        {
+            const int H = kAbove + kBelow;
+            auto inkCols = [&](const Glyph& g, int y0, int y1, int& x0, int& x1) {
+                x0 = g.w; x1 = -1;
+                for (int y = y0; y <= y1; ++y)
+                    for (int x = 0; x < g.w; ++x)
+                        if (g.px[(size_t)y * g.w + x] >> 24) { x0 = std::min(x0, x); x1 = std::max(x1, x); }
+            };
+            auto join = [&](const Glyph& a, int a0, int a1, const Glyph& b) {
+                Glyph o;
+                const int wa = a1 - a0 + 1;
+                o.w = wa + b.w;
+                o.px.assign((size_t)o.w * H, 0);
+                for (int y = 0; y < H; ++y)
+                {
+                    for (int x = 0; x < wa; ++x) o.px[(size_t)y * o.w + x] = a.px[(size_t)y * a.w + a0 + x];
+                    for (int x = 0; x < b.w; ++x)
+                    {
+                        const uint32_t c = b.px[(size_t)y * b.w + x];
+                        if (c >> 24) o.px[(size_t)y * o.w + wa + x] = c;
+                    }
+                }
+                return o;
+            };
+            if (Has(0x0429) && !Has(0x0428))
+            {
+                g_Glyphs[0x0428] = Rows(g_Glyphs[0x0429], 0, kAbove);
+            }
+            if (Has(0x0422) && Has(0x042C) && !Has(0x042A))
+            {
+                const Glyph& t = g_Glyphs[0x0422];
+                const Glyph& soft = g_Glyphs[0x042C];
+                // Т's arm: its columns left of the stem (the first ink at the middle row)
+                const int mid = kAbove - 11;
+                int s0 = -1;
+                for (int x = 0; x < t.w; ++x)
+                    if (t.px[(size_t)mid * t.w + x] >> 24) { s0 = x; break; }
+                if (s0 > 2) g_Glyphs[0x042A] = join(t, 0, s0 - 1, soft);
+            }
+            if (Has(0x041D) && Has(0x041E) && !Has(0x042E))
+            {
+                const Glyph& n = g_Glyphs[0x041D];
+                int x0, x1;
+                inkCols(n, 0, kAbove, x0, x1);
+                if (x1 > x0) g_Glyphs[0x042E] = join(n, 0, (x0 + x1) / 2, g_Glyphs[0x041E]);
+            }
         }
         if (harvest && !g_MixedCase)
         {
@@ -1353,12 +1445,14 @@ namespace
     // Releases drawn in the same lettering (their menu pictures side by
     // side): the Polish menus (a light Roman, all capitals); the English,
     // Japanese, Spanish and Portuguese ones (a heavy Roman - English only in
-    // capitals); the German and Russian ones (a plain serif in flat yellow).
-    // Letters are only taken from a release of the same lettering.
+    // capitals); the German and Russian Alternative ones (a plain serif in
+    // flat yellow); the Russian one (Russobit-M: Cyrillic capitals of its
+    // own). Letters are only taken from a release of the same lettering.
     int Family(const std::string& code)
     {
         if (code == "pl") return 1;
-        if (code == "de" || code == "ru") return 3;
+        if (code == "de" || code == "ru-alt") return 3;
+        if (code == "ru") return 4;
         return 2;
     }
 
@@ -1512,8 +1606,9 @@ namespace
                 counts[m[i] ? cls[i] : 3][g.px[i] | 0xFF000000u]++;
             }
         }
-        // the stem: the longest run of letter pixels across the middle of I (or H)
-        for (uint32_t c : { (uint32_t)'I', (uint32_t)'H', 0x0418u, 0x041Du })
+        // the stem: the longest run of letter pixels across the middle of I
+        // or T (Т) - a lone stem there
+        for (uint32_t c : { (uint32_t)'I', (uint32_t)'T', 0x0422u })
         {
             auto it = g_Glyphs.find(c);
             if (it == g_Glyphs.end() || it->second.w <= 0 || g_Style.capH <= 0) continue;
@@ -1588,14 +1683,37 @@ namespace
         const int size = (int)std::lround(200.0 * g_Style.capH * 4 / capRef);
         g_pDrawFont = TTF_OpenFont(path.c_str(), size);
         if (!g_pDrawFont) return false;
-        // as heavy as the game's letters: the drawn I's stem against theirs
-        Shape i;
-        if (g_Style.stem > 0 && DrawShape('I', i))
+        // as heavy as the game's letters: the mean width of the strokes (runs
+        // of ink across each row) of the same capitals, the game's and drawn
         {
-            int best = 0;
-            const int y = i.baseRow - g_Style.capH / 2;
-            for (int x = 0, run = 0; x < i.w; ++x) { run = i.At(x, y) ? run + 1 : 0; best = std::max(best, run); }
-            g_Style.bolder = std::max(-3, std::min(4, g_Style.stem - best));
+            double sumG = 0, sumD = 0;
+            int nG = 0, nD = 0;
+            const int H = kAbove + kBelow;
+            for (uint32_t c : { (uint32_t)'O', (uint32_t)'H', (uint32_t)'E', (uint32_t)'N', (uint32_t)'D',
+                                0x041Eu, 0x041Du, 0x0415u, 0x041Fu, 0x0422u })
+            {
+                auto it = g_Glyphs.find(c);
+                Shape d;
+                if (it == g_Glyphs.end() || !g_CutCodes.count(c) || !DrawShape(c, d)) continue;
+                const Glyph& g = it->second;
+                for (int y = kAbove - g_Style.capH + 1; y <= kAbove; ++y)
+                    for (int x = 0, run = 0; x <= g.w; ++x)
+                    {
+                        const uint32_t px = x < g.w ? g.px[(size_t)y * g.w + x] : 0;
+                        if ((px >> 24) && Luma(px) >= 45) { ++run; continue; }
+                        if (run) { sumG += run; ++nG; run = 0; }
+                    }
+                for (int y = d.baseRow - g_Style.capH; y < d.baseRow; ++y)
+                    for (int x = 0, run = 0; x <= d.w; ++x)
+                    {
+                        if (d.At(x, y)) { ++run; continue; }
+                        if (run) { sumD += run; ++nD; run = 0; }
+                    }
+                (void)H;
+            }
+            if (nG > 0 && nD > 0)
+                g_Style.bolder = std::max(-3, std::min(4, (int)std::lround(sumG / nG - sumD / nD)));
+            if (g_Style.stem <= 0 && nG > 0) g_Style.stem = (int)std::lround(sumG / nG);   // (no I or T to measure)
         }
         LOG_WARNING("GameFont: " + path + " for the letters the game lacks (" + ToStr(size) + " pt at 4x, stems " +
                     ToStr(g_Style.stem) + " px, +" + ToStr(g_Style.bolder) + ")");
@@ -1641,16 +1759,19 @@ namespace
             }
         SDL_UnlockSurface(surf);
         SDL_FreeSurface(surf);
-        // heavier strokes, like the game's (each ink pixel also to the right)
+        // heavier strokes, like the game's (each ink pixel also to the right,
+        // and from 2 columns on, also below)
         if (g_Style.bolder > 0)
         {
             Shape b = s;
+            const int down = g_Style.bolder / 2;
             b.w = s.w + g_Style.bolder;
             b.m.assign((size_t)b.w * b.h, 0);
             for (int y = 0; y < s.h; ++y)
                 for (int x = 0; x < s.w; ++x)
                     if (s.m[(size_t)y * s.w + x])
-                        for (int k = 0; k <= g_Style.bolder; ++k) b.m[(size_t)y * b.w + x + k] = 1;
+                        for (int j = 0; j <= down && y + j < b.h; ++j)
+                            for (int k = 0; k <= g_Style.bolder; ++k) b.m[(size_t)(y + j) * b.w + x + k] = 1;
             s = b;
         }
         // lighter strokes: only the ones thicker than the game's stems lose
