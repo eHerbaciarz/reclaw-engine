@@ -17,6 +17,7 @@ namespace Lang
         English,
     };
 
+    // Polish or English base of the texts (Code() == "pl")
     Language Get();
     void Set(Language language);
 
@@ -24,8 +25,23 @@ namespace Lang
     // translation in lang/<code>/, e.g. "de": English plus that translation).
     void Detect(const std::string& config);
 
-    // Folder name of the current language in lang/: "pl", "en", "de"...
+    // Language of the port's texts (folder name in lang/: "pl", "en",
+    // "de"...): Options > Language > interface, or the game data's language.
     std::string Code();
+
+    // Language of the game data (the release of CLAW.REZ): its menu letters
+    // (GameFont) and pictures are in it.
+    std::string DataCode();
+
+    // The texts in another language than the game data (the menu letters
+    // may lack some letters: those texts use an ordinary font).
+    bool Mismatch();
+
+    // Options > Language > interface: "auto" (as the game data) or a code.
+    std::string InterfaceChoice();
+    void SetInterface(const std::string& code);
+    // lang/<code>/menu/strings.txt exists (pl and en are built in)
+    bool HasTexts(const std::string& code);
 
     // The text for the current language. lang/<code>/menu/strings.txt can
     // replace any of them: lines "English text = translation" (the English

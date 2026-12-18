@@ -9,11 +9,29 @@
 #include "../Resource/ResourceMgr.h"
 
 #include "../Platform/Platform.h"
+#include "../Util/PortSettings.h"
 
 namespace
 {
+    // The release of the game data (CLAW.REZ): its menu letters and pictures
     Lang::Language g_Language = Lang::Polish;
     std::string g_Code;                                        // empty: pl / en
+    // Options > Language > interface: the port's texts in another language
+    // than the game data ("" / "auto": as the data)
+    std::string g_Interface;
+    bool g_InterfaceRead = false;
+
+    const std::string& InterfaceSetting()
+    {
+        if (!g_InterfaceRead)
+        {
+            g_InterfaceRead = true;
+            g_Interface = PortSettings::GetString("interface_language", "auto");
+            std::transform(g_Interface.begin(), g_Interface.end(), g_Interface.begin(), ::tolower);
+            if (g_Interface == "auto") g_Interface.clear();
+        }
+        return g_Interface;
+    }
     std::unordered_map<std::string, std::string> g_Strings;    // English -> translation
     std::string g_StringsFor;                                  // code g_Strings was loaded for
     bool g_StringsLoaded = false;
@@ -62,7 +80,14 @@ namespace
             {
                 std::string t = Trim(line);
                 if (t.empty() || t[0] == '#') continue;
-                size_t eq = t.find(" = ");
+                // a "quoted" key may have " = " in it: the key ends at its quote
+                size_t from = 0;
+                if (t[0] == '"')
+                {
+                    size_t q = t.find("\" = ", 1);
+                    if (q != std::string::npos) from = q + 1;
+                }
+                size_t eq = t.find(" = ", from);
                 if (eq == std::string::npos) continue;
                 std::string key = Unescape(Trim(t.substr(0, eq)));
                 std::string value = Unescape(Trim(t.substr(eq + 3)));
@@ -76,13 +101,49 @@ namespace
 
 namespace Lang
 {
-    Language Get() { return g_Language; }
+    Language Get() { return Code() == "pl" ? Polish : English; }
     void Set(Language language) { g_Language = language; g_Code.clear(); g_StringsLoaded = false; }
 
-    std::string Code()
+    std::string DataCode()
     {
         if (!g_Code.empty()) return g_Code;
         return g_Language == Polish ? "pl" : "en";
+    }
+
+    std::string Code()
+    {
+        const std::string& ui = InterfaceSetting();
+        return ui.empty() ? DataCode() : ui;
+    }
+
+    bool Mismatch() { return Code() != DataCode(); }
+
+    std::string InterfaceChoice()
+    {
+        const std::string& ui = InterfaceSetting();
+        return ui.empty() ? "auto" : ui;
+    }
+
+    void SetInterface(const std::string& code)
+    {
+        std::string c = code;
+        std::transform(c.begin(), c.end(), c.begin(), ::tolower);
+        PortSettings::SetString("interface_language", c.empty() ? "auto" : c);
+        g_Interface = c == "auto" ? std::string() : c;
+        g_InterfaceRead = true;
+        g_StringsLoaded = false;
+        LOG("Language: interface " + InterfaceChoice() + " (game data " + DataCode() + ")");
+    }
+
+    bool HasTexts(const std::string& code)
+    {
+        if (code == "pl" || code == "en") return true;
+#ifndef __EMSCRIPTEN__
+        return std::ifstream(Platform::LangDir(code) + "menu/strings.txt").good() ||
+               std::ifstream(Platform::BundlePath("lang/" + code + "/menu/strings.txt")).good();
+#else
+        return false;
+#endif
     }
 
     const char* Tr(const char* polish, const char* english)
@@ -93,7 +154,7 @@ namespace Lang
             auto it = g_Strings.find(english);
             if (it != g_Strings.end()) return it->second.c_str();
         }
-        return g_Language == Polish ? polish : english;
+        return Code() == "pl" ? polish : english;
     }
 
     std::string TextFont()

@@ -426,6 +426,15 @@ public:
   // Options > Graphics: the level in classic 4:3 (false: widescreen)
   // Options > Graphics: the front plane drawn (CLAW.EXE "No front plane")
   static bool FrontPlane();
+  // Options > Graphics > Resolution (PC): the size the game draws at (the window;
+  // fullscreen fits it into the screen). port_settings.txt resolution=WxH, empty =
+  // the size from config.xml. RunResolutionMenu: the list - applied at once (the view
+  // of the level stays: the scale grows with the height) and saved for the next start.
+  static std::string Resolution();
+  void RunResolutionMenu();
+  // The game draws at w x h from now on (window or fullscreen picture), the view of the
+  // level kept; false when it could not (e.g. no render target). Console: resolution WxH
+  bool ApplyResolutionNow(int w, int h);
   static void SetFrontPlane(bool on);
   static bool AspectClassic();
   static void SetAspectClassic(bool classic);
@@ -510,6 +519,7 @@ private:
   bool m_IsQuitting;
 
   Point m_WindowSize;
+  int m_ConfigWindowWidth = 0, m_ConfigWindowHeight = 0;   // config.xml's size (Resolution: Default)
 
   int m_PointerX = 0;
   int m_PointerY = 0;

@@ -60,6 +60,13 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Katherine na start walki jak w oryginale: pierwszy bicz zaraz po wylądowaniu Clawa (było 1,5 s czekania i odejście w bok); między biczami stoi i co 100 ms decyduje od nowa – bicz co ok. 0,7 s (było: animacja bicza kręciła się dalej, bicz co ok. 1 s); salta w walkach znowu się zdarzają | 521a763d |
 | [ ] | Tester: w logu obserwowanych obiektów numer klatki animacji (`fr=`) | 6fe67721 |
 | [ ] | [skrypty] Buildy Windows w `builds\reclaw-windows-<nazwa>`: `-experimental` (stara fizyka Box2D, Comparision-main-experimental.bat) i `-nobox-newphysics` (build bez Box2D z GitHub Actions, nowa fizyka tiles5, Comparision-newphysics.bat); stare foldery przenoszone same; zapis ustawiany raz na 100 % (wszystkie poziomy i punkty kontrolne, każdy poziom trudności, gra ukończona, bossowie; ponownie: usuń `save\.zapis-100`) | ce84b757 |
+| [ ] | [skrypty] Porównanie z oryginałem: okno ReClaw tej samej wielkości co okno oryginału (mierzone, przy każdym skalowaniu Windows; było na sztywno 765x574 – dobre tylko przy 150 %) | 09910358 |
+| [ ] | [wspólne] Opcje > Język: przy jednej wersji danych gry „Język gry” pokazuje, jak dodać inną (CLAW.REZ i CLAW.FEC do `data\en\` itp.) – wcześniej przycisk nic nie robił | cfad75e7 |
+| [ ] | [wspólne] Oficerowie: zablokowani przez ścianę / skrzynię tuż przed końcem trasy albo bez podłogi przed sobą zawracają (było: szli w miejscu w nieskończoność, jeden spadał z półki) – poziom 1, porównane z CLAW.EXE | 59ae69b0 |
+| [ ] | [wspólne] Drabina: po wyjściu na górę z wciśniętą strzałką w górę Claw stoi (było: zapadał się kilka px i na chwilę znowu łapał drabinę) | 58a685ab |
+| [ ] | [PC] Opcje > Grafika > Rozdzielczość (menu główne i menu pauzy): lista od 640x480 do 2560x1440 + Domyślna (z config.xml), działa od następnego uruchomienia, widok planszy ten sam | eb1d177a |
+| [ ] | [PC] Rozdzielczość zmienia się od razu, bez wychodzenia z gry (w menu, w pauzie, w pełnym ekranie); konsola: `resolution 1024x768`, `fullscreen` | a9d91320 |
+| [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
@@ -101,6 +108,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Zremasterowane filmy na każdej platformie: `movies/movie_XX.mp4` (H.264+AAC), `.avi` (Xvid+MP3, jak w Crazy Hooku), `.mpg` (MPEG-1); FFmpeg w buildach CI (atomowe operacje dla FFmpeg na PS2); na PS2 znów filmy i strona „Odtwórz film” – zbyt ciężkie formaty zablokujemy po testach | 258cca7, 3209276, f7dfde7 |
 | [ ] | PS4: naprawione budowanie (Minimap.cpp, biblioteki Vorbis) | 3209276, f7dfde7 |
 | [ ] | Filmy: przyciski sprawdzane w każdej klatce (na PS2 filmu nie dało się pominąć); PS2/DC: obraz filmu w 16-bitowym formacie renderera zamiast konwersji SDL, spóźnione klatki pomijane, linia w logu o tempie filmu; w logu lista padów; bez smugi na lewej krawędzi filmu | cb484da, e932e27 |
+| [ ] | Filmy w folderach języków jak w Crazy Hooku: `movies/PL/`, `movies/EN/`… (wielkie litery też), pliki `CLAW0.avi`–`CLAW8.avi` = filmy 1–9 (logo z CLAW.FEC), brakujący plik = oryginał; `movies/RU-ALT/` jako „Russian Alternative” w przełączniku Język filmów | 99bcc20e |
 
 ## Menu i interfejs [wspólne]
 
@@ -144,6 +152,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Wczytywanie poziomu jak w oryginale: menu gaśnie (0,5 s), ekran wczytywania rozjaśnia się z czerni (0,75 s) i gaśnie po wczytaniu (0,27 s); pasek jak w oryginale (180×10, ciemnoczerwony na czarnym); wałek odsłaniający poziom pokazuje dalszy kawałek poziomu w lustrze, ze światłem pośrodku (bez zdublowanych pasów) | 2e0a869 |
 | [ ] | Wałek otwierający poziom: obraz na wałku w pełnej wielkości przy pełnym ekranie (był pomniejszony, bo zrzut poziomu miał rozmiar okna); w reclaw.log linia „Level opening: …” z rozmiarami | 3764620 |
 | [ ] | Wałek rusza dopiero, gdy Claw stoi (poziom działa chwilę za czarnym ekranem, ~10 klatek) – na wałku nie ma już Clawa w pozie wspinania / spadania | b65a167d |
+| [ ] | Opcje → Język → Język interfejsu: teksty portu (menu, komunikaty, napisy „jak gra”) w innym języku niż dane gry, przy jednym CLAW.REZ; napisy w menu literami z gry, gdy wydanie ma wszystkie litery, inaczej zwykłym fontem; grafika, głosy, ekrany wczytywania i filmy „jak gra” zostają z REZ. Przy okazji: klucz `" (en = English…)"` w strings.txt znów czytany (miał „ = ” w środku) i przetłumaczone teksty rozdzielczości / „jedna wersja gry” | fa25c425 |
+| [ ] | Pełny font menu z liter gry: brakujące znaki (cyfry, Ą…Ż, Ä Ö Ü ß, francuskie, hiszpańskie, portugalskie, czeskie, węgierskie, cyrylica, małe litery) brane z innych wydań w `data/` o tym samym kroju (PL / EN+JP+ES+PT / DE+RU) i tej samej wielkości, znaki diakrytyczne nakładane na oryginalną literę, a reszta rysowana fontem `menufont.ttf` (EB Garamond, OFL) w kolorach, cieniowaniu i grubości kresek liter wydania; na PC arkusz wszystkich liter w `save/menu_font_<kod>.png`; `reclaw --menu-font <Assets/CLAW.REZ> <kod> <plik.png> [kod=Assets…]` robi to bez gry | 49257415 |
 
 ## Windows / macOS [PC]
 
@@ -228,4 +238,3 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | Skrypty: oryginał z builds\crazyhook-windows, ps-test → ps2-test | c6798a7 |
 | [ ] | Skrypty: paczka Windows szukana w buildach danej gałęzi (wcześniej starsze gałęzie ginęły za 50 najnowszymi paczkami); komunikat, gdy Windows się nie zbudował | f235370 |
 | [ ] | Nowy zestaw skryptów testowych (main / main-test / experimental, Switch / PS2 / Dreamcast) i gałęzie claw-main-test, claw-switch, claw-dreamcast | 3f5ab16, 328a568 |
-| [ ] | Filmy w folderach języków jak w Crazy Hooku: `movies/PL/`, `movies/EN/`… (wielkie litery też), pliki `CLAW0.avi`–`CLAW8.avi` = filmy 1–9 (logo z CLAW.FEC), brakujący plik = oryginał; `movies/RU-ALT/` jako „Russian Alternative” w przełączniku Język filmów | 99bcc20e |

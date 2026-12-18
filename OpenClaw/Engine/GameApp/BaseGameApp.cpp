@@ -1025,7 +1025,10 @@ void BaseGameApp::OnEvent(SDL_Event &event) {
             {
       // With a fixed RenderSize the game's resolution does not follow the window.
       if (!m_pRenderTarget)
+      {
         OnDisplayChange(event.window.data1, event.window.data2);
+        SDL_RenderSetViewport(m_pRenderer, NULL);   // (Resolution changed in the game)
+      }
     } else if (event.window.event == SDL_WINDOWEVENT_RESTORED) {
       VOnRestore();
     } else if (event.window.event == SDL_WINDOWEVENT_MINIMIZED) {
@@ -1204,6 +1207,26 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
       if (sc > 0.0) m_GameOptions.scale = sc;
       m_GameOptions.isFullscreen = false;
       m_GameOptions.isFullscreenDesktop = false;
+    }
+  }
+#endif
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // Options > Graphics > Resolution (also changed in the game, ApplyResolutionNow): the
+  // size saved last time instead of config.xml's, with the
+  // same view of the level (scale grows with the height); not over RECLAW_WINDOW
+  m_ConfigWindowWidth = m_GameOptions.windowWidth;
+  m_ConfigWindowHeight = m_GameOptions.windowHeight;
+  if (!getenv("RECLAW_WINDOW"))
+  {
+    int w = 0, h = 0;
+    if (sscanf(Resolution().c_str(), "%dx%d", &w, &h) == 2 && w >= 320 && h >= 240 &&
+        m_GameOptions.windowHeight > 0)
+    {
+      if (m_GameOptions.scale > 0.0) m_GameOptions.scale *= (double)h / m_GameOptions.windowHeight;
+      m_GameOptions.windowWidth = w;
+      m_GameOptions.windowHeight = h;
+      LOG_WARNING("Resolution " + ToStr(w) + "x" + ToStr(h) + " (Options > Graphics), scale " +
+                  ToStr(m_GameOptions.scale));
     }
   }
 #endif
@@ -1616,10 +1639,94 @@ void BaseGameApp::SetFullscreen(bool on) {
     }
   }
   SDL_SetWindowFullscreen(m_pWindow, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+  // back in the window: as big as the picture (the resolution may have changed meanwhile)
+  if (!on && m_pRenderTarget && m_GameOptions.renderWidth > 0 && m_GameOptions.renderHeight > 0)
+    SDL_SetWindowSize(m_pWindow, std::max(1, (int)std::lround(m_GameOptions.renderWidth / s_PixelDensity)),
+                      std::max(1, (int)std::lround(m_GameOptions.renderHeight / s_PixelDensity)));
   PortSettings::SetInt("fullscreen", on ? 1 : 0);
   LOG_WARNING(std::string("Fullscreen ") + (on ? "on" : "off"));
 #else
   (void)on;
+#endif
+}
+
+std::string BaseGameApp::Resolution() {
+  return PortSettings::GetString("resolution", "");
+}
+
+void BaseGameApp::RunResolutionMenu() {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  static const char* kSizes[] = { "640x480", "800x600", "1024x768", "1280x720", "1280x960",
+                                  "1366x768", "1600x900", "1600x1200", "1920x1080", "2560x1440" };
+  const std::string current = Resolution();
+  const std::string configSize = ToStr(m_ConfigWindowWidth) + "x" + ToStr(m_ConfigWindowHeight);
+  RaceUi::ListScreen s;
+  s.title = Lang::Tr("Rozdzielczość", "Resolution");
+  std::vector<std::string> values = { "" };
+  s.items.push_back(std::string(Lang::Tr("Domyślna", "Default")) + " (" + configSize + ")");
+  for (const char* v : kSizes) { values.push_back(v); s.items.push_back(v); }
+  for (size_t i = 0; i < values.size(); ++i)
+    if (values[i] == current) { s.items[i] = "> " + s.items[i] + " <"; s.selected = (int)i; }
+  s.footer.push_back(Lang::Tr("Zmienia się od razu, widok planszy zostaje ten sam.",
+                              "Changes at once; the view of the level stays the same."));
+  s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
+  const int choice = RaceUi::Run(m_pRenderer, s);
+  if (choice < 0 || choice >= (int)values.size() || values[choice] == current) return;
+  int w = m_ConfigWindowWidth, h = m_ConfigWindowHeight;
+  if (!values[choice].empty()) sscanf(values[choice].c_str(), "%dx%d", &w, &h);
+  PortSettings::SetString("resolution", values[choice]);
+  LOG_WARNING("Resolution: " + (values[choice].empty() ? configSize + " (config.xml)" : values[choice]));
+  if (!ApplyResolutionNow(w, h))
+    RaceUi::ShowMessage(m_pRenderer, s.title + ": " + ToStr(w) + "x" + ToStr(h),
+        { Lang::Tr("Gra uruchomi się w tej rozdzielczości przy następnym starcie.",
+                   "The game starts at this resolution next time.") });
+#endif
+}
+
+bool BaseGameApp::ApplyResolutionNow(int w, int h) {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  if (!m_pWindow || !m_pRenderer || w < 320 || h < 240 || m_WindowSize.y <= 0) return false;
+  const int oldH = (int)m_WindowSize.y;
+  // the fullscreen picture (also kept after leaving fullscreen): made anew at the new size
+  if (m_pRenderTarget) {
+    SDL_Texture *target = SDL_CreateTexture(m_pRenderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, w, h);
+    if (!target) {
+      LOG_WARNING("Resolution: no new picture (" + std::string(SDL_GetError()) + ")");
+      return false;
+    }
+    SDL_SetTextureScaleMode(target, Smooth() ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+    SDL_SetRenderTarget(m_pRenderer, target);
+    SDL_DestroyTexture(m_pRenderTarget);
+    m_pRenderTarget = target;
+    m_GameOptions.renderWidth = w;
+    m_GameOptions.renderHeight = h;
+  }
+  if (!IsFullscreen()) {
+    // window size in points (high DPI desktop: the game counts pixels)
+    SDL_SetWindowSize(m_pWindow, std::max(1, (int)std::lround(w / s_PixelDensity)),
+                      std::max(1, (int)std::lround(h / s_PixelDensity)));
+    SDL_SetWindowPosition(m_pWindow, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+  }
+  m_WindowSize.Set(w, h);
+  m_GameOptions.windowWidth = w;
+  m_GameOptions.windowHeight = h;
+  // the same view of the level: the scale follows the height
+  if (s_ViewBaseScale > 0.0) s_ViewBaseScale *= (double)h / oldH;
+  else s_ViewBaseScale = m_GameOptions.scale * h / oldH;
+  m_GameOptions.scale = s_ViewBaseScale * (ViewZoomSupported() ? ViewZoom() / 100.0 : 1.0);
+  SDL_RenderSetScale(m_pRenderer, (float)m_GameOptions.scale, (float)m_GameOptions.scale);
+  SDL_RenderSetViewport(m_pRenderer, NULL);   // (the whole new size)
+  if (HumanView *pView = GetHumanView()) {
+    if (shared_ptr<CameraNode> pCamera = pView->GetCamera()) {
+      pCamera->SetScale((float)m_GameOptions.scale, (float)m_GameOptions.scale);
+      pCamera->SetSize(w, h);
+    }
+  }
+  LOG_WARNING("Resolution now " + ToStr(w) + "x" + ToStr(h) + ", scale " + ToStr(m_GameOptions.scale));
+  return true;
+#else
+  (void)w; (void)h;
+  return false;
 #endif
 }
 

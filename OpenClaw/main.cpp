@@ -4,6 +4,12 @@
 #include <SDL2/SDL.h>
 #include "Engine/GameApp/MainLoop.h"
 #include "ClawGameApp.h"
+#include "Engine/Platform/Platform.h"
+#include "Engine/UserInterface/GameFont.h"
+
+#include <string>
+#include <utility>
+#include <vector>
 
 
 ClawGameApp testApp;
@@ -56,5 +62,18 @@ int main(int argc, char* argv[])
 //    _CrtSetReportFile( _CRT_ASSERT, _CRTDBG_FILE_STDOUT );
     _CrtSetDbgFlag ( _CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF );
 #endif
+    // reclaw --menu-font <CLAW.REZ or Assets> <code> <out.png> [<code>=<CLAW.REZ or Assets>...]
+    // writes the menu letters (GameFont) as a picture, without the game
+    if (!Platform::IsConsole() && argc >= 5 && std::string(argv[1]) == "--menu-font")
+    {
+        std::vector<std::pair<std::string, std::string>> others;
+        for (int i = 5; i < argc; ++i)
+        {
+            std::string a = argv[i];
+            size_t eq = a.find('=');
+            if (eq != std::string::npos) others.push_back({ a.substr(0, eq), a.substr(eq + 1) });
+        }
+        return GameFont::ExportFromData(argv[2], argv[3], argv[4], others);
+    }
     return RunGameEngine(argc, argv);
 }

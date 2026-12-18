@@ -97,7 +97,8 @@ endif
 # own file to /switch/reclaw/data/CLAW.REZ on the SD card.
 #---------------------------------------------------------------------------------
 ROMFS_FILES := $(ROMFS)/config.xml $(ROMFS)/ASSETS.ZIP $(ROMFS)/clacon.ttf \
-               $(ROMFS)/console02.tga $(ROMFS)/music/soundfont.sf3 $(ROMFS)/splash.ttf $(ROMFS)/subtitles.ttf
+               $(ROMFS)/console02.tga $(ROMFS)/music/soundfont.sf3 $(ROMFS)/splash.ttf $(ROMFS)/subtitles.ttf \
+               $(ROMFS)/menufont.ttf
 # Translations of the port's texts (pl/en are built in, xx is the template)
 LANG_SRC    := $(filter-out lang/pl/% lang/en/% lang/xx/%,$(shell cd $(REPO)/Build_Release && find lang -name strings.txt 2>/dev/null))
 ROMFS_FILES += $(addprefix $(ROMFS)/,$(LANG_SRC))
@@ -142,6 +143,10 @@ $(ROMFS)/splash.ttf: $(REPO)/ThirdParty/Fonts/CinzelDecorative/CinzelDecorative-
 	@cp $< $@
 
 $(ROMFS)/subtitles.ttf: $(REPO)/Box2D/Data/DroidSans.ttf
+	@mkdir -p $(dir $@)
+	@cp $< $@
+
+$(ROMFS)/menufont.ttf: $(REPO)/ThirdParty/Fonts/EBGaramond/EBGaramond-ReClaw.ttf
 	@mkdir -p $(dir $@)
 	@cp $< $@
 

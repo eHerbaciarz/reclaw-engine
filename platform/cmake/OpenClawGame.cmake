@@ -124,14 +124,15 @@ function(openclaw_link_sdl target)
 endfunction()
 
 # Copies the files that ship with the port (no game data) into <dir>:
-#   config.xml ASSETS.ZIP clacon.ttf console02.tga splash.ttf music/soundfont.sf3
+#   config.xml ASSETS.ZIP clacon.ttf console02.tga splash.ttf subtitles.ttf menufont.ttf
+#   music/soundfont.sf3
 # as build outputs (packaging steps can depend on the files), plus the target
 # <name> that builds them.
 function(openclaw_stage_bundle name dir config)
     file(GLOB_RECURSE assets CONFIGURE_DEPENDS "${OPENCLAW_REPO}/Build_Release/ASSETS/*")
     set(outputs
         "${dir}/config.xml" "${dir}/ASSETS.ZIP" "${dir}/clacon.ttf" "${dir}/console02.tga"
-        "${dir}/splash.ttf" "${dir}/subtitles.ttf" "${dir}/music/soundfont.sf3")
+        "${dir}/splash.ttf" "${dir}/subtitles.ttf" "${dir}/menufont.ttf" "${dir}/music/soundfont.sf3")
     # translations of the port's texts (pl/en are built in, xx is the template)
     file(GLOB lang_files CONFIGURE_DEPENDS "${OPENCLAW_REPO}/Build_Release/lang/*/menu/strings.txt")
     foreach(f ${lang_files})
@@ -146,6 +147,7 @@ function(openclaw_stage_bundle name dir config)
     add_custom_command(OUTPUT ${outputs}
         COMMAND bash "${OPENCLAW_REPO}/scripts/stage_bundle.sh" "${dir}" "${config}"
         DEPENDS ${assets} "${config}" "${OPENCLAW_REPO}/scripts/stage_bundle.sh"
+                "${OPENCLAW_REPO}/ThirdParty/Fonts/EBGaramond/EBGaramond-ReClaw.ttf"
         COMMENT "Staging the bundled files in ${dir}"
         VERBATIM)
     add_custom_target(${name} ALL DEPENDS ${outputs})

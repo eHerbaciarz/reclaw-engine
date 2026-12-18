@@ -50,6 +50,10 @@ You lost! = ¡Has perdido!
 Try again! = ¡Inténtalo de nuevo!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
+Resolution = Resolución
+Default = Predeterminada
+Changes at once; the view of the level stays the same. = Cambia al instante; la vista del nivel no cambia.
+The game starts at this resolution next time. = El juego se iniciará con esta resolución la próxima vez.
 Preparing the music = Preparando la música
 only at the first start = solo en el primer inicio
 
@@ -227,6 +231,13 @@ End Game = Terminar partida
 Defeat = Derrota a
 This level does not say which game level its graphics come from = Este nivel no indica de qué nivel del juego vienen sus gráficos
 (no LEVELx paths in the .WWD file). = (no hay rutas LEVELx en el archivo .WWD).
+There is only one version of the game = Solo hay una versión del juego
+Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Otro idioma: pon su CLAW.REZ (y CLAW.FEC con las películas)
+"into " = "en "
+" (en = English, de = German...)" = " (en = inglés, de = alemán...)"
+Then this option switches the language at once, menus too. = Entonces esta opción cambia el idioma al instante, también los menús.
+Only the menu texts in another language: Interface language (below). = Solo los textos de los menús en otro idioma: idioma de la interfaz (abajo).
+Game language = Idioma del juego
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = Trucos
@@ -260,6 +271,7 @@ FRONT PLANE: OFF = Primer plano: no
 FONT: CLASSIC = Fuente: clásica
 FONT: SHADED = Fuente: sombreada
 FONT: RECLAW = Fuente: ReClaw
+RESOLUTION = Resolución
 FULLSCREEN: ON = Pantalla completa: sí
 FULLSCREEN: OFF = Pantalla completa: no
 SUBTITLES: ON = Subtítulos: sí
@@ -289,6 +301,16 @@ GAME LANGUAGE: ITALIAN = Idioma del juego: italiano
 GAME LANGUAGE: PORTUGUESE = Idioma del juego: portugués
 GAME LANGUAGE: RUSSIAN = Idioma del juego: ruso
 GAME LANGUAGE: JAPANESE = Idioma del juego: japonés
+INTERFACE LANGUAGE: AS THE GAME = Idioma de la interfaz: como el juego
+INTERFACE LANGUAGE: POLISH = Idioma de la interfaz: polaco
+INTERFACE LANGUAGE: ENGLISH = Idioma de la interfaz: inglés
+INTERFACE LANGUAGE: GERMAN = Idioma de la interfaz: alemán
+INTERFACE LANGUAGE: FRENCH = Idioma de la interfaz: francés
+INTERFACE LANGUAGE: SPANISH = Idioma de la interfaz: español
+INTERFACE LANGUAGE: ITALIAN = Idioma de la interfaz: italiano
+INTERFACE LANGUAGE: PORTUGUESE = Idioma de la interfaz: portugués
+INTERFACE LANGUAGE: RUSSIAN = Idioma de la interfaz: ruso
+INTERFACE LANGUAGE: JAPANESE = Idioma de la interfaz: japonés
 SUBTITLE LANGUAGE: AS THE GAME = Idioma de subtítulos: como el juego
 SUBTITLE LANGUAGE: POLISH = Idioma de subtítulos: polaco
 SUBTITLE LANGUAGE: ENGLISH = Idioma de subtítulos: inglés

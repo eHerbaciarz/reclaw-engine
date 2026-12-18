@@ -2086,13 +2086,49 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Open_Language> pEvent =
         static_pointer_cast<EventData_Menu_Open_Language>(pEventData);
+    if (pEvent->GetCode() == "resolution")
+    {
+        g_pApp->RunResolutionMenu();
+        return;
+    }
     if (pEvent->GetCode().compare(0, 6, "cycle:") == 0)
     {
         // A switch of the Language page: the next choice, the page shows it
         const std::string setting = pEvent->GetCode().substr(6);
+        if (setting == "game" && !GameLanguages::CanChoose())
+        {
+            // Only one version of the game data: nothing to switch to - say how to add one
+#ifdef _WIN32
+            const char* folder = "data\\en\\";
+#else
+            const char* folder = "data/en/";
+#endif
+            const std::string cur = GameLanguages::Current();
+            std::vector<std::string> lines = {
+                Lang::Tr("Jest tylko jedna wersja gry", "There is only one version of the game") +
+                    (cur.empty() ? std::string(".") : " (" + GameLanguages::DisplayName(cur) + ")."),
+                Lang::Tr("Inny język: włóż jego CLAW.REZ (i CLAW.FEC z filmami)",
+                         "Another language: put its CLAW.REZ (and CLAW.FEC with the movies)"),
+                std::string(Lang::Tr("do folderu ", "into ")) + folder +
+                    Lang::Tr(" (en = angielski, de = niemiecki...)", " (en = English, de = German...)"),
+                Lang::Tr("Potem ta opcja przełącza język od razu, razem z menu.",
+                         "Then this option switches the language at once, menus too."),
+                Lang::Tr("Same teksty menu w innym języku: Język interfejsu (niżej).",
+                         "Only the menu texts in another language: Interface language (below)."),
+            };
+            RaceUi::ShowMessage(g_pApp->GetRenderer(), Lang::Tr("Język gry", "Game language"), lines);
+            return;
+        }
         const std::string before = GameLanguages::Current();
         GameLanguages::Cycle(setting);
-        if (setting == "game" && GameLanguages::Current() != before && g_pApp->GetGameLogic())
+        const bool interfaceChanged = setting == "interface";
+        if (interfaceChanged)
+        {
+            // texts in another language: fonts (Cyrillic) and cached texts again
+            RaceUi::FreeTextCache();
+            SecondScreen::ReloadFonts();
+        }
+        if (((setting == "game" && GameLanguages::Current() != before) || interfaceChanged) && g_pApp->GetGameLogic())
         {
             // Other game data now: the menu made again from it, back on this page
             m_ScreenElements.clear();
@@ -2100,7 +2136,7 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
             if (g_pApp->GetGameLogic()->VEnterMenu("MENU.XML") && m_pMenu)
             {
                 IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Menu_SwitchPage("MenuPage_Options_Language")));
-                m_pMenu->FocusVisibleItem("LANG_GAME_");
+                m_pMenu->FocusVisibleItem(interfaceChanged ? "LANG_INTERFACE_" : "LANG_GAME_");
             }
             return;
         }

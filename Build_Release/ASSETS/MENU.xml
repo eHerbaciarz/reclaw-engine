@@ -3303,6 +3303,20 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            <!-- ReClaw (PC): the size the game draws at (list; at once, kept for the next start) -->
+            <Name>PC_RESOLUTION_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>PcOnly</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="385" align="center" />
+            <GeneratedEvent>
+                <Type>OpenResolution</Type>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
             <!-- ReClaw (PC): window / fullscreen -->
             <Name>PC_FULLSCREEN_ON_BUTTON</Name>
             <GameFontText en="FULLSCREEN: ON">PEŁNY EKRAN: TAK</GameFontText>
@@ -3543,12 +3557,162 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            <Name>LANG_INTERFACE_AUTO</Name>
+            <GameFontText en="INTERFACE LANGUAGE: AS THE GAME">JĘZYK INTERFEJSU: JAK GRA</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:auto</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_PL</Name>
+            <GameFontText en="INTERFACE LANGUAGE: POLISH">JĘZYK INTERFEJSU: POLSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:pl</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_EN</Name>
+            <GameFontText en="INTERFACE LANGUAGE: ENGLISH">JĘZYK INTERFEJSU: ANGIELSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:en</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_DE</Name>
+            <GameFontText en="INTERFACE LANGUAGE: GERMAN">JĘZYK INTERFEJSU: NIEMIECKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:de</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_FR</Name>
+            <GameFontText en="INTERFACE LANGUAGE: FRENCH">JĘZYK INTERFEJSU: FRANCUSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:fr</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_ES</Name>
+            <GameFontText en="INTERFACE LANGUAGE: SPANISH">JĘZYK INTERFEJSU: HISZPAŃSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:es</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_IT</Name>
+            <GameFontText en="INTERFACE LANGUAGE: ITALIAN">JĘZYK INTERFEJSU: WŁOSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:it</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_PT</Name>
+            <GameFontText en="INTERFACE LANGUAGE: PORTUGUESE">JĘZYK INTERFEJSU: PORTUGALSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:pt</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_RU</Name>
+            <GameFontText en="INTERFACE LANGUAGE: RUSSIAN">JĘZYK INTERFEJSU: ROSYJSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:ru</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Name>LANG_INTERFACE_JP</Name>
+            <GameFontText en="INTERFACE LANGUAGE: JAPANESE">JĘZYK INTERFEJSU: JAPOŃSKI</GameFontText>
+            <GameFontScale>80</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="255" align="center" />
+            <VisibilityCondition>
+                <ConditionType>LanguageChoice:interface:jp</ConditionType>
+            </VisibilityCondition>
+            <GeneratedEvent>
+                <Type>CycleLanguage</Type>
+                <Setting>interface</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
             <Name>LANG_SUBTITLES_AUTO</Name>
             <GameFontText en="SUBTITLE LANGUAGE: AS THE GAME">JĘZYK NAPISÓW: JAK GRA</GameFontText>
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
+            <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:auto</ConditionType>
             </VisibilityCondition>
@@ -3563,7 +3727,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
+            <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:pl</ConditionType>
             </VisibilityCondition>
@@ -3578,7 +3742,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
+            <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:en</ConditionType>
             </VisibilityCondition>
@@ -3593,7 +3757,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
+            <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:de</ConditionType>
             </VisibilityCondition>
@@ -3608,7 +3772,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
+            <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:fr</ConditionType>
             </VisibilityCondition>
@@ -3623,7 +3787,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
+            <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:es</ConditionType>
             </VisibilityCondition>
@@ -3638,7 +3802,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
+            <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:it</ConditionType>
             </VisibilityCondition>
@@ -3653,7 +3817,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
+            <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:pt</ConditionType>
             </VisibilityCondition>
@@ -3668,7 +3832,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
+            <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:ru</ConditionType>
             </VisibilityCondition>
@@ -3683,7 +3847,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="255" align="center" />
+            <Position x="320" y="295" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:subtitles:jp</ConditionType>
             </VisibilityCondition>
@@ -3698,7 +3862,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:auto</ConditionType>
             </VisibilityCondition>
@@ -3713,7 +3877,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:pl</ConditionType>
             </VisibilityCondition>
@@ -3728,7 +3892,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:en</ConditionType>
             </VisibilityCondition>
@@ -3743,7 +3907,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:de</ConditionType>
             </VisibilityCondition>
@@ -3758,7 +3922,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:fr</ConditionType>
             </VisibilityCondition>
@@ -3773,7 +3937,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:es</ConditionType>
             </VisibilityCondition>
@@ -3788,7 +3952,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:it</ConditionType>
             </VisibilityCondition>
@@ -3803,7 +3967,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:pt</ConditionType>
             </VisibilityCondition>
@@ -3818,7 +3982,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:ru</ConditionType>
             </VisibilityCondition>
@@ -3833,7 +3997,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:ru-alt</ConditionType>
             </VisibilityCondition>
@@ -3848,7 +4012,7 @@
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
-            <Position x="320" y="295" align="center" />
+            <Position x="320" y="335" align="center" />
             <VisibilityCondition>
                 <ConditionType>LanguageChoice:movies:jp</ConditionType>
             </VisibilityCondition>

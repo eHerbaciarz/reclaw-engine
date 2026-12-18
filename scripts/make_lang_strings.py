@@ -63,7 +63,10 @@ def read_translations(path):
         t = line.strip()
         if not t or t.startswith("#") or " = " not in t:
             continue
-        key, value = t.split(" = ", 1)
+        # a "quoted" key may have " = " in it: the key ends at its quote
+        q = t.find('" = ', 1) if t.startswith('"') else -1
+        cut = t.index(" = ", q + 1 if q > 0 else 0)
+        key, value = t[:cut], t[cut + 3:]
         key, value = unescape_value(key), unescape_value(value)
         if key and value and key not in out:
             out[key] = value

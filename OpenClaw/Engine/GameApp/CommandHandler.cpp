@@ -213,6 +213,22 @@ void CommandHandler::HandleCommand(const char* command, void* userdata)
         wasCommandExecuted = true;
     }
 
+    // fullscreen: as Options > Graphics > Fullscreen (PC)
+    if (commandStr == "fullscreen")
+    {
+        g_pApp->SetFullscreen(!g_pApp->IsFullscreen());
+        wasCommandExecuted = true;
+    }
+    // resolution WxH: as Options > Graphics > Resolution, at once (PC)
+    if (commandArgs.size() == 2 && commandArgs[0] == "resolution")
+    {
+        int w = 0, h = 0;
+        if (sscanf(commandArgs[1].c_str(), "%dx%d", &w, &h) == 2 && g_pApp->ApplyResolutionNow(w, h))
+            pConsole->AddLine("Resolution " + commandArgs[1], COLOR_GREEN);
+        else
+            pConsole->AddLine("Resolution: WxH, e.g. resolution 1024x768 (PC)", COLOR_RED);
+        wasCommandExecuted = true;
+    }
     if (commandStr.find("winresize ") != std::string::npos && commandArgs.size() == 4)
     {
         g_pApp->SetWindowSize(std::stoi(commandArgs[1]), std::stoi(commandArgs[2]), std::stod(commandArgs[3]));
