@@ -62,6 +62,10 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [skrypty] Buildy Windows w `builds\reclaw-windows-<nazwa>`: `-experimental` (stara fizyka Box2D, Comparision-main-experimental.bat) i `-nobox-newphysics` (build bez Box2D z GitHub Actions, nowa fizyka tiles5, Comparision-newphysics.bat); stare foldery przenoszone same; zapis ustawiany raz na 100 % (wszystkie poziomy i punkty kontrolne, każdy poziom trudności, gra ukończona, bossowie; ponownie: usuń `save\.zapis-100`) | ce84b757 |
 | [ ] | [skrypty] Porównanie z oryginałem: okno ReClaw tej samej wielkości co okno oryginału (mierzone, przy każdym skalowaniu Windows; było na sztywno 765x574 – dobre tylko przy 150 %) | 09910358 |
 | [ ] | [wspólne] Opcje > Język: przy jednej wersji danych gry „Język gry” pokazuje, jak dodać inną (CLAW.REZ i CLAW.FEC do `data\en\` itp.) – wcześniej przycisk nic nie robił | cfad75e7 |
+| [ ] | [wspólne] Oficerowie: zablokowani przez ścianę / skrzynię tuż przed końcem trasy albo bez podłogi przed sobą zawracają (było: szli w miejscu w nieskończoność, jeden spadał z półki) – poziom 1, porównane z CLAW.EXE | 59ae69b0 |
+| [ ] | [wspólne] Drabina: po wyjściu na górę z wciśniętą strzałką w górę Claw stoi (było: zapadał się kilka px i na chwilę znowu łapał drabinę) | 58a685ab |
+| [ ] | [PC] Opcje > Grafika > Rozdzielczość (menu główne i menu pauzy): lista od 640x480 do 2560x1440 + Domyślna (z config.xml), działa od następnego uruchomienia, widok planszy ten sam | eb1d177a |
+| [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
 | [ ] | Tempo chodzenia i wspinania jak na nagraniach oryginału; animacja chodu przyspiesza z rozbiegiem i kocimiętką | 019d9c5, 483bfef |
