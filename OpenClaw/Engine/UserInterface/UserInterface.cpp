@@ -2579,7 +2579,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     // with a known picture text is drawn in letters (the game's ones when
     // it has all of them, else an ordinary font)
     std::string pictureText;
-    if (!usesGameFont && Lang::Mismatch())
+    if (Lang::Mismatch())
     {
         if (TiXmlElement* pImgElem = pElem->FirstChildElement("InactiveImage"))
             if (pImgElem->GetText())
@@ -2638,7 +2638,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             fontText = pFontElem->Attribute("en");
             if (fontText && Lang::Code() != "en") fontText = (translated = Lang::Tr(fontText, fontText)).c_str();
         }
-        if (!pFontElem) fontText = pictureText.c_str();
+        // no text in this language (no en="..."): the picture's text
+        if (!fontText && !pictureText.empty()) fontText = pictureText.c_str();
         if (fontText && GameFont::Available())
         {
             int underline = 0;
@@ -2918,6 +2919,17 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     }
 
     ITEM_STEP("key events");
+    if (m_Images.empty())
+    {
+        // nothing drawn for this item (no text in this language and no font):
+        // its own pictures rather than no menu at all
+        const char* names[] = { "InactiveImage", "ActiveImage", "DisabledImage" };
+        const MenuItemState states[] = { MenuItemState_Inactive, MenuItemState_Active, MenuItemState_Disabled };
+        for (int i = 0; i < 3; ++i)
+            if (shared_ptr<Image> pImage = LoadImageFromXmlElement(pElem->FirstChildElement(names[i])))
+                m_Images.insert(std::make_pair(states[i], pImage));
+        if (!m_Images.empty()) LOG_WARNING("Menu item " + m_Name + ": no text for it, its pictures instead");
+    }
     if (m_Images.empty())
     {
         LOG_ERROR("No images for menu item: " + m_Name);
