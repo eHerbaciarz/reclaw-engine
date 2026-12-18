@@ -1942,7 +1942,7 @@ void ScreenElementMenuPage::ApplyAutoLayout()
     std::sort(rows.begin(), rows.end());
     if (rows.size() > 1 && top + step * (int)(rows.size() - 1) > bottom)
     {
-        step = std::max(20, (bottom - top) / (int)(rows.size() - 1));
+        step = std::max(32, (bottom - top) / (int)(rows.size() - 1)); // letters ~30 px tall: never closer
     }
     std::map<double, double> newY;
     for (size_t i = 0; i < rows.size(); ++i) newY[rows[i]] = top + step * (double)i;
