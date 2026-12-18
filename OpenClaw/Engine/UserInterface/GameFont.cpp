@@ -936,6 +936,69 @@ namespace
             return m;
         };
         auto blank = [&](int w) { Glyph g; g.w = w; g.px.assign((size_t)w * H, 0); return g; };
+        // The letters' hard black shadow (down-right of the gold): its offset and
+        // colour, measured on the I. Glyphs put together from mirrored parts (X)
+        // or from other pictures (digits) get it again the same way.
+        auto isDark = [](uint32_t c) {
+            return (c >> 24) != 0 && ((c & 0xFF) + ((c >> 8) & 0xFF) + ((c >> 16) & 0xFF)) < 150;
+        };
+        int shadowDx = 0, shadowDy = 0;
+        uint32_t shadowColor = 0xFF000000;
+        if (Has('I'))
+        {
+            const Glyph& i = g_Glyphs['I'];
+            const int midY = (TopRow(i) + kAbove) / 2;
+            int lastGold = -1, lastAny = -1;
+            for (int x = 0; x < i.w; ++x)
+            {
+                uint32_t c = i.px[(size_t)midY * i.w + x];
+                if (!(c >> 24)) continue;
+                lastAny = x;
+                if (!isDark(c)) lastGold = x;
+            }
+            if (lastGold >= 0 && lastAny > lastGold)
+            {
+                shadowDx = lastAny - lastGold;
+                shadowColor = i.px[(size_t)midY * i.w + lastAny];
+            }
+            const int midX = std::max(0, lastGold - 2);
+            int lastGoldY = -1, lastAnyY = -1;
+            for (int y = 0; y < H; ++y)
+            {
+                uint32_t c = i.px[(size_t)y * i.w + midX];
+                if (!(c >> 24)) continue;
+                lastAnyY = y;
+                if (!isDark(c)) lastGoldY = y;
+            }
+            if (lastGoldY >= 0 && lastAnyY > lastGoldY) shadowDy = lastAnyY - lastGoldY;
+            shadowDx = std::min(shadowDx, 6);
+            shadowDy = std::min(shadowDy, 6);
+            LOG_WARNING("GameFont: letter shadow " + ToStr(shadowDx) + "," + ToStr(shadowDy));
+        }
+        auto reshadow = [&](const Glyph& g) {
+            Glyph out = blank(g.w + shadowDx);
+            for (int y = 0; y < H; ++y)
+                for (int x = 0; x < g.w; ++x)
+                {
+                    uint32_t c = g.px[(size_t)y * g.w + x];
+                    if ((c >> 24) && !isDark(c)) out.px[(size_t)y * out.w + x] = c;
+                }
+            const int steps = std::max(shadowDx, shadowDy);
+            std::vector<uint32_t> gold = out.px;
+            for (int y = 0; y < H; ++y)
+                for (int x = 0; x < out.w; ++x)
+                {
+                    if (!(gold[(size_t)y * out.w + x] >> 24)) continue;
+                    for (int k = 1; k <= steps; ++k)
+                    {
+                        const int sx = x + std::min(k, shadowDx), sy = y + std::min(k, shadowDy);
+                        if (sx >= out.w || sy >= H) break;
+                        uint32_t& d = out.px[(size_t)sy * out.w + sx];
+                        if (!(d >> 24)) d = shadowColor;
+                    }
+                }
+            return out;
+        };
         // A horizontal stroke of the font: the rows of T's top bar (a column
         // a third of the way in, clear of the stem and the end serifs).
         std::vector<uint32_t> bar;
@@ -1068,7 +1131,7 @@ namespace
                 Glyph x = blank(arms.w * 2 - overlap + 2);
                 x = Combine(x, mirror(arms), 1, 0);
                 x = Combine(x, arms, 1 + arms.w - overlap, 0);
-                g_Glyphs['X'] = x;
+                g_Glyphs['X'] = shadowDx || shadowDy ? reshadow(x) : x;
             }
         }
         if (!Has('Q') && Has('O') && Has('R'))
@@ -1220,9 +1283,50 @@ namespace
                         if (gy < 0 || gy >= H || !lit(sx, sy)) continue;
                         g.px[(size_t)gy * g.w + x + 1] = pic.px[(size_t)sy * pic.w + sx];
                     }
-                g_Glyphs[code] = g;
+                g_Glyphs[code] = shadowDx || shadowDy ? reshadow(g) : g;
                 if (!harvest) g_CutCodes[code] = 1;
                 ++made;
+            }
+            // the level list's digits are lighter than the menu letters: their gold
+            // brought to the letters' (average colour of the O's gold)
+            if (made)
+            {
+                auto goldMean = [&](const Glyph& g, double m[3]) {
+                    double n = 0; m[0] = m[1] = m[2] = 0;
+                    for (uint32_t c : g.px)
+                        if ((c >> 24) && !isDark(c))
+                        {
+                            for (int k = 0; k < 3; ++k) m[k] += (c >> (8 * k)) & 0xFF;
+                            n += 1;
+                        }
+                    if (n > 0) for (int k = 0; k < 3; ++k) m[k] /= n;
+                    return n > 0;
+                };
+                double letters[3], digits[3] = { 0, 0, 0 }, one[3];
+                int counted = 0;
+                for (char d = '0'; d <= '9'; ++d)
+                    if (g_Glyphs.count((uint32_t)d) && goldMean(g_Glyphs[(uint32_t)d], one))
+                    {
+                        for (int k = 0; k < 3; ++k) digits[k] += one[k];
+                        ++counted;
+                    }
+                if (counted && goldMean(g_Glyphs['O'], letters))
+                {
+                    double f[3];
+                    for (int k = 0; k < 3; ++k) f[k] = digits[k] > 0 ? letters[k] * counted / digits[k] : 1.0;
+                    for (char d = '0'; d <= '9'; ++d)
+                    {
+                        if (!g_Glyphs.count((uint32_t)d)) continue;
+                        for (uint32_t& c : g_Glyphs[(uint32_t)d].px)
+                        {
+                            if (!(c >> 24) || isDark(c)) continue;
+                            uint32_t out = c & 0xFF000000;
+                            for (int k = 0; k < 3; ++k)
+                                out |= (uint32_t)std::min(255.0, ((c >> (8 * k)) & 0xFF) * f[k]) << (8 * k);
+                            c = out;
+                        }
+                    }
+                }
             }
             if (made) LOG_WARNING("GameFont: digits from the level list (" + ToStr(made) + ")");
         }
@@ -1404,7 +1508,7 @@ namespace
     // Rows from the top of a capital to the baseline (0: no capital).
     int CapHeightOf(const std::map<uint32_t, Glyph>& m)
     {
-        for (uint32_t c : { (uint32_t)'O', (uint32_t)'H', (uint32_t)'N', (uint32_t)'E', (uint32_t)'C', 0x041Eu, 0x041Du })
+        for (uint32_t c : std::initializer_list<uint32_t>{ (uint32_t)'O', (uint32_t)'H', (uint32_t)'N', (uint32_t)'E', (uint32_t)'C', 0x041Eu, 0x041Du })
         {
             auto it = m.find(c);
             if (it != m.end() && it->second.w > 0) return kAbove - TopRow(it->second) + 1;
@@ -1608,7 +1712,7 @@ namespace
         }
         // the stem: the longest run of letter pixels across the middle of I
         // or T (Т) - a lone stem there
-        for (uint32_t c : { (uint32_t)'I', (uint32_t)'T', 0x0422u })
+        for (uint32_t c : std::initializer_list<uint32_t>{ (uint32_t)'I', (uint32_t)'T', 0x0422u })
         {
             auto it = g_Glyphs.find(c);
             if (it == g_Glyphs.end() || it->second.w <= 0 || g_Style.capH <= 0) continue;
@@ -1689,7 +1793,7 @@ namespace
             double sumG = 0, sumD = 0;
             int nG = 0, nD = 0;
             const int H = kAbove + kBelow;
-            for (uint32_t c : { (uint32_t)'O', (uint32_t)'H', (uint32_t)'E', (uint32_t)'N', (uint32_t)'D',
+            for (uint32_t c : std::initializer_list<uint32_t>{ (uint32_t)'O', (uint32_t)'H', (uint32_t)'E', (uint32_t)'N', (uint32_t)'D',
                                 0x041Eu, 0x041Du, 0x0415u, 0x041Fu, 0x0422u })
             {
                 auto it = g_Glyphs.find(c);
