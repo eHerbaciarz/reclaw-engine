@@ -298,7 +298,8 @@ namespace GameLanguages
         if (setting == "interface")
         {
             // the port's texts: every language with lang/<code>/menu/strings.txt
-            for (const std::string& c : codes) if (Lang::HasTexts(c)) out.push_back(c);
+            // Russian Alternative looks the same as Russian there: not offered
+            for (const std::string& c : codes) if (c != "ru-alt" && Lang::HasTexts(c)) out.push_back(c);
             return out;
         }
         for (const Entry& e : g_Languages)
