@@ -106,6 +106,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Kod „skok bez ograniczeń” znowu działa (z ruchem jak w oryginale kapitan wznosi się, dopóki trzymasz skok) | f5734bc |
 | [ ] | Kruszące się kołki/krzaki mają prostokąt kolizji z CLAW.EXE: na liście u Katarzyny (poz. 4) wskakuje się z miejsca | a89045d |
 | [ ] | Katherine: walka zaczyna się po intro (gdy jej imię zniknie z ekranu), a nie od razu po wejściu Clawa; miecz blokuje 4 razy na 10 (było 6), każdy cios osobno – blok nie blokuje już wszystkich następnych ciosów; nie blokuje, gdy sama atakuje lub robi salto | 1c49559c |
+| [ ] | Wszyscy bossowie zaczynają później: żaden nie walczy już w trakcie intro (LaRaux i Wolvington też czekają), a po intro (zniknięciu napisu) każdy czeka jeszcze 1,5 s, zanim zaatakuje – Claw rusza od razu | bb4c8e44 |
 
 ## Filmy [wspólne]
 
@@ -171,6 +172,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Menu główne: na razie ukryty Tryb wieloosobowy (pozycja w MENU.xml zakomentowana) | 73e15acb |
 | [ ] | Wersja 0.2 (prawy dolny róg, log, plik .exe); w lewym dolnym rogu menu głównego „by Herbaciarz” (w oryginale jest tam nazwa gracza) | 7ac5ad60 |
 | [ ] | Kody (Konami → Kody w menu pauzy): ukryte „Tryby eksperymentalne” (słabo przetestowane; ustawienie `experimental=` w port_settings.txt działa dalej); oryginalne kody MP… (MPKFA, MPJORDAN, MPSCULLY… – cała lista) wpisane w konsoli: „Nice try!”, co 10. raz „Ten kod to już relikt. Stare bramy otwierają się teraz poprzez rytuał z lat 80.”; konsola pisze polskie litery | bfeab69d, 3760b33e, 50d42ba4 |
+| [ ] | Opcje → Grafika: na razie ukryta Rozdzielczość (menu główne i menu pauzy; jeszcze słabo przetestowana) | 98d0d69f |
 
 ## Windows / macOS [PC]
 
