@@ -2828,7 +2828,7 @@
     <!-- GRAPHICS PAGE (ReClaw: Options > Graphics) -->
     <MenuPage>
         <PageName>MenuPage_Options_Graphics</PageName>
-        <AutoLayout top="190" step="40" bottom="390" />
+        <AutoLayout top="162" step="34" bottom="434" />
         <KeyboardEvent>
             <KeyType>Escape</KeyType>
             <GeneratedEvent>
@@ -2842,7 +2842,7 @@
             <GameFontUnderline>-2</GameFontUnderline>
             <Type>Text</Type>
             <State>Inactive</State>
-            <Position x="320" y="125" align="center" />
+            <Position x="320" y="115" align="center" />
         </MenuItem>
         <MenuItem>
             <!-- ReClaw: pictures smoothed or sharp pixels -->
@@ -3402,6 +3402,7 @@
          languages, in the game's letters or an ordinary font) -->
     <MenuPage>
         <PageName>MenuPage_Options_Language</PageName>
+        <AutoLayout top="215" step="42" bottom="420" />
         <KeyboardEvent>
             <KeyType>Escape</KeyType>
             <GeneratedEvent>

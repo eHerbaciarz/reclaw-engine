@@ -162,6 +162,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Wydanie japońskie: obrazki „終了しますか？” (wyjście), „はい(Y)” i „いいえ(N)” zostają też przy czcionce ReClaw (nie zamieniane na angielski tekst); przy innym języku interfejsu niż dane – tekst w tym języku | 2a3a02a5 |
 | [ ] | Rosyjski: oficjalne wydanie Russobit-M = `ru` (Russian), dotychczasowe rosyjskie z paczki Crazy Hook = `ru-alt` (Russian Alternative); rozpoznawanie po obrazkach menu i po folderach `data/ru/`, `data/ru-alt/`; litery menu z wydania Russobit (32 wycięte, Ш Ъ Ю złożone), `lang/ru` z oficjalnymi nazwami poziomów i filmów Russobit (Стена, Тропа, Волк, Храм… / Побег, Таверна, Церемония…), `lang/ru-alt` z poprzednimi; REZ dłuższy niż jego katalog (przepakowany, „Leonardo's Claw game packer”) wreszcie się otwiera; grubość rysowanych liter liczona ze średniej szerokości kresek | 6783064a |
 | [ ] | Czarny ekran po zmianie języka interfejsu (np. polski REZ, interfejs English): „Wczytaj grę” miała tekst tylko po polsku i bez angielskiego menu Gry jednoosobowej się nie budowało; teraz bierze tekst z obrazka gry, a gdy pozycji nie ma czym narysować – jej oryginalne obrazki zamiast braku menu | 325309c2 |
+| [ ] | Opcje → Grafika: pozycje nie zachodzą już na siebie (9 rzędów co 34 px od 162, tytuł wyżej; wcześniej ściskane do 25 px); Opcje → Język: rzędy co 42 px przez auto-układ; auto-układ nigdy nie daje rzędów bliżej niż 32 px | HASH |
 
 ## Windows / macOS [PC]
 
