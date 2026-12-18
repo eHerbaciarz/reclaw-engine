@@ -3,6 +3,7 @@
 #include "../UserInterface/HumanView.h"
 #include <algorithm>
 #include "../UserInterface/Console.h"
+#include "../UserInterface/Lang.h"
 
 #include "../Actor/Components/ControllerComponents/PowerupComponent.h"
 
@@ -99,7 +100,7 @@ void CommandHandler::HandleCommand(const char* command, void* userdata)
 
 
     // The original game's cheat codes (MPKFA, MPJORDAN...) are not in ReClaw:
-    // "Nice try!" instead of "Unknown command".
+    // "Nice try!" instead of "Unknown command" (every 10th time a hint).
     {
         static const char* const kOriginalCodes[] = {
         "mpkfa", "mpjordan", "mpcasper", "mpvader", "mpplayallday", "mpapple", "mploaded",
@@ -118,7 +119,15 @@ void CommandHandler::HandleCommand(const char* command, void* userdata)
         {
             if (commandStr == code)
             {
-                pConsole->AddLine("Nice try!", COLOR_GREEN);
+                // every 10th one: a hint at the Konami code
+                static int s_Tries = 0;
+                if (++s_Tries % 10 == 0)
+                    pConsole->AddLine(Lang::Code() == "pl"
+                        ? "Ten kod to już relikt. Stare bramy otwierają się teraz poprzez rytuał z lat 80."
+                        : "This code is a relic. The old gates now open through a ritual from the '80s.",
+                        COLOR_GREEN);
+                else
+                    pConsole->AddLine("Nice try!", COLOR_GREEN);
                 wasCommandExecuted = true;
                 break;
             }
