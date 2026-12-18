@@ -308,4 +308,5 @@ MOVIE LANGUAGE: SPANISH = Idioma dos filmes: espanhol
 MOVIE LANGUAGE: ITALIAN = Idioma dos filmes: italiano
 MOVIE LANGUAGE: PORTUGUESE = Idioma dos filmes: português
 MOVIE LANGUAGE: RUSSIAN = Idioma dos filmes: russo
+MOVIE LANGUAGE: RUSSIAN ALTERNATIVE = Idioma dos filmes: russo alternativo
 MOVIE LANGUAGE: JAPANESE = Idioma dos filmes: japonês

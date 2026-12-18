@@ -147,6 +147,7 @@ namespace GameLanguages
             { "hu", "Magyar" }, { "nl", "Nederlands" }, { "pt", "Português" }, { "sv", "Svenska" },
             { "fi", "Suomi" }, { "da", "Dansk" }, { "no", "Norsk" }, { "ru", "Русский" },
             { "jp", "Japan (English)" }, { "ja", "Japan (English)" },
+            { "ru-alt", "Russian Alternative" },
         };
         for (const auto& n : kNames) if (code == n[0]) return n[1];
         std::string up = code;
@@ -209,6 +210,8 @@ namespace GameLanguages
     {
         // Languages the menus know (texts on the Language page)
         const char* kKnownCodes[] = { "pl", "en", "de", "fr", "es", "it", "pt", "ru", "jp" };
+        // movies only: movies/RU-ALT/ (Russian Alternative, another Russian dub)
+        const char* kMovieOnlyCodes[] = { "ru-alt" };
 
         bool HasChild(const std::string& dir, const std::string& lowerName, bool wantDir)
         {
@@ -270,7 +273,8 @@ namespace GameLanguages
                 std::string dir = EntryFolder(e);
                 if (HasChild(dir, "claw.fec", false) || HasChild(dir, "movies", true)) return true;
             }
-            return IsDir(Platform::MoviesDir() + code);
+            // movies/<code>/ in any letter case (movies/PL/, movies/RU-ALT/)
+            return HasChild(Platform::MoviesDir(), code, true);
 #else
             return false;
 #endif
@@ -295,6 +299,7 @@ namespace GameLanguages
         std::vector<std::string> codes(std::begin(kKnownCodes), std::end(kKnownCodes));
         for (const Entry& e : g_Languages)
             if (std::find(codes.begin(), codes.end(), e.code) == codes.end()) codes.push_back(e.code);
+        if (setting == "movies") codes.insert(codes.end(), std::begin(kMovieOnlyCodes), std::end(kMovieOnlyCodes));
         for (const std::string& c : codes)
         {
             if (setting == "subtitles" ? HasSubtitles(c) : HasMovies(c)) out.push_back(c);

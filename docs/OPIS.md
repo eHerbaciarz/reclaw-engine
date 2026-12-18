@@ -184,7 +184,7 @@ reclaw/
 ├── data/
 │   ├── pl/             CLAW.REZ, CLAW.FEC of the Polish release (or an unpacked Assets)
 │   └── en/             CLAW.REZ, CLAW.FEC of the English release
-├── movies/             remastered movies (not supported yet)
+├── movies/             remastered movies (movies/<LANG>/, CLAW0..8.avi)
 ├── custom/             custom levels (.WWD)
 ├── lang/
 │   ├── pl/

@@ -204,6 +204,80 @@ klasie 0x44d900; nadpisuje 0x10 (mapa stanów: LS_HOME 0x48e740, LS_IDLE 0x48e9a
   0,63 s, trafienia 1,62 i 2,96 s; ReClaw 0,68 s, 1,57 i 2,87 s.
 - Do zrobienia: żołnierz z poziomu 2 (strzał z przysiadu), reszta wrogów.
 
+## Żołnierz z poziomu 2 i kucający Claw (4805d544)
+
+- Żołnierz z poziomu 2: te same liczby co z poziomu 1; gdy Claw kuca, strzela z przysiadu
+  (`LEVEL_SOLDIER_STRIKE2`, klatki 400–405, ~770 ms, kula 10 px pod jego środkiem).
+- Prostokąt Clawa w CLAW.EXE (CrazyHook `MoveRect`): stojąc (-16,-52)–(16,60), kucając
+  (-16,10)–(16,60), także w klatce trafienia. ReClaw (bez Box2D) zostawiał kucającemu tylko
+  dolne koło (20 px), więc niskie kule przelatywały – teraz ciało kucającego to dolna część
+  prostokąta od 10 px pod środkiem (y+9…+54, 45 px).
+- Zostało: w oryginale trafiony kucający Claw dalej kuca; w ReClaw wstaje (stąd mniej
+  trafień w teście kucania: 3 zamiast 5).
+
+## Szczur, mewa, ryba – dotyk (e35c939c, c6d9b56f)
+
+RecLog loguje teraz `AttackRect`, `AttackTypeFlags` i `Damage` obiektów (`ar= at= dmg=`).
+- Szczur (logika `Rat` 0x47f0c0): `AttackRect` zawsze pusty – nie rani dotykiem. Bomba
+  (`RatBomb`): 500 px/s, wybuch (-46,-7)–(57,94), 15 obrażeń; wybuch zabija też szczura.
+- Mewa (`Seagull` 0x48a020): `AttackRect` (-26,-5)–(-5,22) tylko w klatce 203 ciosu (stan
+  2003), 10 obrażeń – rani tylko dziobnięciem.
+- Ryba (`Fish` 0x443020): `AttackRect` (-19,-30)–(24,13) ustawiony cały czas (pływanie 2069 i
+  ugryzienie 2065), 10 obrażeń – rani dotykiem.
+- Oficer: `AttackRect` (-1,-1)–(1,1) – jego cios liczy kod klasy, nie prostokąt.
+
+## Katherine (fb93d51a)
+
+Logika `Katherine` (0x4555d0): obiekt 0x4a0, konstruktor 0x455740, vtable 0x50fb18 na klasie
+bossa 0x40e5c0 (jak LaRaux). Mapa stanów: LS_JUMP 0x456ad0, LS_FLIP3 0x456b70, LS_HOME
+0x4562b0, LS_IDLE 0x4564d0; nadpisuje też przygotowanie klatki 0x456060, 0x48 (0x456160),
+skraj 0x456440, LS_JUMP 0x7c (0x456550).
+
+- Strefy: 0 – 500 px, 1/2 – 200, 3 – 100, 4 – 50 w bok, 40 w górę/dół; teren bez granic.
+- LS_HOME: twarzą do Clawa; strefa 4 → 50 % krok w tył, inaczej kopnięcie (STRIKE2,
+  prostokąt (-48,-45)–(1,-7), dźwięk STAB2/STAB3); strefy 1–3 → na tik ([0x3ec] = rand % 1000)
+  < 400 bicz (STRIKE1, (-175,-22)–(-13,9), okrzyk 00470000/00470003, WHIP1), 400–599 salto
+  (LS_JUMP), inaczej czeka; strefa 0 i 5/6 → bazowe (podejście / spacer).
+- LS_JUMP 0x456550: cel = X Clawa ± (200 + rand % 201) po drugiej stronie Clawa, musi być
+  podłoga i widoczność; lot ~620 ms (625 px/s), po wylądowaniu LS_FLIP3, potem LS_HOME.
+- 0x456060: cios Clawa z przodu w strefie 3/4, na tik 20 % → salto (nie w trakcie ciosu).
+- Prędkości: podejście 188 px/s, krok w tył 167, spacer 120; ciosy po 5 obrażeń.
+- Walki (`tests/bossfight/l4.txt`, „godhits”): oryginał 25–26 trafień Clawa, ReClaw 25–28.
+
+### Dlaczego w ReClaw nie było salt (8c16e278, 3d3cdaf2)
+
+- Salto leci zawsze *za* Clawa, 200–400 px. Arena ma podłogę ok. 18304–18815, więc salto
+  udaje się tylko, gdy Claw jest blisko środka, a Katherine stoi od strony ściany.
+  Gdy Claw stoi przy ścianie, a ona od środka, cel wypada za ścianą – oryginał wtedy też
+  nie skacze (sprawdzone: Claw zepchnięty pod ścianę → 0 salt w obu).
+- Wszystkie salta w walkach oryginału: Claw 18455–18667, Katherine od strony ściany.
+  W ReClaw Claw od ok. 10 s przechodzi za nią i stoi pod prawą ścianą – 0 udanych prób.
+- Test z Clawem trzymanym na środku (`tests/bossfight/l4flip.txt`): oryginał ok. 7 salt/min,
+  ReClaw ok. 5/min (próby nieudane tylko przez ścianę). Sama logika salta się zgadza.
+- Poprawione po drodze: cel salta – dowolne miejsce z podłogą (było: tylko jej ścieżka,
+  35 px od ścian); Claw trafiony w intro może się ruszać; cios w tej samej klatce co
+  kierunek przepada (CLAW.EXE) – do 8 s walki pozycje Clawa zgadzają się z oryginałem.
+- Rozjazd po ok. 8 s miał dwie stałe przyczyny (521a763d), nie tylko trafienia w powietrzu:
+  - start: w oryginale pierwszy bicz 0–0,4 s po wylądowaniu Clawa na stagerze (ReClaw czekał
+    1,5 s, a zanim Claw spadł, Katherine odchodziła spacerem – miała „ostatnią strefę” 5);
+  - rytm: między biczami oryginał pokazuje klatkę 200 i co tik 100 ms losuje od nowa –
+    bicz co ok. 0,7 s; ReClaw puszczał animację bicza dalej i decydował dopiero, gdy się
+    zawinęła (bicz co ~1 s, a w przerwie „bicz” bez obrażeń).
+- Po poprawkach (5 walk): salta 2 / 2 / 0 / 0 / 1 (oryginał 0–5), bicze 30–43 (43–50),
+  Claw przy ścianach 21–55 % czasu (oryginał 5–32 %).
+- Zostaje: trafienie Clawa w górę skoku. Oryginał (2 z 2 przypadków): Claw leci dalej
+  do szczytu i tam wisi ok. 340 ms (klatki 11–13), potem spada; trafiony w spadaniu – wisi
+  od razu 370–420 ms. ReClaw zatrzymuje go od razu w miejscu trafienia na ~300 ms.
+
+## Wolvington – co już wiadomo (do przeniesienia)
+
+Logika `Wolvington` (0x4a36c0): konstruktor 0x4a3830, vtable 0x511b1c na klasie bossa
+0x40e5c0. Mapa stanów: LS_HOME 0x4a44d0, LS_SGATTACK, LS_GATTACK, LS_SUPPERCUT,
+LS_SWORDATTACK, LS_RUNUPPERCUT, LS_ADVANCE (0x4a4650…0x4a4e20). LS_HOME: strefy 0–2 na tik
+< 100 LS_SGATTACK (0x4a4600), 100–299 LS_RUNUPPERCUT (0x4a4c80), 300–999 LS_ADVANCE
+(0x4a4d50, prędkość [0x428]); strefy 3–4 na tik < 500 cios mieczem (Claw kuca) albo
+LS_SUPPERCUT, inaczej (także między tikami) krok w tył; strefy 5/6 spacer.
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,
