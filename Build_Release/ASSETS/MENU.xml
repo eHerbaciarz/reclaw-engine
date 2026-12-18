@@ -28,9 +28,9 @@
                 <PageName>MenuPage_SinglePlayer</PageName>
             </GeneratedEvent>
         </MenuItem>
-        <MenuItem>
+        <!-- hidden for now (multiplayer) <MenuItem>
             <Name>MULTIPLAYER_BUTTON</Name>
-            <!-- experimental (alpha): shown with experimental=1 in port_settings.txt -->
+            [note: experimental (alpha): shown with experimental=1 in port_settings.txt ]
             <VisibilityCondition>
                 <ConditionType>Experimental</ConditionType>
             </VisibilityCondition>
@@ -40,11 +40,11 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/003_MULTIPLAYER.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/004_MULTIPLAYER.PCX</ActiveImage>
             <Position x="320" y="245" align="center" />
-            <!-- Race lobby: split screen or network (OpenClaw/Engine/Race) -->
+            [note: Race lobby: split screen or network (OpenClaw/Engine/Race) ]
             <GeneratedEvent>
                 <Type>StartRace</Type>
             </GeneratedEvent>
-        </MenuItem>
+        </MenuItem> -->
         <MenuItem>
             <Name>REPLAY_MOVIES_BUTTON</Name>
             <Type>Button</Type>
@@ -196,7 +196,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/033_TITLE.PCX</InactiveImage>
             <Position x="320" y="158" align="center" />
         </MenuItem>
-        <MenuItem>
+        <!-- hidden for now (movie 1, 'scene selection' picture in the Polish release) <MenuItem>
             <Name>MOVIE_ONE_BUTTON</Name>
             <Type>Button</Type>
             <State>Disabled</State>
@@ -213,7 +213,7 @@
                 <Type>PlayMovies</Type>
                 <MovieIndex>0</MovieIndex>
             </GeneratedEvent>
-        </MenuItem>
+        </MenuItem> -->
         <MenuItem>
             <Name>MOVIE_TWO_BUTTON</Name>
             <Type>Button</Type>
@@ -221,7 +221,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/004_MOVIETWO.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/005_MOVIETWO.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/006_MOVIETWO.PCX</DisabledImage>
-            <Position x="320" y="225" align="center" />
+            <Position x="320" y="200" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -239,7 +239,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/007_MOVIETHREE.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/008_MOVIETHREE.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/009_MOVIETHREE.PCX</DisabledImage>
-            <Position x="320" y="250" align="center" />
+            <Position x="320" y="225" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -257,7 +257,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/010_MOVIEFOUR.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/011_MOVIEFOUR.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/012_MOVIEFOUR.PCX</DisabledImage>
-            <Position x="320" y="275" align="center" />
+            <Position x="320" y="250" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -275,7 +275,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/013_MOVIEFIVE.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/014_MOVIEFIVE.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/015_MOVIEFIVE.PCX</DisabledImage>
-            <Position x="320" y="300" align="center" />
+            <Position x="320" y="275" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -293,7 +293,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/016_MOVIESIX.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/017_MOVIESIX.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/018_MOVIESIX.PCX</DisabledImage>
-            <Position x="320" y="325" align="center" />
+            <Position x="320" y="300" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -311,7 +311,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/019_MOVIESEVEN.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/020_MOVIESEVEN.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/021_MOVIESEVEN.PCX</DisabledImage>
-            <Position x="320" y="350" align="center" />
+            <Position x="320" y="325" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -329,7 +329,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/022_MOVIEEIGHT.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/023_MOVIEEIGHT.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/024_MOVIEEIGHT.PCX</DisabledImage>
-            <Position x="320" y="375" align="center" />
+            <Position x="320" y="350" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -347,7 +347,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/025_MOVIENINE.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/026_MOVIENINE.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/027_MOVIENINE.PCX</DisabledImage>
-            <Position x="320" y="400" align="center" />
+            <Position x="320" y="375" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -365,7 +365,7 @@
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/028_MOVIETEN.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/029_MOVIETEN.PCX</ActiveImage>
             <DisabledImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/030_MOVIETEN.PCX</DisabledImage>
-            <Position x="320" y="425" align="center" />
+            <Position x="320" y="400" align="center" />
             <StateCondition>
                 <ConditionForState>Inactive</ConditionForState>
                 <ConditionType>MovieUnlocked</ConditionType>
@@ -382,7 +382,7 @@
             <State>Active</State>
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/031_BACK.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/REPLAYMOVIES/032_BACK.PCX</ActiveImage>
-            <Position x="320" y="450" align="center" />
+            <Position x="320" y="425" align="center" />
             <GeneratedEvent>
                 <Type>SwitchPage</Type>
                 <PageName>MenuPage_Main</PageName>
@@ -2601,8 +2601,8 @@
                 <PageName>MenuPage_Options_EditPlayers</PageName>
             </GeneratedEvent>
         </MenuItem>
-        <MenuItem>
-            <!-- ReClaw: Options > Difficulty (each one has its own saves file); a click picks the next one -->
+        <!-- hidden for now (difficulty) <MenuItem>
+            [note: ReClaw: Options > Difficulty (each one has its own saves file); a click picks the next one ]
             <Name>DIFFICULTY_SUPEREASY_BUTTON</Name>
             <GameFontText en="DIFFICULTY: SUPER EASY">POZIOM TRUDNOŚCI: SUPER ŁATWY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2636,8 +2636,8 @@
                 <MenuItemName>DIFFICULTY_EASY_BUTTON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (difficulty) <MenuItem>
             <Name>DIFFICULTY_EASY_BUTTON</Name>
             <GameFontText en="DIFFICULTY: EASY">POZIOM TRUDNOŚCI: ŁATWY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2671,8 +2671,8 @@
                 <MenuItemName>DIFFICULTY_NORMAL_BUTTON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (difficulty) <MenuItem>
             <Name>DIFFICULTY_NORMAL_BUTTON</Name>
             <GameFontText en="DIFFICULTY: NORMAL">POZIOM TRUDNOŚCI: NORMALNY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2706,8 +2706,8 @@
                 <MenuItemName>DIFFICULTY_HARD_BUTTON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (difficulty) <MenuItem>
             <Name>DIFFICULTY_HARD_BUTTON</Name>
             <GameFontText en="DIFFICULTY: HARD">POZIOM TRUDNOŚCI: TRUDNY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2741,7 +2741,7 @@
                 <MenuItemName>DIFFICULTY_SUPEREASY_BUTTON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
-        </MenuItem>
+        </MenuItem> -->
         <MenuItem>
             <Name>CONTROLS_BUTTON</Name>
             <Type>Button</Type>
@@ -3422,7 +3422,7 @@
              per value, the one of the current choice is shown). Game: the data
              language (data/<code>/), subtitles and movies (as the game or
              another language that has them); all at once. -->
-        <MenuItem>
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_GAME_PL</Name>
             <GameFontText en="GAME LANGUAGE: POLISH">JĘZYK GRY: POLSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3436,8 +3436,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_GAME_EN</Name>
             <GameFontText en="GAME LANGUAGE: ENGLISH">JĘZYK GRY: ANGIELSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3451,8 +3451,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_GAME_DE</Name>
             <GameFontText en="GAME LANGUAGE: GERMAN">JĘZYK GRY: NIEMIECKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3466,8 +3466,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_GAME_FR</Name>
             <GameFontText en="GAME LANGUAGE: FRENCH">JĘZYK GRY: FRANCUSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3481,8 +3481,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_GAME_ES</Name>
             <GameFontText en="GAME LANGUAGE: SPANISH">JĘZYK GRY: HISZPAŃSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3496,8 +3496,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_GAME_IT</Name>
             <GameFontText en="GAME LANGUAGE: ITALIAN">JĘZYK GRY: WŁOSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3511,8 +3511,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_GAME_PT</Name>
             <GameFontText en="GAME LANGUAGE: PORTUGUESE">JĘZYK GRY: PORTUGALSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3526,8 +3526,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_GAME_RU</Name>
             <GameFontText en="GAME LANGUAGE: RUSSIAN">JĘZYK GRY: ROSYJSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3541,8 +3541,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_GAME_RU-ALT</Name>
             <GameFontText en="GAME LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK GRY: ROSYJSKI ALTERNATYWNY</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3556,8 +3556,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_GAME_JP</Name>
             <GameFontText en="GAME LANGUAGE: JAPANESE">JĘZYK GRY: JAPOŃSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3571,7 +3571,7 @@
                 <Type>CycleLanguage</Type>
                 <Setting>game</Setting>
             </GeneratedEvent>
-        </MenuItem>
+        </MenuItem> -->
         <MenuItem>
             <Name>LANG_INTERFACE_AUTO</Name>
             <GameFontText en="INTERFACE LANGUAGE: AS THE GAME">JĘZYK INTERFEJSU: JAK GRA</GameFontText>
@@ -3722,7 +3722,7 @@
                 <Setting>interface</Setting>
             </GeneratedEvent>
         </MenuItem>
-        <MenuItem>
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_AUTO</Name>
             <GameFontText en="SUBTITLE LANGUAGE: AS THE GAME">JĘZYK NAPISÓW: JAK GRA</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3736,8 +3736,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_PL</Name>
             <GameFontText en="SUBTITLE LANGUAGE: POLISH">JĘZYK NAPISÓW: POLSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3751,8 +3751,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_EN</Name>
             <GameFontText en="SUBTITLE LANGUAGE: ENGLISH">JĘZYK NAPISÓW: ANGIELSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3766,8 +3766,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_DE</Name>
             <GameFontText en="SUBTITLE LANGUAGE: GERMAN">JĘZYK NAPISÓW: NIEMIECKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3781,8 +3781,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_FR</Name>
             <GameFontText en="SUBTITLE LANGUAGE: FRENCH">JĘZYK NAPISÓW: FRANCUSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3796,8 +3796,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_ES</Name>
             <GameFontText en="SUBTITLE LANGUAGE: SPANISH">JĘZYK NAPISÓW: HISZPAŃSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3811,8 +3811,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_IT</Name>
             <GameFontText en="SUBTITLE LANGUAGE: ITALIAN">JĘZYK NAPISÓW: WŁOSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3826,8 +3826,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_PT</Name>
             <GameFontText en="SUBTITLE LANGUAGE: PORTUGUESE">JĘZYK NAPISÓW: PORTUGALSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3841,8 +3841,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_RU</Name>
             <GameFontText en="SUBTITLE LANGUAGE: RUSSIAN">JĘZYK NAPISÓW: ROSYJSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3856,8 +3856,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_RU-ALT</Name>
             <GameFontText en="SUBTITLE LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK NAPISÓW: ROSYJSKI ALTERNATYWNY</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3871,8 +3871,8 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (game / subtitle language, used later) <MenuItem>
             <Name>LANG_SUBTITLES_JP</Name>
             <GameFontText en="SUBTITLE LANGUAGE: JAPANESE">JĘZYK NAPISÓW: JAPOŃSKI</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -3886,7 +3886,7 @@
                 <Type>CycleLanguage</Type>
                 <Setting>subtitles</Setting>
             </GeneratedEvent>
-        </MenuItem>
+        </MenuItem> -->
         <MenuItem>
             <Name>LANG_MOVIES_AUTO</Name>
             <GameFontText en="MOVIE LANGUAGE: AS THE GAME">JĘZYK FILMÓW: JAK GRA</GameFontText>
