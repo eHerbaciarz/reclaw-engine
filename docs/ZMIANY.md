@@ -170,7 +170,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Odtwórz film w foncie ReClaw: nazwy filmów jak na obrazkach wydań, bez numerów (PL: Wstęp, Ucieczka, Z lasu, Tawerna, Pościg, Znowu razem, Wyspa tygrysów, Spotykamy się znowu, Ceremonia; EN/JP, DE, ES, PT, RU Alternative z ich obrazków; RU – Russobit; FR/IT przetłumaczone z angielskich) | 6b6679aa |
 | [ ] | Menu główne: na razie ukryty Tryb wieloosobowy (pozycja w MENU.xml zakomentowana) | 73e15acb |
 | [ ] | Wersja 0.2 (prawy dolny róg, log, plik .exe); w lewym dolnym rogu menu głównego „by Herbaciarz” (w oryginale jest tam nazwa gracza) | 7ac5ad60 |
-| [ ] | Kody (Konami → Kody w menu pauzy): ukryte „Tryby eksperymentalne” (słabo przetestowane; ustawienie `experimental=` w port_settings.txt działa dalej); oryginalne kody MP… (MPKFA, MPJORDAN, MPSCULLY… – cała lista) wpisane w konsoli: „Nice try!” | bfeab69d, 3760b33e |
+| [ ] | Kody (Konami → Kody w menu pauzy): ukryte „Tryby eksperymentalne” (słabo przetestowane; ustawienie `experimental=` w port_settings.txt działa dalej); oryginalne kody MP… (MPKFA, MPJORDAN, MPSCULLY… – cała lista) wpisane w konsoli: „Nice try!”, co 10. raz „Ten kod to już relikt. Stare bramy otwierają się teraz poprzez rytuał z lat 80.”; konsola pisze polskie litery | bfeab69d, 3760b33e, 50d42ba4 |
 
 ## Windows / macOS [PC]
 
