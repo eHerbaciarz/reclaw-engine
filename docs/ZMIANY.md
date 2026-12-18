@@ -166,6 +166,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Język interfejsu bez „Rosyjski alternatywny” (wygląda tak samo jak rosyjski); zapisane `ru-alt` działa jak `ru`; „Jak gra” przy wydaniu Alternative dalej bierze jego nazwy | 99b5cd20 |
 | [ ] | Opcje → Język: na razie ukryte „Język gry” i „Język napisów” (pozycje w MENU.xml zakomentowane, kod został – wrócą później); zostają Język interfejsu i Język filmów | 277ce3c3 |
 | [ ] | Na razie ukryte: Odtwórz film → pierwsza pozycja (film 1, w polskim wydaniu obrazek „Wybór scen”; reszta listy przesunięta o rząd w górę) i Opcje → Poziom trudności (zostaje ten zapisany w `port_settings.txt`, `difficulty=`); pozycje w MENU.xml zakomentowane | 8e09d7bf |
+| [ ] | Odtwórz film w foncie ReClaw: nazwy filmów jak na obrazkach wydań, bez numerów (PL: Wstęp, Ucieczka, Z lasu, Tawerna, Pościg, Znowu razem, Wyspa tygrysów, Spotykamy się znowu, Ceremonia; EN/JP, DE, ES, PT, RU Alternative z ich obrazków; RU – Russobit; FR/IT przetłumaczone z angielskich) | 6b6679aa |
+| [ ] | Menu główne: na razie ukryty Tryb wieloosobowy (pozycja w MENU.xml zakomentowana) | 73e15acb |
+| [ ] | Wersja 0.2 (prawy dolny róg, log, plik .exe); w lewym dolnym rogu menu głównego „by Herbaciarz” (w oryginale jest tam nazwa gracza) | 7ac5ad60 |
 
 ## Windows / macOS [PC]
 
