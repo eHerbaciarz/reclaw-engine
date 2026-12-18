@@ -645,10 +645,15 @@ protected:
     // CLAW.EXE: some bosses fight already during the stager's intro (dialogs,
     // title) - LaRaux, Katherine, Wolvington. ms after Claw enters the boss area
     // (-1: only when the fight starts, after the title); VUpdate calls UpdateIntroStart
+    // (every boss: it also runs the wait after the intro, kStartGraceMs)
     virtual int VIntroStartDelay() { return -1; }
     void UpdateIntroStart(uint32 msDiff);
     int m_IntroLeft = -1;
     bool m_bStartedInIntro = false;
+    // ReClaw: after the intro (title gone, Claw free) the boss waits this long
+    // before it fights - CLAW.EXE's bosses felt too quick off the mark (MK)
+    static const int kStartGraceMs = 1500;
+    int m_GraceLeft = -1;
 
     bool m_bBossFightStarted;
     std::string m_BossDialogAnimation;

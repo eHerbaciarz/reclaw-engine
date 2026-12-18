@@ -332,6 +332,7 @@ void GabrielAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
 
 void GabrielAIStateComponent::VUpdate(uint32 msDiff)
 {
+    UpdateIntroStart(msDiff);  // (the wait after the intro)
     if (m_BlockCooldown > 0) m_BlockCooldown -= msDiff;
     if (!m_IsActive || !m_bBossFightStarted)
     {

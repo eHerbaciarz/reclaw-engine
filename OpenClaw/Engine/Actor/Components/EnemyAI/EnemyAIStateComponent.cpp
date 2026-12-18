@@ -1857,6 +1857,17 @@ void BaseBossAIStateComponennt::VPostInit()
 
 void BaseBossAIStateComponennt::UpdateIntroStart(uint32 msDiff)
 {
+    if (m_GraceLeft >= 0 && !m_bBossFightStarted)
+    {
+        m_GraceLeft -= (int)msDiff;
+        if (m_GraceLeft < 0)
+        {
+            m_GraceLeft = -1;
+            m_bBossFightStarted = true;
+            VOnBossFightStarted();
+        }
+        return;
+    }
     if (m_IntroLeft < 0 || m_bBossFightStarted)
     {
         return;
@@ -1910,9 +1921,8 @@ void BaseBossAIStateComponennt::BossFightStartedDelegate(IEventDataPtr pEvent)
         return;
     }
 
-    m_bBossFightStarted = true;
-
-    VOnBossFightStarted();
+    // the boss starts kStartGraceMs later (UpdateIntroStart)
+    m_GraceLeft = kStartGraceMs;
 }
 
 void BaseBossAIStateComponennt::BossFightEndedDelegate(IEventDataPtr pEvent)
@@ -1920,6 +1930,7 @@ void BaseBossAIStateComponennt::BossFightEndedDelegate(IEventDataPtr pEvent)
     m_bBossFightStarted = false;
     m_IntroLeft = -1;
     m_bStartedInIntro = false;
+    m_GraceLeft = -1;
 
     // Reset health if boss did not die (Claw died) and reset his position
     if (m_pHealthComponent->GetCurrentHealth() > 0)
@@ -1975,9 +1986,8 @@ void LaRauxBossAIStateComponent::VUpdate(uint32 msDiff)
 // 100 ms tick (measured: he goes for Claw 4.4 to 7.8 s after Claw lands on the stager)
 int LaRauxBossAIStateComponent::VIntroStartDelay()
 {
-    int ms = 4000;
-    while (rand() % 100 >= 5 && ms < 20000) ms += 100;
-    return ms;
+    // ReClaw: too early (MK) - he waits for the end of the intro like the others
+    return -1;
 }
 
 void LaRauxBossAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
@@ -2125,7 +2135,8 @@ bool WolvingtonBossAIStateComponent::VDelegateInit(TiXmlElement* pData)
 // CLAW.EXE (measured): Wolvington walks about 0.3 s after Claw lands on the stager
 int WolvingtonBossAIStateComponent::VIntroStartDelay()
 {
-    return 300;
+    // ReClaw: too early (MK) - he waits for the end of the intro like the others
+    return -1;
 }
 
 void WolvingtonBossAIStateComponent::VOnBossFightStarted()
