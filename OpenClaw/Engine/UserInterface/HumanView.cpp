@@ -2090,6 +2090,28 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
     {
         // A switch of the Language page: the next choice, the page shows it
         const std::string setting = pEvent->GetCode().substr(6);
+        if (setting == "game" && !GameLanguages::CanChoose())
+        {
+            // Only one version of the game data: nothing to switch to - say how to add one
+#ifdef _WIN32
+            const char* folder = "data\\en\\";
+#else
+            const char* folder = "data/en/";
+#endif
+            const std::string cur = GameLanguages::Current();
+            std::vector<std::string> lines = {
+                Lang::Tr("Jest tylko jedna wersja gry", "There is only one version of the game") +
+                    (cur.empty() ? std::string(".") : " (" + GameLanguages::DisplayName(cur) + ")."),
+                Lang::Tr("Inny język: włóż jego CLAW.REZ (i CLAW.FEC z filmami)",
+                         "Another language: put its CLAW.REZ (and CLAW.FEC with the movies)"),
+                std::string(Lang::Tr("do folderu ", "into ")) + folder +
+                    Lang::Tr(" (en = angielski, de = niemiecki...)", " (en = English, de = German...)"),
+                Lang::Tr("Potem ta opcja przełącza język od razu, razem z menu.",
+                         "Then this option switches the language at once, menus too."),
+            };
+            RaceUi::ShowMessage(g_pApp->GetRenderer(), Lang::Tr("Język gry", "Game language"), lines);
+            return;
+        }
         const std::string before = GameLanguages::Current();
         GameLanguages::Cycle(setting);
         if (setting == "game" && GameLanguages::Current() != before && g_pApp->GetGameLogic())
