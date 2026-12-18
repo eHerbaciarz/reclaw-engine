@@ -164,7 +164,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Czarny ekran po zmianie języka interfejsu (np. polski REZ, interfejs English): „Wczytaj grę” miała tekst tylko po polsku i bez angielskiego menu Gry jednoosobowej się nie budowało; teraz bierze tekst z obrazka gry, a gdy pozycji nie ma czym narysować – jej oryginalne obrazki zamiast braku menu | 325309c2 |
 | [ ] | Opcje → Grafika: pozycje nie zachodzą już na siebie (9 rzędów co 34 px od 162, tytuł wyżej; wcześniej ściskane do 25 px); Opcje → Język: rzędy co 42 px przez auto-układ; auto-układ nigdy nie daje rzędów bliżej niż 32 px | c0490015 |
 | [ ] | Język interfejsu bez „Rosyjski alternatywny” (wygląda tak samo jak rosyjski); zapisane `ru-alt` działa jak `ru`; „Jak gra” przy wydaniu Alternative dalej bierze jego nazwy | 99b5cd20 |
-| [ ] | Opcje → Język: na razie ukryte „Język gry” i „Język napisów” (pozycje w MENU.xml zakomentowane, kod został – wrócą później); zostają Język interfejsu i Język filmów | HASH |
+| [ ] | Opcje → Język: na razie ukryte „Język gry” i „Język napisów” (pozycje w MENU.xml zakomentowane, kod został – wrócą później); zostają Język interfejsu i Język filmów | 277ce3c3 |
 
 ## Windows / macOS [PC]
 
