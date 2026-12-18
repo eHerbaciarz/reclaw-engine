@@ -1301,7 +1301,7 @@
             <VisibilityCondition>
                 <ConditionType>PcOnly</ConditionType>
             </VisibilityCondition>
-            <Position x="320" y="385" align="center" />
+            <Position x="320" y="335" align="center" />
             <GeneratedEvent>
                 <Type>OpenResolution</Type>
             </GeneratedEvent>

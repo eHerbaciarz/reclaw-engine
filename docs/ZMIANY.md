@@ -66,6 +66,11 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Drabina: po wyjściu na górę z wciśniętą strzałką w górę Claw stoi (było: zapadał się kilka px i na chwilę znowu łapał drabinę) | 58a685ab |
 | [ ] | [PC] Opcje > Grafika > Rozdzielczość (menu główne i menu pauzy): lista od 640x480 do 2560x1440 + Domyślna (z config.xml), działa od następnego uruchomienia, widok planszy ten sam | eb1d177a |
 | [ ] | [PC] Rozdzielczość zmienia się od razu, bez wychodzenia z gry (w menu, w pauzie, w pełnym ekranie); konsola: `resolution 1024x768`, `fullscreen` | a9d91320 |
+| [ ] | [PC] Poprawka: „Rozdzielczość” w Grafice nachodziła na „Pełny ekran” (w pauzie była pod „Powrót”) – teraz osobny wiersz nad „Pełny ekran” | 4e39bdeb |
+| [ ] | [wspólne] Czcionka menu: „X” i cyfry mają taki sam czarny cień i kolor złota jak reszta liter (X odstawał, cyfry były jaśniejsze i bez cienia) – widać w Rozdzielczości i Wczytaj poziom | f85648c4 |
+| [ ] | [PC] Lista rozdzielczości zależy od Proporcji: klasyczne – tylko 4:3, panoramiczne – tylko 16:9 (Domyślna zawsze) | c45adc5a |
+| [ ] | [PC] Zmiana Proporcji przestawia rozdzielczość od razu na najbliższą z nowej listy (1024x768 ↔ 1366x768); Domyślna zostaje | 9a0bcc4c |
+| [ ] | [PS2/DC] Poprawka kompilacji PS2: listy kodów liter w GameFont (po literach rosyjskich PS2 się nie budowało) | d8362ba2 |
 | [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
 | [ ] | Zegar gry równo z czasem rzeczywistym (był 4% wolniejszy) | 54522f9 |
@@ -156,6 +161,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Pełny font menu z liter gry: brakujące znaki (cyfry, Ą…Ż, Ä Ö Ü ß, francuskie, hiszpańskie, portugalskie, czeskie, węgierskie, cyrylica, małe litery) brane z innych wydań w `data/` o tym samym kroju (PL / EN+JP+ES+PT / DE+RU) i tej samej wielkości, znaki diakrytyczne nakładane na oryginalną literę, a reszta rysowana fontem `menufont.ttf` (EB Garamond, OFL) w kolorach, cieniowaniu i grubości kresek liter wydania; na PC arkusz wszystkich liter w `save/menu_font_<kod>.png`; `reclaw --menu-font <Assets/CLAW.REZ> <kod> <plik.png> [kod=Assets…]` robi to bez gry | 49257415, 978e7bc6 |
 | [ ] | Wydanie japońskie: obrazki „終了しますか？” (wyjście), „はい(Y)” i „いいえ(N)” zostają też przy czcionce ReClaw (nie zamieniane na angielski tekst); przy innym języku interfejsu niż dane – tekst w tym języku | 2a3a02a5 |
 | [ ] | Rosyjski: oficjalne wydanie Russobit-M = `ru` (Russian), dotychczasowe rosyjskie z paczki Crazy Hook = `ru-alt` (Russian Alternative); rozpoznawanie po obrazkach menu i po folderach `data/ru/`, `data/ru-alt/`; litery menu z wydania Russobit (32 wycięte, Ш Ъ Ю złożone), `lang/ru` z oficjalnymi nazwami poziomów i filmów Russobit (Стена, Тропа, Волк, Храм… / Побег, Таверна, Церемония…), `lang/ru-alt` z poprzednimi; REZ dłuższy niż jego katalog (przepakowany, „Leonardo's Claw game packer”) wreszcie się otwiera; grubość rysowanych liter liczona ze średniej szerokości kresek | 6783064a |
+| [ ] | Czarny ekran po zmianie języka interfejsu (np. polski REZ, interfejs English): „Wczytaj grę” miała tekst tylko po polsku i bez angielskiego menu Gry jednoosobowej się nie budowało; teraz bierze tekst z obrazka gry, a gdy pozycji nie ma czym narysować – jej oryginalne obrazki zamiast braku menu | 325309c2 |
 
 ## Windows / macOS [PC]
 
