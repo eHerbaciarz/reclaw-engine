@@ -183,12 +183,12 @@ namespace CheatCode
                 Lang::Tr("Pełna amunicja", "Full ammo"),
                 Lang::Tr("Dodatkowe życie", "Extra life"),
                 Lang::Tr("Odblokuj tryb specjalny", "Unlock special mode"),
-                std::string(Lang::Tr("Tryby eksperymentalne: ", "Experimental modes: ")) + OnOff(PortSettings::GetBool("experimental", false)),
+                // (Experimental modes: hidden for now, not well tested)
                 Lang::Tr("Wróć", "Back"),
             };
             s.selected = selected;
             int choice = RaceUi::Run(pRenderer, s);
-            if (choice < 0 || choice == 8) break;
+            if (choice < 0 || choice == 7) break;
             selected = choice;
             switch (choice)
             {
@@ -212,11 +212,6 @@ namespace CheatCode
                 case 6:
                     BossModes::UnlockAll();
                     Subtitles::ShowText(Lang::Tr("Bossowie odblokowani", "Bosses unlocked"), 2500);
-                    break;
-                case 7:
-                    PortSettings::SetBool("experimental", !PortSettings::GetBool("experimental", false));
-                    Subtitles::ShowText(Lang::Tr("Zmiana widoczna po powrocie do menu głównego",
-                                                 "Applies when you are back in the main menu"), 3000);
                     break;
             }
         }
