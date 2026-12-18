@@ -1025,6 +1025,75 @@ namespace
                 g_Glyphs[back ? '\\' : '/'] = g;
             }
         }
+        // Digits: the menu letters have none, but the New Game list's level pictures
+        // start with them in the same lettering, a little smaller ("1- LA ROCA" ...
+        // "9-PIRATES COVE", "10-CLIFFS"): the first part of LEVELONE..LEVELNINE (columns
+        // with pixels, up to the first empty one), the second part of LEVELTEN = 0.
+        // Grown to the height of the capitals and put on their baseline (custom level
+        // names like "Claw - Level 14" were drawn in another font for the digits).
+        if (Has('O'))
+        {
+            static const char* kLevelPics[] = {
+                "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/LEVELS/001_LEVELONE.PCX",
+                "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/LEVELS/004_LEVELTWO.PCX",
+                "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/LEVELS/007_LEVELTHREE.PCX",
+                "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/LEVELS/010_LEVELFOUR.PCX",
+                "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/LEVELS/013_LEVELFIVE.PCX",
+                "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/LEVELS/016_LEVELSIX.PCX",
+                "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/LEVELS/019_LEVELSEVEN.PCX",
+                "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/LEVELS/022_LEVELEIGHT.PCX",
+                "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/LEVELS/025_LEVELNINE.PCX",
+                "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/LEVELS/028_LEVELTEN.PCX",
+            };
+            const int capTopD = TopRow(g_Glyphs['O']);
+            const int capH = kAbove - capTopD;          // rows of a capital above the baseline
+            int made = 0;
+            for (int d = 1; d <= 10; ++d)
+            {
+                const uint32_t code = d == 10 ? '0' : (uint32_t)('0' + d);
+                Resource res(kLevelPics[d - 1]);
+                shared_ptr<ResourceHandle> h = g_pApp->GetResourceMgr()->VGetHandle(&res);
+                Pic pic;
+                if (!h || !h->GetDataBuffer() || !DecodePcx(h->GetDataBuffer(), h->GetSize(), pic)) continue;
+                // parts: runs of columns with lit pixels (the black-ish edging joins them)
+                auto lit = [&](int x, int y) {
+                    const uint32_t c = pic.px[(size_t)y * pic.w + x];
+                    return (c >> 24) != 0 && ((c & 0xFF) + ((c >> 8) & 0xFF) + ((c >> 16) & 0xFF)) > 0;
+                };
+                std::vector<std::pair<int, int>> parts;
+                int start = -1;
+                for (int x = 0; x <= pic.w; ++x)
+                {
+                    bool any = false;
+                    if (x < pic.w) for (int y = 0; y < pic.h && !any; ++y) any = lit(x, y);
+                    if (any && start < 0) start = x;
+                    if (!any && start >= 0) { parts.push_back({ start, x - 1 }); start = -1; }
+                }
+                const size_t want = d == 10 ? 1 : 0;
+                if (parts.size() <= want) continue;
+                const int x0 = parts[want].first, x1 = parts[want].second;
+                int top = pic.h, bottom = -1;
+                for (int y = 0; y < pic.h; ++y)
+                    for (int x = x0; x <= x1; ++x)
+                        if (lit(x, y)) { top = std::min(top, y); bottom = std::max(bottom, y); }
+                if (bottom < top || x1 - x0 > 40 || bottom - top < 6) continue;   // not a digit
+                const int srcH = bottom - top + 1, srcW = x1 - x0 + 1;
+                const int dstH = std::max(srcH, capH);
+                const int dstW = std::max(1, (int)std::lround((double)srcW * dstH / srcH));
+                Glyph g = blank(dstW + 2);
+                for (int y = 0; y < dstH; ++y)
+                    for (int x = 0; x < dstW; ++x)
+                    {
+                        const int sx = x0 + x * srcW / dstW, sy = top + y * srcH / dstH;
+                        const int gy = kAbove - dstH + 1 + y;
+                        if (gy < 0 || gy >= H || !lit(sx, sy)) continue;
+                        g.px[(size_t)gy * g.w + x + 1] = pic.px[(size_t)sy * pic.w + sx];
+                    }
+                g_Glyphs[code] = g;
+                ++made;
+            }
+            if (made) LOG_WARNING("GameFont: digits from the level list (" + ToStr(made) + ")");
+        }
         if (Has('O') && !Has('0')) g_Glyphs['0'] = g_Glyphs['O'];
 
         // Underline: one column from the middle of the original one.
