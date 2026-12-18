@@ -209,9 +209,7 @@ namespace GameLanguages
     namespace
     {
         // Languages the menus know (texts on the Language page)
-        const char* kKnownCodes[] = { "pl", "en", "de", "fr", "es", "it", "pt", "ru", "jp" };
-        // movies only: movies/RU-ALT/ (Russian Alternative, another Russian dub)
-        const char* kMovieOnlyCodes[] = { "ru-alt" };
+        const char* kKnownCodes[] = { "pl", "en", "de", "fr", "es", "it", "pt", "ru", "ru-alt", "jp" };
 
         bool HasChild(const std::string& dir, const std::string& lowerName, bool wantDir)
         {
@@ -305,7 +303,6 @@ namespace GameLanguages
         }
         for (const Entry& e : g_Languages)
             if (std::find(codes.begin(), codes.end(), e.code) == codes.end()) codes.push_back(e.code);
-        if (setting == "movies") codes.insert(codes.end(), std::begin(kMovieOnlyCodes), std::end(kMovieOnlyCodes));
         for (const std::string& c : codes)
         {
             if (setting == "subtitles" ? HasSubtitles(c) : HasMovies(c)) out.push_back(c);
