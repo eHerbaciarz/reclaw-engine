@@ -448,6 +448,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
     // and does not contain uncomprehandable state machine
 
     //LOG("Climbing: " + ToStr(m_IsClimbing));
+    if (m_ClimbingSpeed.y > -DBL_EPSILON) m_UpHeldSinceLadderTop = false;   // Up let go
     if (m_IsClimbing)
     {
         // TODO: Climbing up when on top of the ladder should be disabled
@@ -510,8 +511,15 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
             // (that started a jump and the ladder loop).
             if (GetVelocity().y < 0)
             {
+                // feet on the top (a few px into the one-way top it lets him fall through)
+                if (m_LastLadderTopY > 0.0f)
+                {
+                    const Point pos = m_pOwner->GetPositionComponent()->GetPosition();
+                    m_pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(pos.x, m_LastLadderTopY - FootOffset() - 2.0));
+                }
                 SetVelocity(Point(0, 0));
                 m_IgnoreJump = true;
+                m_UpHeldSinceLadderTop = true;
             }
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
             if (m_pControllableComponent) m_pControllableComponent->VOnClimbFinished();
@@ -520,9 +528,15 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
         {
             // Feet at the top of the ladder: Claw steps onto it and stands
             // there (CLAW.EXE), Up held does nothing more.
+            // feet exactly on the top: a few px into it the one-way top lets him through
+            {
+                const Point pos = m_pOwner->GetPositionComponent()->GetPosition();
+                m_pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(pos.x, LadderTopY() - FootOffset() - 2.0));
+            }
             SetVelocity(Point(0, 0));
             m_IsClimbing = false;
             m_IgnoreJump = true;
+            m_UpHeldSinceLadderTop = true;
             m_HeightInAir = 0;
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
             if (m_pControllableComponent) m_pControllableComponent->VOnClimbFinished();
@@ -532,6 +546,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
         else
         {
             //LOG("ClimbingSpeed: " + ToStr(m_ClimbingSpeed.y));
+            m_LastLadderTopY = LadderTopY();
             double climbVy = m_ClimbingSpeed.y;
             if (g_pApp->GetGlobalOptions()->originalMovement && m_pOwner->GetName() == "Claw")
             {
@@ -1226,7 +1241,7 @@ bool PhysicsComponent::AttachToLadder()
     // Standing on top of a ladder, Up does nothing (as in the original):
     // re-attaching here sent Claw up past the top, into a jump, a fall back
     // onto the ladder and round again for as long as Up was held.
-    if (m_ClimbingSpeed.y < -DBL_EPSILON && LadderTopReached(12.0f))
+    if (m_ClimbingSpeed.y < -DBL_EPSILON && (LadderTopReached(12.0f) || m_UpHeldSinceLadderTop))
     {
         return false;
     }
