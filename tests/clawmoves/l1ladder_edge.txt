@@ -1,0 +1,31 @@
+# Level 1, the floor around the top of the ladder at x 1408-1472 (y 4352): Claw steps
+# right a little at a time towards and over the ladder top, then back left. CLAW.EXE
+# teeters only with nothing under the middle of his feet (MK: ReClaw teetered too early
+# by the ladder and a step the other way shifted Claw).
+wait 2000
+level 1
+waitplay
+@30 cmd invulnerable
+@40 cmd teleport 1330 4280
+@60 log 20
+@100 down Right
+@108 up Right
+@160 down Right
+@168 up Right
+@220 down Right
+@228 up Right
+@280 down Right
+@288 up Right
+@340 down Right
+@348 up Right
+@400 down Right
+@408 up Right
+@460 down Right
+@468 up Right
+@520 down Left
+@528 up Left
+@580 down Left
+@588 up Left
+@640 down Left
+@648 up Left
+@700 quit

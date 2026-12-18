@@ -139,6 +139,11 @@ private:
     int32 m_NumFootContacts;
 
     bool m_IsClimbing;
+    // Claw climbed out over the top of a ladder and Up is still held: Up does not take
+    // him onto the ladder again (CLAW.EXE: he stands there; ReClaw sank a few px, which
+    // took him below the "on top" tolerance and onto the ladder for a moment)
+    bool m_UpHeldSinceLadderTop = false;
+    float m_LastLadderTopY = 0.0f;        // top of the ladder last climbed (for the step off it)
     bool m_IsStopped;
     bool m_IsRunning;
     Direction m_Direction;

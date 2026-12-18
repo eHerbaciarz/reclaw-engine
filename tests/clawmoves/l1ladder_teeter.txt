@@ -1,0 +1,25 @@
+# Level 1, by the top of the ladder at x 1408-1472: Claw steps right till he teeters at the
+# step down to the ladder top (CLAW.EXE: x 1401), then one short step left, one right,
+# one left. Compare the teetering and where each step leaves him with CLAW.EXE
+# (MK: after teetering a step the other way shifted Claw).
+wait 2000
+level 1
+waitplay
+@30 cmd invulnerable
+@40 cmd teleport 1330 4280
+@60 log 10
+@100 down Right
+@108 up Right
+@160 down Right
+@168 up Right
+@220 down Right
+@228 up Right
+@300 down Left
+@304 up Left
+@360 down Right
+@364 up Right
+@420 down Left
+@424 up Left
+@480 down Left
+@488 up Left
+@560 quit
