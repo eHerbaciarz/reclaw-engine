@@ -1,0 +1,10 @@
+# Level 1, first officer (x 1092, the floor up the ladder from the start): Claw stands
+# 250 px to his left and does nothing. CLAW.EXE: he paces his range at 120 px/s, turning
+# at its ends (or strikes when Claw is in his zones) - he must not walk off for good.
+wait 2000
+level 1
+waitplay
+@30 cmd teleport 840 4250
+@40 log 100
+@41 watch Officer 30 1500
+@3600 quit

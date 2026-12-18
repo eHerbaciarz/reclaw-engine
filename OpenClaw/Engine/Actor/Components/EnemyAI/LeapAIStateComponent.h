@@ -246,6 +246,11 @@ private:
     bool m_Spoke = false;
     bool m_bStarted = false;
     double m_PacingSpeed = 120.0;
+    // pacing held up (a wall or a crate just short of the range end, the officers of
+    // level 1 stood walking on the spot): ms without moving, x a frame ago
+    int m_PaceStuckMs = 0;
+    double m_PaceLastX = 0.0;
+    bool PacingFloorAhead();
     std::string m_PacingAnim = "fastadvance", m_DuckStrikeAnim;
     std::vector<std::string> m_IdleAnims, m_StrikeSpeech, m_EdgeSpeech;
     int m_StrikeSpeechChance = 33, m_EdgeSpeechChance = 33;

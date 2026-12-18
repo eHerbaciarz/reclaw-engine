@@ -989,9 +989,25 @@ void RauxMovesAIStateComponent::SoldierHome(int zone, double dx)
 }
 
 // 0x4505a0: off to the right, or to the left from the right end of his range, 120 px/s
+// CLAW.EXE's pacing never takes an officer off his floor (measured, level 1: one with no
+// range of his own paced 8403-8551 between the edges; ReClaw walked him off and he fell)
+bool RauxMovesAIStateComponent::PacingFloorAhead()
+{
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    SDL_Rect box = pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
+    if (box.w <= 0 || box.h <= 0) return true;
+    const double x = m_Dir > 0 ? box.x + box.w + 4 : box.x - 4;
+    const double bottom = box.y + box.h;
+    RaycastResult r = pPhysics->VRayCast(Point(x, bottom - 4), Point(x, bottom + 40),
+                                         CollisionFlag_Solid | CollisionFlag_Ground);
+    return r.foundIntersection;
+}
+
 void RauxMovesAIStateComponent::StartPacing()
 {
     m_Act = Act_Pacing;
+    m_PaceStuckMs = 0;
+    m_PaceLastX = m_pPositionComponent->GetX();
     m_Dir = 1.0;
     if (RauxMovesAIStateComponent* pPatrol = this)
     {
@@ -1404,9 +1420,14 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         {
             l = pPatrol->GetLeftPatrolBorder(); r = pPatrol->GetRightPatrolBorder();
         }
-        if (l < r && ((m_Dir < 0 && x <= l) || (m_Dir > 0 && x >= r)))
+        // held up (a wall / crate short of the range end) or no floor ahead: as at the end
+        if (std::fabs(x - m_PaceLastX) < 0.25) m_PaceStuckMs += msDiff; else m_PaceStuckMs = 0;
+        m_PaceLastX = x;
+        const bool atEnd = (l < r && ((m_Dir < 0 && x <= l) || (m_Dir > 0 && x >= r)));
+        if (atEnd || m_PaceStuckMs >= 150 || !PacingFloorAhead())
         {
             pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+            m_PaceStuckMs = 0;
             if (rand() % 100 < 50) { StartOfficerIdle(); return; }
             m_Dir = -m_Dir;
             m_pRenderComponent->SetMirrored(m_Dir > 0);
