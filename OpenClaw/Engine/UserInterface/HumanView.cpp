@@ -128,6 +128,22 @@ namespace BossTitle
         for (const auto& b : BossModes::Bosses()) if (b.level == level) name = b.name;
         if (name.empty()) return;
         g_Lines[0] = Lang::Tr("Pokonaj", "Defeat");
+        // Polish intro names take the accusative after "Pokonaj". In other
+        // languages keep the boss's listed name; English names are indeclinable.
+        if (Lang::Code() == "pl")
+        {
+            switch (level)
+            {
+                case 2: name = "Le Rauxe'a"; break;
+                case 4: name = "Katherine"; break;
+                case 6: name = "Wolvingtona"; break;
+                case 8: name = "Gabriela"; break;
+                case 10: name = "Marrowa"; break;
+                case 12: name = "Aquatisa"; break;
+                case 13: name = "Red Taila"; break;
+                case 14: name = "Omara"; break;
+            }
+        }
         g_Lines[1] = name;
         for (int i = 0; i < 2; ++i)
         {

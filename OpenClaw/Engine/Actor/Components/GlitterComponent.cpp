@@ -1,12 +1,30 @@
 #include "GlitterComponent.h"
 #include "PositionComponent.h"
 #include "PhysicsComponent.h"
+#include "RenderComponent.h"
 #include "../../Events/EventMgr.h"
 #include "../../Events/Events.h"
+#include "../../Graphics2D/Image.h"
 
 #include "../ActorTemplates.h"
 
 const char* GlitterComponent::g_Name = "GlitterComponent";
+
+namespace
+{
+    Point GlitterPosition(Actor* owner, const Point& position)
+    {
+        shared_ptr<ActorRenderComponent> render = MakeStrongPtr(
+            owner->GetComponent<ActorRenderComponent>(ActorRenderComponent::g_Name));
+        if (!render) return position;
+
+        shared_ptr<Image> image = MakeStrongPtr(render->GetCurrentImage());
+        if (!image) return position;
+
+        return Point(position.x + (render->IsMirrored() ? -image->GetOffsetX() : image->GetOffsetX()),
+                     position.y + (render->IsInverted() ? -image->GetOffsetY() : image->GetOffsetY()));
+    }
+}
 
 // This whole thing feels like a HACK
 // This component (e.g. actor) is created in PowerupComponent component
@@ -57,7 +75,8 @@ void GlitterComponent::VPostInit()
 
     if (m_SpawnImmediate)
     {
-        m_pGlitter = ActorTemplates::CreateGlitter(m_GlitterType, m_pPositonComponent->GetPosition());
+        m_pGlitter = ActorTemplates::CreateGlitter(m_GlitterType,
+            GlitterPosition(m_pOwner, m_pPositonComponent->GetPosition()));
     }
 }
 
@@ -75,7 +94,8 @@ void GlitterComponent::VUpdate(uint32 msDiff)
     // Update position if necessary
     if (m_pGlitter && m_FollowOwner)
     {
-        shared_ptr<EventData_Move_Actor> pEvent(new EventData_Move_Actor(m_pGlitter->GetGUID(), m_pPositonComponent->GetPosition()));
+        shared_ptr<EventData_Move_Actor> pEvent(new EventData_Move_Actor(m_pGlitter->GetGUID(),
+            GlitterPosition(m_pOwner, m_pPositonComponent->GetPosition())));
         IEventMgr::Get()->VTriggerEvent(pEvent);
     }
     // Spawn glitter
@@ -87,7 +107,8 @@ void GlitterComponent::VUpdate(uint32 msDiff)
         // Spawn sparkle if actor is still
         if (pPhysicsComponent && !pPhysicsComponent->IsAwake())
         {
-            m_pGlitter = ActorTemplates::CreateGlitter(m_GlitterType, m_pPositonComponent->GetPosition());
+            m_pGlitter = ActorTemplates::CreateGlitter(m_GlitterType,
+                GlitterPosition(m_pOwner, m_pPositonComponent->GetPosition()));
         }
     }
 }
