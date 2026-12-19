@@ -72,6 +72,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [PC] Zmiana Proporcji przestawia rozdzielczość od razu na najbliższą z nowej listy (1024x768 ↔ 1366x768); Domyślna zostaje | 9a0bcc4c |
 | [ ] | [PC] Pełny ekran pokrywa cały monitor: obraz był ucięty do starego rozmiaru okna w lewym górnym rogu (Windows) | 633576ba |
 | [ ] | [wspólne] Omar: pułapki nie strzelają już przed napisem „Pokonaj Omara”. Poziomy 12 i 14 nie miały szczytów drabin – Claw spadał pod windą na dół sali, prosto pod miotacze ognia; teraz staje na drabinie przy wejściu do walki jak w oryginale. Na drabinach poziomów 12 i 14 można też stać na górze | 89241127 |
+| [ ] | [wspólne] Liany: Spacja znów puszcza linę i Claw skacze (ze strzałką – w jej stronę); od skoku „jak w oryginale” nie dało się zeskoczyć z żadnej liany | 83e8a50e |
 | [ ] | [PS2/DC] Poprawka kompilacji PS2: listy kodów liter w GameFont (po literach rosyjskich PS2 się nie budowało) | d8362ba2 |
 | [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
