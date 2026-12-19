@@ -177,6 +177,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Wersja 0.2 (prawy dolny róg, log, plik .exe); w lewym dolnym rogu menu głównego „by Herbaciarz” (w oryginale jest tam nazwa gracza) | 7ac5ad60 |
 | [ ] | Kody (Konami → Kody w menu pauzy): ukryte „Tryby eksperymentalne” (słabo przetestowane; ustawienie `experimental=` w port_settings.txt działa dalej); oryginalne kody MP… (MPKFA, MPJORDAN, MPSCULLY… – cała lista) wpisane w konsoli: „Nice try!”, co 10. raz „Ten kod to już relikt. Stare bramy otwierają się teraz poprzez rytuał z lat 80.”; konsola pisze polskie litery | bfeab69d, 3760b33e, 50d42ba4 |
 | [ ] | Opcje → Grafika: na razie ukryta Rozdzielczość (menu główne i menu pauzy; jeszcze słabo przetestowana) | 98d0d69f |
+| [ ] | Ukryta Rozdzielczość nie działa też w tle: zapisane wcześniej `resolution=` (np. 800x600) jest pomijane – gra startuje w rozmiarze z config.xml i tak wypełnia pełny ekran; `resolution_test=1` w port_settings.txt włącza ją do prób | 9ad4928a |
 
 ## Windows / macOS [PC]
 
