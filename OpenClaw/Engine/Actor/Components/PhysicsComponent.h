@@ -202,6 +202,8 @@ private:
     float m_OrigJumpLastHeight = 0;
     double m_OrigJumpStartY = 0;   // Claw's y when the jump began
     int m_OrigJumpFrames = 0;
+    bool m_OrigJumpLedge = false;   // the rise was already stretched onto a ledge just above
+    float OrigJumpLedgeLift();       // px from Claw's feet up to a floor top just above them (0: none)
 };
 
 #endif
