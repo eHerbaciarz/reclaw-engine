@@ -250,3 +250,4 @@ Wspólne poprawki do sprawdzenia przy okazji:
 - Wyrównanie menu (menu główne; kolumny wyboru poziomu poprawione).
 - Wyniki skryptów: `fec_report.py`, `states_tree.py`, `menu_sizes.py`.
 | Pełny ekran (19.12, 633576ba) | Opcje → Grafika → Pełny ekran (w menu i w poziomie), też przy starcie z zapisanym pełnym ekranem i po zmianie rozdzielczości: obraz na cały monitor (przy innych proporcjach czarne pasy po bokach), nic nie ucięte | nie |
+| Omar – początek walki (19.12, 89241127) | Poziom 14, zjazd/zeskok szybem do sali Omara: Claw staje na górze drabiny pod windą, wstęp i napis „Pokonaj Omara”, a miotacze ognia i lawowe ręce zaczynają dopiero po napisie. Też: na górze dowolnej drabiny na poziomach 12 i 14 da się stanąć, Dół schodzi po niej | nie |
