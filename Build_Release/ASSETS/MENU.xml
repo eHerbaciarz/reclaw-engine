@@ -3303,7 +3303,7 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw (PC): the size the game draws at (list; at once, kept for the next start) -->
+            [note: ReClaw (PC): the size the game draws at (list; at once, kept for the next start) ]
             <Name>PC_RESOLUTION_BUTTON</Name>
             <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
             <Type>Button</Type>

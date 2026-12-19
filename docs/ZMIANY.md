@@ -70,6 +70,10 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Czcionka menu: „X” i cyfry mają taki sam czarny cień i kolor złota jak reszta liter (X odstawał, cyfry były jaśniejsze i bez cienia) – widać w Rozdzielczości i Wczytaj poziom | f85648c4 |
 | [ ] | [PC] Lista rozdzielczości zależy od Proporcji: klasyczne – tylko 4:3, panoramiczne – tylko 16:9 (Domyślna zawsze) | c45adc5a |
 | [ ] | [PC] Zmiana Proporcji przestawia rozdzielczość od razu na najbliższą z nowej listy (1024x768 ↔ 1366x768); Domyślna zostaje | 9a0bcc4c |
+| [ ] | [PC] Pełny ekran pokrywa cały monitor: obraz był ucięty do starego rozmiaru okna w lewym górnym rogu (Windows) | 633576ba |
+| [ ] | [wspólne] Omar: pułapki nie strzelają już przed napisem „Pokonaj Omara”. Poziomy 12 i 14 nie miały szczytów drabin – Claw spadał pod windą na dół sali, prosto pod miotacze ognia; teraz staje na drabinie przy wejściu do walki jak w oryginale. Na drabinach poziomów 12 i 14 można też stać na górze | 89241127 |
+| [ ] | [wspólne] Liany: Spacja znów puszcza linę i Claw skacze (ze strzałką – w jej stronę); od skoku „jak w oryginale” nie dało się zeskoczyć z żadnej liany | 83e8a50e |
+| [ ] | [wspólne] Skok: gdy na szczycie skoku stopy są kilka px pod krawędzią podłogi/liścia, Claw podciąga się na nią jak w oryginale (145 zamiast 134 px). Na liście w sali Katherine da się znów wskoczyć z podłogi | 1a837b7c |
 | [ ] | [PS2/DC] Poprawka kompilacji PS2: listy kodów liter w GameFont (po literach rosyjskich PS2 się nie budowało) | d8362ba2 |
 | [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
@@ -105,6 +109,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Śmierć w lawie: Kapitan nie „wstaje” niewidzialny z zerowym zdrowiem – ginie i odradza się (albo koniec gry) | b2b0728 |
 | [ ] | Kod „skok bez ograniczeń” znowu działa (z ruchem jak w oryginale kapitan wznosi się, dopóki trzymasz skok) | f5734bc |
 | [ ] | Kruszące się kołki/krzaki mają prostokąt kolizji z CLAW.EXE: na liście u Katarzyny (poz. 4) wskakuje się z miejsca | a89045d |
+| [ ] | Katherine: walka zaczyna się po intro (gdy jej imię zniknie z ekranu), a nie od razu po wejściu Clawa; miecz blokuje 4 razy na 10 (było 6), każdy cios osobno – blok nie blokuje już wszystkich następnych ciosów; nie blokuje, gdy sama atakuje lub robi salto | 1c49559c |
+| [ ] | Wszyscy bossowie zaczynają później: żaden nie walczy już w trakcie intro (LaRaux i Wolvington też czekają), a po intro (zniknięciu napisu) każdy czeka jeszcze 1,5 s, zanim zaatakuje – Claw rusza od razu | bb4c8e44 |
 
 ## Filmy [wspólne]
 
@@ -169,6 +175,11 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Odtwórz film w foncie ReClaw: nazwy filmów jak na obrazkach wydań, bez numerów (PL: Wstęp, Ucieczka, Z lasu, Tawerna, Pościg, Znowu razem, Wyspa tygrysów, Spotykamy się znowu, Ceremonia; EN/JP, DE, ES, PT, RU Alternative z ich obrazków; RU – Russobit; FR/IT przetłumaczone z angielskich) | 6b6679aa |
 | [ ] | Menu główne: na razie ukryty Tryb wieloosobowy (pozycja w MENU.xml zakomentowana) | 73e15acb |
 | [ ] | Wersja 0.2 (prawy dolny róg, log, plik .exe); w lewym dolnym rogu menu głównego „by Herbaciarz” (w oryginale jest tam nazwa gracza) | 7ac5ad60 |
+| [ ] | Kody (Konami → Kody w menu pauzy): ukryte „Tryby eksperymentalne” (słabo przetestowane; ustawienie `experimental=` w port_settings.txt działa dalej); oryginalne kody MP… (MPKFA, MPJORDAN, MPSCULLY… – cała lista) wpisane w konsoli: „Nice try!”, co 10. raz „Ten kod to już relikt. Stare bramy otwierają się teraz poprzez rytuał z lat 80.”; konsola pisze polskie litery | bfeab69d, 3760b33e, 50d42ba4 |
+| [ ] | Opcje → Grafika: na razie ukryta Rozdzielczość (menu główne i menu pauzy; jeszcze słabo przetestowana) | 98d0d69f |
+| [ ] | Ukryta Rozdzielczość nie działa też w tle: zapisane wcześniej `resolution=` (np. 800x600) jest pomijane – gra startuje w rozmiarze z config.xml i tak wypełnia pełny ekran; `resolution_test=1` w port_settings.txt włącza ją do prób | 9ad4928a |
+| [ ] | Ekrany-listy (Rozdzielczość, listy języków, Kody…) we wszystkich 3 fontach: ReClaw – czcionką ReClaw jak menu, Cieniowany – z cieniem, Klasyczny – bez cienia (wcześniej zawsze litery gry, a pozycje listy zawsze z cieniem) | 1c1e432c |
+| [ ] | **Tylko claw-experimental:** Rozdzielczość znowu widoczna (menu główne i pauzy) i zapisana działa przy starcie; na claw-main i claw-main-test ten commit jest cofnięty (tam dalej ukryta) | 2293327c |
 
 ## Windows / macOS [PC]
 

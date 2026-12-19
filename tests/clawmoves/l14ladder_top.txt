@@ -1,0 +1,14 @@
+# Level 14: the tops of the ladders (tile 65, climbing part 36 px down it) hold Claw like
+# the original's; under the elevator in Omar's room Claw lands on one at the boss stager
+# (original: y 1959 -> ReClaw 1963.9) and the fire shooters below do not see him before
+# the fight. Here: a ladder at 26016 - lands on its top (555.9), Down climbs down it.
+wait 2000
+level 14
+waitplay
+@20 cmd invulnerable
+@30 cmd teleport 26016 420
+@31 log 250
+@140 pos 26016 555.9
+@150 down Down
+@260 up Down
+@300 quit

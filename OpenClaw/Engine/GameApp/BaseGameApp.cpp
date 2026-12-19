@@ -1880,6 +1880,11 @@ void BaseGameApp::PresentFrame(bool present) {
 
   SDL_SetRenderTarget(m_pRenderer, NULL);
   SDL_RenderSetScale(m_pRenderer, 1.0f, 1.0f);
+  // The whole screen each frame: entering fullscreen, SDL (Direct3D on Windows)
+  // resets the screen's viewport to the old window size, before the screen has
+  // grown, and the picture stayed cut to it in the top left corner.
+  SDL_RenderSetViewport(m_pRenderer, NULL);
+  SDL_RenderSetClipRect(m_pRenderer, NULL);
   int outW = 0, outH = 0;
   SDL_GetRendererOutputSize(m_pRenderer, &outW, &outH);
   // Keep the aspect ratio; letterbox if the screen differs.

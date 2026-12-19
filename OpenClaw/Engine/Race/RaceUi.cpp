@@ -121,10 +121,29 @@ namespace
         if (s.empty() || !GameFont::Covers(s)) return t;
         GameFont::Pixels px;
         if (!GameFont::RenderPixels(s, look, -1, px)) return t;
-        if (percent != 100) px = GameFont::WithShadow(GameFont::Scale(px, percent), 2, 2, 200);
-        else if (MenuFont::IsShaded()) px = GameFont::WithShadow(px, 3, 3, 210);   // Font: Shaded
+        // Font: Classic - no shadow; Shaded - the shadow, like the menus
+        if (percent != 100) px = GameFont::Scale(px, percent);
+        if (MenuFont::IsShaded())
+            px = percent != 100 ? GameFont::WithShadow(px, 2, 2, 200) : GameFont::WithShadow(px, 3, 3, 210);
         t.img = GameFont::ToImage(px);
         if (!t.img) return Text();
+        t.tex = t.img->GetTexture();
+        t.w = t.img->GetWidth();
+        t.h = t.img->GetHeight();
+        return t;
+    }
+
+    // Font: ReClaw - the text in the port's menu font, as the menus draw it
+    // (sizePx: letter size on the 640x480 menu)
+    Text MakeReclawText(const std::string& text, bool selected, int sizePx)
+    {
+        Text t;
+        std::string s;
+        for (char ch : text) if (ch != '!') s += ch;
+        while (!s.empty() && s.back() == ' ') s.pop_back();
+        if (s.empty()) return t;
+        t.img = MenuFont::Render(s, selected ? 1 : 0, sizePx);
+        if (!t.img || !t.img->GetTexture()) return Text();
         t.tex = t.img->GetTexture();
         t.w = t.img->GetWidth();
         t.h = t.img->GetHeight();
@@ -226,11 +245,11 @@ namespace
                 if (texts.size() > 64) { for (auto& kv : texts) FreeText(kv.second); texts.clear(); }
                 // the title and the items in the menu's letters, notes in the plain font
                 Text made;
-                if (font == title || (font == item && itemsInGameFont))
-                {
-                    const bool selected = fill.r == kGoldLight.r && fill.g == kGoldLight.g && fill.b == kGoldLight.b;
+                const bool selected = fill.r == kGoldLight.r && fill.g == kGoldLight.g && fill.b == kGoldLight.b;
+                if (MenuFont::IsReclaw() && (font == title || font == item))
+                    made = MakeReclawText(s, selected, font == title ? 34 : 26);   // Font: ReClaw
+                else if (font == title || (font == item && itemsInGameFont))
                     made = MakeGameText(s, selected ? GameFont::Look::Active : GameFont::Look::Normal, font == title ? 100 : 80);
-                }
                 if (!made.tex) made = MakeText(r, font, s, fill, kEdge, outline);
                 it = texts.insert(std::make_pair(key + s, made)).first;
             }

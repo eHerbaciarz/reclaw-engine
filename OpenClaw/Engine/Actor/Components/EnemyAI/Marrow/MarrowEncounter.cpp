@@ -174,6 +174,7 @@ void MarrowAIStateComponent::OnDropped()
 
 void MarrowAIStateComponent::VUpdate(uint32 msDiff)
 {
+    UpdateIntroStart(msDiff);  // (the wait after the intro)
     if (!m_bBossFightStarted || m_Phase == Phase_None)
     {
         return;

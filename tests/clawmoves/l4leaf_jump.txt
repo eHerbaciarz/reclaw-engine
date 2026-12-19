@@ -1,0 +1,15 @@
+# Katherine's room (level 4, boss practice): from the floor under the lowest leaf a jump
+# straight up lands on it. CLAW.EXE (Wine, 19.12): 145 px up from the floor (y 1759 ->
+# 1614), onto the leaf at 1615 - the rise alone gives 134 px everywhere else; with his
+# feet a little below a floor's top at the end of the rise he goes on up onto it.
+# ReClaw: floor 1763.9 -> leaf 1619.9.
+wait 2000
+boss 4
+waitplay
+@20 cmd invulnerable
+@760 cmd teleport 18373 1763
+@800 log 34
+@820 down Space
+@850 up Space
+@870 pos 18373 1619.9
+@880 quit
