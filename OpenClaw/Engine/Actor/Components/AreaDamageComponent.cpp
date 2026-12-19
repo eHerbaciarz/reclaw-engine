@@ -1,6 +1,7 @@
 #include "AreaDamageComponent.h"
 #include "../../GameApp/BaseGameApp.h"
 #include "../../GameApp/BaseGameLogic.h"
+#include "../../Race/Race.h"
 
 #include "../../Events/EventMgr.h"
 #include "../../Events/Events.h"
@@ -64,6 +65,10 @@ void AreaDamageComponent::VCreateInheritedXmlElements(TiXmlElement* pBaseElement
 
 bool AreaDamageComponent::VOnApply(Actor* pActorWhoPickedThis)
 {
+    const int sourceIndex = Race::PlayerIndexOf((uint32_t)m_SourceActorId);
+    const int targetIndex = Race::PlayerIndexOf(pActorWhoPickedThis->GetGUID());
+    if (Race::IsBattle() && m_SourceActorId == (int)pActorWhoPickedThis->GetGUID()) return false;
+    if (Race::IsActive() && !Race::IsBattle() && sourceIndex >= 0 && targetIndex >= 0 && sourceIndex != targetIndex) return false;
     shared_ptr<HealthComponent> pHealthComponent =
         MakeStrongPtr(pActorWhoPickedThis->GetComponent<HealthComponent>(HealthComponent::g_Name));
     if (pHealthComponent)

@@ -138,6 +138,17 @@ void ActorController::OnUpdate(uint32 msDiff)
         return;
     }
 
+    // The local duel is a fixed firing lane. Keep Claw in place while leaving
+    // key/button events active so the pistol still uses its normal animation.
+    if (m_bDuelStationary)
+    {
+        m_GamepadMoveX = 0.0f;
+        m_GamepadMoveY = 0.0f;
+        m_bPendingAttack = false;
+        m_bWasMovingX = false;
+        return;
+    }
+
     int count;
     SDL_PumpEvents();
     m_pKeyStates = SDL_GetKeyboardState(&count);

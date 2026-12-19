@@ -76,7 +76,7 @@ void GlitterComponent::VPostInit()
     if (m_SpawnImmediate)
     {
         m_pGlitter = ActorTemplates::CreateGlitter(m_GlitterType,
-            GlitterPosition(m_pOwner, m_pPositonComponent->GetPosition()));
+            GlitterPosition(m_pOwner.get(), m_pPositonComponent->GetPosition()));
     }
 }
 
@@ -95,7 +95,7 @@ void GlitterComponent::VUpdate(uint32 msDiff)
     if (m_pGlitter && m_FollowOwner)
     {
         shared_ptr<EventData_Move_Actor> pEvent(new EventData_Move_Actor(m_pGlitter->GetGUID(),
-            GlitterPosition(m_pOwner, m_pPositonComponent->GetPosition())));
+            GlitterPosition(m_pOwner.get(), m_pPositonComponent->GetPosition())));
         IEventMgr::Get()->VTriggerEvent(pEvent);
     }
     // Spawn glitter
@@ -108,7 +108,7 @@ void GlitterComponent::VUpdate(uint32 msDiff)
         if (pPhysicsComponent && !pPhysicsComponent->IsAwake())
         {
             m_pGlitter = ActorTemplates::CreateGlitter(m_GlitterType,
-                GlitterPosition(m_pOwner, m_pPositonComponent->GetPosition()));
+                GlitterPosition(m_pOwner.get(), m_pPositonComponent->GetPosition()));
         }
     }
 }

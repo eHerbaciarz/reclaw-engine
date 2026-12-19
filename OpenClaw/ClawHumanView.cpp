@@ -1,6 +1,7 @@
 #include "ClawHumanView.h"
 #include "ClawGameLogic.h"
 #include "ActorController.h"
+#include "Engine/Race/Race.h"
 #include "Engine/UserInterface/GameHUD.h"
 #include "Engine/Resource/Loaders/XmlLoader.h"
 
@@ -102,11 +103,14 @@ void ClawHumanView::VCreateSecondController(uint32 actorId)
     }
     // Gamepad only: the keyboard stays with player 1.
     m_pActorController2.reset(new ActorController(pNode));
+    if (m_pActorController) m_pActorController->SetDuelStationary(Race::IsDuel());
+    m_pActorController2->SetDuelStationary(Race::IsDuel());
     m_pGamepadHandler2 = m_pActorController2;
 }
 
 void ClawHumanView::VDestroySecondController()
 {
+    if (m_pActorController) m_pActorController->SetDuelStationary(false);
     m_pActorController2.reset();
 }
 

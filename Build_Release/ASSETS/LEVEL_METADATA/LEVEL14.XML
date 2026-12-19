@@ -36,6 +36,7 @@
         <ClawSpawnPosition spawnNumber="2" x="19892" y="3549" />
     </ClawSpawnPositions>
     <TopLadderEnds>
+        <TopLadderEnd tileId="65" offsetX="0" offsetY="36" />
     </TopLadderEnds>
     <TileDeathEffect type="LiquidSplash" offsetX="0" offsetY="-20" />
 </LevelMetadata>
