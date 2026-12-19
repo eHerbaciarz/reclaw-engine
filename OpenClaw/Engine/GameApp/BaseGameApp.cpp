@@ -1216,6 +1216,16 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
   // same view of the level (scale grows with the height); not over RECLAW_WINDOW
   m_ConfigWindowWidth = m_GameOptions.windowWidth;
   m_ConfigWindowHeight = m_GameOptions.windowHeight;
+  // The normal view (View zoom 100 %) shows 480 rows of the level, as CLAW.EXE
+  // at 640x480 (and the consoles): config.xml's <Scale> counts from there
+  // (1281x720 at Scale 1: x1.5, 854x480 of the level - it was 1281x720, the
+  // level far away). Not over RECLAW_WINDOW (its own @SCALE).
+  if (!getenv("RECLAW_WINDOW") && m_GameOptions.windowHeight > 0 && m_GameOptions.scale > 0.0)
+  {
+    m_GameOptions.scale *= m_GameOptions.windowHeight / 480.0;
+    LOG_WARNING("View: " + ToStr(m_GameOptions.windowHeight) + " rows of the screen show 480 of the level, scale " +
+                ToStr(m_GameOptions.scale));
+  }
   if (!getenv("RECLAW_WINDOW"))
   {
     int w = 0, h = 0;
