@@ -1651,10 +1651,6 @@ void BaseGameApp::SetFullscreen(bool on) {
 }
 
 std::string BaseGameApp::Resolution() {
-  // Options > Graphics > Resolution is hidden for now (not tested enough): a size
-  // saved before is not used - the game opens at config.xml's size (and fills the
-  // screen in fullscreen). resolution_test=1 in port_settings.txt for trying it.
-  if (PortSettings::GetInt("resolution_test", 0) == 0) return "";
   return PortSettings::GetString("resolution", "");
 }
 
