@@ -31,6 +31,9 @@
         <ClawSpawnPosition spawnNumber="2" x="31537" y="3596" />
     </ClawSpawnPositions>
     <TopLadderEnds>
+        <!-- the top tiles of the level's ladders (climbing part 38 px down them) -->
+        <TopLadderEnd tileId="87" offsetX="0" offsetY="38" />
+        <TopLadderEnd tileId="88" offsetX="0" offsetY="38" />
     </TopLadderEnds>
     <TileDeathEffect type="LiquidSplash" offsetX="0" offsetY="-20" />
 </LevelMetadata>
