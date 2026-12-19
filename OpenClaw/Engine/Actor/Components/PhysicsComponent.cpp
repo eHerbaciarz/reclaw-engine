@@ -733,6 +733,7 @@ set_velocity:
                 m_OrigJumpTarget = 45.0f;
                 m_OrigJumpLastHeight = m_HeightInAir;
                 m_OrigJumpFrames = 0;
+                m_OrigJumpLedge = false;
                 // where he took off from: the height of the jump is counted
                 // from here (see below)
                 m_OrigJumpStartY = m_pOwner->GetPositionComponent()->GetY() + m_HeightInAir;
@@ -763,7 +764,20 @@ set_velocity:
                                      risen - m_OrigJumpLastHeight < 0.05f;
                 m_OrigJumpLastHeight = risen;
                 m_OrigJumpFrames++;
-                if (left <= 0.5f || blocked || m_IsFalling || m_IsClimbing ||
+                // CLAW.EXE: at the top of the rise with his feet a little below the
+                // top of a floor he is passing (a leaf of Katherine's room: 11 px
+                // under it after 134 px) he goes on up onto it - measured under
+                // Wine: 145 px from the floor to the leaf, where the rise alone
+                // gives 134 everywhere else
+                if (left <= 0.5f && !blocked && !m_IsFalling && !m_IsClimbing && !m_OrigJumpLedge &&
+                    !m_pControllableComponent->VIsAttachedToRope())
+                {
+                    m_OrigJumpLedge = true;
+                    const float lift = OrigJumpLedgeLift();
+                    if (lift > 0.0f) m_OrigJumpTarget += lift + 3.0f;   // (a little over: Box2D lands only from above)
+                }
+                const float left2 = m_OrigJumpTarget - risen;
+                        if (left2 <= 0.5f || blocked || m_IsFalling || m_IsClimbing ||
                     m_pControllableComponent->VIsAttachedToRope())
                 {
                     m_OrigJump = false;
@@ -776,7 +790,7 @@ set_velocity:
                     // CLAW.EXE (measured frame by frame): he rises at an even ~430 px/s
                     // (7 px a frame) and stops within the last few px - not the slow
                     // top of a fall's curve
-                    const double vPx = std::min(430.0, sqrt(2.0 * 2250.0 * left));
+                    const double vPx = std::min(430.0, sqrt(2.0 * 2250.0 * left2));
                     SetVelocity(Point(velocity.x, -vPx / 75.0));
                 }
             }
@@ -1209,6 +1223,28 @@ float PhysicsComponent::LadderTopY()
 }
 
 // From Claw's position (centre) down to the soles of his feet.
+// How far above Claw's feet a floor's top is, if it is no more than 16 px up
+// (a one-way floor he is rising through, or a ledge): rays down at his middle
+// and near his sides from 16 px above his feet.
+float PhysicsComponent::OrigJumpLedgeLift()
+{
+    const float kReach = 16.0f;
+    SDL_Rect box = m_pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
+    if (box.w <= 0 || box.h <= 0) return 0.0f;
+    const double feet = box.y + box.h;
+    float best = 0.0f;
+    for (double x : { box.x + box.w / 2.0, box.x + 4.0, box.x + box.w - 4.0 })
+    {
+        // (the leaves and other one-way actors are CollisionFlag_All bodies)
+        RaycastResult r = m_pPhysics->VRayCast(Point(x, feet - kReach), Point(x, feet + 1),
+                                               CollisionFlag_Ground | CollisionFlag_Solid | CollisionFlag_All);
+        if (!r.foundIntersection) continue;
+        const float lift = kReach - (float)r.closestPixelDistance;
+        if (lift > 0.0f && lift <= kReach) best = std::max(best, lift);
+    }
+    return best;
+}
+
 float PhysicsComponent::FootOffset()
 {
     return (float)(m_BodySize.y / 2 + 10);
