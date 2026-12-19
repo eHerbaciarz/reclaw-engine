@@ -15,8 +15,8 @@ Kolejność szukania dla filmu nr XX (numeracja jak na stronie „Odtwórz film�
 Pliki mogą leżeć w folderze języka: `movies/<język>/` (wielkość liter bez
 znaczenia, np. `movies/PL/`, `movies/EN/`, `movies/JP/`). Najpierw szukany jest
 folder języka filmów z Opcje → Język (albo języka gry), potem sam `movies/`,
-na końcu oryginał z `CLAW.FEC`. Dodatkowy folder `movies/RU-ALT/` to
-„Russian Alternative” – osobna pozycja w przełączniku Język filmów.
+na końcu oryginał z `CLAW.FEC`. Dodatkowy folder `movies/RU-BOOTLEG/` (dawniej `RU-ALT`, dalej działa) to
+„Russian Bootleg” – osobna pozycja w przełączniku Język filmów.
 
 Działają też nazwy z Crazy Hooka: `CLAW0.avi` … `CLAW8.avi` to filmy 1–9
 (`CLAW0` – wstęp, `CLAW8` – zakończenie); film 0 (logo) zostaje z `CLAW.FEC`.
