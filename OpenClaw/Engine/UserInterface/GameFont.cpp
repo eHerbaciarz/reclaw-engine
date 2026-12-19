@@ -232,9 +232,9 @@ namespace
         { 0x042B, 5, 115, 141 }, { 0x042C, 4, 197, 215 }, { 0x042D, 11, 140, 156 }, { 0x042F, 0, 180, 199 },
     };
 
-    // Russian Alternative release (the Russian menus of the Crazy Hook package,
+    // Russian bootleg release (the Russian menus of the Crazy Hook package,
     // pictures as large as the English ones): small letters too (mixed case).
-    const Source kSourcesRuAlt[] = {
+    const Source kSourcesRuBootleg[] = {
         { "/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/001_SOUNDON.PCX", 544, 35 },    // 0 Звук: Вкл
         { "/STATES/MENU/IMAGES/MAIN/015_CREDITS.PCX", 164, 35 },                  // 1 Авторы
         { "/STATES/MENU/IMAGES/MAIN/OPTIONS/010_DISPLAY.PCX", 160, 35 },          // 2 Графика
@@ -256,7 +256,7 @@ namespace
         { "/STATES/MENU/IMAGES/MAIN/OPTIONS/005_CONTROLS.PCX", 200, 35 },         // 18 Управление
         { "/STATES/MENU/IMAGES/MAIN/012_QUIT.PCX", 96, 41 },                     // 19 Выход
     };
-    const GlyphRef kGlyphsRuAlt[] = {
+    const GlyphRef kGlyphsRuBootleg[] = {
         { ':', 0, 54, 57 }, { 0x0410, 1, 36, 53 }, { 0x0412, 0, 75, 90 }, { 0x0413, 2, 30, 44 }, { 0x0414, 3, 193, 209 },
         { 0x0417, 4, 33, 44 }, { 0x0418, 5, 88, 104 }, { 0x041C, 6, 73, 93 }, { 0x041D, 7, 122, 138 }, { 0x041E, 8, 93, 109 },
         { 0x041F, 9, 66, 82 }, { 0x0420, 10, 2, 15 }, { 0x0421, 11, 61, 76 }, { 0x0423, 12, 93, 109 }, { 0x0430, 13, 149, 159 },
@@ -275,7 +275,7 @@ namespace
     int kGlyphCount = 0;
     bool g_English = false;
     // Releases whose menus use small letters too (Spanish, Portuguese,
-    // Russian Alternative): texts keep their case, letters hang below the line.
+    // Russian bootleg): texts keep their case, letters hang below the line.
     bool g_MixedCase = false;
 
     // The baseline sits on row 27 of a text picture, like in the original
@@ -686,7 +686,7 @@ namespace
             kUnderlineSource = 0;   // (no hotkey underlines in these menus)
             kUnderlineX0 = 0; kUnderlineX1 = 1;
         }
-        else if (code == "es" || code == "pt" || code == "ru-alt")
+        else if (code == "es" || code == "pt" || code == "ru-bootleg")
         {
             if (code == "es")
             {
@@ -700,8 +700,8 @@ namespace
             }
             else
             {
-                kSources = kSourcesRuAlt; kSourceCount = (int)(sizeof(kSourcesRuAlt) / sizeof(kSourcesRuAlt[0]));
-                kGlyphs = kGlyphsRuAlt; kGlyphCount = (int)(sizeof(kGlyphsRuAlt) / sizeof(kGlyphsRuAlt[0]));
+                kSources = kSourcesRuBootleg; kSourceCount = (int)(sizeof(kSourcesRuBootleg) / sizeof(kSourcesRuBootleg[0]));
+                kGlyphs = kGlyphsRuBootleg; kGlyphCount = (int)(sizeof(kGlyphsRuBootleg) / sizeof(kGlyphsRuBootleg[0]));
             }
             g_English = true;     // baseline from the whole picture
             g_MixedCase = true;
@@ -1549,13 +1549,13 @@ namespace
     // Releases drawn in the same lettering (their menu pictures side by
     // side): the Polish menus (a light Roman, all capitals); the English,
     // Japanese, Spanish and Portuguese ones (a heavy Roman - English only in
-    // capitals); the German and Russian Alternative ones (a plain serif in
+    // capitals); the German and Russian bootleg ones (a plain serif in
     // flat yellow); the Russian one (Russobit-M: Cyrillic capitals of its
     // own). Letters are only taken from a release of the same lettering.
     int Family(const std::string& code)
     {
         if (code == "pl") return 1;
-        if (code == "de" || code == "ru-alt") return 3;
+        if (code == "de" || code == "ru-bootleg") return 3;
         if (code == "ru") return 4;
         return 2;
     }

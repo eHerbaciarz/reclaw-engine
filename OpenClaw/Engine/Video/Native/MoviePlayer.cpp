@@ -637,6 +637,7 @@ namespace
         if (lang.empty()) lang = Lang::DataCode();
         std::vector<std::string> dirs;
         std::string sub = FindChild(base, lang);
+        if (sub.empty() && lang == "ru-bootleg") sub = FindChild(base, "ru-alt");   // (its old name)
         if (!sub.empty() && IsDir(sub)) dirs.push_back(sub);
         dirs.push_back(base);
         char name[32];
