@@ -721,7 +721,11 @@ set_velocity:
             // held, for up to 250 ms (0.58 px per ms, 0.68 after a run
             // build-up, 0.78 with catnip), rising on the curve of a 2250 px/s²
             // fall (speed = sqrt(2 g * height left)), so it slows to the top.
-            if (ySpeed < 0 && !m_OrigJump && m_HeightInAir < 2)
+            // (on a rope the jump button first lets go of it - below, VDetachFromRope;
+            // the jump starts on the next step, in the air: started here it ended
+            // at once for "attached to a rope" and he never let go)
+            if (ySpeed < 0 && !m_OrigJump && m_HeightInAir < 2 &&
+                !m_pControllableComponent->VIsAttachedToRope())
             {
                 m_OrigJump = true;
                 m_OrigJumpHoldMs = 0;

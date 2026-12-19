@@ -1,0 +1,13 @@
+# Jumping off a rope (level 14, the rope over the lava by Omar's room): Space lets go and
+# Claw jumps (Right held: to the right). Before: the jump of the original movement began
+# and ended in the same step for "on a rope", so he never let go.
+wait 2000
+level 14
+waitplay
+@30 cmd invulnerable
+@40 tpto UNSET 3055 0 0
+@41 log 50
+@118 down Right
+@120 tap Space 150
+@160 up Right
+@200 quit
