@@ -180,6 +180,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Ukryta Rozdzielczość nie działa też w tle: zapisane wcześniej `resolution=` (np. 800x600) jest pomijane – gra startuje w rozmiarze z config.xml i tak wypełnia pełny ekran; `resolution_test=1` w port_settings.txt włącza ją do prób | 9ad4928a |
 | [ ] | Ekrany-listy (Rozdzielczość, listy języków, Kody…) we wszystkich 3 fontach: ReClaw – czcionką ReClaw jak menu, Cieniowany – z cieniem, Klasyczny – bez cienia (wcześniej zawsze litery gry, a pozycje listy zawsze z cieniem) | 1c1e432c |
 | [ ] | **Tylko claw-experimental:** Rozdzielczość znowu widoczna (menu główne i pauzy) i zapisana działa przy starcie; na claw-main i claw-main-test ten commit jest cofnięty (tam dalej ukryta) | 2293327c |
+| [ ] | PC: widok normalny (Przybliżenie 100%) pokazuje 480 wierszy planszy jak oryginał na 640x480 – w oknie 1281x720 skala 1,5 (było 1: 720 wierszy, plansza bardzo oddalona); HUD odpowiednio większy; `<Scale>` w config.xml liczy się od tego; RECLAW_WINDOW bez zmian | ab4b2dd3 |
 
 ## Windows / macOS [PC]
 
