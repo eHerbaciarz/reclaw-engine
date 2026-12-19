@@ -19,7 +19,7 @@
 static SDL_Texture* GetTextureFromTtfText(TTF_Font* font, SDL_Color textColor, SDL_Renderer* renderer, std::string text)
 {
     //cout << "GetTextureFromTtfText" << endl;
-    SDL_Surface* surfaceText = TTF_RenderText_Blended(font, text.c_str(), textColor);
+    SDL_Surface* surfaceText = TTF_RenderUTF8_Blended(font, text.c_str(), textColor);
     SDL_Texture* textureText = SDL_CreateTextureFromSurface(renderer, surfaceText);
     SDL_FreeSurface(surfaceText);
 
@@ -215,7 +215,7 @@ uint16_t ConsoleLine::GetLinePixelWidth()
     std::string lineText = GetLineText();
 
     int w, h;
-    TTF_SizeText(_font, lineText.c_str(), &w, &h);
+    TTF_SizeUTF8(_font, lineText.c_str(), &w, &h);
 
     return w;
 }
@@ -295,7 +295,7 @@ Console::Console(uint16_t width, uint16_t height, TTF_Font* font, SDL_Renderer* 
     _commandPrompt = "> ";
 
     int w, h;
-    TTF_SizeText(font, _commandPrompt.c_str(), &w, &h);
+    TTF_SizeUTF8(font, _commandPrompt.c_str(), &w, &h);
     _commandLeftOffset = w + _leftOffset;
     _lineHeight = h;
 
@@ -361,7 +361,7 @@ Console::Console(const ConsoleConfig* const pConsoleConfig, SDL_Renderer* pRende
     _animationOffsetY = _totalHeight;
 
     int w = 8, h = 16;
-    if (_font) TTF_SizeText(_font, _commandPrompt.c_str(), &w, &h);
+    if (_font) TTF_SizeUTF8(_font, _commandPrompt.c_str(), &w, &h);
     _commandLeftOffset = w + _leftOffset;
     _lineHeight = h;
 }

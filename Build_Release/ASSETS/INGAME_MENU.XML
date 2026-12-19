@@ -375,7 +375,7 @@
                 <Action>bosses</Action>
             </GeneratedEvent>
         </MenuItem>
-        <MenuItem>
+        <!-- hidden for now (experimental modes, not well tested) <MenuItem>
             <Name>CHEAT_EXPERIMENTAL_ON</Name>
             <GameFontText en="EXPERIMENTAL MODES: ON">TRYBY EKSPERYMENTALNE: TAK</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -409,8 +409,8 @@
                 <MenuItemName>CHEAT_EXPERIMENTAL_OFF</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
+        </MenuItem> -->
+        <!-- hidden for now (experimental modes, not well tested) <MenuItem>
             <Name>CHEAT_EXPERIMENTAL_OFF</Name>
             <GameFontText en="EXPERIMENTAL MODES: OFF">TRYBY EKSPERYMENTALNE: NIE</GameFontText>
             <GameFontScale>80</GameFontScale>
@@ -444,14 +444,14 @@
                 <MenuItemName>CHEAT_EXPERIMENTAL_ON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
-        </MenuItem>
+        </MenuItem> -->
         <MenuItem>
             <Name>BACK_BUTTON</Name>
             <Type>Button</Type>
             <State>Inactive</State>
             <InactiveImage>/GAME/IMAGES/INGAMEMENU/MAIN/OPTIONS/007_PREVIOUSMENU.PID</InactiveImage>
             <ActiveImage>/GAME/IMAGES/INGAMEMENU/MAIN/OPTIONS/008_PREVIOUSMENU.PID</ActiveImage>
-            <Position x="320" y="379" align="center" />
+            <Position x="320" y="347" align="center" />
             <GeneratedEvent>
                 <Type>SwitchPage</Type>
                 <PageName>MenuPage_Main</PageName>
@@ -1293,7 +1293,7 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw (PC): the size the game draws at (list; at once, kept for the next start) -->
+            [note: ReClaw (PC): the size the game draws at (list; at once, kept for the next start) ]
             <Name>PC_RESOLUTION_BUTTON</Name>
             <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
             <Type>Button</Type>

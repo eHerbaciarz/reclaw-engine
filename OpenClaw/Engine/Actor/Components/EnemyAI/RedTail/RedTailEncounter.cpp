@@ -584,6 +584,7 @@ void RedTailAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
 
 void RedTailAIStateComponent::VUpdate(uint32 msDiff)
 {
+    UpdateIntroStart(msDiff);  // (the wait after the intro)
     if (m_DecideCooldown > 0) m_DecideCooldown -= msDiff;
     if (m_AttackCooldown > 0) m_AttackCooldown -= msDiff;
     if (!m_bBossFightStarted || m_pEnemyAIComponent->IsDead())
