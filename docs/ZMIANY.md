@@ -70,6 +70,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Czcionka menu: „X” i cyfry mają taki sam czarny cień i kolor złota jak reszta liter (X odstawał, cyfry były jaśniejsze i bez cienia) – widać w Rozdzielczości i Wczytaj poziom | f85648c4 |
 | [ ] | [PC] Lista rozdzielczości zależy od Proporcji: klasyczne – tylko 4:3, panoramiczne – tylko 16:9 (Domyślna zawsze) | c45adc5a |
 | [ ] | [PC] Zmiana Proporcji przestawia rozdzielczość od razu na najbliższą z nowej listy (1024x768 ↔ 1366x768); Domyślna zostaje | 9a0bcc4c |
+| [ ] | [PC] Pełny ekran pokrywa cały monitor: obraz był ucięty do starego rozmiaru okna w lewym górnym rogu (Windows) | 633576ba |
 | [ ] | [PS2/DC] Poprawka kompilacji PS2: listy kodów liter w GameFont (po literach rosyjskich PS2 się nie budowało) | d8362ba2 |
 | [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |

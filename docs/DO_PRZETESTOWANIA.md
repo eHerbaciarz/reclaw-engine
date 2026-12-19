@@ -249,3 +249,4 @@ Wspólne poprawki do sprawdzenia przy okazji:
 - Rozwijana mapa tytułowa – „jest naprawdę nieźle”.
 - Wyrównanie menu (menu główne; kolumny wyboru poziomu poprawione).
 - Wyniki skryptów: `fec_report.py`, `states_tree.py`, `menu_sizes.py`.
+| Pełny ekran (19.12, 633576ba) | Opcje → Grafika → Pełny ekran (w menu i w poziomie), też przy starcie z zapisanym pełnym ekranem i po zmianie rozdzielczości: obraz na cały monitor (przy innych proporcjach czarne pasy po bokach), nic nie ucięte | nie |
