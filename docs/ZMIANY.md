@@ -178,6 +178,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Kody (Konami → Kody w menu pauzy): ukryte „Tryby eksperymentalne” (słabo przetestowane; ustawienie `experimental=` w port_settings.txt działa dalej); oryginalne kody MP… (MPKFA, MPJORDAN, MPSCULLY… – cała lista) wpisane w konsoli: „Nice try!”, co 10. raz „Ten kod to już relikt. Stare bramy otwierają się teraz poprzez rytuał z lat 80.”; konsola pisze polskie litery | bfeab69d, 3760b33e, 50d42ba4 |
 | [ ] | Opcje → Grafika: na razie ukryta Rozdzielczość (menu główne i menu pauzy; jeszcze słabo przetestowana) | 98d0d69f |
 | [ ] | Ukryta Rozdzielczość nie działa też w tle: zapisane wcześniej `resolution=` (np. 800x600) jest pomijane – gra startuje w rozmiarze z config.xml i tak wypełnia pełny ekran; `resolution_test=1` w port_settings.txt włącza ją do prób | 9ad4928a |
+| [ ] | Ekrany-listy (Rozdzielczość, listy języków, Kody…) we wszystkich 3 fontach: ReClaw – czcionką ReClaw jak menu, Cieniowany – z cieniem, Klasyczny – bez cienia (wcześniej zawsze litery gry, a pozycje listy zawsze z cieniem) | 1c1e432c |
+| [ ] | **Tylko claw-experimental:** Rozdzielczość znowu widoczna (menu główne i pauzy) i zapisana działa przy starcie; na claw-main i claw-main-test ten commit jest cofnięty (tam dalej ukryta) | 2293327c |
 
 ## Windows / macOS [PC]
 
