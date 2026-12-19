@@ -356,6 +356,7 @@ void AquatisAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
 
 void AquatisAIStateComponent::VUpdate(uint32 msDiff)
 {
+    UpdateIntroStart(msDiff);  // (the wait after the intro)
     if (m_HitCooldown > 0) m_HitCooldown -= msDiff;
     if (m_StalactiteHitCooldown > 0) m_StalactiteHitCooldown -= msDiff;
 

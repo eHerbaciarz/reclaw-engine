@@ -321,6 +321,7 @@ void OmarAIStateComponent::UpdateMove(uint32 msDiff)
 
 void OmarAIStateComponent::VUpdate(uint32 msDiff)
 {
+    UpdateIntroStart(msDiff);  // (the wait after the intro)
     // The ring and the hits are handled whatever state (patrol, melee, ranged)
     // the enemy AI is in
     if (!m_bBossFightStarted || m_bDead)

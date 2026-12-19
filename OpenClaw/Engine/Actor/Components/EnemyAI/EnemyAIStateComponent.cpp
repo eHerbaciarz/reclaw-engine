@@ -982,6 +982,7 @@ bool ParryEnemyAIStateComponent::VDelegateInit(TiXmlElement* pData)
         }
     }
 
+    ParseValueFromXmlElem(&m_bNoParryChain, pData->FirstChildElement("NoParryChain"));
     DO_AND_CHECK(ParseValueFromXmlElem(&m_ParryAnimFrameIdx, pData->FirstChildElement("ParryAnimFrameIdx")));
     DO_AND_CHECK(ParseValueFromXmlElem(&m_ParryAnimation, pData->FirstChildElement("ParryAnimation")));
 
@@ -1050,7 +1051,8 @@ bool ParryEnemyAIStateComponent::CanParry(DamageType damageType, EnemyAIState cu
     int parryRand = Util::GetRandomNumber(1, 100);
 
     // If unit is capable of parrying and it is already parrying, he should be able to parry again
-    if (currentState == EnemyAIState_Parry)
+    // (<NoParryChain>true</NoParryChain>: every blow has its own chance)
+    if (currentState == EnemyAIState_Parry && !m_bNoParryChain)
     {
         parryRand = 0;
     }
@@ -1855,6 +1857,17 @@ void BaseBossAIStateComponennt::VPostInit()
 
 void BaseBossAIStateComponennt::UpdateIntroStart(uint32 msDiff)
 {
+    if (m_GraceLeft >= 0 && !m_bBossFightStarted)
+    {
+        m_GraceLeft -= (int)msDiff;
+        if (m_GraceLeft < 0)
+        {
+            m_GraceLeft = -1;
+            m_bBossFightStarted = true;
+            VOnBossFightStarted();
+        }
+        return;
+    }
     if (m_IntroLeft < 0 || m_bBossFightStarted)
     {
         return;
@@ -1908,9 +1921,8 @@ void BaseBossAIStateComponennt::BossFightStartedDelegate(IEventDataPtr pEvent)
         return;
     }
 
-    m_bBossFightStarted = true;
-
-    VOnBossFightStarted();
+    // the boss starts kStartGraceMs later (UpdateIntroStart)
+    m_GraceLeft = kStartGraceMs;
 }
 
 void BaseBossAIStateComponennt::BossFightEndedDelegate(IEventDataPtr pEvent)
@@ -1918,6 +1930,7 @@ void BaseBossAIStateComponennt::BossFightEndedDelegate(IEventDataPtr pEvent)
     m_bBossFightStarted = false;
     m_IntroLeft = -1;
     m_bStartedInIntro = false;
+    m_GraceLeft = -1;
 
     // Reset health if boss did not die (Claw died) and reset his position
     if (m_pHealthComponent->GetCurrentHealth() > 0)
@@ -1973,9 +1986,8 @@ void LaRauxBossAIStateComponent::VUpdate(uint32 msDiff)
 // 100 ms tick (measured: he goes for Claw 4.4 to 7.8 s after Claw lands on the stager)
 int LaRauxBossAIStateComponent::VIntroStartDelay()
 {
-    int ms = 4000;
-    while (rand() % 100 >= 5 && ms < 20000) ms += 100;
-    return ms;
+    // ReClaw: too early (MK) - he waits for the end of the intro like the others
+    return -1;
 }
 
 void LaRauxBossAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
@@ -2050,10 +2062,12 @@ void KatherineBossAIStateComponent::VUpdate(uint32 msDiff)
 }
 
 // CLAW.EXE (measured under Wine, 3 fights): Katherine has no wait of her own - her first
-// whip comes 0-0.4 s after Claw lands on the stager (her 100 ms tick, 40 % a whip)
+// whip comes 0-0.4 s after Claw lands on the stager. In ReClaw that felt too early
+// (MK): she waits for the end of the intro (her name gone from the screen), as the
+// other bosses do.
 int KatherineBossAIStateComponent::VIntroStartDelay()
 {
-    return 0;
+    return -1;
 }
 
 void KatherineBossAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
@@ -2121,7 +2135,8 @@ bool WolvingtonBossAIStateComponent::VDelegateInit(TiXmlElement* pData)
 // CLAW.EXE (measured): Wolvington walks about 0.3 s after Claw lands on the stager
 int WolvingtonBossAIStateComponent::VIntroStartDelay()
 {
-    return 300;
+    // ReClaw: too early (MK) - he waits for the end of the intro like the others
+    return -1;
 }
 
 void WolvingtonBossAIStateComponent::VOnBossFightStarted()

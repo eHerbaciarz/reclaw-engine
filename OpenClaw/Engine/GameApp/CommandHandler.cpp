@@ -3,6 +3,7 @@
 #include "../UserInterface/HumanView.h"
 #include <algorithm>
 #include "../UserInterface/Console.h"
+#include "../UserInterface/Lang.h"
 
 #include "../Actor/Components/ControllerComponents/PowerupComponent.h"
 
@@ -94,6 +95,42 @@ void CommandHandler::HandleCommand(const char* command, void* userdata)
             else
                 pConsole->AddLine("Konami code: already unlocked.", COLOR_WHITE);
             wasCommandExecuted = true;
+        }
+    }
+
+
+    // The original game's cheat codes (MPKFA, MPJORDAN...) are not in ReClaw:
+    // "Nice try!" instead of "Unknown command" (every 10th time a hint).
+    {
+        static const char* const kOriginalCodes[] = {
+        "mpkfa", "mpjordan", "mpcasper", "mpvader", "mpplayallday", "mpapple", "mploaded",
+        "mpblaster", "mpgandolf", "mpcheesesauce", "mpexactly", "mpraceroboy", "mpracerohboy",
+        "mpbuddywhat", "mpmugger", "mpgoofcycle", "mprotarypower", "mpshibshank", "mpwhyzedf",
+        "mpsuperhawk", "mpjobnumber", "mplistenandlearn", "mpyeahright", "mpclawteamrulez",
+        "mpmoulder", "mpskinner", "mpscully", "mpfreak", "mpgloomy", "mpwildwacky", "mplongrange",
+        "mpbouncecount", "mphotstuff", "mppenguin", "mpfranklin", "mpcultist", "mphaunted",
+        "mpbunz", "mpwimpy", "mpspooky", "mpsuperthrow", "mptwinturbo", "mpnoise", "mpmaestro",
+        "mplangsam", "mpnormalmusic", "mpeasymode", "mpshadow", "mpincvid", "mpdecvid", "mpdefvid",
+        "mpjazzy", "mppos", "mpfps", "mpobjects", "mpstopwatch", "mpnoinfo", "mpbotless",
+        "mpmidless", "mptopless", "mplith", "mplogo", "mpmonolith", "mpmoongoodies", "mpdevheads",
+        "mpgoble", "mpscorpio"
+        };
+        for (const char* code : kOriginalCodes)
+        {
+            if (commandStr == code)
+            {
+                // every 10th one: a hint at the Konami code
+                static int s_Tries = 0;
+                if (++s_Tries % 10 == 0)
+                    pConsole->AddLine(Lang::Code() == "pl"
+                        ? "Ten kod to już relikt. Stare bramy otwierają się teraz poprzez rytuał z lat 80."
+                        : "This code is a relic. The old gates now open through a ritual from the '80s.",
+                        COLOR_GREEN);
+                else
+                    pConsole->AddLine("Nice try!", COLOR_GREEN);
+                wasCommandExecuted = true;
+                break;
+            }
         }
     }
 
