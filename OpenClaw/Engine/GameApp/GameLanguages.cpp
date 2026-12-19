@@ -56,6 +56,21 @@ namespace
         return !rez.empty() ? rez : assets;
     }
 
+}
+
+namespace GameLanguages
+{
+    // "ru-alt" (the earlier name of the Russian bootleg) -> "ru-bootleg": old
+    // folders (data/ru-alt/, movies/RU-ALT/) and saved settings still work
+    std::string Canon(const std::string& code)
+    {
+        std::string c = Lower(code);
+        return c == "ru-alt" ? "ru-bootleg" : c;
+    }
+}
+
+namespace
+{
     bool SaveChoice(const std::string& code)
     {
         if (g_ConfigPath.empty()) return false;
@@ -101,7 +116,7 @@ namespace GameLanguages
                 std::string dir = base + name + "/";
                 if (!IsDir(dir) || Lower(name) == "assets") continue;
                 std::string data = FindData(dir);
-                if (!data.empty()) g_Languages.push_back(Entry{ Lower(name), data });
+                if (!data.empty()) g_Languages.push_back(Entry{ GameLanguages::Canon(name), data });
             }
             closedir(d);
         }
@@ -114,7 +129,7 @@ namespace GameLanguages
             return;
         }
 
-        std::string wanted = Lower(pOptions->language);
+        std::string wanted = Canon(pOptions->language);
         const Entry* pick = nullptr;
         for (const Entry& e : g_Languages) if (e.code == wanted) pick = &e;
         if (!pick) for (const Entry& e : g_Languages) if (e.code == "en") pick = &e;
@@ -147,7 +162,7 @@ namespace GameLanguages
             { "hu", "Magyar" }, { "nl", "Nederlands" }, { "pt", "Português" }, { "sv", "Svenska" },
             { "fi", "Suomi" }, { "da", "Dansk" }, { "no", "Norsk" }, { "ru", "Русский" },
             { "jp", "Japan (English)" }, { "ja", "Japan (English)" },
-            { "ru-alt", "Russian Alternative" },
+            { "ru-bootleg", "Russian Bootleg" },
         };
         for (const auto& n : kNames) if (code == n[0]) return n[1];
         std::string up = code;
@@ -209,7 +224,7 @@ namespace GameLanguages
     namespace
     {
         // Languages the menus know (texts on the Language page)
-        const char* kKnownCodes[] = { "pl", "en", "de", "fr", "es", "it", "pt", "ru", "ru-alt", "jp" };
+        const char* kKnownCodes[] = { "pl", "en", "de", "fr", "es", "it", "pt", "ru", "ru-bootleg", "jp" };
 
         bool HasChild(const std::string& dir, const std::string& lowerName, bool wantDir)
         {
@@ -271,8 +286,10 @@ namespace GameLanguages
                 std::string dir = EntryFolder(e);
                 if (HasChild(dir, "claw.fec", false) || HasChild(dir, "movies", true)) return true;
             }
-            // movies/<code>/ in any letter case (movies/PL/, movies/RU-ALT/)
-            return HasChild(Platform::MoviesDir(), code, true);
+            // movies/<code>/ in any letter case (movies/PL/, movies/RU-BOOTLEG/,
+            // also the old movies/RU-ALT/)
+            return HasChild(Platform::MoviesDir(), code, true) ||
+                   (code == "ru-bootleg" && HasChild(Platform::MoviesDir(), "ru-alt", true));
 #else
             return false;
 #endif
@@ -298,8 +315,8 @@ namespace GameLanguages
         if (setting == "interface")
         {
             // the port's texts: every language with lang/<code>/menu/strings.txt
-            // Russian Alternative looks the same as Russian there: not offered
-            for (const std::string& c : codes) if (c != "ru-alt" && Lang::HasTexts(c)) out.push_back(c);
+            // the Russian bootleg looks the same as Russian there: not offered
+            for (const std::string& c : codes) if (c != "ru-bootleg" && Lang::HasTexts(c)) out.push_back(c);
             return out;
         }
         for (const Entry& e : g_Languages)
@@ -320,7 +337,7 @@ namespace GameLanguages
             return chosen;
         }
         if (setting == "interface") return Lang::InterfaceChoice();
-        std::string c = Lower(PortSettings::GetString(SettingKey(setting), "auto"));
+        std::string c = Canon(PortSettings::GetString(SettingKey(setting), "auto"));
         // a language whose files are gone: as the game again
         std::vector<std::string> all = Choices(setting);
         if (std::find(all.begin(), all.end(), c) == all.end()) c = "auto";
@@ -375,13 +392,13 @@ namespace GameLanguages
 
     std::string SubtitleLanguage()
     {
-        std::string c = Lower(PortSettings::GetString("subtitle_language", "auto"));
+        std::string c = Canon(PortSettings::GetString("subtitle_language", "auto"));
         return (c.empty() || c == "auto") ? Lang::Code() : c;
     }
 
     std::string MovieLanguage()
     {
-        std::string c = Lower(PortSettings::GetString("movie_language", "auto"));
+        std::string c = Canon(PortSettings::GetString("movie_language", "auto"));
         return (c.empty() || c == "auto") ? std::string() : c;
     }
 

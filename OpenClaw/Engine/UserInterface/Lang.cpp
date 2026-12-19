@@ -29,8 +29,8 @@ namespace
             g_Interface = PortSettings::GetString("interface_language", "auto");
             std::transform(g_Interface.begin(), g_Interface.end(), g_Interface.begin(), ::tolower);
             if (g_Interface == "auto") g_Interface.clear();
-            // no separate interface choice for Russian Alternative (same texts)
-            if (g_Interface == "ru-alt") g_Interface = "ru";
+            // no separate interface choice for the Russian bootleg (same texts)
+            if (g_Interface == "ru-alt" || g_Interface == "ru-bootleg") g_Interface = "ru";
         }
         return g_Interface;
     }
@@ -162,7 +162,7 @@ namespace Lang
     std::string TextFont()
     {
         const std::string code = Code();
-        if (code == "ru" || code == "ru-alt" || code == "uk" || code == "bg" || code == "sr" || code == "be")
+        if (code == "ru" || code == "ru-bootleg" || code == "uk" || code == "bg" || code == "sr" || code == "be")
         {
             const std::string droid = Platform::BundlePath("subtitles.ttf");
             if (std::ifstream(droid).good()) return droid;
@@ -207,7 +207,7 @@ namespace Lang
         std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
         if (lower.find("/pl/") != std::string::npos) { g_Language = Polish; LOG("Language: Polish (data/pl)"); return; }
         if (lower.find("/en/") != std::string::npos) { g_Language = English; LOG("Language: English (data/en)"); return; }
-        if (lower.find("/ru-alt/") != std::string::npos) { g_Language = English; g_Code = "ru-alt"; LOG("Language: Russian Alternative (data/ru-alt)"); return; }
+        if (lower.find("/ru-bootleg/") != std::string::npos || lower.find("/ru-alt/") != std::string::npos) { g_Language = English; g_Code = "ru-bootleg"; LOG("Language: Russian Bootleg (data/ru-bootleg)"); return; }
         if (lower.find("/ru/") != std::string::npos) { g_Language = English; g_Code = "ru"; LOG("Language: Russian (data/ru)"); return; }
         if (g_pApp && g_pApp->GetResourceMgr())
         {
@@ -222,7 +222,7 @@ namespace Lang
                 if (w == 400) { g_Language = English; g_Code = "de"; LOG_WARNING("Language: German (menu pictures of the German release)"); return; }
                 // Russian release (Russobit-M): every button 300 pixels wide ("СЛОЖНОСТЬ")
                 if (w == 300) { g_Language = English; g_Code = "ru"; LOG_WARNING("Language: Russian (menu pictures of the Russobit-M release)"); return; }
-                // Russian Alternative (Crazy Hook package): the English sizes,
+                // Russian bootleg (Crazy Hook package): the English sizes,
                 // but another picture: "ОДИНОЧНАЯ ИГРА" is a 2259-byte file
                 // (the English "SINGLE PLAYER" 5534)
                 if (w == 220)
@@ -231,8 +231,8 @@ namespace Lang
                     shared_ptr<ResourceHandle> s = g_pApp->GetResourceMgr()->VGetHandle(&sp);
                     if (s && s->GetSize() == 2259)
                     {
-                        g_Language = English; g_Code = "ru-alt";
-                        LOG_WARNING("Language: Russian Alternative (menu pictures of the Crazy Hook package)");
+                        g_Language = English; g_Code = "ru-bootleg";
+                        LOG_WARNING("Language: Russian Bootleg (menu pictures of the Crazy Hook package)");
                         return;
                     }
                     g_Language = English;
