@@ -3297,7 +3297,7 @@
                 <State>Active</State>
             </GeneratedEvent>
         </MenuItem>
-        <!-- hidden for now (resolution, not tested enough) <MenuItem>
+        <MenuItem>
             [note: ReClaw (PC): the size the game draws at (list; at once, kept for the next start) ]
             <Name>PC_RESOLUTION_BUTTON</Name>
             <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
@@ -3310,7 +3310,7 @@
             <GeneratedEvent>
                 <Type>OpenResolution</Type>
             </GeneratedEvent>
-        </MenuItem> -->
+        </MenuItem>
         <MenuItem>
             <!-- ReClaw (PC): window / fullscreen -->
             <Name>PC_FULLSCREEN_ON_BUTTON</Name>
@@ -3538,14 +3538,14 @@
             </GeneratedEvent>
         </MenuItem> -->
         <!-- hidden for now (game / subtitle language, used later) <MenuItem>
-            <Name>LANG_GAME_RU-ALT</Name>
-            <GameFontText en="GAME LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK GRY: ROSYJSKI ALTERNATYWNY</GameFontText>
+            <Name>LANG_GAME_RU-BOOTLEG</Name>
+            <GameFontText en="GAME LANGUAGE: RUSSIAN BOOTLEG">JĘZYK GRY: ROSYJSKI BOOTLEG</GameFontText>
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
             <Position x="320" y="215" align="center" />
             <VisibilityCondition>
-                <ConditionType>LanguageChoice:game:ru-alt</ConditionType>
+                <ConditionType>LanguageChoice:game:ru-bootleg</ConditionType>
             </VisibilityCondition>
             <GeneratedEvent>
                 <Type>CycleLanguage</Type>
@@ -3853,14 +3853,14 @@
             </GeneratedEvent>
         </MenuItem> -->
         <!-- hidden for now (game / subtitle language, used later) <MenuItem>
-            <Name>LANG_SUBTITLES_RU-ALT</Name>
-            <GameFontText en="SUBTITLE LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK NAPISÓW: ROSYJSKI ALTERNATYWNY</GameFontText>
+            <Name>LANG_SUBTITLES_RU-BOOTLEG</Name>
+            <GameFontText en="SUBTITLE LANGUAGE: RUSSIAN BOOTLEG">JĘZYK NAPISÓW: ROSYJSKI BOOTLEG</GameFontText>
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
             <Position x="320" y="295" align="center" />
             <VisibilityCondition>
-                <ConditionType>LanguageChoice:subtitles:ru-alt</ConditionType>
+                <ConditionType>LanguageChoice:subtitles:ru-bootleg</ConditionType>
             </VisibilityCondition>
             <GeneratedEvent>
                 <Type>CycleLanguage</Type>
@@ -4018,14 +4018,14 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <Name>LANG_MOVIES_RU-ALT</Name>
-            <GameFontText en="MOVIE LANGUAGE: RUSSIAN ALTERNATIVE">JĘZYK FILMÓW: ROSYJSKI ALTERNATYWNY</GameFontText>
+            <Name>LANG_MOVIES_RU-BOOTLEG</Name>
+            <GameFontText en="MOVIE LANGUAGE: RUSSIAN BOOTLEG">JĘZYK FILMÓW: ROSYJSKI BOOTLEG</GameFontText>
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>
             <State>Inactive</State>
             <Position x="320" y="335" align="center" />
             <VisibilityCondition>
-                <ConditionType>LanguageChoice:movies:ru-alt</ConditionType>
+                <ConditionType>LanguageChoice:movies:ru-bootleg</ConditionType>
             </VisibilityCondition>
             <GeneratedEvent>
                 <Type>CycleLanguage</Type>

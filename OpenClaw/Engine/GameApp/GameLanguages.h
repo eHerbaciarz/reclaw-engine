@@ -39,6 +39,8 @@ namespace GameLanguages
 
     // Name of a language in itself: "Polski", "English", "Deutsch"...
     std::string DisplayName(const std::string& code);
+    // lower case; "ru-alt" (old name) -> "ru-bootleg"
+    std::string Canon(const std::string& code);
 
     // Options > Language: the list; a new choice is saved for the next start.
     void RunMenu();
