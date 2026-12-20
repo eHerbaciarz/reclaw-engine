@@ -365,10 +365,32 @@ jobs:
           fi
           cmake -S platform/3ds -B build-3ds -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/3DS.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-3ds -j"$(nproc)"
+      - name: CIA (makerom + bannertool from their GitHub releases)
+        continue-on-error: true   # the .3dsx is the main build; a missing .cia only warns
+        run: |
+          set -e
+          (apt-get update && apt-get install -y --no-install-recommends curl unzip python3-pil) > /dev/null 2>&1 || true
+          mkdir -p /tmp/ctrtools && cd /tmp/ctrtools
+          asset() {   # $1 owner/repo, $2 regex of the file name
+            curl -fsSL -H "Authorization: Bearer ${{ github.token }}" "https://api.github.com/repos/$1/releases/latest" |
+              python3 -c "import sys,json,re; a=[x['browser_download_url'] for x in json.load(sys.stdin)['assets'] if re.search(sys.argv[1], x['name'], re.I)]; print(a[0] if a else '')" "$2"
+          }
+          M=$(asset 3DSGuy/Project_CTR 'makerom.*(ubuntu|linux).*\.zip$'); B=$(asset diasurgical/bannertool 'bannertool.*\.zip$')
+          echo "makerom: $M"; echo "bannertool: $B"
+          [ -n "$M" ] && [ -n "$B" ]
+          curl -fsSL -o makerom.zip "$M" && unzip -oq makerom.zip -d makerom
+          curl -fsSL -o bannertool.zip "$B" && unzip -oq bannertool.zip -d bannertool
+          export MAKEROM=$(find /tmp/ctrtools/makerom -type f -name makerom | head -1)
+          export BANNERTOOL=$(find /tmp/ctrtools/bannertool -type f -path '*linux*' -name bannertool | head -1)
+          [ -n "$BANNERTOOL" ] || export BANNERTOOL=$(find /tmp/ctrtools/bannertool -type f -name bannertool | head -1)
+          chmod +x "$MAKEROM" "$BANNERTOOL"
+          cd "$GITHUB_WORKSPACE"
+          scripts/make_3ds_cia.sh build-3ds
       - name: Package
         run: |
           scripts/make_reclaw_tree.sh dist/3ds/reclaw
           cp build-3ds/reclaw.3dsx dist/3ds/reclaw/
+          if [ -f build-3ds/reclaw.cia ]; then cp build-3ds/reclaw.cia dist/; else echo "::warning::no reclaw.cia (see the CIA step)"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-3ds
