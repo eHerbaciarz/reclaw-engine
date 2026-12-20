@@ -71,12 +71,15 @@ jobs:
         run: |
           set -e
           mkdir -p rel
-          # one file per platform where the build has one; names say the platform
+          # one file per platform; Switch and 3DS also as a zip of their SD-card
+          # folder (switch/reclaw/..., 3ds/reclaw/... with data/, lang/, movies/)
           find art/reclaw-switch -name '*.nro' -exec cp {} rel/reclaw-switch.nro \;
+          (cd art/reclaw-switch && zip -qr ../../rel/reclaw-switch-sd.zip .)
           cp art/reclaw-vita/reclaw.vpk rel/reclaw-vita.vpk
           cp art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip rel/reclaw-windows-x86_64.zip
-          for f in art/reclaw-3ds/*; do case "$f" in
-            *.3dsx) cp "$f" rel/reclaw-3ds.3dsx ;; *.cia) cp "$f" rel/reclaw-3ds.cia ;; esac; done
+          find art/reclaw-3ds -name '*.3dsx' -exec cp {} rel/reclaw-3ds.3dsx \;
+          find art/reclaw-3ds -name '*.cia' -exec cp {} rel/reclaw-3ds.cia \;
+          (cd art/reclaw-3ds && zip -qr ../../rel/reclaw-3ds-sd.zip .)
           for f in art/reclaw-ps3/*.pkg; do
             case "$(basename "$f")" in
               *hen*) cp "$f" rel/reclaw-ps3-hen.pkg ;;
