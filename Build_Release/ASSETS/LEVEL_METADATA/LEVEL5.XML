@@ -23,7 +23,7 @@
     <TopLadderEnds>
         <TopLadderEnd tileId="215" offsetX="0" offsetY="-14" />
         <TopLadderEnd tileId="221" offsetX="0" offsetY="-14" />
-        <TopLadderEnd tileId="516" offsetX="0" offsetY="0" />
+        <TopLadderEnd tileId="516" offsetX="0" offsetY="10" />
     </TopLadderEnds>
     <TileDeathEffect type="NONE" offsetX="0" offsetY="0" />
 </LevelMetadata>
