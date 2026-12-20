@@ -369,18 +369,20 @@ jobs:
         continue-on-error: true   # the .3dsx is the main build; a missing .cia only warns
         run: |
           set -e
-          (apt-get update && apt-get install -y --no-install-recommends curl unzip python3-pil) > /dev/null 2>&1 || true
+          (apt-get update && apt-get install -y --no-install-recommends curl unzip python3-pil git make g++ gcc) > /dev/null 2>&1 || true
           mkdir -p /tmp/ctrtools && cd /tmp/ctrtools
           asset() {   # $1 owner/repo, $2 regex of the file name
             curl -fsSL -H "Authorization: Bearer ${{ github.token }}" "https://api.github.com/repos/$1/releases/latest" |
               python3 -c "import sys,json,re; a=[x['browser_download_url'] for x in json.load(sys.stdin)['assets'] if re.search(sys.argv[1], x['name'], re.I)]; print(a[0] if a else '')" "$2"
           }
-          M=$(asset 3DSGuy/Project_CTR 'makerom.*(ubuntu|linux).*\.zip$'); B=$(asset diasurgical/bannertool 'bannertool.*\.zip$')
-          echo "makerom: $M"; echo "bannertool: $B"
-          [ -n "$M" ] && [ -n "$B" ]
-          curl -fsSL -o makerom.zip "$M" && unzip -oq makerom.zip -d makerom
+          # makerom built from source (its release binaries need a newer glibc
+          # than this container has); bannertool's release binary is old enough
+          git clone -q --depth 1 https://github.com/3DSGuy/Project_CTR pctr
+          make -C pctr/makerom deps > /tmp/makerom.log 2>&1 && make -C pctr/makerom -j"$(nproc)" >> /tmp/makerom.log 2>&1 || { tail -n 40 /tmp/makerom.log; exit 1; }
+          B=$(asset diasurgical/bannertool 'bannertool.*\.zip$'); echo "bannertool: $B"; [ -n "$B" ]
           curl -fsSL -o bannertool.zip "$B" && unzip -oq bannertool.zip -d bannertool
-          export MAKEROM=$(find /tmp/ctrtools/makerom -type f -name makerom | head -1)
+          export MAKEROM=$(find /tmp/ctrtools/pctr/makerom -type f -name makerom -perm -u+x | head -1)
+          echo "makerom: $MAKEROM"; "$MAKEROM" 2>&1 | head -2 || true
           export BANNERTOOL=$(find /tmp/ctrtools/bannertool -type f -path '*linux*' -name bannertool | head -1)
           [ -n "$BANNERTOOL" ] || export BANNERTOOL=$(find /tmp/ctrtools/bannertool -type f -name bannertool | head -1)
           chmod +x "$MAKEROM" "$BANNERTOOL"
