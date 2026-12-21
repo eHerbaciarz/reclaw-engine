@@ -649,6 +649,11 @@ void PhysicsContactListener::EndContact(b2Contact* pContact)
                     {
                         pPhysicsComponent->RemoveOverlappingGround(pFixtureA);
                     }
+                    // A real Box2D contact is invalid after EndContact.
+                    if (pPhysicsComponent->GetTopLadderContact() == pContact)
+                    {
+                        pPhysicsComponent->SetTopLadderContact(NULL);
+                    }
 
                     Actor* pGroundActor = static_cast<Actor*>(pFixtureA->GetBody()->GetUserData());
                     if (pGroundActor)
