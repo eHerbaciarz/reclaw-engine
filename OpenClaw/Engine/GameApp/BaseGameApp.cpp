@@ -9,6 +9,9 @@ double g_LogicMsCarry = 0.0;
 #include "../PortFeatures.h"
 #include <map>
 #include <SDL2/SDL_ttf.h>
+#if defined(__linux__) && !defined(__ANDROID__)
+#include <SDL2/SDL_image.h>
+#endif
 #include <algorithm>
 #include "../Audio/Audio.h"
 #include "../UserInterface/Lang.h"
@@ -2012,6 +2015,12 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
     LOG_ERROR("Failed to create main window");
     return false;
   }
+#if defined(__linux__) && !defined(__ANDROID__)
+  if (SDL_Surface* icon = IMG_Load(Platform::BundlePath("icon.png").c_str())) {
+    SDL_SetWindowIcon(m_pWindow, icon);
+    SDL_FreeSurface(icon);
+  }
+#endif
 
   if (gameOptions.isFullscreen) {
     SDL_SetWindowFullscreen(m_pWindow, SDL_WINDOW_FULLSCREEN);
