@@ -52,9 +52,19 @@ jobs:
           path: dist/reclaw-linux-x86_64.tar.gz
 
   macos:
-    name: macOS (Apple Silicon)
+    name: macOS (${{ matrix.cpu }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cpu: Apple Silicon
+            arch: arm64
+            runner: macos-latest
+          - cpu: Intel
+            arch: x86_64
+            runner: macos-15-intel
     if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
-    runs-on: macos-latest
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - name: Install SDL2
@@ -76,11 +86,18 @@ jobs:
           cmake -S platform/linux -B build-macos -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
           cmake --build build-macos -j"$(sysctl -n hw.ncpu)"
       - name: Package
-        run: platform/macos/package.sh build-macos dist
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          platform/macos/package.sh build-macos dist
+          for bin in dist/ReClaw.app/Contents/MacOS/openclaw dist/ReClaw.app/Contents/Frameworks/*.dylib; do
+            lipo -verify_arch "${{ matrix.arch }}" "$bin"
+          done
+          file dist/ReClaw.app/Contents/MacOS/openclaw
       - uses: actions/upload-artifact@v4
         with:
-          name: reclaw-macos
-          path: dist/reclaw-macos-*.zip
+          name: reclaw-macos-${{ matrix.arch }}
+          path: dist/reclaw-macos-${{ matrix.arch }}.zip
+          if-no-files-found: error
 
   ps2:
     name: PlayStation 2 (.elf, experimental)
