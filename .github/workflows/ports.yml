@@ -286,7 +286,7 @@ jobs:
           mkdir -p "$PKG"
           scripts/stage_bundle.sh "$PKG"
           scripts/make_reclaw_tree.sh "$PKG"
-          cp build-win/openclaw.exe "$PKG/ReClaw.exe"
+          cp build-win/ReClaw.exe "$PKG/ReClaw.exe"
           strip "$PKG/ReClaw.exe"
           # every DLL the game needs, except Windows' own
           ntldd -R "$PKG/ReClaw.exe" | grep -i ucrt64 | awk '{print $3}' | tr '\\' '/' | \
@@ -297,7 +297,7 @@ jobs:
           # without Box2D: the same package, its own ReClaw.exe, config.xml with tiles5
           NB=dist/reclaw-windows-nobox-x86_64
           cp -r "$PKG" "$NB"
-          cp build-win-nobox/openclaw.exe "$NB/ReClaw.exe"
+          cp build-win-nobox/ReClaw.exe "$NB/ReClaw.exe"
           strip "$NB/ReClaw.exe"
           sed -i 's|<PhysicsEngine>[^<]*</PhysicsEngine>|<PhysicsEngine>tiles5</PhysicsEngine>|' "$NB/config.xml"
           grep -q '<PhysicsEngine>tiles5</PhysicsEngine>' "$NB/config.xml"

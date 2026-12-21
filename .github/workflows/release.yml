@@ -28,6 +28,10 @@ on:
         description: "Draft (only you see it until you publish it)"
         type: boolean
         default: true
+      add_files:
+        description: "Only add/replace these files on the EXISTING release with this tag (e.g. reclaw-3ds*); empty = a new release"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -91,7 +95,16 @@ jobs:
           for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-ps3.pkg; do
             [ -f "rel/$need" ] || { echo "::error::$need missing"; exit 1; }
           done
+      - name: Add files to the existing release
+        if: inputs.add_files != ''
+        run: |
+          set -e
+          shopt -s nullglob
+          files=(rel/${{ inputs.add_files }})
+          [ ${#files[@]} -gt 0 ] || { echo "::error::no rel/${{ inputs.add_files }}"; exit 1; }
+          gh release upload "${{ inputs.tag }}" "${files[@]}" -R "$REPO" --clobber
       - name: Release
+        if: inputs.add_files == ''
         run: |
           set -e
           DRAFT=""; [ "${{ inputs.draft }}" = "true" ] && DRAFT="--draft"

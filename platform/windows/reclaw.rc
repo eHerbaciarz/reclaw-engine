@@ -16,11 +16,11 @@ BEGIN
         BLOCK "041504b0"
         BEGIN
             VALUE "CompanyName",      "Herbaciarz"
-            VALUE "FileDescription",  "ReClaw - silnik do gry Claw (1997)"
+            VALUE "FileDescription",  "ReClaw"
             VALUE "FileVersion",      "0.2"
             VALUE "InternalName",     "ReClaw"
             VALUE "OriginalFilename", "ReClaw.exe"
-            VALUE "ProductName",      "ReClaw"
+            VALUE "ProductName",      "ReClaw - silnik do gry Claw (1997)"
             VALUE "ProductVersion",   "0.2 alfa"
             VALUE "LegalCopyright",   "Unofficial fan-made engine; not affiliated with Monolith or Warner Bros."
         END
