@@ -479,7 +479,9 @@ namespace Platform
             // USB and from file managers).
             const char* external = SDL_AndroidGetExternalStoragePath();
             const char* internal = SDL_AndroidGetInternalStoragePath();
-            g_RootDir = WithSlash(external ? external : (internal ? internal : "/sdcard/reclaw"));
+            const char* selected = getenv("RECLAW_ANDROID_FOLDER");
+            g_RootDir = WithSlash(selected && *selected ? selected :
+                (external ? external : (internal ? internal : "/sdcard/reclaw")));
             g_BundleDir = WithSlash(internal ? internal : g_RootDir.c_str()) + "bundle/";
             MakeDirs(g_BundleDir);
             ExtractAndroidBundle(g_BundleDir);

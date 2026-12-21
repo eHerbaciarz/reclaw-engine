@@ -635,8 +635,12 @@ jobs:
           cp platform/android/app/build/outputs/apk/release/app-release.apk dist/ReClaw.apk
       - name: Include user folder template
         run: |
-          scripts/make_reclaw_tree.sh dist/Android/data/org.reclaw.game/files
-          printf '%s\n' 'User files / Pliki użytkownika: Android/data/org.reclaw.game/files/' 'Copy the contents of the matching folder after installation. Keep existing saves.' 'Po instalacji skopiuj zawartość odpowiedniego folderu. Zachowaj stare zapisy.' > dist/README.txt
+          scripts/make_reclaw_tree.sh dist/Games/Reclaw
+          printf '%s\n' 'Install ReClaw.apk. Copy Games to your SD card or phone storage.' 'Place CLAW.REZ in Games/Reclaw/data/pl or data/en. Optional videos go in movies.' 'Launch ReClaw, tap Choose folder and select Games/Reclaw. Allow access.' 'The engine keeps a local copy. Saves are backed up to save when you pause the game.' 'Keep the card mounted. Back up existing saves before changing installations.' > dist/README.txt
+          for dir in data data/pl data/en save movies; do
+            test -n "$(find "dist/Games/Reclaw/$dir" -maxdepth 1 -name "README*" -print -quit)"
+          done
+          test -s dist/ReClaw.apk
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-android
