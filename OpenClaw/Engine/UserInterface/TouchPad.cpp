@@ -39,9 +39,9 @@ namespace
     const Button kButtons[] = {
         { Jump,   GamepadButton::A,          Right, -0.25f, 0.84f, 0.095f, { "jump" }, 2 },
         { Shoot,  GamepadButton::B,          Right, -0.13f, 0.67f, 0.095f, { "pistol" }, 2 },
-        { Sword,  GamepadButton::X,          Right, -0.37f, 0.67f, 0.095f, { nullptr }, 0 },
+        { Sword,  GamepadButton::X,          Right, -0.37f, 0.67f, 0.095f, { "swipe" }, 2 },
         { Lift,   GamepadButton::Y,          Right, -0.25f, 0.50f, 0.080f, { "lift", "pickup", "liftup", "lift1", "lift2" }, 1 },
-        { Weapon, GamepadButton::LeftBumper, Right, -0.10f, 0.45f, 0.070f, { nullptr }, 0 },
+        { Weapon, GamepadButton::LeftBumper, Right, -0.10f, 0.45f, 0.060f, { "magic" }, 2 },
         // top middle: the HUD is in the corners
         { Map,    GamepadButton::Back,       Middle, -0.08f, 0.08f, 0.055f, { nullptr }, 0 },
         { Pause,  GamepadButton::Start,      Middle,  0.08f, 0.08f, 0.055f, { nullptr }, 0 },
@@ -321,83 +321,6 @@ namespace
         SDL_SetTextureAlphaMod(img->GetTexture(), 255);
     }
 
-    // Pixel art stays legible at small radii. Draw adjacent pixels in one pass.
-    void DrawActionIcon(SDL_Renderer* r, Control id, float cx, float cy, float rad, bool pressed)
-    {
-        static const char blade[19][20] = {
-            "                ooo",
-            "             ooowwo",
-            "            owwwwbo",
-            "           owwwwbbo",
-            "          owwwbbbo ",
-            "         owwwbbbo  ",
-            "        owwwbbbo   ",
-            "   oo  owwwbbbo    ",
-            "  oyoooowwwbbo     ",
-            "  ogyoowwwbbo      ",
-            "   ogyyowbbo       ",
-            "    ogyyobo        ",
-            "     ogyyoo        ",
-            "    orrogyyo       ",
-            "   orro ogyyo      ",
-            "  orro   oggo      ",
-            " oyyoo    oo       ",
-            "oyygo              ",
-            " oggo              ",
-        };
-        static const char swap[19][20] = {
-            "                   ",
-            "           oo      ",
-            "           oyo     ",
-            "           oyyo    ",
-            "    oooooooyyyyo   ",
-            "   oyyyyyyyyyyyyo  ",
-            "  oyyyyyyyyyyyyyyo ",
-            "  oyyooggggyyyyo   ",
-            "  oggooooooyyyo    ",
-            "   oo         oo   ",
-            "    owwwoooooobbo  ",
-            "   owwwwbbbboowwo  ",
-            " owwwwwwwwwwwwwwo  ",
-            "  owwwwwwwwwwwwo   ",
-            "   owwwwooooooo    ",
-            "    owwo           ",
-            "     owo           ",
-            "      oo           ",
-            "                   ",
-        };
-        const float unit = rad * (pressed ? 0.073f : 0.080f);
-        int x[20], y[20];
-        for (int i = 0; i <= 19; ++i)
-        {
-            x[i] = (int)std::round(cx + (i - 9.5f) * unit);
-            y[i] = (int)std::round(cy + (i - 9.5f) * unit);
-        }
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        for (int row = 0; row < 19; ++row)
-        {
-            const char* pixels = id == Sword ? blade[row] : swap[row];
-            for (int col = 0; col < 19; )
-            {
-                const int start = col;
-                const char color = pixels[col++];
-                while (col < 19 && pixels[col] == color) ++col;
-                switch (color)
-                {
-                    case 'o': SDL_SetRenderDrawColor(r, 33, 19, 30, 250); break;
-                    case 'w': SDL_SetRenderDrawColor(r, 242, 251, 255, 255); break;
-                    case 'b': SDL_SetRenderDrawColor(r, 110, 178, 215, 255); break;
-                    case 'y': SDL_SetRenderDrawColor(r, 255, 220, 95, 255); break;
-                    case 'g': SDL_SetRenderDrawColor(r, 209, 119, 31, 255); break;
-                    case 'r': SDL_SetRenderDrawColor(r, 198, 71, 47, 255); break;
-                    default: continue;
-                }
-                SDL_Rect rect = { x[start], y[row], x[col] - x[start], y[row+1] - y[row] };
-                SDL_RenderFillRect(r, &rect);
-            }
-        }
-    }
-
     void DrawSymbol(SDL_Renderer* r, Control id, float cx, float cy, float rad)
     {
         SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
@@ -518,9 +441,7 @@ namespace TouchPad
             Centre(b, cx, cy, cr);
             bool on = g_Pressed[b.id];
             DrawCircle(r, cx, cy, cr, on ? 200 : 130, on ? 150 : 255);
-            if (b.id == Sword || b.id == Weapon)
-                DrawActionIcon(r, b.id, cx, cy, cr, on);
-            else if (b.anims[0]) DrawClaw(r, b, cx, cy, cr, on);
+            if (b.anims[0]) DrawClaw(r, b, cx, cy, cr, on);
             else DrawSymbol(r, b.id, cx, cy, cr);
         }
         SDL_RenderSetScale(r, sx, sy);
