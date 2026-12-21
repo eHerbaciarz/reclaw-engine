@@ -13,6 +13,7 @@ on:
       - 'Build_Release/ASSETS/**'
       - 'Build_Release/music/**'
       - 'platform/**'
+      - 'scripts/make_reclaw_tree.sh'
       - 'scripts/stage_bundle.sh'
       - '.github/workflows/ports.yml'
   workflow_dispatch:
@@ -46,9 +47,9 @@ jobs:
           cmake --build build-linux -j"$(nproc)"
       - name: Package
         run: platform/linux/package.sh build-linux dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: reclaw-linux-x86_64
+          archive: false
           path: dist/reclaw-linux-x86_64.tar.gz
 
   macos:
@@ -106,12 +107,14 @@ jobs:
           file dist/ReClaw.app/Contents/MacOS/reclaw
           test "$(plutil -extract CFBundleExecutable raw dist/ReClaw.app/Contents/Info.plist)" = reclaw
           unzip -Z1 dist/reclaw-macos-*.zip > /tmp/reclaw-entries
+          grep -Fx save/README.txt /tmp/reclaw-entries
+          grep -Fx movies/README.txt /tmp/reclaw-entries
           for dir in data data/pl data/en; do
             grep -Fx "$dir/README - COPY REZ HERE.txt" /tmp/reclaw-entries
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: reclaw-macos-${{ matrix.arch }}
+          archive: false
           path: dist/reclaw-macos-${{ matrix.arch }}.zip
           if-no-files-found: error
 
@@ -145,13 +148,13 @@ jobs:
           cp build-ps2/reclaw.elf build-ps2/reclaw/
           # no 8 MB soundfont in 32 MB of RAM (music is off in config.xml)
           rm -rf build-ps2/reclaw/music
-          mkdir -p build-ps2/reclaw/data/en build-ps2/reclaw/data/pl
+          scripts/make_reclaw_tree.sh build-ps2/reclaw
           cp platform/ps2/README.txt build-ps2/
           (cd build-ps2 && zip -qr ../dist/reclaw-ps2.zip reclaw README.txt)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: reclaw-ps2
-          path: dist/
+          archive: false
+          path: dist/reclaw-ps2.zip
 
       # Quick PS2 tests: every push to claw-ps2 replaces the files of the
       # "test-ps2" pre-release (scripts/windows/testing/test_ps2.ps1 runs it in PCSX2)
@@ -241,6 +244,8 @@ jobs:
           cp -r build-dc/disc dist/reclaw-dreamcast/disc
           # no 8 MB soundfont in 16 MB of RAM (music is off in config.xml)
           rm -rf dist/reclaw-dreamcast/disc/music
+          scripts/make_reclaw_tree.sh dist/reclaw-dreamcast/disc
+          printf '%s\n' 'Temporary saves use /ram/save/ and are lost on shutdown.' 'Zapisy są w RAM i znikają po wyłączeniu konsoli.' > dist/reclaw-dreamcast/disc/save/README.txt
           cp platform/dreamcast/README.txt dist/reclaw-dreamcast/
           # GD-ROM (.gdi made by reclaw_disc.py): the program unscrambled, and
           # the bootstrap (IP.BIN) made by KallistiOS's makeip
@@ -255,9 +260,9 @@ jobs:
           ls -la dist/reclaw-dreamcast dist/reclaw-dreamcast/disc
           command -v mkdcdisc || ls /opt/toolchains/dc/bin 2>/dev/null || true
           (cd dist && zip -qr reclaw-dreamcast.zip reclaw-dreamcast)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: reclaw-dreamcast
+          archive: false
           path: dist/reclaw-dreamcast.zip
 
       # Quick Dreamcast tests: every push to claw-dreamcast replaces the files
@@ -326,7 +331,6 @@ jobs:
             while read -r dll; do cp "$(cygpath -u "$dll")" "$PKG/"; done
           cp platform/windows/README.txt "$PKG/"
           cp platform/windows/ReClaw-mirror.bat "$PKG/"
-          (cd dist && zip -q -r reclaw-windows-x86_64.zip reclaw-windows-x86_64)
           # without Box2D: the same package, its own ReClaw.exe, config.xml with tiles5
           NB=dist/reclaw-windows-nobox-x86_64
           cp -r "$PKG" "$NB"
@@ -334,15 +338,14 @@ jobs:
           strip "$NB/ReClaw.exe"
           sed -i 's|<PhysicsEngine>[^<]*</PhysicsEngine>|<PhysicsEngine>tiles5</PhysicsEngine>|' "$NB/config.xml"
           grep -q '<PhysicsEngine>tiles5</PhysicsEngine>' "$NB/config.xml"
-          (cd dist && zip -q -r reclaw-windows-nobox-x86_64.zip reclaw-windows-nobox-x86_64)
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-windows-x86_64
-          path: dist/reclaw-windows-x86_64.zip
+          path: dist/reclaw-windows-x86_64/
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-windows-nobox-x86_64
-          path: dist/reclaw-windows-nobox-x86_64.zip
+          path: dist/reclaw-windows-nobox-x86_64/
 
   vita:
     name: PlayStation Vita (.vpk)
@@ -370,10 +373,16 @@ jobs:
           fi
           cmake -S platform/vita -B build-vita -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-vita -j"$(nproc)"
+          mkdir -p dist
+          cp build-vita/reclaw.vpk dist/
+      - name: Include user folder template
+        run: |
+          scripts/make_reclaw_tree.sh dist/data/reclaw
+          printf '%s\n' 'User files / Pliki użytkownika: ux0:/data/reclaw/' 'Copy the contents of the matching folder after installation. Keep existing saves.' 'Po instalacji skopiuj zawartość odpowiedniego folderu. Zachowaj stare zapisy.' > dist/README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-vita
-          path: build-vita/reclaw.vpk
+          path: dist/
 
   n3ds:
     name: Nintendo 3DS (.3dsx)
@@ -535,6 +544,10 @@ jobs:
           cp build-ps3/reclaw.pkg build-ps3/reclaw.self dist/
           [ -f build-ps3/reclaw_hen.pkg ] && cp build-ps3/reclaw_hen.pkg dist/ || true
           echo "Copy CLAW.REZ from your own copy of Claw (1997) to /dev_hdd0/game/RCLW00001/USRDIR/data/CLAW.REZ" > dist/PUT_CLAW.REZ_HERE.txt
+      - name: Include user folder template
+        run: |
+          scripts/make_reclaw_tree.sh dist/dev_hdd0/game/RCLW00001/USRDIR
+          printf '%s\n' 'User files / Pliki użytkownika: /dev_hdd0/game/RCLW00001/USRDIR/' 'Copy the contents of the matching folder after installation. Keep existing saves.' 'Po instalacji skopiuj zawartość odpowiedniego folderu. Zachowaj stare zapisy.' > dist/README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-ps3
@@ -580,6 +593,10 @@ jobs:
           mkdir -p dist
           cp build-ps4/*.pkg dist/
           echo "Copy CLAW.REZ from your own copy of Claw (1997) to /data/reclaw/data/CLAW.REZ" > dist/PUT_CLAW.REZ_HERE.txt
+      - name: Include user folder template
+        run: |
+          scripts/make_reclaw_tree.sh dist/data/reclaw
+          printf '%s\n' 'User files / Pliki użytkownika: /data/reclaw/' 'Copy the contents of the matching folder after installation. Keep existing saves.' 'Po instalacji skopiuj zawartość odpowiedniego folderu. Zachowaj stare zapisy.' > dist/README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-ps4
@@ -611,6 +628,10 @@ jobs:
         run: |
           mkdir -p dist
           cp platform/android/app/build/outputs/apk/release/app-release.apk dist/ReClaw.apk
+      - name: Include user folder template
+        run: |
+          scripts/make_reclaw_tree.sh dist/Android/data/org.reclaw.game/files
+          printf '%s\n' 'User files / Pliki użytkownika: Android/data/org.reclaw.game/files/' 'Copy the contents of the matching folder after installation. Keep existing saves.' 'Po instalacji skopiuj zawartość odpowiedniego folderu. Zachowaj stare zapisy.' > dist/README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-android

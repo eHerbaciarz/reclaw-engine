@@ -119,6 +119,9 @@ extern "C" {
 
 namespace
 {
+#if defined(__APPLE__)
+    std::string g_MacAdjacent;
+#endif
     std::string g_RootDir;     // reclaw/
     std::string g_DataDir;     // reclaw/save/ (the player's own files)
     std::string g_BundleDir;
@@ -529,6 +532,22 @@ namespace Platform
         }
 #endif
         g_DataDir = g_RootDir + "save/";
+#if defined(__APPLE__)
+        // SDL points at .app/Contents/Resources. Never write into the signed app.
+        g_MacAdjacent.clear();
+        const std::string suffix = ".app/Contents/Resources/";
+        const size_t app = g_BinaryDir.rfind(suffix);
+        if (app != std::string::npos && app + suffix.size() == g_BinaryDir.size())
+        {
+            const size_t slash = g_BinaryDir.rfind('/', app);
+            if (slash != std::string::npos)
+            {
+                g_MacAdjacent = g_BinaryDir.substr(0, slash + 1);
+                const std::string saves = g_MacAdjacent + "save/";
+                if (access(saves.c_str(), W_OK | X_OK) == 0) g_DataDir = saves;
+            }
+        }
+#endif
 #if defined(RECLAW_DREAMCAST)
         g_DataDir = "/ram/save/";
 #endif
@@ -562,6 +581,20 @@ namespace Platform
             };
             BOOT_MARK("6 creating the folders");
             for (const char* d : kDirs) MakeDirs(g_RootDir + d);
+#if defined(__ANDROID__) || defined(__vita__) || defined(__PS3__) || defined(__PSL1GHT__) || defined(__PS4__)
+            // Installer-only users may not have copied the optional folder template.
+            const auto note = [](const char* relative, const char* text) {
+                const std::string path = g_RootDir + relative;
+                struct stat st;
+                if (stat(path.c_str(), &st) != 0)
+                    std::ofstream(path.c_str(), std::ios::app) << text << "\n";
+            };
+            note("data/README - COPY REZ HERE.txt", "Copy CLAW.REZ here or use pl/ or en/. Skopiuj tu CLAW.REZ lub wybierz pl/ albo en/.");
+            note("data/pl/README - COPY REZ HERE.txt", "Skopiuj tutaj CLAW.REZ z polskiej wersji gry.");
+            note("data/en/README - COPY REZ HERE.txt", "Copy CLAW.REZ from the English game here.");
+            note("movies/README.txt", "Movies / Filmy: movie_01.mp4, movie_02.mp4, ...");
+            note("save/README.txt", "Automatic game saves and settings. / Tu gra zapisuje postepy i ustawienia.");
+#endif
             BOOT_MARK("7 folders created");
         }
 #endif
@@ -669,25 +702,24 @@ namespace Platform
     std::string GameDir()
     {
 #if defined(__APPLE__)
-        // SDL returns the Resources directory for a bundled app. Keep saves
-        // in Documents and only prefer adjacent data when a REZ is present.
-        const std::string suffix = ".app/Contents/Resources/";
-        const size_t app = g_BinaryDir.rfind(suffix);
-        if (app != std::string::npos && app + suffix.size() == g_BinaryDir.size())
+        if (!g_MacAdjacent.empty())
         {
-            const size_t slash = g_BinaryDir.rfind('/', app);
-            if (slash != std::string::npos)
-            {
-                const std::string data = g_BinaryDir.substr(0, slash + 1) + "data/";
-                for (const char* sub : { "", "pl/", "en/" })
-                    for (const char* name : { "CLAW.REZ", "claw.rez" })
-                        if (std::ifstream(data + sub + name).good()) return data;
-            }
+            const std::string data = g_MacAdjacent + "data/";
+            for (const char* sub : { "", "pl/", "en/" })
+                for (const char* name : { "CLAW.REZ", "claw.rez" })
+                    if (std::ifstream(data + sub + name).good()) return data;
         }
 #endif
         return g_RootDir + "data/";
     }
-    std::string MoviesDir() { return g_RootDir + "movies/"; }
+    std::string MoviesDir()
+    {
+#if defined(__APPLE__)
+        if (!g_MacAdjacent.empty() && access((g_MacAdjacent + "movies/").c_str(), R_OK | X_OK) == 0)
+            return g_MacAdjacent + "movies/";
+#endif
+        return g_RootDir + "movies/";
+    }
     std::string LangDir(const std::string& code) { return g_RootDir + "lang/" + code + "/"; }
     std::string BundleDir() { return g_BundleDir; }
     std::string BundlePath(const std::string& file) { return g_BundleDir + file; }
