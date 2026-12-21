@@ -78,9 +78,6 @@ ls "$APP/Contents/Frameworks"
 codesign --force --deep --sign - "$APP"
 
 cp "$REPO/platform/macos/README.txt" "$OUT/README.txt"
-mkdir -p "$OUT/data/pl" "$OUT/data/en"
-printf '%s\n' 'Copy CLAW.REZ here, or use pl/ for Polish and en/ for English.' 'Skopiuj tutaj CLAW.REZ lub wybierz pl/ (polski) albo en/ (angielski).' > "$OUT/data/README - COPY REZ HERE.txt"
-printf '%s\n' 'Skopiuj tutaj CLAW.REZ z polskiej wersji gry. Opcjonalnie dodaj CLAW.FEC.' > "$OUT/data/pl/README - COPY REZ HERE.txt"
-printf '%s\n' 'Copy CLAW.REZ from the English game here. CLAW.FEC is optional.' > "$OUT/data/en/README - COPY REZ HERE.txt"
-(cd "$OUT" && ditto -c -k --keepParent ReClaw.app "reclaw-macos-$ARCH.zip" && zip -q "reclaw-macos-$ARCH.zip" README.txt data/"README - COPY REZ HERE.txt" data/{pl,en}/"README - COPY REZ HERE.txt")
+"$REPO/scripts/make_reclaw_tree.sh" "$OUT" portable
+(cd "$OUT" && ditto -c -k --keepParent ReClaw.app "reclaw-macos-$ARCH.zip" && zip -q "reclaw-macos-$ARCH.zip" README.txt save/README.txt movies/README.txt data/"README - COPY REZ HERE.txt" data/{pl,en}/"README - COPY REZ HERE.txt")
 echo "$OUT/reclaw-macos-$ARCH.zip"

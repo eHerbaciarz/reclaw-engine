@@ -80,7 +80,11 @@ jobs:
           find art/reclaw-switch -name '*.nro' -exec cp {} rel/reclaw-switch.nro \;
           (cd art/reclaw-switch && zip -qr ../../rel/reclaw-switch-sd.zip .)
           cp art/reclaw-vita/reclaw.vpk rel/reclaw-vita.vpk
-          cp art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip rel/reclaw-windows-x86_64.zip
+          if [ -f art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip ]; then
+            cp art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip rel/
+          else
+            (cd art && zip -qr ../rel/reclaw-windows-x86_64.zip reclaw-windows-x86_64)
+          fi
           find art/reclaw-3ds -name '*.3dsx' -exec cp {} rel/reclaw-3ds.3dsx \;
           find art/reclaw-3ds -name '*.cia' -exec cp {} rel/reclaw-3ds.cia \;
           (cd art/reclaw-3ds && zip -qr ../../rel/reclaw-3ds-sd.zip .)
