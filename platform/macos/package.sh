@@ -1,6 +1,6 @@
 #!/bin/bash
-# macOS package: ReClaw.app in reclaw-macos-arm64.zip
-#   ReClaw.app/Contents/MacOS/openclaw      the engine
+# macOS package: ReClaw.app for arm64 and x86_64
+#   ReClaw.app/Contents/MacOS/reclaw      the engine
 #   ReClaw.app/Contents/Frameworks/         SDL2 libraries (from Homebrew, relinked)
 #   ReClaw.app/Contents/Resources/          bundled files (ASSETS.ZIP, fonts, ...)
 # No game data: on its first start the game creates ~/Documents/ReClaw/ with
@@ -15,11 +15,11 @@ APP="$OUT/ReClaw.app"
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 
 "$REPO/scripts/stage_bundle.sh" "$APP/Contents/Resources"
-cp "$BUILD/openclaw" "$APP/Contents/MacOS/openclaw"
-strip -x "$APP/Contents/MacOS/openclaw" || true
+cp "$BUILD/openclaw" "$APP/Contents/MacOS/reclaw"
+strip -x "$APP/Contents/MacOS/reclaw" || true
 
 # Homebrew's SDL2 libraries into the app, with paths relative to it
-dylibbundler -of -cd -b -x "$APP/Contents/MacOS/openclaw" \
+dylibbundler -of -cd -b -x "$APP/Contents/MacOS/reclaw" \
     -d "$APP/Contents/Frameworks/" -p "@executable_path/../Frameworks/"
 # Homebrew's SDL2 is sdl2-compat: it loads SDL3 with dlopen() at run time,
 # which dylibbundler cannot see. It looks next to itself (@loader_path) first.
@@ -59,7 +59,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleVersion</key><string>${VERSION}</string>
     <key>CFBundleShortVersionString</key><string>${VERSION}</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleExecutable</key><string>openclaw</string>
+    <key>CFBundleExecutable</key><string>reclaw</string>
     <key>CFBundleIconFile</key><string>ReClaw</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.arcade-games</string>
@@ -72,11 +72,15 @@ PLIST
 # No Apple developer certificate: an ad-hoc signature (Apple Silicon does not
 # run unsigned code at all). The first start needs right click > Open.
 # Nothing may still point into Homebrew (the player's Mac has no Homebrew)
-LEFT=$(for f in "$APP/Contents/MacOS/openclaw" "$APP/Contents/Frameworks/"*.dylib; do otool -L "$f" | tail -n +2 | awk '{print $1}'; done | grep -E "^/opt/local|^/opt/homebrew|^/usr/local" | sort -u || true)
+LEFT=$(for f in "$APP/Contents/MacOS/reclaw" "$APP/Contents/Frameworks/"*.dylib; do otool -L "$f" | tail -n +2 | awk '{print $1}'; done | grep -E "^/opt/local|^/opt/homebrew|^/usr/local" | sort -u || true)
 if [ -n "$LEFT" ]; then echo "still linked to external libraries:"; echo "$LEFT"; exit 1; fi
 ls "$APP/Contents/Frameworks"
 codesign --force --deep --sign - "$APP"
 
 cp "$REPO/platform/macos/README.txt" "$OUT/README.txt"
-(cd "$OUT" && ditto -c -k --keepParent ReClaw.app "reclaw-macos-$ARCH.zip" && zip -q "reclaw-macos-$ARCH.zip" README.txt)
+mkdir -p "$OUT/data/pl" "$OUT/data/en"
+printf '%s\n' 'Copy CLAW.REZ here, or use pl/ for Polish and en/ for English.' 'Skopiuj tutaj CLAW.REZ lub wybierz pl/ (polski) albo en/ (angielski).' > "$OUT/data/README - COPY REZ HERE.txt"
+printf '%s\n' 'Skopiuj tutaj CLAW.REZ z polskiej wersji gry. Opcjonalnie dodaj CLAW.FEC.' > "$OUT/data/pl/README - COPY REZ HERE.txt"
+printf '%s\n' 'Copy CLAW.REZ from the English game here. CLAW.FEC is optional.' > "$OUT/data/en/README - COPY REZ HERE.txt"
+(cd "$OUT" && ditto -c -k --keepParent ReClaw.app "reclaw-macos-$ARCH.zip" && zip -q "reclaw-macos-$ARCH.zip" README.txt data/"README - COPY REZ HERE.txt" data/{pl,en}/"README - COPY REZ HERE.txt")
 echo "$OUT/reclaw-macos-$ARCH.zip"

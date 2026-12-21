@@ -100,10 +100,15 @@ jobs:
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
           platform/macos/package.sh build-macos dist
-          for bin in dist/ReClaw.app/Contents/MacOS/openclaw dist/ReClaw.app/Contents/Frameworks/*.dylib; do
+          for bin in dist/ReClaw.app/Contents/MacOS/reclaw dist/ReClaw.app/Contents/Frameworks/*.dylib; do
             lipo "$bin" -verify_arch "${{ matrix.arch }}"
           done
-          file dist/ReClaw.app/Contents/MacOS/openclaw
+          file dist/ReClaw.app/Contents/MacOS/reclaw
+          test "$(plutil -extract CFBundleExecutable raw dist/ReClaw.app/Contents/Info.plist)" = reclaw
+          unzip -Z1 dist/reclaw-macos-*.zip > /tmp/reclaw-entries
+          for dir in data data/pl data/en; do
+            grep -Fx "$dir/README - COPY REZ HERE.txt" /tmp/reclaw-entries
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-macos-${{ matrix.arch }}
