@@ -666,7 +666,27 @@ namespace Platform
 
     std::string DataDir() { return g_DataDir; }
     std::string RootDir() { return g_RootDir; }
-    std::string GameDir() { return g_RootDir + "data/"; }
+    std::string GameDir()
+    {
+#if defined(__APPLE__)
+        // SDL returns the Resources directory for a bundled app. Keep saves
+        // in Documents and only prefer adjacent data when a REZ is present.
+        const std::string suffix = ".app/Contents/Resources/";
+        const size_t app = g_BinaryDir.rfind(suffix);
+        if (app != std::string::npos && app + suffix.size() == g_BinaryDir.size())
+        {
+            const size_t slash = g_BinaryDir.rfind('/', app);
+            if (slash != std::string::npos)
+            {
+                const std::string data = g_BinaryDir.substr(0, slash + 1) + "data/";
+                for (const char* sub : { "", "pl/", "en/" })
+                    for (const char* name : { "CLAW.REZ", "claw.rez" })
+                        if (std::ifstream(data + sub + name).good()) return data;
+            }
+        }
+#endif
+        return g_RootDir + "data/";
+    }
     std::string MoviesDir() { return g_RootDir + "movies/"; }
     std::string LangDir(const std::string& code) { return g_RootDir + "lang/" + code + "/"; }
     std::string BundleDir() { return g_BundleDir; }
