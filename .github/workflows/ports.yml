@@ -67,12 +67,23 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+      - name: Install Intel dependencies from MacPorts
+        if: matrix.arch == 'x86_64'
+        run: |
+          curl -fsSL --retry 3 https://distfiles.macports.org/MacPorts/MacPorts-2.12.7-15-Sequoia.pkg -o /tmp/MacPorts.pkg
+          pkgutil --check-signature /tmp/MacPorts.pkg
+          sudo installer -pkg /tmp/MacPorts.pkg -target /
+          sudo /opt/local/bin/port -N selfupdate
+          sudo /opt/local/bin/port -N install libsdl2 libsdl2_image libsdl2_mixer libsdl2_ttf libsdl2_gfx pkgconfig dylibbundler
+          echo /opt/local/bin >> "$GITHUB_PATH"
+          echo "PKG_CONFIG_PATH=/opt/local/lib/pkgconfig:/opt/local/share/pkgconfig" >> "$GITHUB_ENV"
       - name: Install SDL2
+        if: matrix.arch == 'arm64'
         run: brew install sdl2 sdl2_image sdl2_mixer sdl2_ttf sdl2_gfx pkg-config dylibbundler
       - name: Build
         run: |
           # SDL2_mixer -> fluidsynth -> readline (keg-only in Homebrew)
-          export PKG_CONFIG_PATH="$(brew --prefix readline)/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+          if [[ "$(uname -m)" == arm64 ]]; then export PKG_CONFIG_PATH="$(brew --prefix readline)/lib/pkgconfig:${PKG_CONFIG_PATH:-}"; fi
           pkg-config --cflags sdl2 SDL2_mixer || true
           echo '#include <SDL2/SDL_thread.h>' | c++ -x c++ -E -H $(pkg-config --cflags sdl2) -I"$(pkg-config --variable=includedir sdl2)" - 2>&1 >/dev/null | head -5 || true
           grep -n "CreateThreadWithStackSize" "$(pkg-config --variable=includedir sdl2)/SDL2/SDL_thread.h" | head -5 || true
