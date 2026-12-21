@@ -17,6 +17,7 @@
 #include "../../GameApp/HapticFeedback.h"
 #include "../../UserInterface/HumanView.h"
 #include "../../Scene/SceneNodes.h"
+#include "../../Race/Race.h"
 
 #include "../../Util/ClawLevelUtil.h"
 #include "PowderKegComponent.h"
@@ -1379,13 +1380,21 @@ void ClawControllableComponent::VOnAnimationFrameChanged(Animation* pAnimation, 
                 initialImpulse.Set(3.2, 0);
             }
 
-            ActorTemplates::CreateClawProjectile(
-                projectileType, 
-                m_Direction, 
-                Point(m_pPositionComponent->GetX() + offsetX, 
-                m_pPositionComponent->GetY() + offsetY),
-                m_pOwner->GetGUID(),
-                initialImpulse);
+            const Point projectilePosition(m_pPositionComponent->GetX() + offsetX,
+                                           m_pPositionComponent->GetY() + offsetY);
+            const bool duelPlayer = Race::IsDuel() && Race::PlayerIndexOf(m_pOwner->GetGUID()) >= 0;
+            if (duelPlayer)
+            {
+                if (projectileType == AmmoType_Pistol)
+                {
+                    Race::OnPlayerFired(m_pOwner->GetGUID(), projectilePosition, m_Direction == Direction_Left);
+                }
+            }
+            else
+            {
+                ActorTemplates::CreateClawProjectile(projectileType, m_Direction, projectilePosition,
+                    m_pOwner->GetGUID(), initialImpulse);
+            }
 
             int soundPlayChance = 33;
             if (!m_pExclamationMark->IsActive() && 

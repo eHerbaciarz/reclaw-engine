@@ -15,6 +15,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Tryb „Pojedynek VS”: split screen, pistolety, ruchoma szczelina w murze nad lawą i kolcami, zwycięstwo do 3 rund; pozycja Multiplayer dostępna w menu | — (oczekuje na commit) |
+| [ ] | [wspólne] Lokalny tryb bitwy: dwa Klawy na jednej planszy w split screenie, obrażenia PvP i respawn do utraty żyć | — (oczekuje na commit) |
+| [ ] | [wspólne] Beczki detonują falami zgodnie z czasem zapłonu zamiast wybuchać wszystkie w tym samym kroku fizyki | — (oczekuje na commit) |
 | [ ] | Ruch, drabiny, śmierć i otwarcie poziomu jak w oryginale; własne poziomy | 4c21e6f |
 | [ ] | Kocimiętka i drabina jak w oryginale | d0b512f |
 | [ ] | Noszenie i rzucanie beczek; beczka obraca się nad głową i kręci w locie | db08b6c, ce0b6b0 |

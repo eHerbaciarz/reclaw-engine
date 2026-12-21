@@ -2,6 +2,7 @@
 #include "ActorTemplates.h"
 #include "../GameApp/BaseGameApp.h"
 #include "../GameApp/BaseGameLogic.h"
+#include "../Race/Race.h"
 #include "../Events/EventMgr.h"
 #include "../Events/Events.h"
 
@@ -1412,6 +1413,10 @@ namespace ActorTemplates
         bool hasInitialSpeed = !hasInitialImpulse;
 
         int colMask = (CollisionFlag_Crate | CollisionFlag_PowderKeg | CollisionFlag_DynamicActor | CollisionFlag_Solid);
+        if (ammoType != AmmoType_Dynamite && Race::IsBattle())
+        {
+            colMask |= (CollisionFlag_Controller | CollisionFlag_InvisibleController);
+        }
         int gravityScale = 0.0f;
         if (ammoType == AmmoType_Dynamite)
         {
@@ -1623,6 +1628,10 @@ namespace ActorTemplates
         if (collisionFlag == CollisionFlag_ClawAttack)
         {
             collisionMask = (CollisionFlag_Crate | CollisionFlag_DynamicActor);
+            if (Race::IsBattle())
+            {
+                collisionMask |= (CollisionFlag_Controller | CollisionFlag_InvisibleController);
+            }
         }
         else if (collisionFlag == CollisionFlag_EnemyAIAttack)
         {

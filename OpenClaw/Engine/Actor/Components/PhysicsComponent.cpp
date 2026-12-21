@@ -715,6 +715,14 @@ set_velocity:
             }
         }
 
+        // Release before the original jump curve checks the rope state.
+        // Otherwise it cancels the new jump and clears the detach input.
+        if (original && !m_IgnoreJump && ySpeed < -DBL_EPSILON &&
+            m_pControllableComponent->VIsAttachedToRope())
+        {
+            m_pControllableComponent->VDetachFromRope();
+        }
+
         if (original && !m_bIsForcedUp)
         {
             // The jump of CLAW.EXE: a 45 px hop that grows while the button is

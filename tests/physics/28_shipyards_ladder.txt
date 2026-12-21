@@ -1,0 +1,12 @@
+# The Shipyards, climb out of the lower tunnel.
+wait 2000
+level 6
+waitplay
+@20 cmd invulnerable
+@30 cmd teleport 2272 5498
+@39 log 50
+@60 down Up
+@61 tap Space 400
+@335 up Up
+@350 pos 2272 4560.9
+@375 quit

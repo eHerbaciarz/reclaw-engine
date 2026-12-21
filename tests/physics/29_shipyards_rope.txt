@@ -1,0 +1,16 @@
+# The Shipyards, release the rope over the canal.
+wait 2000
+level 6
+waitplay
+@20 cmd invulnerable
+@30 cmd teleport 3860 5320
+@32 log 50
+@33 watch Rope 100 650
+@68 pos 4064 5267
+@78 down Right
+@80 tap Space 400
+@89 down Up
+@108 up Right
+@365 up Up
+@390 pos 4192 4432.9
+@530 quit

@@ -1,0 +1,72 @@
+# Omar practice, default keys. Tested in tiles5 and Box2D at RECLAW_WINDOW=320x180@0.25.
+# Supply the four elemental swords to isolate the fight from the side rooms.
+# Damage is delivered by Left Ctrl. No health refill, invulnerability or teleport.
+wait 2000
+boss 14
+waitplay
+@20 log 25
+@30 list BossStager
+@850 watch Level14_Omar 100 2000
+# From the top of the ladder, descend to the gong.
+@870 down Down
+@943 up Down
+# Against the ring, strike from the low ledges on alternating sides.
+@1000 cmd frostsword
+@1020 down Right
+@1046 up Right
+@1070 tap Left Ctrl 80
+@1190 cmd firesword
+@1191 down Left
+@1192 tap Space 400
+@1256 up Left
+@1265 tap Left Ctrl 80
+@1290 tap Left Ctrl 80
+@1410 cmd frostsword
+@1411 down Right
+@1412 tap Space 400
+@1476 up Right
+@1485 tap Left Ctrl 80
+@1510 tap Left Ctrl 80
+@1715 cmd firesword
+@1716 down Left
+@1717 tap Space 400
+@1782 up Left
+@1805 tap Left Ctrl 80
+@1832 tap Left Ctrl 80
+@1890 watch Level14_Omar 100 3000
+# Return to the ladder. Stand at its top before jumping to the lift.
+@2010 down Right
+@2011 tap Space 400
+@2053 up Right
+@2058 down Up
+@2059 tap Space 400
+@2160 up Up
+@2161 watch Elevator 300 1800
+@2165 tap Space 400
+# Attack from the inner platforms above the lava.
+@2524 watch Level14_Omar 100 3000
+@2525 down Right
+@2550 up Right
+@2560 tap Left Ctrl 80
+@2590 tap Left Ctrl 80
+@2680 down Left
+@2681 tap Space 400
+@2731 up Left
+@2750 tap Left Ctrl 80
+@2780 tap Left Ctrl 80
+@2870 down Right
+@2871 tap Space 400
+@2921 up Right
+@2940 tap Left Ctrl 80
+@2970 tap Left Ctrl 80
+@3060 down Left
+@3061 tap Space 400
+@3111 up Left
+@3130 tap Left Ctrl 80
+@3160 tap Left Ctrl 80
+# Jump through the resting gem. Quit before the results menu waits for input.
+@3210 watch BossGem 100 1800
+@3390 down Right
+@3396 tap Space 400
+@3427 up Right
+@3435 quit
