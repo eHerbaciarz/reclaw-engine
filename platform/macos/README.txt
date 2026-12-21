@@ -1,4 +1,4 @@
-ReClaw for macOS (Apple Silicon)
+ReClaw for macOS (Apple Silicon: arm64 / Intel: x86_64)
 
 1. Unzip and move ReClaw.app to Applications (or anywhere).
 2. The app is not signed with an Apple developer certificate: the first time,
@@ -10,7 +10,7 @@ ReClaw for macOS (Apple Silicon)
    The game files are not included.
 Saves, settings and reclaw.log are in Documents/ReClaw/save/.
 
-ReClaw na macOS (Apple Silicon)
+ReClaw na macOS (Apple Silicon: arm64 / Intel: x86_64)
 
 1. Rozpakuj i przenieś ReClaw.app do Aplikacji.
 2. Aplikacja nie jest podpisana certyfikatem Apple: za pierwszym razem kliknij
