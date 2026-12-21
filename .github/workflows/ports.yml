@@ -90,7 +90,7 @@ jobs:
           test "$(uname -m)" = "${{ matrix.arch }}"
           platform/macos/package.sh build-macos dist
           for bin in dist/ReClaw.app/Contents/MacOS/openclaw dist/ReClaw.app/Contents/Frameworks/*.dylib; do
-            lipo -verify_arch "${{ matrix.arch }}" "$bin"
+            lipo "$bin" -verify_arch "${{ matrix.arch }}"
           done
           file dist/ReClaw.app/Contents/MacOS/openclaw
       - uses: actions/upload-artifact@v4
