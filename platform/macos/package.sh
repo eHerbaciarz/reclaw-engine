@@ -46,7 +46,8 @@ done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/ReClaw.icns"
 rm -rf "$ICONSET"
 
-VERSION="$(cd "$REPO" && git describe --tags --always 2>/dev/null || echo 0.1)"
+VERSION="$(awk '/^#define RECLAW_VERSION / {gsub(/"/,"",$3); print $3}' "$REPO/OpenClaw/Engine/GameApp/ReclawVersion.h")"
+: "${VERSION:?Missing ReClaw version}"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -56,7 +57,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleDisplayName</key><string>ReClaw</string>
     <key>CFBundleIdentifier</key><string>io.github.eherbaciarz.reclaw</string>
     <key>CFBundleVersion</key><string>${VERSION}</string>
-    <key>CFBundleShortVersionString</key><string>0.1</string>
+    <key>CFBundleShortVersionString</key><string>${VERSION}</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleExecutable</key><string>openclaw</string>
     <key>CFBundleIconFile</key><string>ReClaw</string>
