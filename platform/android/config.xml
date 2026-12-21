@@ -1,6 +1,6 @@
 <Configuration>
   <Display>
-    <!-- Android: files in the app's folder (Android/data/<app>/files/) -->
+    <!-- Android: Games/Reclaw via the launcher, or app storage -->
     <Size width="1280" height="720" />
     <Scale>1.5</Scale>
     <UseVerticalSync>true</UseVerticalSync>
@@ -82,7 +82,7 @@
   </ControlOptions>
   <DebugOptions>
     <SkipMenu>false</SkipMenu>
-    <SkipMenuToLevel>13</SkipMenuToLevel>
+    <SkipMenuToLevel>1</SkipMenuToLevel>
     <LastImplementedLevel>14</LastImplementedLevel>
     <SkipBossFightIntro>false</SkipBossFightIntro>
     <CpuDelay>0</CpuDelay>

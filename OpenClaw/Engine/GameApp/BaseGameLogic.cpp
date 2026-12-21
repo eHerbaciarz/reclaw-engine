@@ -1573,8 +1573,9 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
     {
         case GameState_Initializing:
         {
-#ifdef ANDROID
-            VChangeState(GameState_LoadingLevel);
+#if defined(ANDROID) || defined(__ANDROID__)
+            // A normal Android launch must not pick the debug level from config.xml.
+            VChangeState(GameState_Menu);
 #else
             if (g_pApp->GetDebugOptions()->bSkipMenu)
             {
