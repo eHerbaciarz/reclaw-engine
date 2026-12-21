@@ -504,49 +504,46 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
             m_HeightInAir = 0;
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
         }
-        if (m_OverlappingLaddersList.empty())
+        const bool hasLadder = !m_OverlappingLaddersList.empty();
+        if (hasLadder) m_LastLadderTopY = LadderTopY();
+        // If Up was released this frame, the body may still be rising from
+        // the previous physics step. Finish that climb too, but never a descent.
+        const bool ascending = m_ClimbingSpeed.y < -DBL_EPSILON ||
+            (fabs(m_ClimbingSpeed.y) < DBL_EPSILON && GetVelocity().y < 0);
+        if (ascending && m_pPhysics->VTryStandOnLadderTop(m_pOwner->GetGUID(), m_LastLadderTopY))
         {
+            // The real cap is present and the physical feet are above it.
             m_IsClimbing = false;
-            // Climbed off the top: step onto it instead of flying on upwards
-            // (that started a jump and the ladder loop).
-            if (GetVelocity().y < 0)
+            m_IsJumping = false;
+            m_IsFalling = false;
+            m_OrigJump = false;
+            m_OrigJumpLedge = false;
+            m_IgnoreJump = true;
+            m_UpHeldSinceLadderTop = m_ClimbingSpeed.y < -DBL_EPSILON;
+            m_HeightInAir = 0;
+            m_CurrentSpeed = Point(0, 0);
+            m_ClimbingSpeed = Point(0, 0);
+            m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
+            if (m_pControllableComponent) m_pControllableComponent->VOnClimbFinished();
+            return;
+        }
+        if (!hasLadder)
+        {
+            // An open end or a lost ladder contact is not proof of a floor:
+            // never snap to a sensor edge without a real cap underneath.
+            m_IsClimbing = false;
+            if (ascending)
             {
-                // feet on the top (a few px into the one-way top it lets him fall through)
-                if (m_LastLadderTopY > 0.0f)
-                {
-                    const Point pos = m_pOwner->GetPositionComponent()->GetPosition();
-                    m_pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(pos.x, m_LastLadderTopY - FootOffset() - 2.0));
-                }
                 SetVelocity(Point(0, 0));
                 m_IgnoreJump = true;
-                m_UpHeldSinceLadderTop = true;
+                m_UpHeldSinceLadderTop = m_ClimbingSpeed.y < -DBL_EPSILON;
             }
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
             if (m_pControllableComponent) m_pControllableComponent->VOnClimbFinished();
-        }
-        else if (m_ClimbingSpeed.y < -DBL_EPSILON && LadderTopReached(0.0f))
-        {
-            // Feet at the top of the ladder: Claw steps onto it and stands
-            // there (CLAW.EXE), Up held does nothing more.
-            // feet exactly on the top: a few px into it the one-way top lets him through
-            {
-                const Point pos = m_pOwner->GetPositionComponent()->GetPosition();
-                m_pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(pos.x, LadderTopY() - FootOffset() - 2.0));
-            }
-            SetVelocity(Point(0, 0));
-            m_IsClimbing = false;
-            m_IgnoreJump = true;
-            m_UpHeldSinceLadderTop = true;
-            m_HeightInAir = 0;
-            m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
-            if (m_pControllableComponent) m_pControllableComponent->VOnClimbFinished();
-            m_ClimbingSpeed = Point(0, 0);
-            return;
         }
         else
         {
             //LOG("ClimbingSpeed: " + ToStr(m_ClimbingSpeed.y));
-            m_LastLadderTopY = LadderTopY();
             double climbVy = m_ClimbingSpeed.y;
             if (g_pApp->GetGlobalOptions()->originalMovement && m_pOwner->GetName() == "Claw")
             {
@@ -1261,7 +1258,9 @@ float PhysicsComponent::FootOffset()
 bool PhysicsComponent::LadderTopReached(float tolerance)
 {
     if (m_OverlappingLaddersList.empty()) return false;
-    const float footY = (float)m_pOwner->GetPositionComponent()->GetPosition().y + FootOffset();
+    const SDL_Rect box = m_pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
+    const float footY = box.h > 0 ? (float)(box.y + box.h) :
+        (float)m_pOwner->GetPositionComponent()->GetPosition().y + FootOffset();
     return footY - tolerance <= LadderTopY();
 }
 
@@ -1336,6 +1335,7 @@ void PhysicsComponent::RequestClimb(Point climbMovement)
             m_pControllableComponent->VOnClimb(bIsClimbingUp, bIsOnTopLadder);
 
             m_IsClimbing = true;
+            m_LastLadderTopY = LadderTopY();
             m_IgnoreJump = true;
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), 0);
         }
