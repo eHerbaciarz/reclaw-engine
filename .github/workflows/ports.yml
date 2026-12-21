@@ -221,6 +221,11 @@ jobs:
             grep -nE "error|Error" /tmp/kos-build.log | head -40; tail -30 /tmp/kos-build.log; exit 1
           fi
           source "$ENV"
+          # Older SDK images do not export the sysroot required by current KOS.
+          if [ -z "${KOS_SYSROOT:-}" ]; then
+            KOS_SYSROOT="$("$KOS_CC_BASE/bin/sh-elf-gcc" -print-sysroot)"
+            export KOS_SYSROOT="${KOS_SYSROOT:-$KOS_CC_BASE/sh-elf}"
+          fi
           make -C "$KOS_PORTS/libGL" uninstall >/dev/null 2>&1 || true
           # GPF's SDL2 compiles its OpenGL glue (GLdc headers) even without OpenGL
           if ! find "$KOS_PORTS" "$KOS_BASE/addons" -path "*GL/glkos.h" 2>/dev/null | grep -q .; then
@@ -231,11 +236,6 @@ jobs:
           # ~16 MB of .bss (ff_tx_tab_* up to 2^21 points), which left the PS2
           # 6 MB of heap - out of memory before the menu (2.12). Dreamcast has
           # 16 MB in all.
-          # Older SDK images do not export the sysroot required by current KOS.
-          if [ -z "$KOS_SYSROOT" ]; then
-            KOS_SYSROOT="$("$KOS_CC_BASE/bin/sh-elf-gcc" -print-sysroot)"
-            export KOS_SYSROOT="${KOS_SYSROOT:-$KOS_CC_BASE/sh-elf}"
-          fi
           TC="$KOS_BASE/utils/cmake/kallistios.toolchain.cmake"
           cmake -S platform/dreamcast -B build-dc -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX=/tmp/dc-install -DRECLAW_DC_SDL=/tmp/sdl2-dc
