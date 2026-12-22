@@ -28,11 +28,15 @@ if [ ! -x /opt/local/bin/port ] && command -v brew >/dev/null && [ -d "$(brew --
     SDL3="$(brew --prefix sdl3)/lib/libSDL3.0.dylib"
 fi
 if [ -n "$SDL3" ] && [ -f "$SDL3" ]; then
-    cp -L "$SDL3" "$APP/Contents/Frameworks/libSDL3.0.dylib"
-    chmod u+w "$APP/Contents/Frameworks/libSDL3.0.dylib"
-    install_name_tool -id "@loader_path/libSDL3.0.dylib" "$APP/Contents/Frameworks/libSDL3.0.dylib"
+    # Both names: sdl2-compat asks for libSDL3.dylib now, earlier versions for
+    # libSDL3.0.dylib. With only the old name the app stopped at "Failed
+    # loading SDL3 library" on every Mac without Homebrew's SDL3.
+    cp -L "$SDL3" "$APP/Contents/Frameworks/libSDL3.dylib"
+    chmod u+w "$APP/Contents/Frameworks/libSDL3.dylib"
+    install_name_tool -id "@loader_path/libSDL3.dylib" "$APP/Contents/Frameworks/libSDL3.dylib"
+    ln -sf libSDL3.dylib "$APP/Contents/Frameworks/libSDL3.0.dylib"
     # SDL3's own non-system dependencies (normally none)
-    otool -L "$APP/Contents/Frameworks/libSDL3.0.dylib" | tail -n +2 | awk '{print $1}' | grep -E "^/opt/local|^/opt/homebrew|^/usr/local" || true
+    otool -L "$APP/Contents/Frameworks/libSDL3.dylib" | tail -n +2 | awk '{print $1}' | grep -E "^/opt/local|^/opt/homebrew|^/usr/local" || true
 fi
 
 # Icon (macOS makes the .icns from a set of PNG sizes)

@@ -23,7 +23,7 @@ bad() { echo "::error::macOS start test: $1"; fail=1; }
 
 ditto -x -k "$ZIP" "$DIR" || { bad "the zip does not unpack"; exit 1; }
 APP="$DIR/ReClaw.app"; LOG="$DIR/save/reclaw.log"
-if codesign --verify --deep --strict --verbose=2 "$APP"; then ok "signature"; else bad "the signature is not valid"; fi
+if codesign --verify --deep --strict "$APP"; then ok "signature"; else bad "the signature is not valid"; fi
 
 # Before the package managers go: lists the windows of one process (its number,
 # size and layer; needs no screen recording permission)
