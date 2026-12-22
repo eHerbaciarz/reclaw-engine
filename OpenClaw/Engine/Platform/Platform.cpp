@@ -628,8 +628,9 @@ namespace Platform
 
         // Windows too: a GUI program has no console, so save/reclaw.log is
         // the only place its log can be read.
+        // (macOS: the same for an app started from Finder.)
         bool keepLogFile = IsConsole();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__APPLE__)
         keepLogFile = true;
 #endif
         if (keepLogFile)

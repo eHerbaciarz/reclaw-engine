@@ -117,6 +117,16 @@ jobs:
           archive: false
           path: dist/reclaw-macos-${{ matrix.arch }}.zip
           if-no-files-found: error
+      # The package started on this Mac, as a player would have it (no game data)
+      - name: Start test
+        timeout-minutes: 5
+        run: platform/macos/start_test.sh dist/reclaw-macos-${{ matrix.arch }}.zip start-test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-start-test-${{ matrix.arch }}
+          path: start-test/
+          if-no-files-found: ignore
 
   ps2:
     name: PlayStation 2 (.elf, experimental)
