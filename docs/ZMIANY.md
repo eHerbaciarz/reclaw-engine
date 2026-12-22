@@ -191,6 +191,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Ekrany-listy (Rozdzielczość, listy języków, Kody…) we wszystkich 3 fontach: ReClaw – czcionką ReClaw jak menu, Cieniowany – z cieniem, Klasyczny – bez cienia (wcześniej zawsze litery gry, a pozycje listy zawsze z cieniem) | 1c1e432c |
 | [ ] | **Tylko claw-experimental:** Rozdzielczość znowu widoczna (menu główne i pauzy) i zapisana działa przy starcie; na claw-main i claw-main-test ten commit jest cofnięty (tam dalej ukryta) | 2293327c |
 | [ ] | PC: widok normalny (Przybliżenie 100%) pokazuje 480 wierszy planszy jak oryginał na 640x480 – w oknie 1281x720 skala 1,5 (było 1: 720 wierszy, plansza bardzo oddalona); HUD odpowiednio większy; `<Scale>` w config.xml liczy się od tego; RECLAW_WINDOW bez zmian | ab4b2dd3 |
+| [ ] | [wspólne] Prawy analog działa jak mysz: rusza kursorem-szablą w menu i na ekranach-listach, wciśnięcie (R3) = lewy przycisk myszy; wszystkie platformy z prawym analogiem i przeglądarka. New 3DS: C-stick (nie da się go wcisnąć), PS Vita: brak R3 – wskazaną pozycję zatwierdza zwykły przycisk (A / ✕) | a1b7763b |
 
 ## Windows / macOS [PC]
 
