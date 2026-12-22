@@ -2838,6 +2838,15 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         pLite->platformId = 0;
         if (pCtrl)
         {
+            // His 40 px box is what a solid tile stops, but the foot sensor is ~3 px
+            // narrower a side: with only the box's edge on a solid top he hung there,
+            // neither falling nor on the ground (level 2, x 11084..11086). What holds
+            // his box is ground too.
+            m_TileWorld.Query(nb.l, nb.b - kTouch, nb.r, nb.b + gap + kTouch, [&](const TileWorld::Rect& rc) {
+                if (!(rc.category & pLite->mask) || rc.type == TileWorld::Ground || rc.type == TileWorld::Death) return;
+                if (rc.l >= nb.r - eps || rc.r <= nb.l + eps) return;            // (beside it: a wall)
+                if (fabs(rc.t - gap - nb.b) <= kTouch) now |= TileContact_Foot;
+            });
             // tiles4, Claw: every platform he stands on (Box2D: its contact with
             // his lowest fixture), and the ladder top he climbs through
             std::vector<b2Fixture*>& ground = m_GroundScratch;
