@@ -1,9 +1,10 @@
 #pragma once
 
 // On-screen controls for touch screens (Android): a D-pad on the left, the
-// action buttons on the right (jump, shoot, sword, lift) with Claw himself as
-// their icons - frames of his own animations from the player's CLAW.REZ,
-// played while the button is held - plus weapon change, map and pause.
+// action buttons on the right (jump, shoot, lift) with Claw himself as their
+// icons - frames of his own animations from the player's CLAW.REZ, played
+// while the button is held - a cutlass for the sword, weapon change (the weapon
+// in hand between two arrows), and in the top middle map, pause and view zoom.
 //
 // Shown while playing (not in menus) on a touch screen; touches on it become
 // gamepad buttons (AppEvents), so everything the pad does works the same.
@@ -27,4 +28,15 @@ namespace TouchPad
     void ReleaseAll();
 
     bool IsEnabled();
+
+    // This build has the on-screen controls at all (Android).
+    bool HasScreen();
+
+    // How visible they are, 0..100 % (Options > Graphics; port_settings.txt
+    // touch_opacity=, default 50 = the normal look, 0 = not drawn, still working).
+    int Opacity();
+    void SetOpacity(int percent);
+
+    // One button as it looks now (next to the slider in the options).
+    void DrawSample(SDL_Renderer* renderer, float cx, float cy, float radius);
 }

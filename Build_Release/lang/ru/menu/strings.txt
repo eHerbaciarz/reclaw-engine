@@ -258,6 +258,8 @@ VIEW: NORMAL = Обзор: обычный
 VIEW: WIDE = Обзор: широкий
 VIEW: WIDER = Обзор: шире
 VIEW: WIDEST = Обзор: максимальный
+VIEW: CLOSEST = Обзор: самый близкий
+VIEW: CLOSE = Обзор: близкий
 SMOOTHING: ON = Сглаживание: вкл
 SMOOTHING: OFF = Сглаживание: выкл
 ASPECT: WIDESCREEN = Пропорции: широкие
@@ -274,6 +276,7 @@ FONT: RECLAW = Шрифт: ReClaw
 RESOLUTION = Разрешение
 FULLSCREEN: ON = Полный экран: вкл
 FULLSCREEN: OFF = Полный экран: выкл
+TOUCH VISIBILITY = Видимость кнопок
 SUBTITLES: ON = Субтитры: вкл
 SUBTITLES: OFF = Субтитры: выкл
 

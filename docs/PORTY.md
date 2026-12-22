@@ -60,9 +60,11 @@ beczki. Różni się tylko menu:
 - **Nintendo (Switch, 3DS, Wii U)**: A zatwierdza, B wraca (A jest po prawej,
   więc w menu port zamienia przyciski, w grze nie).
 - **Xbox / PC / Android z padem**: A zatwierdza, B wraca.
-- **Android bez pada**: lewa połowa ekranu – ruch, prawa – skok, przesunięcie
-  w prawej połowie – strzał, dotknięcie – atak, lewy górny róg – pauza,
-  prawy górny róg – zmiana broni (sterowanie dotykowe z oryginalnego OpenClaw).
+- **Android bez pada**: przyciski na ekranie – krzyżak po lewej; po prawej skok,
+  strzał, szabla, podnoszenie i zmiana broni; u góry na środku oddalenie, mapa,
+  pauza i przybliżenie planszy (70, 80, 90, 100, 120, 140 %). Widoczność
+  przycisków: Opcje → Grafika (`touch_opacity=` w port_settings.txt, 0–100,
+  50 = zwykły wygląd, 0 = niewidoczne, ale działają).
 
 Plansza „Sterowanie” w Opcjach pokazuje układ właściwy dla platformy.
 
@@ -79,7 +81,7 @@ Ekran odświeża się tylko po zmianie stanu (3DS rysuje programowo).
 |---|---|
 | Switch, Vita, Wii U, PS3, PS4 | 854×480 skalowane do ekranu |
 | 3DS | 400×240 (górny ekran 1:1; `<Scale>` w config.xml zmienia przybliżenie) |
-| Android | 480 linii, szerokość wg proporcji ekranu |
+| Android | 720 linii (480 linii planszy przy widoku normalnym), szerokość wg proporcji ekranu |
 | Linux, Windows | rozmiar okna z config.xml |
 
 ## Budowanie

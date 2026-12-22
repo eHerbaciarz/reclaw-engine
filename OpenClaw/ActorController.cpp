@@ -281,7 +281,7 @@ bool ActorController::VOnKeyDown(SDL_Keycode key)
         if (plus || minus)
         {
             const int zoom = BaseGameApp::ViewZoom();
-            const int next = plus ? std::max(70, zoom - 10) : std::min(100, zoom + 10);
+            const int next = BaseGameApp::NextViewZoom(minus);
             if (next != zoom) g_pApp->SetViewZoom(next);
             return true;
         }

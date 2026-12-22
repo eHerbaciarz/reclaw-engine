@@ -1829,9 +1829,29 @@ void BaseGameApp::SetFilter(int kind) {
   LOG_WARNING("Pixel filter " + ToStr(Filter()));
 }
 
+#if defined(RECLAW_VIEW_ZOOM_CLOSER)
+static const int kViewZooms[] = { 70, 80, 90, 100, 120, 140 };
+#else
+static const int kViewZooms[] = { 70, 80, 90, 100 };
+#endif
+
 int BaseGameApp::ViewZoom() {
+  // the step nearest to the saved value
   const int z = PortSettings::GetInt("view_zoom", 100);
-  return z >= 95 ? 100 : (z >= 85 ? 90 : (z >= 75 ? 80 : 70));
+  int best = 100;
+  for (int step : kViewZooms)
+    if (std::abs(step - z) < std::abs(best - z)) best = step;
+  return best;
+}
+
+int BaseGameApp::NextViewZoom(bool closer) {
+  const int zoom = ViewZoom();
+  int next = zoom;
+  for (int step : kViewZooms) {
+    if (closer && step > zoom) return step;
+    if (!closer && step < zoom) next = step;
+  }
+  return next;
 }
 
 void BaseGameApp::SetViewZoom(int percent) {
@@ -1841,7 +1861,12 @@ void BaseGameApp::SetViewZoom(int percent) {
     // the level's camera takes the new size at once)
     m_GameOptions.scale = s_ViewBaseScale * ViewZoom() / 100.0;
     // (+ / - on PC change it during play, with no menu frame to set it)
-    if (!m_pRenderTarget)
+    // (also into the game's own picture: fullscreen on PC, Android)
+    bool setNow = !m_pRenderTarget;
+#if defined(RECLAW_SDL_VIEW_ZOOM)
+    setNow = setNow || SDL_GetRenderTarget(m_pRenderer) == m_pRenderTarget;
+#endif
+    if (setNow)
       SDL_RenderSetScale(m_pRenderer, (float)m_GameOptions.scale, (float)m_GameOptions.scale);
     if (HumanView *pView = GetHumanView()) {
       if (shared_ptr<CameraNode> pCamera = pView->GetCamera()) {
@@ -2096,7 +2121,7 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
   }
 #endif
 
-#if defined(__ANDROID__) || defined(OPENCLAW_PORTMASTER) || defined(OPENCLAW_STEAMDECK)
+#if defined(RECLAW_TOUCH_UI) || defined(OPENCLAW_PORTMASTER) || defined(OPENCLAW_STEAMDECK)
   // Phones, tablets, Linux handhelds and the Steam Deck: the same 480 lines
   // tall view as the other ports, as wide as the screen's aspect ratio
   // (Steam Deck 1280x800: 768x480 scaled by 5/3; square or 4:3 screens:
@@ -2106,8 +2131,15 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
     SDL_GetRendererOutputSize(m_pRenderer, &outW, &outH);
     if (outW > 0 && outH > 0) {
       if (outH > outW) std::swap(outW, outH);   // landscape
-      gameOptions.renderHeight = 480;
-      gameOptions.renderWidth = std::max(640, (480 * outW / outH) & ~1);
+#if defined(RECLAW_TOUCH_UI)
+      // Android: 720 rows for the same 480 of the level (scale 1.5), so the
+      // zoomed out view (70 %: 686 rows of the level) loses no pixel rows.
+      const int rows = 720;
+#else
+      const int rows = 480;
+#endif
+      gameOptions.renderHeight = rows;
+      gameOptions.renderWidth = std::max(rows * 4 / 3, (rows * outW / outH) & ~1);
     }
   }
 #endif
@@ -2232,6 +2264,14 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
     s_ViewBaseScale = gameOptions.scale;
     gameOptions.scale = s_ViewBaseScale * ViewZoom() / 100.0;
   }
+#if defined(RECLAW_TOUCH_UI)
+  // Android: the same in the game's own picture: 480 rows of the level at 100 %
+  else if (m_pRenderTarget && gameOptions.renderHeight > 0) {
+    s_ViewBaseScale = gameOptions.renderHeight / 480.0;
+    gameOptions.scale = s_ViewBaseScale * ViewZoom() / 100.0;
+    LOG_WARNING("View zoom " + ToStr(ViewZoom()) + "%, scale " + ToStr(gameOptions.scale));
+  }
+#endif
 #endif
   SDL_RenderSetScale(m_pRenderer, (float)gameOptions.scale,
                      (float)gameOptions.scale);

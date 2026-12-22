@@ -44,3 +44,16 @@
 // Options > Graphics > fullscreen on / off (the browser has its own)
 #define RECLAW_DESKTOP_FULLSCREEN 1
 #endif
+// Android: the on-screen controls (TouchPad), and the view zoom as on PC: in
+// Options > Graphics, on + / - of a keyboard and on two on-screen buttons. On
+// a phone's small screen also closer than the original's view (120, 140 %).
+// Smoothing as on the Switch. (RECLAW_TOUCH_TEST: the same on a PC, for trying.)
+#if defined(__ANDROID__) || defined(RECLAW_TOUCH_TEST)
+#define RECLAW_TOUCH_UI 1
+#define RECLAW_VIEW_ZOOM_CLOSER 1
+#ifndef RECLAW_SDL_VIEW_ZOOM
+#define RECLAW_SDL_SMOOTH 1
+#define RECLAW_SDL_VIEW_ZOOM 1
+#define RECLAW_VIEW_ZOOM_KEYS 1
+#endif
+#endif

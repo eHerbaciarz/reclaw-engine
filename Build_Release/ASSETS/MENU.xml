@@ -3380,6 +3380,17 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            <!-- ReClaw (Android): how visible the on-screen controls are; the slider beside
+                 the text is drawn by the engine (ScreenElementMenuItem::RenderTouchOpacity) -->
+            <Only>touch</Only>
+            <Name>TOUCH_OPACITY_BUTTON</Name>
+            <GameFontText en="TOUCH VISIBILITY">WIDOCZNOŚĆ DOTYKU</GameFontText>
+            <GameFontScale>75</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="390" align="center" />
+        </MenuItem>
+        <MenuItem>
             <Name>BACK_BUTTON</Name>
             <Type>Button</Type>
             <State>Inactive</State>
