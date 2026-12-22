@@ -2405,14 +2405,21 @@ bool ClawPhysics::VTryStandOnLadderTop(uint32_t actorId, float ladderTopY)
     }
     if (best == FLT_MAX) return false;
 
+    auto controller = m_Ctrl.find(body);
     // Place the physical sole just above the cap so one-way collision catches
     // it on the next step. Restore the persistent tiles4/5 contact BEFORE
     // gravity can act; Box2D will resolve its real contact on the next step.
-    const float dy = capY - TileGap() - sole;
+    // With Box2D fixtures (box2d, tiles..tiles3) the cap's contact was switched
+    // off while he climbed through it, and only a NEW touch switches it on again
+    // (BeginContact; b2Contact::Update here does not re-enable it). Polygons
+    // touch up to 2 * b2_polygonRadius (1.5 px) apart, so he has to be put
+    // farther than that above the cap: the old contact ends and he lands on it.
+    // `sole` already holds one radius. Closer, he fell through the whole ladder.
+    const float gap = controller != m_Ctrl.end() ? TileGap() : b2_polygonRadius * METERS_TO_PIXELS + 0.5f;
+    const float dy = capY - gap - sole;
     body->SetTransform(pos + PixelsToMeters(b2Vec2(0.0f, dy)), body->GetAngle());
     body->SetLinearVelocity(b2Vec2(0.0f, 0.0f));
     body->SetAwake(true);
-    auto controller = m_Ctrl.find(body);
     if (controller != m_Ctrl.end()) controller->second.top.SetEnabled(true);
     return true;
 }

@@ -449,6 +449,8 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
 
     //LOG("Climbing: " + ToStr(m_IsClimbing));
     if (m_ClimbingSpeed.y > -DBL_EPSILON) m_UpHeldSinceLadderTop = false;   // Up let go
+    // Fell off the top after all: Up, still held, may catch the ladder again
+    if (m_IsFalling && m_FallHeight > 16.0f) m_UpHeldSinceLadderTop = false;
     if (m_IsClimbing)
     {
         // TODO: Climbing up when on top of the ladder should be disabled
@@ -521,6 +523,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
             m_IgnoreJump = true;
             m_UpHeldSinceLadderTop = m_ClimbingSpeed.y < -DBL_EPSILON;
             m_HeightInAir = 0;
+            m_FallHeight = 0;
             m_CurrentSpeed = Point(0, 0);
             m_ClimbingSpeed = Point(0, 0);
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
@@ -532,6 +535,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
             // An open end or a lost ladder contact is not proof of a floor:
             // never snap to a sensor edge without a real cap underneath.
             m_IsClimbing = false;
+            m_FallHeight = 0;
             if (ascending)
             {
                 SetVelocity(Point(0, 0));
