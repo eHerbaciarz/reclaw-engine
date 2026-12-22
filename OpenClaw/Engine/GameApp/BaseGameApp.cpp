@@ -78,6 +78,7 @@ static void DrawRefilterProgress(int done, int total);
 #include "../Util/StartupTrace.h"
 
 #include "../Platform/Events/AppEvent.h"
+#include "../Platform/Input/PadMouse.h"
 
 #ifdef __SWITCH__
 #include <switch.h>
@@ -226,6 +227,7 @@ void BaseGameApp::OnAppEvent(const AppEvent &event) {
   case AppEventType::GamepadButtonDown:
   case AppEventType::GamepadButtonUp:
   case AppEventType::GamepadAxis: {
+    if (PadMouse::OnAppEvent(event)) break;   // right stick = mouse
     if (m_pGame) {
       for (auto iter = m_pGame->m_GameViews.rbegin();
            iter != m_pGame->m_GameViews.rend(); ++iter) {
@@ -647,6 +649,7 @@ void BaseGameApp::StepLoop() {
     }
 #else
     while (SDL_PollEvent(&event)) {
+      PadMouse::OnSdlEvent(event);
       // Controllers go through the same AppEvent path as the browser build so
       // HumanView/ActorController handle pads identically on every platform.
       // 3DS: the touch screen works the menu shown on it.
@@ -724,6 +727,8 @@ void BaseGameApp::StepLoop() {
       static_cast<BaseGameApp *>(self)->OnAppEvent(e);
     }, this);
 #endif
+
+    PadMouse::Update();
 
     // Handle all touch events
     if (m_pTouchManager) {
@@ -1530,7 +1535,7 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
 
 void BaseGameApp::GetMouseState(int *x, int *y) {
   int mx = 0, my = 0;
-  SDL_GetMouseState(&mx, &my);
+  PadMouse::GetState(&mx, &my);   // (the mouse, or the right analog stick)
   if (m_pRenderTarget && m_pWindow && m_GameOptions.renderWidth > 0 && m_GameOptions.renderHeight > 0) {
     int ww = 0, wh = 0;
     SDL_GetWindowSize(m_pWindow, &ww, &wh);

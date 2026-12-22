@@ -442,7 +442,7 @@ namespace SdlGamepadInput
                 if (sdlEvent.caxis.axis != SDL_CONTROLLER_AXIS_LEFTX &&
                     sdlEvent.caxis.axis != SDL_CONTROLLER_AXIS_LEFTY)
                 {
-                    return true; // Right stick is unused by the engine.
+                    return true; // Right stick = mouse, read by PadMouse.
                 }
 
                 const bool isX = sdlEvent.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX;

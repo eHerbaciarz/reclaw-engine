@@ -45,6 +45,7 @@
 #include "Subtitles.h"
 #include "CheatCode.h"
 #include "../Platform/Platform.h"
+#include "../Platform/Input/PadMouse.h"
 #include "../Util/Watchdog.h"
 #include "../Race/RaceLobby.h"
 #include "../Scene/HUDSceneNode.h"
@@ -340,8 +341,8 @@ void HumanView::VOnRender(uint32 msDiff)
             if (!g_pApp->WasLastInputMouse()) showCursor = false;
     #endif
     #if defined(__ANDROID__)
-            // A touch screen has no hovering pointer.
-            showCursor = false;
+            // A touch screen has no hovering pointer (a pad's right stick has).
+            if (!PadMouse::Active()) showCursor = false;
     #endif
             if (showCursor && !m_CursorFrames.empty())
             {
