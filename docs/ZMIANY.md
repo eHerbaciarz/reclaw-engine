@@ -207,10 +207,10 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
-| [ ] | Przybliżenie / oddalenie planszy jak na PC: Opcje → Grafika → Widok (menu pauzy), lupy − / + na ekranie, klawisze + / − klawiatury; dodatkowo widoki bliższe niż oryginał: 120 % i 140 %. Obraz gry rysowany w 720 liniach (było 480), wygładzanie do wyboru w Grafice (domyślnie włączone, jak na Switchu) | b5c8f17e |
-| [ ] | Ikony sterowania dotykowego: miecz = zbliżenie Clawa w pełnym pchnięciu szablą (klatka 27 z CLAW.REZ, wygładzona i z obrysem; wcześniej klatka, na której szabli prawie nie było widać); zmiana broni = broń w ręku (pistolet, magia, dynamit – wycięte z HUD) między dwiema strzałkami | b5c8f17e, 93fa01e4 |
-| [ ] | Opcje → Grafika: suwak „Widoczność dotyku” (0–100 % co 10, obok przycisk-próbka); przy 0 % przyciski niewidoczne, ale działają | b5c8f17e |
-| [ ] | [PC] + / − na pełnym ekranie zmienia widok od razu (skala nie trafiała do obrazu pełnego ekranu) | b5c8f17e |
+| [ ] | Przybliżenie / oddalenie planszy jak na PC: Opcje → Grafika → Widok (menu pauzy), lupy − / + na ekranie, klawisze + / − klawiatury; dodatkowo widoki bliższe niż oryginał: 120 % i 140 %. Obraz gry rysowany w 720 liniach (było 480), wygładzanie do wyboru w Grafice (domyślnie włączone, jak na Switchu) | a0e3b492 |
+| [ ] | Ikony sterowania dotykowego: miecz = zbliżenie Clawa w pełnym pchnięciu szablą (klatka 27 z CLAW.REZ, wygładzona i z obrysem; wcześniej klatka, na której szabli prawie nie było widać); zmiana broni = broń w ręku (pistolet, magia, dynamit – wycięte z HUD) między dwiema strzałkami | a0e3b492, 94867e95, 014e7272 |
+| [ ] | Opcje → Grafika: suwak „Widoczność dotyku” (0–100 % co 10, obok przycisk-próbka); przy 0 % przyciski niewidoczne, ale działają | a0e3b492 |
+| [ ] | [PC] + / − na pełnym ekranie zmienia widok od razu (skala nie trafiała do obrazu pełnego ekranu) | a0e3b492 |
 
 ## PS2 i Dreamcast [PS2/DC]
 
