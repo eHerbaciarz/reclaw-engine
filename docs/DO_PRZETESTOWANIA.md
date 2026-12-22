@@ -27,6 +27,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 | Funkcja | Co sprawdzić | Stan |
 |---|---|---|
 | Oficerowie nie chodzą w miejscu (18.12, 59ae69b0) | poziom 1: oficerowie przy skrzyniach / ścianach dochodzą do końca trasy i zawracają albo stają; żaden nie spada z półki | nie |
+| Zejście w bok ze szczytu drabiny, nowa fizyka (22.12, 1f8c5932) | Comparision-newphysics.bat, poziom 1, pierwsza drabina: na szczycie lewo i prawo – Claw spada w szczelinę z obu stron, tak jak w oryginale obok. Też: czy nie spada za wcześnie z krawędzi półek, wind i kołków | sprawdzone testem na kodzie silnika, w grze nie |
 | Szczyt drabiny – spadanie (22.12, 86af145b) | poziom 1, pierwsza drabina: wejść na górę i cały czas trzymać strzałkę w górę – Claw staje i nie spada; w dół schodzi, znów w górę wchodzi. Też drabiny na poziomie 8 (kafel 534 ma szczyt 30 px wyżej – w teście przy takim przesunięciu Claw podskakiwał przy szczycie) | sprawdzone testem na kodzie silnika, w grze nie |
 | Góra drabiny (18.12, 58a685ab) | poziom 1, drabina x 1408–1472: wejść na górę i trzymać strzałkę w górę – Claw stoi, po chwili patrzy w górę, bez ponownego łapania drabiny | nie |
 | Rozdzielczość PC (18.12, eb1d177a, a9d91320) | Opcje → Grafika → Rozdzielczość (też w pauzie): po wyborze okno od razu w nowej wielkości, widok planszy ten sam, menu i HUD na miejscu; w pełnym ekranie ostrość się zmienia; po wyjściu z pełnego ekranu okno w wybranej wielkości; po restarcie ta sama | nie (sprawdzone pod Xvfb) |
