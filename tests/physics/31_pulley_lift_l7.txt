@@ -1,0 +1,19 @@
+# L7, the pulley lift at x 26010..26550: its plate carries Claw (feet y ~6243), not the
+# pulley 160 px above it. From the ledge onto it (ON), across, and off on the right (OVER, y 6240).
+wait 2000
+level 7
+waitplay
+@20 cmd godhits
+@30 cmd invulnerable
+@40 cmd teleport 25800 6225
+@41 log 17
+@42 watch Base_Elevator 100 1500
+@560 down Right
+@573 tap Space 400
+@620 up Right
+@700 mark ON
+@745 down Right
+@760 tap Space 400
+@800 up Right
+@850 mark OVER
+@900 quit

@@ -1882,6 +1882,24 @@ namespace ActorTemplates
         DO_AND_CHECK(SetTiXmlNodeValue(pActorElem, "Actor.KinematicComponent.HasStopBehaviour", elevatorDef.hasStopBehaviour));
         DO_AND_CHECK(SetTiXmlNodeValue(pActorElem, "Actor.KinematicComponent.HasOneWayBehaviour", elevatorDef.hasOneWayBehaviour));
 
+        // Level 7's pulley with the hanging plate: only the plate at the bottom of the
+        // picture carries Claw, as for the path elevators with the same picture
+        // (LEVEL7_PATH_ELEVATOR.XML). The whole picture as the lift put its top at the
+        // pulley, 160 px above the plate: out of reach from the ledge, the way was shut.
+        if (imagePath.find("AIRCART") != std::string::npos)
+        {
+            DO_AND_CHECK(SetTiXmlNodeValue(pActorElem, "Actor.PhysicsComponent.CollisionMask", 0));
+            TiXmlElement* pPhysicsElem = GetTiXmlElementFromPath(pActorElem, "Actor.PhysicsComponent");
+            assert(pPhysicsElem != NULL);
+            TiXmlDocument plate;
+            plate.Parse("<ActorFixture><FixtureType>Ground</FixtureType><CollisionShape>Rectangle</CollisionShape>"
+                        "<IsSensor>false</IsSensor><Size width=\"180\" height=\"35\" /><Offset x=\"0\" y=\"80\" />"
+                        "<CollisionFlag>1</CollisionFlag><CollisionMask>16386</CollisionMask><Friction>0.000000</Friction>"
+                        "<Density>0.000000</Density><Restitution>0.000000</Restitution></ActorFixture>");
+            assert(plate.RootElement() != NULL);
+            pPhysicsElem->InsertEndChild(*plate.RootElement());
+        }
+
         return pActorElem;
     }
 
