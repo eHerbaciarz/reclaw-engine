@@ -201,6 +201,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | macOS Apple Silicon: gra uruchamia się na Macu bez Homebrew (biblioteka SDL3 była w aplikacji pod starą nazwą – okno z błędem zamiast gry) | d15d680a |
 | [ ] | macOS: gra zapisuje `save/reclaw.log` (jak na Windows); po każdym buildzie GitHub uruchamia ReClaw.app na Macu Apple Silicon i Intel – zrzut ekranu i log w paczkach `macos-start-test-*` | 20170086 |
 | [ ] | Menu główne: WYJŚCIE na końcu listy (jak w oryginale), z pytaniem „Czy chcesz wyjść?” Tak / Nie – tylko na PC (Windows, Linux, macOS) | 17d16cfd |
 | [ ] | Lustrzane klawisze do nagrań obok oryginału; okno 4:3 z Enterem | acb881d, 0fb977b |
