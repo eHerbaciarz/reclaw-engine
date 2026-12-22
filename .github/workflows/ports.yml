@@ -1,4 +1,4 @@
-name: ReClaw ports (Linux, macOS, Windows, Vita, 3DS, Wii U, PS3, PS4, PS2, Dreamcast, Android)
+name: ReClaw ports (Linux, macOS, Windows, Vita, 3DS, Wii U, PS3, PS4, PS2, Dreamcast, PSP, Wii, PS Classic, Android)
 
 # Every package contains the engine and the port's own files only. No game
 # data: players copy CLAW.REZ from their own copy of Claw (1997).
@@ -482,6 +482,83 @@ jobs:
         with:
           name: reclaw-wiiu
           path: dist/
+
+  psp:
+    name: PSP (EBOOT.PBP, experimental)
+    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain and sources
+        run: |
+          curl -fsSL https://github.com/pspdev/pspdev/releases/latest/download/pspdev-ubuntu-latest-x86_64.tar.gz | tar xz -C "$HOME"
+          echo "PSPDEV=$HOME/pspdev" >> "$GITHUB_ENV"
+          echo "$HOME/pspdev/bin" >> "$GITHUB_PATH"
+          bash platform/deps/fetch.sh
+      - name: Build
+        run: |
+          cmake -S platform/psp -B build-psp -DCMAKE_TOOLCHAIN_FILE="$PSPDEV/psp/share/pspdev.cmake" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --build build-psp -j"$(nproc)"
+      - name: Package
+        run: platform/psp/package.sh build-psp dist
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/reclaw-psp.zip
+          if-no-files-found: error
+
+  wii:
+    name: Wii (boot.dol, experimental)
+    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitppc:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools and libraries
+        run: |
+          if [ ! -f "$DEVKITPRO/cmake/Wii.cmake" ] || [ ! -f "$DEVKITPRO/libogc/include/fat.h" ] || [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libz.a" ]; then
+            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed wii-dev ppc-zlib && break; sleep 30; done
+          fi
+          ls "$DEVKITPRO/cmake/Wii.cmake" "$DEVKITPRO/portlibs/ppc/lib/libz.a"
+          (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
+          platform/deps/fetch.sh wii
+      - name: Build
+        run: |
+          cmake -S platform/wii -B build-wii -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Wii.cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --build build-wii -j"$(nproc)"
+      - name: Package
+        run: platform/wii/package.sh build-wii dist
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/reclaw-wii.zip
+          if-no-files-found: error
+
+  psclassic:
+    name: PlayStation Classic (Project Eris, experimental)
+    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    runs-on: ubuntu-latest
+    env:
+      ZIG_TARGET: arm-linux-gnueabihf.2.23
+      RECLAW_DEPS: /tmp/reclaw-deps/psclassic
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler and libraries
+        run: |
+          pip install --break-system-packages ziglang
+          platform/deps/fetch.sh
+          platform/handheld-linux/build-deps.sh "$ZIG_TARGET" "$RECLAW_DEPS"
+      - name: Build
+        run: |
+          cmake -S platform/handheld-linux -B build-psc -DRECLAW_TARGET=psclassic -DCMAKE_TOOLCHAIN_FILE="$PWD/platform/handheld-linux/zig.toolchain.cmake" -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-psc -j"$(nproc)"
+      - name: Package
+        run: platform/handheld-linux/package-psclassic.sh build-psc dist
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/reclaw-psclassic.zip
+          if-no-files-found: error
 
   ps3:
     name: PlayStation 3 (.pkg)
