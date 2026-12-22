@@ -240,6 +240,9 @@ bo tutaj nie da się pobrać tych narzędzi.
 | PS Vita | `reclaw.vpk` | CI | ✕ zatwierdza, ○ wraca, skok i magia bez zamiany; pamięć (256 MB sterty) |
 | PS3 | `reclaw.pkg` / `reclaw.self` | CI | ✕ / ○ jak na Vicie, mapowanie pada DualShock 3, RPCS3 |
 | PS4 | `IV0001-RCLW00002_….pkg` | CI (kod sprawdzony clangiem z libc++ jak w OpenOrbis) | start z GoldHEN, pad DualShock 4 (✕ / ○, Options = pauza, touchpad = mapa), dźwięk, pliki w /data/reclaw/ (CLAW.REZ w data/); czy rusza bez / z libc.prx i libSceFios2.prx w sce_module (nie ma ich w repozytorium) |
+| PSP | `reclaw-psp.zip` | buduje się, startuje w PPSSPP (komunikat o braku CLAW.REZ, pad wykryty, 49,5 MB sterty) | menu, wczytanie poziomu 1, FPS, pamięć (`MemStats` w reclaw.log), dźwięk; PSP-2000+ albo Vita z Adrenaline |
+| PS Classic | `reclaw-psclassic.zip` | buduje się, startuje w QEMU z bibliotekami konsoli (komunikat o braku CLAW.REZ) | obraz na konsoli, pad (krzyżak = gałka), muzyka, uruchamianie z Project Eris i AutoBleem |
+| Wii | `reclaw-wii.zip` | CI (kod sprawdzony kompilatorem PowerPC) | czy się buduje; Dolphin i konsola: obraz, piloty, dźwięk, pamięć |
 | Android | `ReClaw.apk` | CI (kod skompilowany na PC) | sterowanie dotykiem i padem, pliki w `Android/data/org.reclaw.game/files/`, wyścig przez Wi‑Fi |
 
 Wspólne poprawki do sprawdzenia przy okazji:

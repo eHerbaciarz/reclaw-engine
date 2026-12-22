@@ -271,6 +271,17 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [wspólne] Pliki z CLAW.REZ czytane od razu do docelowego bufora (wcześniej każdy plik chwilowo dwa razy w pamięci – PS2: muzyka mapy 2×650 KB, restart) | c77b243 |
 | [ ] | [wspólne] Box2D: kafelki poziomu nie trafiają do bufora ruchu (PS2, poziom 2: 256 KB na ~20000 kafelków nie weszło – zero kolizji, Claw spadał przez podłogę) | daaa1a1 |
 
+## PSP, Wii i PlayStation Classic (nowe porty, eksperymentalne) [PSP] [Wii] [PSC]
+
+| Status | Zmiana | Commity |
+|---|---|---|
+| [ ] | [PSP] Port na PSP (EBOOT.PBP): poziom 1:1 na 480×272, rysowanie przez GPU, fizyka kafelkowa bez Box2D; PSP-2000 i nowsze (64 MB) albo Vita z Adrenaline | 23ebf690, 61c66431 |
+| [ ] | [PSP] Łatka SDL: obrazki zajmują tyle pamięci, ile mają pikseli, a nie do następnej potęgi dwójki (130×130: 36 zamiast 128 KB) | 23ebf690 |
+| [ ] | [PSC] Port na PlayStation Classic (Project Eris / AutoBleem); brakujące funkcje SDL (konsola ma 2.0.5) w `psc_sdl_compat.c` | 0b8fb287 |
+| [ ] | [Wii] Port na Wii (boot.dol, Homebrew Channel): GX, obrazki 16-bitowe z przezroczystością; Wiilot poziomo, Nunchuk, Classic Controller, pad GameCube. Buduje się tylko w GitHub Actions | f89bbf14 |
+| [ ] | [PS2/DC] Wspólny przełącznik `RECLAW_LOWMEM` zamiast powtarzanej listy konsol; PS2 bez zmian, na Dreamcaście zapisy stanu wyłączone jak na PS2 | 61c66431 |
+| [ ] | [skrypty] CI: paczki reclaw-psp, reclaw-wii, reclaw-psclassic | d406b85a |
+
 ## Skrypty testowe [skrypty]
 
 | Status | Zmiana | Commity |
