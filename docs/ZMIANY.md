@@ -282,3 +282,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | Skrypty: oryginał z builds\crazyhook-windows, ps-test → ps2-test | c6798a7 |
 | [ ] | Skrypty: paczka Windows szukana w buildach danej gałęzi (wcześniej starsze gałęzie ginęły za 50 najnowszymi paczkami); komunikat, gdy Windows się nie zbudował | f235370 |
 | [ ] | Nowy zestaw skryptów testowych (main / main-test / experimental, Switch / PS2 / Dreamcast) i gałęzie claw-main-test, claw-switch, claw-dreamcast | 3f5ab16, 328a568 |
+| [ ] | Porządek w folderze testów: na wierzchu tylko pliki .bat, a .ps1 i .py w podfolderze `skrypty\` (`builds\` i `logs\` bez zmian) | af9bda84 |
+| [ ] | `reclaw-windows.ps1`: paczki Windows od 242344a4 nie rozpakowywały się („W paczce nie ma ReClaw.exe”) – działa nowy i stary układ paczki | af9bda84 |
+| [ ] | `test_dreamcast.ps1`: włącza log we Flycaście także wtedy, gdy ustawienia nie ma jeszcze w emu.cfg; log brany z `data\flycast.log` | af9bda84 |
+| [ ] | `test_ps2.ps1`: nie kopiuje już starego reclaw.log z wcześniejszej sesji (log gry jest w emulog.txt) | af9bda84 |
