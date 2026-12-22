@@ -5,548 +5,528 @@
 wait 2000
 level 2
 waitplay
-
 @20 cmd godhits
 @40 cmd invulnerable
+@50 log 50
+@61 down Right
+@69 up Right
+@70 down Up
+@71 tap Space 300
+@313 up Up
+@323 down Right
+@415 tap Space 400
+@507 tap Space 400
+@591 tap Space 400
+@690 tap Space 400
+@797 tap Space 400
+@841 cmd invulnerable
+@913 tap Space 400
+@1017 tap Space 400
+@1133 tap Space 400
+@1153 up Right
+@1187 down Down
+@1389 up Down
+@1401 down Left
+@1573 down Down
+@1721 cmd invulnerable
+@1767 up Down
+@1787 down Left
+@1839 up Left
+@1929 down Right
+@1959 tap Space 200
+@1979 up Right
+@2009 down Right
+@2011 up Right
+@2099 down Right
+@2100 tap Space 400
+@2129 up Right
 
-@50 log 200
-@55 down Right
-@68 up Right
-@69 down Up
-@70 tap Space 300
-@310 up Up
-@320 down Right
-@410 tap Space 400
-@500 tap Space 400
-@590 tap Space 400
-@680 tap Space 400
-@770 tap Space 400
-@860 tap Space 400
-@950 tap Space 400
-@1040 tap Space 400
-@1130 tap Space 400
-@1150 up Right
-@1170 down Down
-@1370 up Down
-@1380 down Left
-@1550 down Down
-@1740 up Down
-@1760 down Left
-@1810 up Left
-@1840 log 100
-@1900 down Right
-@1930 tap Space 200
-@1950 up Right
-@1980 down Right
-@1982 up Right
 # Catch the platform over the first pit.
-@2068 down Right
-@2069 tap Space 400
-@2098 up Right
-@2150 down Right
-@2200 tap Space 400
-@2275 tap Space 400
-@2360 tap Space 400
-@2390 up Right
-@2390 down Left
-@2405 up Left
-@2420 down Down
-@2570 up Down
-@2580 down Right
-@2581 tap Space 400
-@2640 tap Space 400
-@2730 tap Space 400
-@2785 up Right
-@2786 down Left
-@2787 tap Space 400
-@2788 down Up
-@2860 up Left
-@2860 up Up
-@2870 down Right
-@2872 tap Space 400
-@2940 up Right
-@2940 down Left
-@2941 tap Space 400
-@2942 down Up
-@3034 up Up
-@3034 up Left
-@3035 down Left
-@3036 tap Space 400
-@3255 tap Space 400
-@3255 down Up
-@3350 up Up
-@3350 up Left
-@3360 down Right
-@3375 tap Space 400
-@3485 down Up
-@3485 tap Space 400
-@3600 up Up
-@3700 up Right
-@3701 down Right
-@3950 log 100
-@4001 tap Space 400
-@4100 tap Space 400
-@4200 tap Space 400
-@4260 up Right
-@4261 down Left
-@4261 down Up
-@4262 tap Space 400
-@4335 up Left
-@4335 up Up
-@4340 down Right
-@4341 tap Space 400
-@4440 tap Space 400
-@4504 tap Space 400
-@4580 down Up
-@4581 tap Space 400
+@2161 down Up
+@2189 up Up
+@2189 down Right
+@2207 tap Space 400
+@2282 tap Space 400
+@2369 tap Space 400
+@2399 up Right
+@2399 down Left
+@2416 up Left
+@2431 down Down
+@2583 up Down
+@2593 down Right
+@2594 tap Space 400
+@2629 cmd invulnerable
+@2661 tap Space 400
+@2772 up Right
+@2773 down Left
+@2774 tap Space 400
+@2775 down Up
+@2847 up Left
+@2847 up Up
+@2853 down Right
+@2855 tap Space 400
+@2923 up Right
+@2923 down Left
+@2924 tap Space 400
+@2925 down Up
+@3019 up Up
+@3019 up Left
+@3020 down Left
+@3021 tap Space 400
+@3238 tap Space 400
+@3238 down Up
+@3319 up Left
+@3319 up Up
+@3327 down Right
+@3342 tap Space 400
+@3454 down Up
+@3454 tap Space 400
+@3539 cmd invulnerable
+@3569 up Up
+@3671 up Right
+@3672 down Right
+@3969 up Right
+@3969 down Up
+@4044 up Up
+@4044 down Right
+@4122 tap Space 400
+@4230 tap Space 400
+@4290 up Right
+@4291 down Left
+@4291 down Up
+@4292 tap Space 400
+@4337 up Left
+@4339 up Up
+@4342 down Right
+@4343 tap Space 400
+@4414 cmd invulnerable
+@4442 tap Space 400
+@4506 tap Space 400
+@4584 down Up
+@4585 tap Space 400
 @4660 up Up
 @4680 tap Space 400
-@4780 tap Space 400
-@4880 tap Space 400
+@4763 tap Space 400
+@4858 tap Space 400
+@4913 up Right
+@4914 down Left
+
 # Drop to the one-way ledge below the wall, then cross the three toggle pegs.
-@4935 up Right
-@4936 down Left
-@5000 log 10
-@5034 up Left
-@5042 down Right
-@5043 tap Space 400
-@5067 watch TogglePeg 100 900
-@5070 tap Space 400
+@4996 up Left
+@5004 down Right
+@5005 tap Space 400
+@5032 tap Space 400
+@5081 tap Space 145
+@5118 tap Space 400
+
 # A full jump misses the active window of the middle peg.
-@5117 tap Space 145
-@5154 tap Space 400
-@5201 tap Space 400
+@5167 tap Space 400
+@5247 down Up
+@5248 tap Space 400
+@5264 up Right
+
 # Approach the first of three ladder tops while still rising.
-@5281 down Up
-@5282 tap Space 400
-@5298 up Right
-@5360 up Up
-@5370 down Left
-@5371 tap Space 400
-@5385 down Up
-@5412 up Left
-@5510 up Up
-@5520 down Right
-@5521 tap Space 400
-@5540 down Up
-@5564 up Right
-@5640 up Up
-@5645 down Right
-@5646 tap Space 400
-@5720 tap Space 400
-@5795 tap Space 400
-@5870 tap Space 400
-@5945 tap Space 400
-@6030 up Right
+@5274 cmd invulnerable
+@5328 up Up
+@5338 down Left
+@5339 tap Space 400
+@5353 down Up
+@5380 up Left
+@5474 up Up
+@5484 down Right
+@5485 tap Space 400
+@5504 down Up
+@5524 up Right
+@5600 up Up
+@5605 down Right
+@5606 tap Space 400
+@5682 tap Space 400
+@5762 tap Space 400
+@5840 tap Space 400
+@5954 up Right
+@6046 down Down
+
 # Descend the shaft and pass under the wall.
-@6120 down Down
-@6220 up Down
-@6225 down Left
-@6342 up Left
-@6395 down Right
-@6480 tap Space 400
-@6550 down Up
-@6552 tap Space 400
-@6610 up Right
-@6665 up Up
-@6666 watch Base_Elevator 150 900
-@6670 down Left
-@6671 tap Space 400
-@6698 up Left
+@6104 cmd invulnerable
+@6148 up Down
+@6153 down Left
+@6254 up Left
+@6307 down Right
+@6324 up Right
+@6327 down Right
+@6412 tap Space 400
+@6490 down Up
+@6492 tap Space 400
+@6549 up Right
+@6607 up Up
+@6612 down Left
+@6613 tap Space 400
+@6640 up Left
+
 # Catch the rising lift, jump to the ledge, then use the trigger lift.
-@6796 tap Space 400
-@6880 down Right
-@6881 tap Space 400
-@6960 tap Space 400
-@7011 up Right
-@7129 tap Space 400
-@7140 down Right
-@7245 tap Space 400
-@7316 tap Space 400
-@7317 down Up
-@7390 up Up
-@7397 tap Space 400
-@7490 tap Space 400
-@7575 down Up
-@7580 tap Space 400
-@7630 up Right
-@7760 up Up
-@7770 down Right
-@7771 tap Space 400
-@7850 tap Space 400
-@7920 tap Space 400
+@6720 tap Space 400
+@6778 down Right
+@6778 tap Space 400
+@6857 tap Space 400
+@6908 up Right
+@6939 cmd invulnerable
+@7028 tap Space 400
+@7039 down Right
+@7146 tap Space 400
+@7186 tap Space 400
+@7188 down Up
+@7257 up Up
+@7264 tap Space 400
+@7357 tap Space 400
+@7438 down Up
+@7443 tap Space 400
+@7474 up Right
+@7589 up Up
+@7599 down Right
+@7600 tap Space 400
+@7681 tap Space 400
+@7753 tap Space 400
+@7829 cmd invulnerable
+@7845 up Right
+@7846 down Left
+@7847 down Up
+@7865 up Left
+@7868 tap Space 400
+
 # Line up underneath the cannon tower ladder before jumping.
-@8010 up Right
-@8011 down Left
-@8012 down Up
-@8030 up Left
-@8033 tap Space 400
-@8120 tap Space 400
+
 # Prevent a cannon hit from putting Claw on a different floor before the lifts.
-@8339 cmd invulnerable
-@8350 up Up
-@8360 down Right
-@8361 tap Space 400
-@8430 tap Space 400
-@8660 up Right
-@8661 down Left
-@8730 up Left
+@8169 up Up
+@8179 down Right
+@8180 tap Space 400
+@8246 tap Space 400
+@8253 tap Space 400
+@8480 up Right
+@8483 down Left
+@8550 up Left
+@8642 down Right
+
 # Run up and keep Right held on each landing. Release it only in the air.
 # The last step up is 136 px. A running jump reaches about 157 px.
-@8821 down Right
-@8835 watch Base_Elevator 150 900
-@8916 tap Space 400
-@8921 up Right
-@8944 down Right
-@8949 tap Space 400
-@8974 up Right
-@8983 down Right
-@8989 tap Space 400
-@8992 up Right
-@9022 down Right
-@9030 tap Space 400
-@9124 tap Space 400
-@9200 tap Space 400
-@9255 up Right
+@8669 cmd invulnerable
+@8729 up Right
+@8729 down Down
+@8784 up Down
+@8784 down Right
+@8788 tap Space 400
+@8793 up Right
+@8816 down Right
+@8821 tap Space 400
+@8846 up Right
+@8855 down Right
+@8861 tap Space 400
+@8864 up Right
+@8894 down Right
+@8900 up Right
+@8926 down Right
+@8936 up Right
+@8945 down Right
+@8948 tap Space 400
+@8955 up Right
+@8957 down Right
+@8965 up Right
+@8974 down Right
+@8980 tap Space 400
+@8983 up Right
+@9013 down Right
+@9021 tap Space 400
+@9123 tap Space 400
+@9201 tap Space 400
+@9256 up Right
+@9303 down Down
+
 # Descend past the checkpoint, then catch the ladder across the pit.
-@9300 down Down
-@9450 up Down
-@9455 down Right
-@9538 tap Space 400
-@9620 tap Space 400
-@9670 down Up
-@9700 up Right
+@9455 up Down
+@9460 down Right
+@9507 cmd invulnerable
+@9545 tap Space 400
+@9629 tap Space 400
+@9679 down Up
+@9709 up Right
+@9821 up Up
+@9831 down Down
 
 # Descend before jumping between the hanging ladders.
-@9810 up Up
-@9820 down Down
-@9885 up Down
-@9886 down Right
-@9887 tap Space 400
-@9910 down Up
-@9940 up Right
-@10010 up Up
-@10020 down Down
-@10085 up Down
-@10086 down Right
-@10087 tap Space 400
-@10104 down Up
-@10117 up Right
-@10185 up Up
-@10196 down Down
-@10261 up Down
-@10262 down Right
-@10263 tap Space 400
-@10280 down Up
-@10308 up Right
-@10361 up Up
-@10370 down Down
-@10435 up Down
-@10436 down Right
-@10437 tap Space 400
-@10454 down Up
-@10482 up Right
-@10535 up Up
+@9898 up Down
+@9899 down Right
+@9900 tap Space 400
+@9923 down Up
+@9955 up Right
+@10025 up Up
+@10035 down Down
+@10102 up Down
+@10103 down Right
+@10104 tap Space 400
+@10121 down Up
+@10134 up Right
+@10204 up Up
+@10215 down Down
+@10277 up Down
+@10277 down Right
+@10278 tap Space 400
+@10295 down Up
+@10323 up Right
+@10376 up Up
+@10385 down Down
+@10387 cmd invulnerable
+@10452 up Down
+@10453 down Right
+@10454 tap Space 400
+@10471 down Up
+@10497 up Right
+@10548 up Up
+@10568 down Left
+@10569 tap Space 400
 
 # Return left and climb to the upper row.
-@10555 down Left
-@10556 tap Space 400
-@10620 tap Space 400
-@10700 tap Space 400
-@10745 down Up
-@10785 tap Space 400
-@10855 up Left
-@11030 up Up
-@11040 down Right
-@11041 tap Space 400
-@11050 down Up
-@11075 up Right
-@11170 up Up
-@11180 down Right
-@11181 tap Space 400
-@11205 down Up
-@11223 up Right
-@11295 up Up
-@11310 down Right
-@11311 tap Space 400
-@11353 up Right
-@11370 down Right
-@11371 tap Space 400
-@11394 down Up
-@11413 up Right
-@11500 up Up
+@10653 tap Space 400
+@10735 tap Space 400
+@10780 down Up
+@10820 tap Space 400
+@10856 up Left
+@11021 up Up
+@11031 down Right
+@11032 tap Space 400
+@11041 down Up
+@11066 up Right
+@11163 up Up
+@11173 down Right
+@11174 tap Space 400
+@11200 down Up
+@11218 up Right
+@11290 up Up
+@11297 cmd invulnerable
+@11307 down Right
+@11308 tap Space 400
+@11350 up Right
+@11367 down Right
+@11368 tap Space 400
+@11391 down Up
+@11407 up Right
+@11493 up Up
+@11504 tap Space 400
+@11511 down Right
 
 # Cross the top, then drop to the second super checkpoint.
-@11505 cmd invulnerable
-@11511 tap Space 400
-@11518 down Right
-@11585 tap Space 400
-@11675 up Right
-@11760 down Right
-@11820 up Right
+@11580 tap Space 400
+@11672 up Right
+@11759 down Right
+@11819 up Right
+@11847 down Right
+@11874 tap Space 400
+@11887 up Right
 
 # Time the jumps across the toggle pegs to the lift.
-@11860 down Right
-@11861 tap Space 400
-@11890 watch TogglePeg 150 650
-@11915 tap Space 400
-@11928 up Right
-@12000 down Right
-@12001 tap Space 400
-@12028 up Right
-@12048 down Right
-@12049 tap Space 400
-@12096 up Right
-@12103 tap Space 400
-@12200 down Up
-@12205 down Right
-@12213 up Right
-@12214 tap Space 400
-@12345 up Up
-@12350 down Right
-@12496 up Right
+@11907 down Right
+@11942 tap Space 400
+@11955 up Right
+@11997 down Right
+@12001 up Right
+@12027 down Right
+@12033 tap Space 90
+@12073 tap Space 180
+@12104 up Right
+@12111 tap Space 400
+@12125 cmd invulnerable
+@12209 down Up
+@12214 down Right
+@12222 up Right
+@12223 tap Space 400
+@12364 up Up
+@12369 down Right
+@12517 up Right
+@12536 tap Space 400
 
 # Alternate sides on the disappearing platforms.
-@12515 tap Space 400
-@12590 down Left
-@12591 tap Space 400
-@12619 up Left
-@12634 down Left
-@12635 tap Space 400
-@12655 up Left
-@12679 down Right
-@12680 tap Space 400
-@12701 up Right
-@12724 down Left
-@12725 tap Space 400
-@12746 up Left
-@12774 down Right
-@12775 tap Space 400
-@12796 up Right
-@12818 down Right
-@12819 tap Space 400
-@12892 tap Space 400
-@12948 up Right
+@12613 down Left
+@12614 tap Space 400
+@12642 up Left
+@12657 down Left
+@12658 tap Space 400
+@12680 up Left
+@12704 down Right
+@12705 tap Space 400
+@12726 up Right
+@12749 down Left
+@12750 tap Space 400
+@12771 up Left
+@12804 down Right
+@12804 tap Space 400
+@12826 up Right
+@12853 down Right
+@12854 tap Space 400
+@12905 up Right
+@12905 down Left
+@12906 tap Space 400
+@12923 up Left
+@12923 down Right
+@12964 tap Space 400
+@12983 cmd invulnerable
+@12983 up Right
+@12983 down Down
+@12989 tap Space 400
+@13001 up Down
+@13001 down Left
+@13001 down Up
+@13002 tap Space 400
+@13056 up Left
+@13057 tap Space 400
+@13074 up Up
+@13074 down Right
+@13121 tap Space 400
+@13174 up Right
+@13238 tap Space 400
+@13296 tap Space 400
+@13334 down Left
 
 # Transfer to the second lift.
-@13012 tap Space 400
-@13120 cmd invulnerable
-@13148 down Right
-@13149 tap Space 400
-@13225 tap Space 400
-@13330 down Up
-@13331 tap Space 400
-@13378 up Right
-@13460 up Up
+@13344 up Left
+@13387 tap Space 400
+@13454 tap Space 400
+@13606 tap Space 400
+@13750 down Right
+@13751 tap Space 400
+@13829 tap Space 400
+@13854 cmd invulnerable
+@13934 down Up
+@13935 tap Space 400
+@13978 up Right
+@14060 up Up
+@14065 down Right
 
 # Climb between the cannons.
-@13465 down Right
-@13486 down Up
-@13487 tap Space 400
-@13522 up Right
-@13610 up Up
-@13620 down Right
-@13621 tap Space 400
-@13632 down Up
-@13636 up Right
-@13715 up Up
-@13725 down Left
-@13726 tap Space 400
-@13737 down Up
-@13741 up Left
-@13815 up Up
-@13825 down Right
-@13826 tap Space 400
-@13837 down Up
-@13841 up Right
-@13930 up Up
-@13935 down Left
-@13936 tap Space 400
-@13947 down Up
-@13951 up Left
-@14025 up Up
-@14035 down Right
-@14036 tap Space 400
-@14047 down Up
-@14051 up Right
-@14125 up Up
+@14088 down Up
+@14089 tap Space 400
+@14124 up Right
+@14215 up Up
+@14225 down Right
+@14226 tap Space 400
+@14237 down Up
+@14241 up Right
+@14332 up Up
+@14337 down Left
+@14338 tap Space 400
+@14349 down Up
+@14353 up Left
+@14429 up Up
+@14439 down Right
+@14440 tap Space 400
+@14451 down Up
+@14455 up Right
+@14531 up Up
+@14536 down Right
+@14540 tap Space 400
 
 # Jump off the ladder and run into the level's boss warp.
-@14130 down Right
-@14134 tap Space 400
-@14420 tap Space 400
-@14540 up Right
-@14541 watch LaRaux 200
-
-# Wait for control after the boss intro and face right at the left wall.
-@15400 down Left
-@15414 up Left
-@15415 down Right
-@15417 up Right
+@14684 cmd invulnerable
+@14830 tap Space 400
+@14904 up Right
+@15025 cmd invulnerable
+@15026 watch LaRaux 50 3000
+@15030 tap Space 150
+@15031 down Right
+@15064 up Right
+@15091 down Right
+@15108 up Right
+@15110 down Right
+@15142 up Right
+@15152 tap Left Ctrl 80
+@15176 down Right
+@15198 up Right
+@15200 tap Left Ctrl 80
+@15224 tap Left Ctrl 80
+@15243 down Right
+@15248 up Right
+@15250 tap Space 300
+@15251 down Right
+@15264 up Right
+@15269 tap Space 300
+@15270 down Right
+@15300 up Right
+@15309 tap Left Ctrl 80
+@15333 tap Left Ctrl 80
+@15370 tap Left Ctrl 80
+@15394 tap Left Ctrl 80
 @15418 tap Left Ctrl 80
-@15442 tap Left Ctrl 80
-@15466 tap Left Ctrl 80
-@15490 tap Left Ctrl 80
-@15514 tap Left Ctrl 80
-@15578 tap Left Ctrl 80
-@15602 tap Left Ctrl 80
-@15626 tap Left Ctrl 80
-@15650 tap Left Ctrl 80
-@15674 tap Left Ctrl 80
-@15738 tap Left Ctrl 80
-@15762 tap Left Ctrl 80
-@15786 tap Left Ctrl 80
-@15810 tap Left Ctrl 80
-@15834 tap Left Ctrl 80
-@15898 tap Left Ctrl 80
-@15922 tap Left Ctrl 80
-@15946 tap Left Ctrl 80
-@15970 tap Left Ctrl 80
-@15994 tap Left Ctrl 80
-@16058 tap Left Ctrl 80
-@16082 tap Left Ctrl 80
-@16106 tap Left Ctrl 80
-@16130 tap Left Ctrl 80
-@16154 tap Left Ctrl 80
-@16218 tap Left Ctrl 80
-@16242 tap Left Ctrl 80
-@16266 tap Left Ctrl 80
-@16290 tap Left Ctrl 80
-@16314 tap Left Ctrl 80
-@16378 tap Left Ctrl 80
-@16402 tap Left Ctrl 80
-@16426 tap Left Ctrl 80
-@16450 tap Left Ctrl 80
-@16474 tap Left Ctrl 80
-@16538 tap Left Ctrl 80
-@16562 tap Left Ctrl 80
-@16586 tap Left Ctrl 80
-@16610 tap Left Ctrl 80
-@16634 tap Left Ctrl 80
-@16698 tap Left Ctrl 80
-@16722 tap Left Ctrl 80
-@16746 tap Left Ctrl 80
-@16770 tap Left Ctrl 80
-@16794 tap Left Ctrl 80
-@16858 tap Left Ctrl 80
-@16882 tap Left Ctrl 80
-@16906 tap Left Ctrl 80
-@16930 tap Left Ctrl 80
-@16954 tap Left Ctrl 80
-@17018 tap Left Ctrl 80
-@17042 tap Left Ctrl 80
-@17066 tap Left Ctrl 80
-@17090 tap Left Ctrl 80
-@17114 tap Left Ctrl 80
-@17178 tap Left Ctrl 80
-@17202 tap Left Ctrl 80
-@17226 tap Left Ctrl 80
-@17250 tap Left Ctrl 80
-@17274 tap Left Ctrl 80
-@17338 tap Left Ctrl 80
-@17362 tap Left Ctrl 80
-@17386 tap Left Ctrl 80
-@17410 tap Left Ctrl 80
-@17434 tap Left Ctrl 80
-@17498 tap Left Ctrl 80
-@17522 tap Left Ctrl 80
-@17546 tap Left Ctrl 80
-@17570 tap Left Ctrl 80
-@17594 tap Left Ctrl 80
-@17658 tap Left Ctrl 80
-@17682 tap Left Ctrl 80
-@17706 tap Left Ctrl 80
-@17730 tap Left Ctrl 80
-@17754 tap Left Ctrl 80
-@17818 tap Left Ctrl 80
-@17842 tap Left Ctrl 80
-@17866 tap Left Ctrl 80
-@17890 tap Left Ctrl 80
-@17914 tap Left Ctrl 80
-@17978 tap Left Ctrl 80
-@18002 tap Left Ctrl 80
-@18026 tap Left Ctrl 80
-@18050 tap Left Ctrl 80
-@18074 tap Left Ctrl 80
-@18138 tap Left Ctrl 80
-@18162 tap Left Ctrl 80
-@18186 tap Left Ctrl 80
-@18210 tap Left Ctrl 80
-@18234 tap Left Ctrl 80
-@18298 tap Left Ctrl 80
-@18322 tap Left Ctrl 80
-@18346 tap Left Ctrl 80
-@18370 tap Left Ctrl 80
-@18394 tap Left Ctrl 80
-@18458 tap Left Ctrl 80
-@18482 tap Left Ctrl 80
-@18506 tap Left Ctrl 80
-@18530 tap Left Ctrl 80
-@18554 tap Left Ctrl 80
-@18618 tap Left Ctrl 80
-@18642 tap Left Ctrl 80
-@18666 tap Left Ctrl 80
-@18690 tap Left Ctrl 80
-@18714 tap Left Ctrl 80
-@18778 tap Left Ctrl 80
-@18802 tap Left Ctrl 80
-@18826 tap Left Ctrl 80
-@18850 tap Left Ctrl 80
-@18874 tap Left Ctrl 80
-@18938 tap Left Ctrl 80
-@18962 tap Left Ctrl 80
-@18986 tap Left Ctrl 80
-@19010 tap Left Ctrl 80
-@19034 tap Left Ctrl 80
-@19098 tap Left Ctrl 80
-@19122 tap Left Ctrl 80
-@19146 tap Left Ctrl 80
-@19170 tap Left Ctrl 80
-@19194 tap Left Ctrl 80
-@19258 tap Left Ctrl 80
-@19282 tap Left Ctrl 80
-@19306 tap Left Ctrl 80
-@19330 tap Left Ctrl 80
-@19354 tap Left Ctrl 80
-@19418 tap Left Ctrl 80
-@19442 tap Left Ctrl 80
-@19466 tap Left Ctrl 80
-@19490 tap Left Ctrl 80
-@19514 tap Left Ctrl 80
-@19578 tap Left Ctrl 80
-@19602 tap Left Ctrl 80
-@19626 tap Left Ctrl 80
-@19650 tap Left Ctrl 80
-@19674 tap Left Ctrl 80
-@19738 tap Left Ctrl 80
-@19762 tap Left Ctrl 80
-@19786 tap Left Ctrl 80
-@19810 tap Left Ctrl 80
-@19834 tap Left Ctrl 80
-@19898 tap Left Ctrl 80
-@19922 tap Left Ctrl 80
-@19946 tap Left Ctrl 80
-@19970 tap Left Ctrl 80
-@19994 tap Left Ctrl 80
-@20058 tap Left Ctrl 80
-@20082 tap Left Ctrl 80
-@20106 tap Left Ctrl 80
-@20130 tap Left Ctrl 80
-@20154 tap Left Ctrl 80
-@20218 tap Left Ctrl 80
-@20242 tap Left Ctrl 80
-@20266 tap Left Ctrl 80
-@20290 tap Left Ctrl 80
-@20314 tap Left Ctrl 80
-@20378 tap Left Ctrl 80
-@20402 tap Left Ctrl 80
-@20426 tap Left Ctrl 80
-@20450 tap Left Ctrl 80
-@20474 tap Left Ctrl 80
-
-# Jump for the gem.
-@20700 down Right
-@20766 up Right
-@20770 tap Space 400
-@20900 tap Space 400
-@21300 quit
+@15431 tap Left Ctrl 80
+@15455 tap Left Ctrl 80
+@15479 tap Left Ctrl 80
+@15503 tap Left Ctrl 80
+@15512 tap Left Ctrl 80
+@15536 tap Left Ctrl 80
+@15560 tap Left Ctrl 80
+@15584 tap Left Ctrl 80
+@15608 tap Left Ctrl 80
+@15632 tap Left Ctrl 80
+@15641 down Left
+@15663 up Left
+@15665 down Left
+@15675 up Left
+@15677 down Right
+@15695 up Right
+@15697 down Right
+@15723 up Right
+@15732 cmd invulnerable
+@15732 tap Left Ctrl 80
+@15756 tap Left Ctrl 80
+@15780 down Left
+@15802 up Left
+@15804 tap Space 300
+@15805 down Right
+@15815 up Right
+@15820 down Right
+@15848 up Right
+@15857 tap Left Ctrl 80
+@15881 tap Left Ctrl 80
+@15905 tap Left Ctrl 80
+@15948 down Right
+@15973 up Right
+@15975 tap Left Ctrl 80
+@15999 tap Left Ctrl 80
+@16023 tap Left Ctrl 80
+@16047 tap Left Ctrl 80
+@16069 tap Left Ctrl 80
+@16093 tap Space 150
+@16094 down Right
+@16106 up Right
+@16111 tap Left Ctrl 80
+@16135 tap Left Ctrl 80
+@16159 tap Left Ctrl 80
+@16168 tap Left Ctrl 80
+@16192 tap Left Ctrl 80
+@16216 tap Left Ctrl 80
+@16229 down Right
+@16252 up Right
+@16254 down Right
+@16291 up Right
+@16293 down Left
+@16316 up Left
+@16318 tap Left Ctrl 80
+@16342 tap Left Ctrl 80
+@16351 down Left
+@16368 up Left
+@16370 tap Left Ctrl 80
+@16394 tap Left Ctrl 80
+@16412 tap Left Ctrl 80
+@16436 tap Left Ctrl 80
+@16460 down Left
+@16466 up Left
+@16468 tap Left Ctrl 80
+@16492 tap Left Ctrl 80
+@16516 tap Left Ctrl 80
+@16533 cmd invulnerable
+@16533 tap Left Ctrl 80
+@16557 tap Left Ctrl 80
+@16581 tap Left Ctrl 80
+@16594 tap Left Ctrl 80
+@16618 tap Left Ctrl 80
+@16642 tap Left Ctrl 80
+@16896 down Right
+@16905 up Right
+@16929 tap Space 400
+@17589 quit

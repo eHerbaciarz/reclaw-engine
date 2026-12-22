@@ -27,6 +27,8 @@
 //   waitplay              wait until the level runs (opening roll over); steps are counted from here
 //   @N COMMAND            run COMMAND at logic step N after "waitplay" (InputRecorder writes these)
 //   @N pos X Y            compare Claw's position with X Y (log: "check", summary at the end)
+//   fork NAME             (Linux, scripts/routes.py) wait here as a snapshot of the running game:
+//                         copies of it play scripts sent to $RECLAW_FORKDIR/NAME.in
 //   phase X               the logic steps' carried ms fraction (16/17 ms pattern; waitplay sets 0)
 // RECLAW_FAST=1: three logic steps per frame without waiting (quicker tests).
 //
@@ -74,6 +76,14 @@
 #include <unistd.h>
 #endif
 #include <cmath>
+#ifdef __linux__
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 #include <cstdio>
 #include <sstream>
 #include <algorithm>
@@ -193,11 +203,71 @@ namespace
         if (auto hc = MakeStrongPtr(c->GetComponent<HealthComponent>(HealthComponent::g_Name))) hp = hc->GetHealth();
         long score = -1;
         if (auto sc = MakeStrongPtr(c->GetComponent<ScoreComponent>(ScoreComponent::g_Name))) score = (long)sc->GetScore();
-        fprintf(stderr, "[autoplay] t=%lld %s pos=%.1f,%.1f vel=%.2f,%.2f st=%d air=%d climb=%d ground=%d hp=%d anim=%s score=%ld\n",
-                (long long)s_TimeMs, why, p.x, p.y, v.x, v.y, st, air, climb, ground, hp, anim.c_str(), score);
+        fprintf(stderr, "[autoplay] t=%lld %s pos=%.1f,%.1f vel=%.2f,%.2f st=%d air=%d climb=%d ground=%d hp=%d anim=%s score=%ld step=%u\n",
+                (long long)s_TimeMs, why, p.x, p.y, v.x, v.y, st, air, climb, ground, hp, anim.c_str(), score, AutoplayStepNow());
     }
 
 #include "AutoplayExplore.inc"
+#ifdef __linux__
+    // Snapshots for scripts/routes.py: "fork NAME" stops the game at this step and waits
+    // on $RECLAW_FORKDIR/NAME.in (a fifo) for
+    //   T SCRIPT LOG   play SCRIPT (its "@N" lines) from here in a copy of the process, stderr to LOG
+    //   Q              end
+    // and answers in $RECLAW_FORKDIR/out: "ready NAME", "done LOG STATUS". A copy whose
+    // script ends with another "fork" becomes a snapshot itself.
+    bool s_IsFork = false;
+    std::string s_ForkName;          // (set: stop after this command)
+    void OnChild(int) {}
+    void SnapshotServer()
+    {
+        const char* env = getenv("RECLAW_FORKDIR");
+        const std::string dir = env ? env : ".", name = s_ForkName, in = dir + "/" + name + ".in";
+        s_ForkName.clear();
+        alarm(0);
+        // (the copies have no audio thread: none may hold SDL's audio lock at the fork)
+        if (!s_IsFork) { SDL_PauseAudioDevice(2, 1); SDL_Delay(20); }
+        mkfifo(in.c_str(), 0600);
+        const int fd = open(in.c_str(), O_RDWR), out = open((dir + "/out").c_str(), O_WRONLY);
+        if (fd < 0 || out < 0) { fprintf(stderr, "[autoplay] fork: no fifo in %s\n", dir.c_str()); _exit(1); }
+        fflush(stderr);
+        auto say = [&](const std::string& t) { const std::string l = t + "\n"; if (write(out, l.c_str(), l.size()) < 0) _exit(1); };
+        say("ready " + name);
+        sigset_t block, old, waiting;
+        sigemptyset(&block); sigaddset(&block, SIGCHLD);
+        sigprocmask(SIG_BLOCK, &block, &old);
+        waiting = old; sigdelset(&waiting, SIGCHLD);
+        struct sigaction sa; memset(&sa, 0, sizeof(sa)); sa.sa_handler = OnChild; sigaction(SIGCHLD, &sa, NULL);
+        std::vector<std::pair<pid_t, std::string>> kids;
+        for (;;)
+        {
+            for (size_t i = 0; i < kids.size();)
+            {
+                int st = 0;
+                if (waitpid(kids[i].first, &st, WNOHANG) != kids[i].first) { ++i; continue; }
+                say("done " + kids[i].second + " " + std::to_string(st));
+                kids.erase(kids.begin() + i);
+            }
+            struct pollfd pf = {fd, POLLIN, 0};
+            if (ppoll(&pf, 1, NULL, &waiting) <= 0) continue;
+            std::string buf; char ch; ssize_t n;
+            while ((n = read(fd, &ch, 1)) == 1 && ch != '\n') buf += ch;
+            if (n <= 0 || buf.empty() || buf[0] == 'Q') { unlink(in.c_str()); _exit(0); }
+            char what, script[512], log[512];
+            if (sscanf(buf.c_str(), "%c %511s %511s", &what, script, log) != 3) continue;
+            const pid_t pid = fork();
+            if (pid != 0) { if (pid > 0) kids.push_back({pid, log}); continue; }
+            close(fd); close(out);
+            sigprocmask(SIG_SETMASK, &old, NULL);
+            s_IsFork = true;
+            alarm(60);                       // (a copy that hangs ends)
+            if (!freopen(log, "w", stderr)) _exit(1);
+            s_Lines.clear(); s_Pc = 0;
+            std::ifstream f(script); std::string l;
+            while (std::getline(f, l)) if (!l.empty() && l[0] == '@') s_Lines.push_back(l);
+            return;
+        }
+    }
+#endif
 
     void Run1(const std::string &line)
     {
@@ -387,8 +457,14 @@ namespace
                 fprintf(stderr, "[autoplay] summary: %d checks, max off %.2f px, mean %.2f px, first >1 px at step %lld\n",
                         s_Checks, s_MaxDev, s_SumDev / s_Checks, (long long)s_FirstOffAt);
         }
+#ifdef __linux__
+        else if (!strcmp(cmd, "fork")) s_ForkName = rest.empty() ? "root" : rest;
+#endif
         else if (!strcmp(cmd, "quit"))
         {
+#ifdef __linux__
+            if (s_IsFork) { fflush(stderr); _exit(0); }
+#endif
             SDL_Event q; SDL_zero(q); q.type = SDL_QUIT; SDL_PushEvent(&q);
             s_State = 0;
         }
@@ -500,6 +576,9 @@ void Autoplay::Tick(uint32_t ms)
             if (c.compare(0, 4, "pos ") != 0)
                 fprintf(stderr, "[autoplay] t=%lld step=%u > %s\n", (long long)s_TimeMs, s_Tick - s_Origin, c.c_str());
             Run1(c);
+#ifdef __linux__
+            if (!s_ForkName.empty()) SnapshotServer();
+#endif
             continue;
         }
         // "level" / "boss" / "custom": only once the main menu is up

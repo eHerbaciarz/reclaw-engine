@@ -1902,7 +1902,7 @@ void BaseGameApp::SetViewZoom(int percent) {
 // the rest of the frame (<MaxFps>, default 60; 0 = no cap). Desktop only.
 static void LimitFrameRate(const GameOptions& options) {
 #if !defined(__EMSCRIPTEN__) && !defined(__SWITCH__) && !defined(__vita__) && !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(_EE) && !defined(RECLAW_LOWMEM) && !defined(__WIIU__) && !defined(_arch_dreamcast) && !defined(__ORBIS__) && !defined(__ANDROID__)
-  if (options.useVerticalSync || options.maxFps <= 0) return;
+  if (options.useVerticalSync || options.maxFps <= 0 || Autoplay::Fast()) return;
   static Uint64 s_Next = 0;
   const Uint64 freq = SDL_GetPerformanceFrequency();
   const Uint64 frame = freq / (Uint64)options.maxFps;
