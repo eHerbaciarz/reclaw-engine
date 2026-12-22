@@ -18,7 +18,7 @@ param(
     [switch]$Force,
     [switch]$NoLogs,
     [switch]$Setup,
-    [string]$LogRoot = (Join-Path $PSScriptRoot 'logs\claw-ps2')
+    [string]$LogRoot = (Join-Path $(if ((Split-Path $PSScriptRoot -Leaf) -eq 'skrypty') { Split-Path $PSScriptRoot } else { $PSScriptRoot }) 'logs\claw-ps2')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -187,10 +187,18 @@ $proc.WaitForExit()
 $stamp = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $logDir = Join-Path $LogRoot "$stamp`_$short"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-foreach ($p in @((Join-Path $gameDir 'reclaw.log'), (Join-Path $gameDir 'reclaw_previous.log'),
-                 (Join-Path $gameDir 'save\reclaw.log'), (Join-Path $gameDir 'save\reclaw_previous.log'))) {
-    if (Test-Path $p) { Copy-Item $p $logDir -Force }
+# reclaw.log tylko z tej sesji: gdy gra pisze log na port szeregowy
+# (save\log_serial.txt), zostaje stary plik, a nowy log jest w emulog.txt
+$swiezy = $false
+foreach ($d in $gameDir, (Join-Path $gameDir 'save')) {
+    $p = Join-Path $d 'reclaw.log'
+    if (-not (Test-Path $p) -or (Get-Item $p).LastWriteTime -lt $started.AddMinutes(-1)) { continue }
+    Copy-Item $p $logDir -Force
+    $pop = Join-Path $d 'reclaw_previous.log'
+    if (Test-Path $pop) { Copy-Item $pop $logDir -Force }
+    $swiezy = $true
 }
+if (-not $swiezy) { Say 'Gra nie zapisała nowego reclaw.log - jej log jest w emulog.txt.' Yellow }
 foreach ($cand in @((Join-Path $pcsx2Dir 'logs\emulog.txt'),
                     (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PCSX2\logs\emulog.txt'))) {
     if ((Test-Path $cand) -and (Get-Item $cand).LastWriteTime -ge $started.AddMinutes(-1)) {

@@ -104,6 +104,17 @@ Race = Wyścig
 Split screen (one console) = Podzielony ekran (jedna konsola)
 Network (two consoles) = Przez sieć (dwie konsole)
 First to reach the end of the level wins. = Kto pierwszy dotrze do końca poziomu, wygrywa.
+VS duel (split screen) = Pojedynek VS (podzielony ekran)
+Split-screen race = Wyścig (podzielony ekran)
+Duel: first to 3 rounds wins. Time shots through the moving gap. = Pojedynek: kto pierwszy zdobędzie 3 rundy. Trafiaj przez ruchomą szczelinę.
+Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. = Gracz 1: lewy Alt, mysz lub pad 1. Gracz 2: pad 2.
+Player 1: fire on controller 1. Player 2: fire on controller 2. = Gracz 1: strzał na padzie 1. Gracz 2: strzał na padzie 2.
+
+# OpenClaw/Engine/Race/Race.cpp
+Duel = Pojedynek
+First to three rounds wins = Do trzech wygranych rund
+" wins the round" = " wygrywa rundę"
+Shoot when the gap crosses the gold line = Strzelaj, gdy szczelina mija złotą linię
 
 # OpenClaw/Engine/Race/RaceUi.cpp
 " - continue" = " - dalej"
@@ -258,6 +269,8 @@ VIEW: NORMAL = WIDOK: NORMALNY
 VIEW: WIDE = WIDOK: SZEROKI
 VIEW: WIDER = WIDOK: SZERSZY
 VIEW: WIDEST = WIDOK: NAJSZERSZY
+VIEW: CLOSEST = WIDOK: NAJBLIŻSZY
+VIEW: CLOSE = WIDOK: BLISKI
 SMOOTHING: ON = WYGŁADZANIE: TAK
 SMOOTHING: OFF = WYGŁADZANIE: NIE
 ASPECT: WIDESCREEN = PROPORCJE: PANORAMICZNE
@@ -274,6 +287,7 @@ FONT: RECLAW = FONT: RECLAW
 RESOLUTION = ROZDZIELCZOŚĆ
 FULLSCREEN: ON = PEŁNY EKRAN: TAK
 FULLSCREEN: OFF = PEŁNY EKRAN: NIE
+TOUCH VISIBILITY = WIDOCZNOŚĆ DOTYKU
 SUBTITLES: ON = NAPISY: TAK
 SUBTITLES: OFF = NAPISY: NIE
 

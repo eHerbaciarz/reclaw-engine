@@ -19,6 +19,7 @@
 #include "../Resource/Loaders/PcxLoader.h"
 #include "../Resource/Loaders/WavLoader.h"
 #include "../Platform/Input/BlockingInput.h"
+#include "../Platform/Input/PadMouse.h"
 #include "../Platform/Platform.h"
 #include "../UserInterface/Lang.h"
 #include "../UserInterface/GameFont.h"
@@ -276,9 +277,10 @@ namespace RaceUi
 {
     void DrawMenuCursor(SDL_Renderer* pRenderer)
     {
+        PadMouse::UpdatePosition();
 #if defined(__ANDROID__)
-        (void)pRenderer;   // (a touch screen has no hovering pointer)
-#else
+        if (!PadMouse::Active()) return;   // (a touch screen has no hovering pointer)
+#endif
         static std::vector<shared_ptr<Image>> s_Frames;
         static bool s_Loaded = false;
         if (!s_Loaded)
@@ -296,7 +298,7 @@ namespace RaceUi
         if (!pRenderer || s_Frames.empty()) return;
         SDL_Window* pWindow = g_pApp->GetWindow();
         int mx = 0, my = 0, ww = 1, wh = 1, ow = 1, oh = 1;
-        SDL_GetMouseState(&mx, &my);
+        PadMouse::GetState(&mx, &my);
         if (pWindow) SDL_GetWindowSize(pWindow, &ww, &wh);
         SDL_GetRendererOutputSize(pRenderer, &ow, &oh);
         if (ww <= 0 || wh <= 0) return;
@@ -307,7 +309,6 @@ namespace RaceUi
         SDL_Rect dst = { (int)(mx * ow / (double)ww), (int)(my * oh / (double)wh),
                          (int)(f->GetWidth() * k), (int)(f->GetHeight() * k) };
         SDL_RenderCopy(pRenderer, f->GetTexture(), NULL, &dst);
-#endif
     }
 
     int Run(SDL_Renderer* pRenderer, ListScreen& screen)

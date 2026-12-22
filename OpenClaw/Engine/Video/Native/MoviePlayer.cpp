@@ -629,7 +629,8 @@ namespace
     std::string RemasterPath(int index, bool* isMp4)
     {
         if (!Platform::SupportsRemasteredMovies()) return "";
-        std::string base = Platform::RootDir() + "movies";
+        std::string base = Platform::MoviesDir();
+        if (!base.empty() && base.back() == '/') base.pop_back();
         if (!IsDir(base)) return "";
         // movies/<language>/ first (the movie language of Options > Language,
         // else the game data's: its dub), then movies/

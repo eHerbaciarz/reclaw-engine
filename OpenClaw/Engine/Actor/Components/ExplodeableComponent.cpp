@@ -10,18 +10,29 @@
 
 #include "../ActorTemplates.h"
 
+#include <algorithm>
+#include <vector>
+
+namespace
+{
+    std::vector<ExplodeableComponent*> g_PendingExplosionQueue;
+}
+
 const char* ExplodeableComponent::g_Name = "ExplodeableComponent";
 
 ExplodeableComponent::ExplodeableComponent()
     :
     m_ExplosionSize(Point(0, 0)),
     m_ExplodingTime(50),
-    m_Damage(50)
+    m_Damage(50),
+    m_ExplosionTimeLeft(0),
+    m_bExplosionPending(false)
 { }
 
 ExplodeableComponent::~ExplodeableComponent()
 {
-
+    auto it = std::find(g_PendingExplosionQueue.begin(), g_PendingExplosionQueue.end(), this);
+    if (it != g_PendingExplosionQueue.end()) g_PendingExplosionQueue.erase(it);
 }
 
 bool ExplodeableComponent::VInit(TiXmlElement* pData)
@@ -67,8 +78,33 @@ TiXmlElement* ExplodeableComponent::VGenerateXml()
     return baseElement;
 }
 
+void ExplodeableComponent::VUpdate(uint32 msDiff)
+{
+    if (!m_bExplosionPending || g_PendingExplosionQueue.empty() || g_PendingExplosionQueue.front() != this) return;
+
+    if (msDiff < static_cast<uint32>(m_ExplosionTimeLeft))
+    {
+        m_ExplosionTimeLeft -= static_cast<int32>(msDiff);
+        return;
+    }
+
+    m_ExplosionTimeLeft = 0;
+    Explode();
+}
+
 void ExplodeableComponent::VOnHealthBelowZero(DamageType damageType, int sourceActorId)
 {
+    if (m_bExplosionPending) return;
+    m_bExplosionPending = true;
+    m_ExplosionTimeLeft = m_ExplodingTime;
+    g_PendingExplosionQueue.push_back(this);
+}
+
+void ExplodeableComponent::Explode()
+{
+    auto pending = std::find(g_PendingExplosionQueue.begin(), g_PendingExplosionQueue.end(), this);
+    if (pending != g_PendingExplosionQueue.end()) g_PendingExplosionQueue.erase(pending);
+    m_bExplosionPending = false;
     shared_ptr<PositionComponent> pPositionComponent = m_pOwner->GetPositionComponent();
     assert(pPositionComponent);
 

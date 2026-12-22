@@ -6,6 +6,7 @@
 #include "../Util/MemStats.h"
 #include <set>
 #include "UserInterface.h"
+#include "TouchPad.h"
 #include <algorithm>
 #include <map>
 #include "../GameApp/GameLanguages.h"
@@ -1609,6 +1610,15 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
         pMenuItemElem != NULL;
         pMenuItemElem = pMenuItemElem->NextSiblingElement("MenuItem"))
     {
+        // <Only>touch</Only> / <Only>notouch</Only>: an item for the builds with /
+        // without on-screen controls (not made at all elsewhere: no memory taken)
+        std::string only;
+        if (ParseValueFromXmlElem(&only, pMenuItemElem->FirstChildElement("Only")) &&
+            (only == "touch") != TouchPad::HasScreen())
+        {
+            continue;
+        }
+
         shared_ptr<ScreenElementMenuItem> pItem(new ScreenElementMenuItem(m_pRenderer));
         const Uint32 itemT0 = SDL_GetTicks();
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
@@ -2121,8 +2131,21 @@ void ScreenElementMenuItem::VOnUpdate(uint32 msDiff)
 // (see VOnUpdate). SLIDER_TRACK_PIXELS is that 200px span.
 static const int SLIDER_TRACK_PIXELS = 200;
 
+// The touch controls' visibility: the space between text and track (the coin), the knob's
+// size, and what the track and the sample button take beside the text.
+static const int TOUCH_TRACK_GAP = 34, TOUCH_KNOB = 16, TOUCH_SAMPLE = 34;
+static const int TOUCH_SIDE = TOUCH_TRACK_GAP + SLIDER_TRACK_PIXELS + TOUCH_KNOB + 14 + TOUCH_SAMPLE;
+
 SDL_Rect ScreenElementMenuItem::GetSliderTrackRect()
 {
+    if (IsTouchOpacity())
+    {
+        const SDL_Rect text = GetMenuItemRect();
+        SDL_Rect track = { text.x + text.w + TOUCH_TRACK_GAP, text.y + text.h / 2 - 16,
+                           SLIDER_TRACK_PIXELS + TOUCH_KNOB, 32 };
+        return track;
+    }
+
     int knobW, knobH;
     SDL_QueryTexture(m_Images[m_State]->GetTexture(), NULL, NULL, &knobW, &knobH);
 
@@ -2141,6 +2164,12 @@ void ScreenElementMenuItem::SetVolumeFromPointerX(int menuX)
 {
     if (!IsSlider())
     {
+        return;
+    }
+    if (IsTouchOpacity())
+    {
+        const int percent = (menuX - GetSliderTrackRect().x - TOUCH_KNOB / 2) * 100 / SLIDER_TRACK_PIXELS;
+        TouchPad::SetOpacity((max(0, min(100, percent)) + 5) / 10 * 10);
         return;
     }
 
@@ -2172,6 +2201,41 @@ void ScreenElementMenuItem::SetVolumeFromPointerX(int menuX)
 }
 
 void ScreenElementMenuItem::VOnRender(uint32 msDiff)
+{
+    RenderItem(msDiff);
+    if (IsTouchOpacity()) RenderTouchOpacity();
+}
+
+// The slider beside the text, and a button as visible as it will be in the game.
+void ScreenElementMenuItem::RenderTouchOpacity()
+{
+    const SDL_Rect track = GetSliderTrackRect();
+    const float cy = track.y + track.h / 2.0f;
+    auto box = [&](float x, float y, float w, float h, SDL_Color c)
+    {
+        SDL_Rect r = { (int)(g_MenuOffset.x + x * g_MenuScale.x), (int)(g_MenuOffset.y + y * g_MenuScale.y),
+                       std::max(1, (int)(w * g_MenuScale.x)), std::max(1, (int)(h * g_MenuScale.y)) };
+        SDL_SetRenderDrawColor(m_pRenderer, c.r, c.g, c.b, c.a);
+        SDL_RenderFillRect(m_pRenderer, &r);
+    };
+    const SDL_Color edge = { 40, 20, 5, 220 }, gold = { 226, 182, 92, 255 }, light = { 250, 224, 150, 255 };
+    const SDL_Color dark = { 110, 78, 34, 255 }, white = { 255, 255, 255, 255 };
+    const bool active = m_State == MenuItemState_Active;
+    const float x0 = track.x + TOUCH_KNOB / 2.0f, len = (float)SLIDER_TRACK_PIXELS;
+    const float knob = x0 + len * TouchPad::Opacity() / 100.0f;
+    SDL_SetRenderDrawBlendMode(m_pRenderer, SDL_BLENDMODE_BLEND);
+    box(x0 - 2, cy - 5, len + 4, 10, edge);
+    box(x0, cy - 3, len, 6, dark);
+    if (knob > x0) box(x0, cy - 3, knob - x0, 6, gold);
+    box(knob - TOUCH_KNOB / 2.0f, cy - 12, (float)TOUCH_KNOB, 24, edge);
+    box(knob - TOUCH_KNOB / 2.0f + 2, cy - 10, TOUCH_KNOB - 4.0f, 20, active ? white : light);
+
+    TouchPad::DrawSample(m_pRenderer,
+        (float)(g_MenuOffset.x + (track.x + track.w + 14 + TOUCH_SAMPLE / 2.0) * g_MenuScale.x),
+        (float)(g_MenuOffset.y + cy * g_MenuScale.y), (float)(TOUCH_SAMPLE / 2.0 * g_MenuScale.y));
+}
+
+void ScreenElementMenuItem::RenderItem(uint32 msDiff)
 {
     // Options > Graphics > Font: ReClaw
     if ((MenuFont::IsReclaw() || m_bTextFallback) && !m_ReclawText.empty())
@@ -2285,6 +2349,11 @@ bool ScreenElementMenuItem::TryHandleKey(SDL_Keycode key)
     if (m_State != MenuItemState_Active)
     {
         return false;
+    }
+    if (IsTouchOpacity() && (key == SDLK_LEFT || key == SDLK_RIGHT))
+    {
+        TouchPad::SetOpacity(TouchPad::Opacity() + (key == SDLK_RIGHT ? 10 : -10));
+        return true;
     }
 
     auto findIt = m_KeyToEventMap.find(SDL_GetScancodeFromKey(key));
@@ -2806,6 +2875,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             auto it = m_Images.find(MenuItemState_Inactive);
             if (it == m_Images.end()) it = m_Images.begin();
             int width = it->second->GetWidth();
+            if (IsTouchOpacity()) width += TOUCH_SIDE;   // text and slider centred together
             m_Position.x -= width / 2;
             m_DefaultPosition.x -= width / 2;
         }
@@ -2957,6 +3027,8 @@ bool ScreenElementMenuItem::Press()
 {
     if (CanBeFocused())
     {
+        // the slider's text: only chosen (the slider is moved with left / right or a finger)
+        if (IsTouchOpacity()) return Focus();
         if (m_GeneratedEventList.empty())
         {
             LOG_WARNING("No press events for item: " + m_Name);
@@ -3193,7 +3265,7 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     }
     else if (m_VisibilityConditionType.compare(0, 9, "ViewZoom:") == 0)
     {
-        // 3DS, PS3 (GPU drawing), Switch, Vita: the item of the current zoom
+        // 3DS, PS3 (GPU drawing), Switch, Vita, PC, Android: the item of the current zoom
         m_bVisible = BaseGameApp::ViewZoomSupported() && atoi(m_VisibilityConditionType.c_str() + 9) == BaseGameApp::ViewZoom();
     }
     else if (m_VisibilityConditionType == "WebOnly")

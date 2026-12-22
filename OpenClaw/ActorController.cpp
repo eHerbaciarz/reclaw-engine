@@ -138,6 +138,17 @@ void ActorController::OnUpdate(uint32 msDiff)
         return;
     }
 
+    // The local duel is a fixed firing lane. Keep Claw in place while leaving
+    // key/button events active so the pistol still uses its normal animation.
+    if (m_bDuelStationary)
+    {
+        m_GamepadMoveX = 0.0f;
+        m_GamepadMoveY = 0.0f;
+        m_bPendingAttack = false;
+        m_bWasMovingX = false;
+        return;
+    }
+
     int count;
     SDL_PumpEvents();
     m_pKeyStates = SDL_GetKeyboardState(&count);
@@ -270,7 +281,7 @@ bool ActorController::VOnKeyDown(SDL_Keycode key)
         if (plus || minus)
         {
             const int zoom = BaseGameApp::ViewZoom();
-            const int next = plus ? std::max(70, zoom - 10) : std::min(100, zoom + 10);
+            const int next = BaseGameApp::NextViewZoom(minus);
             if (next != zoom) g_pApp->SetViewZoom(next);
             return true;
         }

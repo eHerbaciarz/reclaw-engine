@@ -13,6 +13,7 @@ public:
     ActorController(shared_ptr<SceneNode> controlledObject, float speed = 0.36f);
 
     void SetControlledObject(shared_ptr<SceneNode> controlledObject) { m_pControlledObject = controlledObject; }
+    void SetDuelStationary(bool stationary) { m_bDuelStationary = stationary; }
     void OnUpdate(uint32 msDiff);
     void HandleAction(ActionType actionType);
 
@@ -59,6 +60,7 @@ private:
     // (Claw just starts walking), so the blow waits for this frame's movement
     bool m_bPendingAttack = false;
     bool m_bWasMovingX = false;
+    bool m_bDuelStationary = false;
 
     // Gamepad analog stick state
     float m_GamepadMoveX = 0.0f;

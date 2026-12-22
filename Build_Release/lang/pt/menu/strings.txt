@@ -258,6 +258,8 @@ VIEW: NORMAL = Visão: normal
 VIEW: WIDE = Visão: ampla
 VIEW: WIDER = Visão: mais ampla
 VIEW: WIDEST = Visão: máxima
+VIEW: CLOSEST = Visão: a mais próxima
+VIEW: CLOSE = Visão: próxima
 SMOOTHING: ON = Suavização: sim
 SMOOTHING: OFF = Suavização: não
 ASPECT: WIDESCREEN = Proporção: widescreen
@@ -274,6 +276,7 @@ FONT: RECLAW = Fonte: ReClaw
 RESOLUTION = Resolução
 FULLSCREEN: ON = Tela cheia: sim
 FULLSCREEN: OFF = Tela cheia: não
+TOUCH VISIBILITY = Visibilidade do toque
 SUBTITLES: ON = Legendas: sim
 SUBTITLES: OFF = Legendas: não
 

@@ -19,7 +19,7 @@ param(
     [switch]$Force,
     [switch]$NoLogs,
     [switch]$Setup,
-    [string]$LogRoot = (Join-Path $PSScriptRoot 'logs\claw-switch')
+    [string]$LogRoot = (Join-Path $(if ((Split-Path $PSScriptRoot -Leaf) -eq 'skrypty') { Split-Path $PSScriptRoot } else { $PSScriptRoot }) 'logs\claw-switch')
 )
 
 $ErrorActionPreference = 'Stop'

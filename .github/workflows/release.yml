@@ -1,0 +1,116 @@
+# A ReClaw release from builds that CI has already made: started by hand
+# (Actions > Release > Run workflow). It takes the artifacts of the successful
+# "Native builds" and "ReClaw ports" runs of one commit (default: the head of
+# claw-main) and puts them on a GitHub release - a draft unless asked otherwise,
+# so it can be checked before anyone sees it.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag (e.g. v0.2-alpha)"
+        required: true
+        default: v0.2-alpha
+      title:
+        description: "Release title"
+        required: true
+        default: ReClaw 0.2 alpha
+      branch:
+        description: "Branch whose head is released"
+        required: true
+        default: claw-main
+      notes:
+        description: "Release notes file in the repository"
+        required: true
+        default: docs/release/v0.2-alpha.md
+      draft:
+        description: "Draft (only you see it until you publish it)"
+        type: boolean
+        default: true
+      add_files:
+        description: "Only add/replace these files on the EXISTING release with this tag (e.g. reclaw-3ds*); empty = a new release"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 50
+      - name: Builds of this commit
+        run: |
+          set -e
+          run_of() {
+            gh api "repos/$REPO/actions/workflows/$1/runs?head_sha=$2&per_page=20" \
+              --jq '[.workflow_runs[] | select(.status=="completed")] | first | .id // empty'
+          }
+          # the newest commit of the branch that CI has built (a commit that only
+          # changes docs or workflows starts no builds)
+          SHA=""
+          for c in $(git rev-list --first-parent -n 50 HEAD); do
+            PORTS=$(run_of ports.yml "$c"); SWITCH=$(run_of switch.yml "$c")
+            if [ -n "$PORTS" ] && [ -n "$SWITCH" ]; then SHA=$c; break; fi
+          done
+          [ -n "$SHA" ] || { echo "::error::no finished CI builds on ${{ inputs.branch }} - wait for them"; exit 1; }
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "ports run: $PORTS, switch run: $SWITCH (commit $SHA)"
+          mkdir -p art
+          for a in reclaw-vita reclaw-windows-x86_64 reclaw-3ds reclaw-ps3; do
+            gh run download "$PORTS" -R "$REPO" -n "$a" -D "art/$a"
+          done
+          gh run download "$SWITCH" -R "$REPO" -n reclaw-switch -D art/reclaw-switch
+          find art -type f | sort
+      - name: Release files
+        run: |
+          set -e
+          mkdir -p rel
+          # one file per platform; Switch and 3DS also as a zip of their SD-card
+          # folder (switch/reclaw/..., 3ds/reclaw/... with data/, lang/, movies/)
+          find art/reclaw-switch -name '*.nro' -exec cp {} rel/reclaw-switch.nro \;
+          (cd art/reclaw-switch && zip -qr ../../rel/reclaw-switch-sd.zip .)
+          cp art/reclaw-vita/reclaw.vpk rel/reclaw-vita.vpk
+          if [ -f art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip ]; then
+            cp art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip rel/
+          else
+            (cd art && zip -qr ../rel/reclaw-windows-x86_64.zip reclaw-windows-x86_64)
+          fi
+          find art/reclaw-3ds -name '*.3dsx' -exec cp {} rel/reclaw-3ds.3dsx \;
+          find art/reclaw-3ds -name '*.cia' -exec cp {} rel/reclaw-3ds.cia \;
+          (cd art/reclaw-3ds && zip -qr ../../rel/reclaw-3ds-sd.zip .)
+          for f in art/reclaw-ps3/*.pkg; do
+            case "$(basename "$f")" in
+              *hen*) cp "$f" rel/reclaw-ps3-hen.pkg ;;
+              *) cp "$f" rel/reclaw-ps3.pkg ;;
+            esac
+          done
+          printf '%s\n' "$SHA" > rel/commit.txt
+          ls -l rel
+          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-ps3.pkg; do
+            [ -f "rel/$need" ] || { echo "::error::$need missing"; exit 1; }
+          done
+      - name: Add files to the existing release
+        if: inputs.add_files != ''
+        run: |
+          set -e
+          shopt -s nullglob
+          files=(rel/${{ inputs.add_files }})
+          [ ${#files[@]} -gt 0 ] || { echo "::error::no rel/${{ inputs.add_files }}"; exit 1; }
+          gh release upload "${{ inputs.tag }}" "${files[@]}" -R "$REPO" --clobber
+      - name: Release
+        if: inputs.add_files == ''
+        run: |
+          set -e
+          DRAFT=""; [ "${{ inputs.draft }}" = "true" ] && DRAFT="--draft"
+          gh release create "${{ inputs.tag }}" rel/* -R "$REPO" --target "$SHA" \
+            --title "${{ inputs.title }}" --notes-file "${{ inputs.notes }}" --prerelease $DRAFT

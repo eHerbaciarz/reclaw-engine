@@ -764,7 +764,7 @@ namespace SecondScreen
             {
                 if (p->HasPowerup()) powerup = ToStr(std::max(0, (int)(p->GetRemainingPowerupTime() / 1000))) + " s";
             }
-            if (Race::IsActive()) race = Lang::Tr("Wyścig", "Race");
+            if (Race::IsActive()) race = Race::IsBattle() ? Lang::Tr("Bitwa", "Battle") : Race::IsDuel() ? Lang::Tr("Pojedynek", "Duel") : Lang::Tr("Wyścig", "Race");
         }
         std::string state = level + "|" + health + "|" + lives + "|" + score + "|" + ammo[0] + ammo[1] + ammo[2] +
                             "|" + ToStr(activeAmmo) + "|" + powerup + "|" + race + (g_pBackground ? "b" : "");

@@ -7,7 +7,7 @@ do `claw-main`.
 
 Oznaczenia: **[wspólne]** – zmienia grę na wszystkich platformach;
 **[PC]** – Windows / macOS; **[PS2/DC]** – tylko PS2 i Dreamcast (reszta platform
-bez zmian); **[skrypty]** – tylko skrypty testowe, gra bez zmian.
+bez zmian); **[Android]** – tylko Android; **[skrypty]** – tylko skrypty testowe, gra bez zmian.
 
 Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzucone
 
@@ -15,6 +15,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Tryb „Pojedynek VS”: split screen, pistolety, ruchoma szczelina w murze nad lawą i kolcami, zwycięstwo do 3 rund; pozycja Multiplayer dostępna w menu | — (oczekuje na commit) |
+| [ ] | [wspólne] Lokalny tryb bitwy: dwa Klawy na jednej planszy w split screenie, obrażenia PvP i respawn do utraty żyć | — (oczekuje na commit) |
+| [ ] | [wspólne] Beczki detonują falami zgodnie z czasem zapłonu zamiast wybuchać wszystkie w tym samym kroku fizyki | — (oczekuje na commit) |
 | [ ] | Ruch, drabiny, śmierć i otwarcie poziomu jak w oryginale; własne poziomy | 4c21e6f |
 | [ ] | Kocimiętka i drabina jak w oryginale | d0b512f |
 | [ ] | Noszenie i rzucanie beczek; beczka obraca się nad głową i kręci w locie | db08b6c, ce0b6b0 |
@@ -74,6 +77,11 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Omar: pułapki nie strzelają już przed napisem „Pokonaj Omara”. Poziomy 12 i 14 nie miały szczytów drabin – Claw spadał pod windą na dół sali, prosto pod miotacze ognia; teraz staje na drabinie przy wejściu do walki jak w oryginale. Na drabinach poziomów 12 i 14 można też stać na górze | 89241127 |
 | [ ] | [wspólne] Liany: Spacja znów puszcza linę i Claw skacze (ze strzałką – w jej stronę); od skoku „jak w oryginale” nie dało się zeskoczyć z żadnej liany | 83e8a50e |
 | [ ] | [wspólne] Skok: gdy na szczycie skoku stopy są kilka px pod krawędzią podłogi/liścia, Claw podciąga się na nią jak w oryginale (145 zamiast 134 px). Na liście w sali Katherine da się znów wskoczyć z podłogi | 1a837b7c |
+| [ ] | [wspólne] Drabina: na szczycie Claw nie spada już przez całą drabinę (błąd z 2ed57c71, domyślna fizyka Box2D). Gdyby jednak spadł, trzymana strzałka w górę po 16 px znów łapie drabinę (było: trzeba było ją puścić i wcisnąć jeszcze raz) | 86af145b |
+| [ ] | [wspólne] Nowa fizyka (tiles4/5, build bez Box2D): ze szczytu drabiny da się zejść w bok i spaść – Claw wisiał na 0,4 px pudełka, gdy szczelina obok drabiny była tak szeroka jak on (poziom 1). Stopy na podłogach jednokierunkowych (szczyty drabin, półki, windy) węższe o 5 px z każdej strony, bliżej CLAW.EXE | 1f8c5932 |
+| [ ] | [wspólne] Box2D (domyślna fizyka): ze szczytu drabiny Claw spada w bok z obu stron, jak w oryginale – przy ścianie po lewej zostawał na rogu podeszwy (poziom 1). Tylko szczyty drabin, reszta podłóg bez zmian | 43f960a4 |
+| [ ] | [PS2/DC] Dreamcast znów się linkuje: brakowało SDL_SYS_DetachThread w wątkach KallistiOS portu SDL2 (od nowego KallistiOS ten port wątków jest używany zamiast pthreads) | 5a02e4d2 |
+| [ ] | [skrypty] Testy automatyczne powtarzają się co do linijki (walki z bossami były za każdym razem inne): stałe ziarno losowania w autoplay, drżenie kamery ma własny generator. W grze bez zmian | 646520a0 |
 | [ ] | [PS2/DC] Poprawka kompilacji PS2: listy kodów liter w GameFont (po literach rosyjskich PS2 się nie budowało) | d8362ba2 |
 | [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
@@ -171,6 +179,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Opcje → Grafika: pozycje nie zachodzą już na siebie (9 rzędów co 34 px od 162, tytuł wyżej; wcześniej ściskane do 25 px); Opcje → Język: rzędy co 42 px przez auto-układ; auto-układ nigdy nie daje rzędów bliżej niż 32 px | c0490015 |
 | [ ] | Język interfejsu bez „Rosyjski alternatywny” (wygląda tak samo jak rosyjski); zapisane `ru-alt` działa jak `ru`; „Jak gra” przy wydaniu Alternative dalej bierze jego nazwy | 99b5cd20 |
 | [ ] | „Russian Alternative” → „Russian Bootleg” (PL: Rosyjski bootleg), kod `ru-alt` → `ru-bootleg`: foldery `data/ru-bootleg/`, `movies/RU-BOOTLEG/`, `lang/ru-bootleg/`; stare `data/ru-alt/`, `movies/RU-ALT/` i zapisane `ru-alt` w ustawieniach dalej działają | 060f4fc6 |
+| [ ] | Windows: proces to ReClaw.exe z ikoną ReClaw i opisem „ReClaw” w Menedżerze zadań (build CI robił openclaw.exe bez ikony i bez opisu, przemianowany tylko w paczce) | 48a6d934 |
 | [ ] | Opcje → Język: na razie ukryte „Język gry” i „Język napisów” (pozycje w MENU.xml zakomentowane, kod został – wrócą później); zostają Język interfejsu i Język filmów | 277ce3c3 |
 | [ ] | Na razie ukryte: Odtwórz film → pierwsza pozycja (film 1, w polskim wydaniu obrazek „Wybór scen”; reszta listy przesunięta o rząd w górę) i Opcje → Poziom trudności (zostaje ten zapisany w `port_settings.txt`, `difficulty=`); pozycje w MENU.xml zakomentowane | 8e09d7bf |
 | [ ] | Odtwórz film w foncie ReClaw: nazwy filmów jak na obrazkach wydań, bez numerów (PL: Wstęp, Ucieczka, Z lasu, Tawerna, Pościg, Znowu razem, Wyspa tygrysów, Spotykamy się znowu, Ceremonia; EN/JP, DE, ES, PT, RU Alternative z ich obrazków; RU – Russobit; FR/IT przetłumaczone z angielskich) | 6b6679aa |
@@ -182,6 +191,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Ekrany-listy (Rozdzielczość, listy języków, Kody…) we wszystkich 3 fontach: ReClaw – czcionką ReClaw jak menu, Cieniowany – z cieniem, Klasyczny – bez cienia (wcześniej zawsze litery gry, a pozycje listy zawsze z cieniem) | 1c1e432c |
 | [ ] | **Tylko claw-experimental:** Rozdzielczość znowu widoczna (menu główne i pauzy) i zapisana działa przy starcie; na claw-main i claw-main-test ten commit jest cofnięty (tam dalej ukryta) | 2293327c |
 | [ ] | PC: widok normalny (Przybliżenie 100%) pokazuje 480 wierszy planszy jak oryginał na 640x480 – w oknie 1281x720 skala 1,5 (było 1: 720 wierszy, plansza bardzo oddalona); HUD odpowiednio większy; `<Scale>` w config.xml liczy się od tego; RECLAW_WINDOW bez zmian | ab4b2dd3 |
+| [ ] | [wspólne] Prawy analog działa jak mysz: rusza kursorem-szablą w menu i na ekranach-listach, wciśnięcie (R3) = lewy przycisk myszy; wszystkie platformy z prawym analogiem i przeglądarka. New 3DS: C-stick (nie da się go wcisnąć), PS Vita: brak R3 – wskazaną pozycję zatwierdza zwykły przycisk (A / ✕) | a1b7763b |
 
 ## Windows / macOS [PC]
 
@@ -196,6 +206,15 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Wygładzanie działa też w menu (tła i przyciski PCX/PNG) | e868154 |
 | [ ] | Opcje > Grafika > Pełny ekran wł./wył. działa (zapamiętany); bez awarii przy wyjściu z gry po wygładzaniu menu | 7d212ad, bddc120 |
 | [x] | libwap: IO.h → WapIO.h (kompilacja na Windows) – **w claw-main-test** (9976b6c) | 2741c1b |
+
+## Android [Android]
+
+| Status | Zmiana | Commity |
+|---|---|---|
+| [ ] | Przybliżenie / oddalenie planszy jak na PC: Opcje → Grafika → Widok (menu pauzy), lupy − / + na ekranie, klawisze + / − klawiatury; dodatkowo widoki bliższe niż oryginał: 120 % i 140 %. Obraz gry rysowany w 720 liniach (było 480), wygładzanie do wyboru w Grafice (domyślnie włączone, jak na Switchu) | a0e3b492 |
+| [ ] | Ikony sterowania dotykowego: miecz = zbliżenie Clawa w pełnym pchnięciu szablą (klatka 27 z CLAW.REZ, wygładzona i z obrysem; wcześniej klatka, na której szabli prawie nie było widać); zmiana broni = broń w ręku (pistolet, magia, dynamit – wycięte z HUD) między dwiema strzałkami | a0e3b492, 94867e95, 014e7272 |
+| [ ] | Opcje → Grafika: suwak „Widoczność dotyku” (0–100 % co 10, obok przycisk-próbka); przy 0 % przyciski niewidoczne, ale działają | a0e3b492 |
+| [ ] | [PC] + / − na pełnym ekranie zmienia widok od razu (skala nie trafiała do obrazu pełnego ekranu) | a0e3b492 |
 
 ## PS2 i Dreamcast [PS2/DC]
 
@@ -256,6 +275,7 @@ więc warto je sprawdzić także na PC/Switchu.
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [skrypty] Po przeniesieniu folderu z testami ReClaw znów się uruchamia: martwe dowiązania `data\pl\Assets` i `Custom` są tworzone od nowa, atrapa CLAW.REZ z CrazyHooka (poniżej 1 MB) jest usuwana też z `data` i z folderu obok ReClaw.exe; gdy danych gry nie ma, skrypt mówi to wprost | 4fb87b10 |
 | [ ] | Comparision-newphysics.bat: build experimental z nową fizyką (kafelki) obok CrazyHooka, z nagrywaniem przycisków (`builds\reclaw-windows\experimental\save\rec_*.txt`); także klawisze z lustra | 31a3d47d |
 | [ ] | Nagrywanie przycisków w poziomach (`<RecordInput>1</RecordInput>`: `save/rec_*.txt`, na PS2 linie `[rec]` w logu → `scripts/rec_from_log.py`) i tester fizyki u mnie (`scripts/physics_test.py`, `tests/physics/`) – porównuje Box2D z kafelkami i odtwarza nagrania MK | 6075dae7, 1f7ea1bd, 65716c4a |
 | [ ] | Skrypty Windows: gdy nowszy build jeszcze się buduje – pytanie (20 s, domyślnie czekaj) i czekanie na niego zamiast uruchamiania starej paczki; „ostatnia gotowa” zamiast „najnowsza” | 12ae04f, e14c61c |
@@ -266,3 +286,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | Skrypty: oryginał z builds\crazyhook-windows, ps-test → ps2-test | c6798a7 |
 | [ ] | Skrypty: paczka Windows szukana w buildach danej gałęzi (wcześniej starsze gałęzie ginęły za 50 najnowszymi paczkami); komunikat, gdy Windows się nie zbudował | f235370 |
 | [ ] | Nowy zestaw skryptów testowych (main / main-test / experimental, Switch / PS2 / Dreamcast) i gałęzie claw-main-test, claw-switch, claw-dreamcast | 3f5ab16, 328a568 |
+| [ ] | Porządek w folderze testów: na wierzchu tylko pliki .bat, a .ps1 i .py w podfolderze `skrypty\` (`builds\` i `logs\` bez zmian) | af9bda84 |
+| [ ] | `reclaw-windows.ps1`: paczki Windows od 242344a4 nie rozpakowywały się („W paczce nie ma ReClaw.exe”) – działa nowy i stary układ paczki | af9bda84 |
+| [ ] | `test_dreamcast.ps1`: włącza log we Flycaście także wtedy, gdy ustawienia nie ma jeszcze w emu.cfg; log brany z `data\flycast.log` | af9bda84 |
+| [ ] | `test_ps2.ps1`: nie kopiuje już starego reclaw.log z wcześniejszej sesji (log gry jest w emulog.txt) | af9bda84 |

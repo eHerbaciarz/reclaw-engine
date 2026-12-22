@@ -1,0 +1,259 @@
+# El Puerto from spawn, assisted noBox run with health recovery and temporary invulnerability.
+# RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
+wait 2000
+level 5
+waitplay
+@20 cmd godhits
+@40 cmd invulnerable
+@50 log 50
+@55 down Right
+@125 tap Space 400
+@180 tap Space 400
+@235 tap Space 400
+@290 tap Space 400
+@345 tap Space 400
+
+# Climb the freestanding ladder above the water (tile 516).
+@435 down Up
+@438 up Right
+@440 tap Space 400
+@530 up Up
+@540 down Right
+@541 tap Space 400
+@593 tap Space 400
+@675 up Right
+@723 down Right
+@733 tap Space 400
+@787 tap Space 400
+@841 tap Space 400
+@895 tap Space 400
+@949 tap Space 400
+@1003 tap Space 400
+@1057 tap Space 400
+@1111 tap Space 400
+@1165 tap Space 400
+@1219 tap Space 400
+@1273 tap Space 400
+
+# Grab the ladder to the rooftops.
+@1280 down Up
+@1302 up Right
+@1385 up Up
+@1395 down Right
+@1427 tap Space 400
+@1478 tap Space 400
+@1484 down Up
+@1495 up Right
+@1580 up Up
+@1585 cmd invulnerable
+@1590 down Right
+@1591 tap Space 400
+@1644 tap Space 400
+
+# Wait before jumping back left.
+@1666 up Right
+@1687 tap Space 400
+@1850 down Left
+@1851 tap Space 400
+@1886 up Left
+@1897 tap Space 400
+@1948 down Right
+@1949 tap Space 400
+@1984 up Right
+@2000 down Right
+@2001 tap Space 400
+@2043 up Right
+@2090 down Right
+@2091 tap Space 400
+@2145 tap Space 400
+@2200 tap Space 400
+@2255 tap Space 400
+@2310 tap Space 400
+@2365 tap Space 400
+@2420 tap Space 400
+@2475 tap Space 400
+@2530 tap Space 400
+@2585 tap Space 400
+@2640 tap Space 400
+@2695 tap Space 400
+@2750 tap Space 400
+@2805 tap Space 400
+@2860 tap Space 400
+@2915 tap Space 400
+@2970 tap Space 400
+
+# Transfer between the two ladders.
+@2980 down Up
+@2997 up Right
+@3110 up Up
+@3115 cmd invulnerable
+@3185 down Left
+@3186 tap Space 400
+@3220 up Left
+@3240 down Left
+@3241 tap Space 400
+@3260 down Up
+@3276 up Left
+@3370 up Up
+@3380 down Right
+@3381 tap Space 400
+@3402 up Right
+@3418 down Right
+@3419 tap Space 400
+@3454 up Right
+@3470 down Right
+@3471 tap Space 400
+@3526 tap Space 400
+@3581 tap Space 400
+@3636 tap Space 400
+@3691 tap Space 400
+@3746 tap Space 400
+@3801 tap Space 400
+@3856 tap Space 400
+@3911 tap Space 400
+@3966 tap Space 400
+@4021 tap Space 400
+@4076 tap Space 400
+@4131 tap Space 400
+@4186 tap Space 400
+@4330 cmd invulnerable
+@4340 tap Space 400
+@4395 tap Space 400
+@4450 tap Space 400
+@4505 tap Space 400
+@4560 tap Space 400
+@4615 tap Space 400
+
+# Wait for the second peg over the water.
+@4659 up Right
+@4676 down Right
+@4677 tap Space 400
+@4719 up Right
+@4730 down Right
+@4731 tap Space 400
+@4779 up Right
+@4795 down Up
+@4796 tap Space 400
+@4940 up Up
+@4950 down Right
+@4951 tap Space 400
+@4987 up Right
+@5003 down Right
+@5004 tap Space 400
+@5043 up Right
+@5057 down Right
+@5058 tap Space 400
+@5109 up Right
+@5120 down Up
+@5121 tap Space 400
+@5240 up Up
+@5245 cmd invulnerable
+
+# Double back to the higher roof.
+@5250 down Left
+@5251 tap Space 400
+@5345 tap Space 400
+@5355 down Up
+@5379 up Left
+@5480 up Up
+@5490 down Right
+@5491 tap Space 400
+@5581 tap Space 400
+@5650 tap Space 400
+
+# Let the stacked planks break.
+@5705 up Right
+@5930 down Right
+@6010 tap Space 400
+@6065 tap Space 400
+@6120 tap Space 400
+@6175 tap Space 400
+@6230 tap Space 400
+@6285 tap Space 400
+@6340 tap Space 400
+@6395 tap Space 400
+@6450 tap Space 400
+@6505 tap Space 400
+@6578 tap Space 400
+@6630 tap Space 400
+@6683 tap Space 400
+@6708 cmd invulnerable
+
+# Use a running jump, then climb the timed pegs.
+@6780 tap Space 400
+@6788 up Right
+@6821 tap Space 400
+@6863 tap Space 400
+@6905 tap Space 400
+@6954 tap Space 400
+@7005 tap Space 400
+@7058 tap Space 400
+@7111 tap Space 400
+@7150 down Right
+@7151 tap Space 400
+@7172 up Right
+@7190 down Right
+@7191 tap Space 400
+@7244 tap Space 400
+@7297 tap Space 400
+@7350 tap Space 400
+@7403 tap Space 400
+@7456 tap Space 400
+@7509 tap Space 400
+@7539 up Right
+
+# Climb to the roof and take the moving lift.
+@7540 down Up
+@7595 up Up
+@7596 down Right
+@7701 tap Space 400
+@7755 tap Space 400
+
+# Cross to the next stack of timed pegs.
+@7835 tap Space 400
+@7890 tap Space 400
+@7908 up Right
+@7931 tap Space 400
+@7972 tap Space 400
+@8005 down Left
+@8010 tap Space 400
+@8043 up Left
+@8052 down Left
+@8053 tap Space 400
+@8102 up Left
+@8104 down Right
+@8105 tap Space 400
+@8158 tap Space 400
+@8211 tap Space 400
+@8264 tap Space 400
+@8300 cmd invulnerable
+
+# Drop through the first stack of planks.
+@8305 up Right
+@8575 down Right
+@8759 tap Space 400
+
+# Climb straight up before jumping right to the last peg.
+@8802 up Right
+@8803 tap Space 400
+@8839 tap Space 400
+@8875 tap Space 400
+@8913 tap Space 400
+@8945 down Right
+@8946 tap Space 400
+@8993 tap Space 400
+@9047 tap Space 400
+@9101 tap Space 400
+@9155 tap Space 400
+
+# Wait for the fourth plank to break.
+@9178 up Right
+@9420 down Right
+
+# Jump off the last plank before it gives way.
+@9468 tap Space 400
+@9520 tap Space 400
+@9575 tap Space 400
+@9655 tap Space 400
+@9700 up Right
+@10100 quit

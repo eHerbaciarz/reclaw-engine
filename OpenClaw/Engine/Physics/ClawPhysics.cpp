@@ -2307,6 +2307,10 @@ namespace
     }
     const float kTouch = 0.76f;       // px: tiles nearer than this touch
     const float kOneWayCatch = 3.75f; // px: a sole this far below a one-way top still counts as on it
+    // px: tiles4/5, Claw's feet on a one-way top are this much narrower a side than his
+    // 40 px box (CLAW.EXE's body is 32 px wide, Box2D's sole has bevelled corners). With
+    // the whole box he hung on a ladder's top beside a gap as wide as himself (level 1).
+    const float kFootInset = 5.0f;
     // Box2D's listener (PhysicsContactListener PreSolve) keeps a one-way contact while the
     // sole is above the platform's centre + 0.45 m: a body that sank into it (a deep step,
     // a teleport, an elevator rising into it) is pushed back on top, not let through
@@ -2339,6 +2343,89 @@ namespace
         return PxBox{ a.lowerBound.x * METERS_TO_PIXELS, a.lowerBound.y * METERS_TO_PIXELS,
                       a.upperBound.x * METERS_TO_PIXELS, a.upperBound.y * METERS_TO_PIXELS };
     }
+}
+
+// Finish a climb against the actual one-way ladder cap, not the top of
+// the ladder sensor. The cap and the actor's collision shape may have offsets.
+bool ClawPhysics::VTryStandOnLadderTop(uint32_t actorId, float ladderTopY)
+{
+    b2Body* body = FindBox2DBody(actorId);
+    if (!body || m_pWorld->IsLocked() || !body->IsActive()) return false;
+    const b2Vec2 pos = body->GetPosition();
+    const float x = pos.x * METERS_TO_PIXELS;
+    const float y = pos.y * METERS_TO_PIXELS;
+
+    // Use current solid shape geometry (not swept broad-phase AABBs or sensors).
+    float sole = -FLT_MAX;
+    for (b2Fixture* f = body->GetFixtureList(); f; f = f->GetNext())
+    {
+        if (f->IsSensor() || !(f->GetFilterData().maskBits & CollisionFlag_Ground)) continue;
+        sole = std::max(sole, FixtureBox(f, body->GetTransform()).b);
+    }
+    const auto lite = m_Lite.find(body);
+    if (lite != m_Lite.end() && (lite->second.mask & CollisionFlag_Ground))
+        sole = std::max(sole, y + lite->second.b);
+    if (sole == -FLT_MAX) return false;
+
+    // Caps are placed from level metadata, not necessarily at the sensor edge.
+    // Only consider a cap on this ladder, within a tile of its sensor top,
+    // and only when the feet have actually reached its surface.
+    const float kCapRange = 64.0f;
+    const float kAboveCap = 16.0f;
+    if (sole > ladderTopY + kCapRange + kOneWayCatch ||
+        sole < ladderTopY - kCapRange - kAboveCap) return false;
+    struct Query : b2QueryCallback
+    {
+        std::vector<b2Fixture*> fixtures;
+        bool ReportFixture(b2Fixture* f) override
+        {
+            if (f->GetUserData() == (void*)FixtureType_TopLadderGround)
+                fixtures.push_back(f);
+            return true;
+        }
+    } query;
+    b2AABB area;
+    area.lowerBound = PixelsToMeters(b2Vec2(x - 1.0f, sole - kOneWayCatch - 1.0f));
+    area.upperBound = PixelsToMeters(b2Vec2(x + 1.0f, sole + kAboveCap + 1.0f));
+    m_pWorld->QueryAABB(&query, area);
+
+    float capY = 0.0f;
+    float best = FLT_MAX;
+    for (b2Fixture* f : query.fixtures)
+    {
+        if (!f->GetBody()->IsActive() || f->IsSensor()) continue;
+        const PxBox cap = FixtureBox(f, f->GetBody()->GetTransform());
+        const float skin = f->GetShape()->m_radius * METERS_TO_PIXELS;
+        const float top = cap.t + skin;
+        if (x <= cap.l + skin || x >= cap.r - skin) continue;
+        if (fabs(top - ladderTopY) > kCapRange) continue;
+        if (sole > top + kOneWayCatch || sole < top - kAboveCap) continue;
+        const float distance = fabs(top - sole);
+        if (distance < best)
+        {
+            best = distance;
+            capY = top;
+        }
+    }
+    if (best == FLT_MAX) return false;
+
+    auto controller = m_Ctrl.find(body);
+    // Place the physical sole just above the cap so one-way collision catches
+    // it on the next step. Restore the persistent tiles4/5 contact BEFORE
+    // gravity can act; Box2D will resolve its real contact on the next step.
+    // With Box2D fixtures (box2d, tiles..tiles3) the cap's contact was switched
+    // off while he climbed through it, and only a NEW touch switches it on again
+    // (BeginContact; b2Contact::Update here does not re-enable it). Polygons
+    // touch up to 2 * b2_polygonRadius (1.5 px) apart, so he has to be put
+    // farther than that above the cap: the old contact ends and he lands on it.
+    // `sole` already holds one radius. Closer, he fell through the whole ladder.
+    const float gap = controller != m_Ctrl.end() ? TileGap() : b2_polygonRadius * METERS_TO_PIXELS + 0.5f;
+    const float dy = capY - gap - sole;
+    body->SetTransform(pos + PixelsToMeters(b2Vec2(0.0f, dy)), body->GetAngle());
+    body->SetLinearVelocity(b2Vec2(0.0f, 0.0f));
+    body->SetAwake(true);
+    if (controller != m_Ctrl.end()) controller->second.top.SetEnabled(true);
+    return true;
 }
 
 void ClawPhysics::RefreshLiteLists()
@@ -2566,12 +2653,14 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         // CLAW.EXE: Claw lands on a one-way top only from above it (a teleport that
         // puts his feet 12 px into the L14 elevator lets him fall through); the deep
         // catch is kept for the other bodies (crates the level puts into platforms)
+        const float foot = pCtrl ? kFootInset : 0.0f;
         auto oneWayDeepestFor = [&](float t, float b) { return pCtrl ? t + kOneWayCatch : oneWayDeepest(t, b); };
         if (dy != 0.0f)
         {
             m_TileWorld.Query(nl - 1, std::min(s.t, s.t + dy), nr + 1, std::max(s.b, s.b + dy), [&](const TileWorld::Rect& rc) {
                 if (!(rc.category & mask)) return;
-                if (rc.l >= nr - eps || rc.r <= nl + eps) return;            // not above / below it
+                const float in = rc.type == TileWorld::Ground ? foot : 0.0f;
+                if (rc.l >= nr - in - eps || rc.r <= nl + in + eps) return;  // not above / below it
                 if (dy > 0)
                 {
                     const float deepest = rc.type == TileWorld::Ground ? oneWayDeepestFor(rc.t, rc.b) : rc.t + eps;
@@ -2588,7 +2677,8 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             });
             for (const PlatRect& rc : plats)
             {
-                if (rc.dy != 0.0f || rc.l >= nr - eps || rc.r <= nl + eps) continue;
+                const float in = rc.oneWay ? foot : 0.0f;
+                if (rc.dy != 0.0f || rc.l >= nr - in - eps || rc.r <= nl + in + eps) continue;
                 if (dy > 0)
                 {
                     const float deepest = rc.oneWay ? oneWayDeepestFor(rc.t, rc.b) : rc.t + eps;
@@ -2614,7 +2704,8 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             if (dy > 0 && lift < -0.5f) my = std::max(lift, -0.2f * METERS_TO_PIXELS);
             for (const PlatRect& rc : plats)
             {
-                if (rc.dy == 0.0f || rc.l >= nr - eps || rc.r <= nl + eps) continue;
+                const float in = rc.oneWay ? foot : 0.0f;
+                if (rc.dy == 0.0f || rc.l >= nr - in - eps || rc.r <= nl + in + eps) continue;
                 // an elevator that moved this step: by where its top was at the start of
                 // the step - one going up into a falling body (or past a rising one)
                 // still catches it and lifts it, as Box2D's contact does
@@ -2772,6 +2863,7 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                         continue;
                     }
                     if (pBody->GetLinearVelocity().y <= -2.0f) continue;
+                    if (rc.oneWay && (rc.l >= nb.r - kFootInset - eps || rc.r <= nb.l + kFootInset + eps)) continue;
                     if (nb.b >= rc.t - gap - kTouch && nb.b <= rc.t + kOneWayCatch)
                     {
                         ground.push_back(rc.pFixture);
@@ -2805,7 +2897,8 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         const PxBox nb{ box.l + cx, box.t + cy, box.r + cx, box.b + cy };
         m_TileWorld.Query(nb.l, nb.b - kOneWayCatch, nb.r, nb.b + kTouch, [&](const TileWorld::Rect& rc) {
             if (rc.type != TileWorld::Ground) return;
-            if (rc.l >= nb.r - eps || rc.r <= nb.l + eps) return;
+            const float in = pCtrl ? kFootInset : 0.0f;
+            if (rc.l >= nb.r - in - eps || rc.r <= nb.l + in + eps) return;
             if (nb.b >= rc.t - gap - kTouch && nb.b <= rc.t + kOneWayCatch) now |= TileContact_OneWay;
         });
     }

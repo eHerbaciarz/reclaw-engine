@@ -45,6 +45,7 @@
 #include "Subtitles.h"
 #include "CheatCode.h"
 #include "../Platform/Platform.h"
+#include "../Platform/Input/PadMouse.h"
 #include "../Util/Watchdog.h"
 #include "../Race/RaceLobby.h"
 #include "../Scene/HUDSceneNode.h"
@@ -128,6 +129,22 @@ namespace BossTitle
         for (const auto& b : BossModes::Bosses()) if (b.level == level) name = b.name;
         if (name.empty()) return;
         g_Lines[0] = Lang::Tr("Pokonaj", "Defeat");
+        // Polish intro names take the accusative after "Pokonaj". In other
+        // languages keep the boss's listed name; English names are indeclinable.
+        if (Lang::Code() == "pl")
+        {
+            switch (level)
+            {
+                case 2: name = "Le Rauxe'a"; break;
+                case 4: name = "Katherine"; break;
+                case 6: name = "Wolvingtona"; break;
+                case 8: name = "Gabriela"; break;
+                case 10: name = "Marrowa"; break;
+                case 12: name = "Aquatisa"; break;
+                case 13: name = "Red Taila"; break;
+                case 14: name = "Omara"; break;
+            }
+        }
         g_Lines[1] = name;
         for (int i = 0; i < 2; ++i)
         {
@@ -324,8 +341,8 @@ void HumanView::VOnRender(uint32 msDiff)
             if (!g_pApp->WasLastInputMouse()) showCursor = false;
     #endif
     #if defined(__ANDROID__)
-            // A touch screen has no hovering pointer.
-            showCursor = false;
+            // A touch screen has no hovering pointer (a pad's right stick has).
+            if (!PadMouse::Active()) showCursor = false;
     #endif
             if (showCursor && !m_CursorFrames.empty())
             {
@@ -2184,10 +2201,21 @@ void HumanView::EnableSplitScreen(uint32 secondActorId)
         LOG_ERROR("Split screen: player 2 has no scene node");
         return;
     }
+    // Rebind both cameras explicitly when split-screen starts. The primary
+    // camera may still have a target from the level-loading/menu transition.
+    shared_ptr<SceneNode> pFirstNode = m_pScene ? static_pointer_cast<SceneNode>(m_pScene->FindActor(m_ActorId)) : nullptr;
+    if (pFirstNode) m_pCamera->SetTarget(pFirstNode);
     Point window = g_pApp->GetWindowSize();
     m_pCamera->SetSize((uint32)(window.x / 2), (uint32)window.y);
     m_pCamera2.reset(new CameraNode(m_pCamera->GetPosition(), (uint32)(window.x / 2), (uint32)window.y));
     m_pCamera2->SetTarget(pNode);
+    if (Race::IsDuel())
+    {
+        // Keep both Captains visible near the outer edge of their viewport;
+        // the arena wall then sits in the middle of each split view.
+        m_pCamera->SetCameraOffset(75, -80);
+        m_pCamera2->SetCameraOffset(-75, -80);
+    }
     m_SecondActorId = secondActorId;
     VCreateSecondController(secondActorId);
     if (m_pHUD) m_pHUD->VSetVisible(false);
@@ -2205,6 +2233,7 @@ void HumanView::DisableSplitScreen()
     m_pGamepadHandler2.reset();
     m_pCamera2.reset();
     m_SecondActorId = 0;
+    m_pCamera->SetCameraOffset(0, 0);
     Point window = g_pApp->GetWindowSize();
     m_pCamera->SetSize((uint32)window.x, (uint32)window.y);
     if (m_pHUD) m_pHUD->VSetVisible(true);
@@ -2278,14 +2307,19 @@ void HumanView::RenderSplitScene(SDL_Renderer* pRenderer)
     int halfW = fullW / 2;
     SDL_Rect views[2] = { { 0, 0, halfW, fullH }, { halfW, 0, fullW - halfW, fullH } };
     shared_ptr<CameraNode> cameras[2] = { m_pCamera, m_pCamera2 };
+    const uint32 actorIds[2] = { m_ActorId, m_SecondActorId };
 
     for (int i = 0; i < 2; ++i)
     {
         SDL_RenderSetViewport(pRenderer, &views[i]);
+        // Keep each viewport tied to its own player's scene node. This also
+        // repairs stale targets if the view was rebound during level loading.
+        shared_ptr<SceneNode> pTarget = static_pointer_cast<SceneNode>(m_pScene->FindActor(actorIds[i]));
+        if (pTarget) cameras[i]->SetTarget(pTarget);
         m_pScene->SetCamera(cameras[i]);
         m_pScene->OnRender();
         SDL_Rect local = { 0, 0, views[i].w, views[i].h };
-        Minimap::Render(pRenderer, local, i == 0 ? m_ActorId : m_SecondActorId);
+        if (!Race::IsDuel()) Minimap::Render(pRenderer, local, i == 0 ? m_ActorId : m_SecondActorId);
         Race::RenderOverlay(pRenderer, i, local);
     }
     SDL_RenderSetViewport(pRenderer, NULL);

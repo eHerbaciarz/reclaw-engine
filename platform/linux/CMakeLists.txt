@@ -50,4 +50,8 @@ if (WIN32)
     # after it on the link line.
     set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} -L${MINGW_PREFIX}/lib -lpng16 -lz")
     target_link_options(openclaw PRIVATE -static-libgcc -static-libstdc++ -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic)
+    # ReClaw.exe with the ReClaw icon and version info (Task Manager, Explorer)
+    enable_language(RC)
+    target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../windows/reclaw.rc")
+    set_target_properties(openclaw PROPERTIES OUTPUT_NAME "ReClaw")
 endif()

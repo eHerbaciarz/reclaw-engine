@@ -183,21 +183,15 @@ void BossStagerTriggerComponent::VUpdate(uint32 msDiff)
 
             m_pPopupTitleActor = pPopup.get();
 
-            // The level's own "Defeat <boss>" picture. Some CLAW.REZ editions
-            // (or a level without PopupTitleImageSet) have none: then the
-            // same two lines are drawn in the game's own letters instead.
+            // Use the translated title rendered in the game's own letters.
+            // The level picture is baked into the game data and may only have
+            // the English wording, so keep its actor for the original motion
+            // and timing but hide its image.
             ActorRenderComponent* pPopupRender = pPopup->GetRawComponent<ActorRenderComponent>();
-            if (!pPopupRender || pPopupRender->GetImagesCount() == 0)
-            {
-                int level = g_pApp->GetGameLogic()->GetCurrentLevelData() ?
-                    g_pApp->GetGameLogic()->GetCurrentLevelData()->GetLevelNumber() : 0;
-                LOG_WARNING("Boss stager: no picture in " + m_PopupTitleImageSet + ", drawing the boss title in game letters");
-                BossTitle::Start(level);
-            }
-            else
-            {
-                LOG("Boss stager: popup " + m_PopupTitleImageSet + " (" + ToStr((int)pPopupRender->GetImagesCount()) + " picture(s))");
-            }
+            if (pPopupRender) pPopupRender->SetVisible(false);
+            int level = g_pApp->GetGameLogic()->GetCurrentLevelData() ?
+                g_pApp->GetGameLogic()->GetCurrentLevelData()->GetLevelNumber() : 0;
+            BossTitle::Start(level);
             
             SoundInfo sound("/GAME/SOUNDS/SDPT1.WAV");
             IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(sound)));
