@@ -1,7 +1,9 @@
 #include "TouchIcons.h"
+#include "../Graphics2D/PixelFilters.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace
 {
@@ -146,5 +148,136 @@ namespace TouchIcons
             }
         }
         return out;
+    }
+
+    // A game picture made into a button's: edges smoothed, turned by `turn`
+    // (radians, counterclockwise), the point centreX, centreY in the middle and
+    // `half` of the picture's pixels to each side of it, outlined, cut to a circle.
+    static std::vector<uint8_t> Compose(const uint32_t* argb, int w, int h, int size,
+                                        float centreX, float centreY, float half, float turn)
+    {
+        std::vector<uint8_t> out((size_t)size * size * 4, 0);
+
+        // 4 times bigger, with smooth edges
+        std::vector<uint32_t> twice, big;
+        PixelFilters::Upscale2x(PixelFilters::Xbr2x, argb, w, h, twice);
+        PixelFilters::Upscale2x(PixelFilters::Xbr2x, twice.data(), w * 2, h * 2, big);
+        const int bw = w * 4, bh = h * 4;
+
+        half *= 4.0f;
+        const float ca = std::cos(turn), sa = std::sin(turn);
+
+        // premultiplied, 3x3 samples a pixel
+        std::vector<float> px((size_t)size * size * 4, 0.0f);
+        const int kSub = 3;
+        for (int y = 0; y < size; ++y)
+        {
+            for (int x = 0; x < size; ++x)
+            {
+                float* p = &px[((size_t)y * size + x) * 4];
+                for (int s = 0; s < kSub * kSub; ++s)
+                {
+                    const float dx = ((x + (s % kSub + 0.5f) / kSub) / size * 2.0f - 1.0f) * half;
+                    const float dy = ((y + (s / kSub + 0.5f) / kSub) / size * 2.0f - 1.0f) * half;
+                    const int sx = (int)std::floor(centreX * 4.0f + dx * ca - dy * sa);
+                    const int sy = (int)std::floor(centreY * 4.0f + dx * sa + dy * ca);
+                    if (sx < 0 || sy < 0 || sx >= bw || sy >= bh) continue;
+                    const uint32_t c = big[(size_t)sy * bw + sx];
+                    const float a = (c >> 24) / 255.0f / (kSub * kSub);
+                    p[0] += ((c >> 16) & 255) * a;
+                    p[1] += ((c >> 8) & 255) * a;
+                    p[2] += (c & 255) * a;
+                    p[3] += a;
+                }
+            }
+        }
+
+        const int rim = std::max(1, size / 80);      // the dark outline's width
+        for (int y = 0; y < size; ++y)
+        {
+            for (int x = 0; x < size; ++x)
+            {
+                float edge = 0.0f;
+                for (int oy = -rim; oy <= rim; ++oy)
+                    for (int ox = -rim; ox <= rim; ++ox)
+                    {
+                        if (ox * ox + oy * oy > rim * rim + 1) continue;
+                        const int nx = x + ox, ny = y + oy;
+                        if (nx >= 0 && ny >= 0 && nx < size && ny < size) edge = std::max(edge, px[((size_t)ny * size + nx) * 4 + 3]);
+                    }
+                const float r = std::hypot(x + 0.5f - size / 2.0f, y + 0.5f - size / 2.0f);
+                const float circle = std::min(1.0f, std::max(0.0f, size / 2.0f - r));
+                const float* p = &px[((size_t)y * size + x) * 4];
+                const float a = p[3] + edge * (1.0f - p[3]);
+                if (a <= 0.0f || circle <= 0.0f) continue;
+                const float under = edge * (1.0f - p[3]);
+                uint8_t* q = &out[((size_t)y * size + x) * 4];
+                q[0] = (uint8_t)std::min(255.0f, (p[0] + 24 * under) / a);
+                q[1] = (uint8_t)std::min(255.0f, (p[1] + 14 * under) / a);
+                q[2] = (uint8_t)std::min(255.0f, (p[2] + 8 * under) / a);
+                q[3] = (uint8_t)(255.0f * std::min(1.0f, a) * circle);
+            }
+        }
+        return out;
+    }
+
+    std::vector<uint8_t> CloseUp(const uint32_t* argb, int w, int h, int size)
+    {
+        if (!argb || w <= 0 || h <= 0) return std::vector<uint8_t>((size_t)size * size * 4, 0);
+        // round Claw's shoulder, about 3/4 of the frame's width
+        return Compose(argb, w, h, size, w * 0.62f, h * 0.36f, w * 0.386f, 28.0f / 57.29578f);
+    }
+
+    std::vector<uint8_t> Weapon(const uint32_t* argb, int w, int h, int size)
+    {
+        std::vector<uint8_t> none((size_t)size * size * 4, 0);
+        if (!argb || w <= 0 || h <= 0) return none;
+        std::vector<uint32_t> px(argb, argb + (size_t)w * h);
+
+        // The yellow plate for the number: its three colours (face, light and
+        // dark rim), as far as they can be reached from the picture's edges - the
+        // weapons have a black line round them. (See-through pixels: alpha 0 or 1.)
+        std::vector<int> todo;
+        auto plate = [&](int i)
+        {
+            if ((px[i] >> 24) < 128) return true;
+            const int cr = (px[i] >> 16) & 255, cg = (px[i] >> 8) & 255, cb = px[i] & 255;
+            static const int kPlate[3][3] = { { 243, 195, 77 }, { 253, 253, 174 }, { 85, 57, 19 } };
+            for (const int* c : kPlate)
+                if (std::abs(cr - c[0]) + std::abs(cg - c[1]) + std::abs(cb - c[2]) < 24) return true;
+            return false;
+        };
+        std::vector<uint8_t> seen((size_t)w * h, 0);
+        auto visit = [&](int x, int y)
+        {
+            if (x < 0 || y < 0 || x >= w || y >= h) return;
+            const int i = y * w + x;
+            if (seen[i] || !plate(i)) return;
+            seen[i] = 1;
+            todo.push_back(i);
+        };
+        for (int x = 0; x < w; ++x) { visit(x, 0); visit(x, h - 1); }
+        for (int y = 0; y < h; ++y) { visit(0, y); visit(w - 1, y); }
+        while (!todo.empty())
+        {
+            const int i = todo.back(), x = i % w, y = i / w;
+            todo.pop_back();
+            px[i] = 0;
+            visit(x - 1, y); visit(x + 1, y); visit(x, y - 1); visit(x, y + 1);
+        }
+
+        // what is left (nothing of the weapons is in the left third)
+        int x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+            {
+                if (x < w / 3) px[y * w + x] = 0;
+                if ((px[y * w + x] >> 24) < 128) continue;
+                x0 = std::min(x0, x); x1 = std::max(x1, x);
+                y0 = std::min(y0, y); y1 = std::max(y1, y);
+            }
+        if (x1 < x0) return none;
+        const float bw = x1 - x0 + 1.0f, bh = y1 - y0 + 1.0f;
+        return Compose(px.data(), w, h, size, x0 + bw / 2.0f, y0 + bh / 2.0f, std::hypot(bw, bh) / 2.0f * 1.04f, 0.0f);
     }
 }

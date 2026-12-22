@@ -20,6 +20,7 @@
 #include "../Platform/Events/AppEvent.h"
 #include "../Resource/ResourceMgr.h"
 #include "../Resource/Loaders/PidLoader.h"
+#include "../Resource/Loaders/PalLoader.h"
 #include "../Util/PortSettings.h"
 
 namespace
@@ -372,23 +373,85 @@ namespace
         SDL_RenderCopy(r, t, NULL, &d);
     }
 
-    // The HUD's picture of a weapon (pistol, magic, dynamite), from CLAW.REZ.
-    shared_ptr<Image> WeaponPicture(AmmoType type)
+    // A picture for a button made from one in CLAW.REZ (see TouchIcons), n x n
+    // pixels. Null: there is no such picture.
+    typedef std::vector<uint8_t> (*MakePicture)(const uint32_t* argb, int w, int h, int size);
+    SDL_Texture* PictureFromRez(SDL_Renderer* r, const std::string& path, MakePicture make, int n)
     {
-        static std::map<std::string, shared_ptr<Image>> s_Pictures;
+        shared_ptr<ResourceCache> cache = g_pApp->GetResourceCache();
+        if (!cache || path.empty() || cache->Match(path).empty()) return nullptr;
+        // (in the main menu: no level's palette yet)
+        WapPal* palette = g_pApp->GetCurrentPalette();
+        if (!palette) palette = PalResourceLoader::LoadAndReturnPal("/level1/palettes/main.pal");
+        Resource resource(path.c_str());
+        shared_ptr<ResourceHandle> handle = cache->GetHandle(&resource);
+        if (!palette || !handle || !handle->GetDataBuffer()) return nullptr;
+        std::vector<char> data(handle->GetDataBuffer(), handle->GetDataBuffer() + handle->GetSize());
+        WapPid* pid = WAP_PidLoadFromData(data.data(), data.size(), palette);
+        if (!pid) return nullptr;
+        const int w = (int)pid->width, h = (int)pid->height;
+        std::vector<uint32_t> argb;
+        if (w > 0 && h > 0 && (uint32_t)(w * h) == pid->colorsCount)
+        {
+            argb.resize((size_t)w * h);
+            for (size_t i = 0; i < argb.size(); ++i)
+            {
+                const WAP_ColorRGBA c = pid->colors[i];
+                argb[i] = ((uint32_t)c.a << 24) | ((uint32_t)c.r << 16) | ((uint32_t)c.g << 8) | c.b;
+            }
+        }
+        WAP_PidDestroy(pid);
+        if (argb.empty()) return nullptr;
+        std::vector<uint8_t> px = make(argb.data(), w, h, n);
+        SDL_Texture* t = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, n, n);
+        if (!t) return nullptr;
+        SDL_UpdateTexture(t, NULL, px.data(), n * 4);
+        SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureScaleMode(t, SDL_ScaleModeLinear);
+        return t;
+    }
+
+    // The sword button's picture: a close-up of Claw's thrust with the sword
+    // (frame 27, the longest of his "swipe" animation), made once.
+    SDL_Texture* StrikePicture(SDL_Renderer* r)
+    {
+        static SDL_Texture* s_Picture = nullptr;
+        static SDL_Renderer* s_Renderer = nullptr;
+        if (s_Renderer == r) return s_Picture;
+        s_Renderer = r;
+        s_Picture = PictureFromRez(r, "/claw/images/frame027.pid", TouchIcons::CloseUp, 256);
+        return s_Picture;
+    }
+
+    void DrawStrike(SDL_Renderer* r, float cx, float cy, float rad, bool pressed)
+    {
+        SDL_Texture* t = StrikePicture(r);
+        if (!t) { DrawIcon(r, TouchIcons::Sword, cx, cy, rad * 1.75f, pressed ? 255 : 230); return; }
+        const float size = rad * 2.0f * (pressed ? 1.0f : 0.92f);   // inside the button's light rim
+        SDL_Rect d = { (int)(cx - size / 2), (int)(cy - size / 2), (int)size, (int)size };
+        SDL_SetTextureAlphaMod(t, Alpha(pressed ? 255 : 235));
+        SDL_RenderCopy(r, t, NULL, &d);
+    }
+
+    // A weapon (pistol, magic claw, dynamite) cut out of its HUD picture.
+    SDL_Texture* WeaponPicture(SDL_Renderer* r, AmmoType type)
+    {
+        static std::map<std::string, SDL_Texture*> s_Pictures;
+        static SDL_Renderer* s_Renderer = nullptr;
+        if (s_Renderer != r) { s_Pictures.clear(); s_Renderer = r; }
         const std::string folder = std::string("/game/images/interface/weapons/") +
             (type == AmmoType_Magic ? "magic" : (type == AmmoType_Dynamite ? "dynamite" : "pistol")) + "/";
         auto it = s_Pictures.find(folder);
         if (it != s_Pictures.end()) return it->second;
-        shared_ptr<Image> img;
-        if (g_pApp->GetResourceCache() && g_pApp->GetCurrentPalette())
+        SDL_Texture* t = nullptr;
+        if (g_pApp->GetResourceCache())
         {
             std::vector<std::string> files = g_pApp->GetResourceCache()->Match(folder + "*");
             std::sort(files.begin(), files.end());
-            if (!files.empty()) img = PidResourceLoader::LoadAndReturnImage(files.front().c_str(), g_pApp->GetCurrentPalette());
+            if (!files.empty()) t = PictureFromRez(r, files.front(), TouchIcons::Weapon, 128);
         }
-        s_Pictures[folder] = img;
-        return img;
+        s_Pictures[folder] = t;
+        return t;
     }
 
     // Weapon change: the weapon in hand with two arrows going round it.
@@ -398,14 +461,12 @@ namespace
         StrongActorPtr claw = g_pApp->GetGameLogic()->GetClawActor();
         if (!claw) return;
         shared_ptr<AmmoComponent> ammo = MakeStrongPtr(claw->GetComponent<AmmoComponent>(AmmoComponent::g_Name));
-        shared_ptr<Image> img = WeaponPicture(ammo ? ammo->GetActiveAmmoType() : AmmoType_Pistol);
-        if (!img || !img->GetTexture() || img->GetWidth() <= 0 || img->GetHeight() <= 0) return;
-        const float iw = (float)img->GetWidth(), ih = (float)img->GetHeight();
-        const float s = std::min(rad * 1.05f / iw, rad * 0.90f / ih);
-        SDL_Rect d = { (int)(cx - iw * s / 2), (int)(cy - ih * s / 2), (int)(iw * s), (int)(ih * s) };
-        SDL_SetTextureAlphaMod(img->GetTexture(), Alpha(pressed ? 255 : 230));
-        SDL_RenderCopy(r, img->GetTexture(), NULL, &d);
-        SDL_SetTextureAlphaMod(img->GetTexture(), 255);
+        SDL_Texture* t = WeaponPicture(r, ammo ? ammo->GetActiveAmmoType() : AmmoType_Pistol);
+        if (!t) return;
+        const float size = rad * 1.22f;     // inside the arrows
+        SDL_Rect d = { (int)(cx - size / 2), (int)(cy - size / 2), (int)size, (int)size };
+        SDL_SetTextureAlphaMod(t, Alpha(pressed ? 255 : 240));
+        SDL_RenderCopy(r, t, NULL, &d);
     }
 
     void DrawSymbol(SDL_Renderer* r, Control id, float cx, float cy, float rad)
@@ -483,7 +544,7 @@ namespace TouchPad
     void DrawSample(SDL_Renderer* r, float cx, float cy, float rad)
     {
         DrawCircle(r, cx, cy, rad, 130);
-        DrawIcon(r, TouchIcons::Sword, cx, cy, rad * 1.75f, 230);
+        DrawStrike(r, cx, cy, rad, false);
     }
 
     bool IsEnabled()
@@ -555,7 +616,7 @@ namespace TouchPad
             bool on = g_Pressed[b.id];
             DrawCircle(r, cx, cy, cr, on ? 200 : 130, on ? 150 : 255);
             if (b.anims[0]) DrawClaw(r, b, cx, cy, cr, on);
-            else if (b.id == Sword) DrawIcon(r, TouchIcons::Sword, cx, cy, cr * 1.75f, on ? 255 : 230);
+            else if (b.id == Sword) DrawStrike(r, cx, cy, cr, on);
             else if (b.id == Weapon) DrawWeaponChange(r, cx, cy, cr, on);
             else if (IsZoom(b.id))
             {

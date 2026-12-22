@@ -2131,9 +2131,9 @@ void ScreenElementMenuItem::VOnUpdate(uint32 msDiff)
 // (see VOnUpdate). SLIDER_TRACK_PIXELS is that 200px span.
 static const int SLIDER_TRACK_PIXELS = 200;
 
-// The touch controls' visibility: the space between text and track, the knob's
+// The touch controls' visibility: the space between text and track (the coin), the knob's
 // size, and what the track and the sample button take beside the text.
-static const int TOUCH_TRACK_GAP = 22, TOUCH_KNOB = 16, TOUCH_SAMPLE = 34;
+static const int TOUCH_TRACK_GAP = 34, TOUCH_KNOB = 16, TOUCH_SAMPLE = 34;
 static const int TOUCH_SIDE = TOUCH_TRACK_GAP + SLIDER_TRACK_PIXELS + TOUCH_KNOB + 14 + TOUCH_SAMPLE;
 
 SDL_Rect ScreenElementMenuItem::GetSliderTrackRect()

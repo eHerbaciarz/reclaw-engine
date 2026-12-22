@@ -61,7 +61,7 @@ beczki. Różni się tylko menu:
   więc w menu port zamienia przyciski, w grze nie).
 - **Xbox / PC / Android z padem**: A zatwierdza, B wraca.
 - **Android bez pada**: przyciski na ekranie – krzyżak po lewej; po prawej skok,
-  strzał, szabla, podnoszenie i zmiana broni; u góry na środku oddalenie, mapa,
+  strzał, miecz, podnoszenie i zmiana broni; u góry na środku oddalenie, mapa,
   pauza i przybliżenie planszy (70, 80, 90, 100, 120, 140 %). Widoczność
   przycisków: Opcje → Grafika (`touch_opacity=` w port_settings.txt, 0–100,
   50 = zwykły wygląd, 0 = niewidoczne, ale działają).

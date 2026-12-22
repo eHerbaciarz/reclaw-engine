@@ -3,7 +3,7 @@
 // On-screen controls for touch screens (Android): a D-pad on the left, the
 // action buttons on the right (jump, shoot, lift) with Claw himself as their
 // icons - frames of his own animations from the player's CLAW.REZ, played
-// while the button is held - a cutlass for the sword, weapon change (the weapon
+// while the button is held - a close-up of his thrust for the sword, weapon change (the weapon
 // in hand between two arrows), and in the top middle map, pause and view zoom.
 //
 // Shown while playing (not in menus) on a touch screen; touches on it become
