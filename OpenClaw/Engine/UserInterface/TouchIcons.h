@@ -17,8 +17,8 @@ namespace TouchIcons
     std::vector<uint8_t> Draw(Icon icon, int size);
 
     // The sword button: a close-up of Claw's thrust (the game's own frame, ARGB
-    // pixels) - edges smoothed (xBR), turned so that the blade points up to the
-    // right, outlined, cut to a circle that fills the square.
+    // pixels) - edges smoothed (xBR), the blade level, outlined, cut to a circle
+    // that fills the square.
     std::vector<uint8_t> CloseUp(const uint32_t* argb, int w, int h, int size);
 
     // Weapon change: a weapon from its HUD picture, without the yellow plate that

@@ -224,8 +224,8 @@ namespace TouchIcons
     std::vector<uint8_t> CloseUp(const uint32_t* argb, int w, int h, int size)
     {
         if (!argb || w <= 0 || h <= 0) return std::vector<uint8_t>((size_t)size * size * 4, 0);
-        // round Claw's shoulder, about 3/4 of the frame's width
-        return Compose(argb, w, h, size, w * 0.62f, h * 0.36f, w * 0.386f, 28.0f / 57.29578f);
+        // Claw from the waist up, the blade (level, across the middle) to its point
+        return Compose(argb, w, h, size, w * 0.625f, h * 0.44f, w * 0.405f, 0.0f);
     }
 
     std::vector<uint8_t> Weapon(const uint32_t* argb, int w, int h, int size)
