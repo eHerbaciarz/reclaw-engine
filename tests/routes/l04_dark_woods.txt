@@ -294,7 +294,7 @@ waitplay
 @9600 up Up
 @9610 down Left
 @9611 tap Space 400
-@9664 up Left
+@9663 up Left
 @9770 cmd invulnerable
 @9780 down Right
 @9781 tap Space 400

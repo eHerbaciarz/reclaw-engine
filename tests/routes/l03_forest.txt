@@ -34,7 +34,7 @@ waitplay
 
 # Let the peg collapse, then take the lower passage.
 @1502 up Right
-@1640 down Left
+@1639 down Left
 @1735 up Left
 @1740 cmd invulnerable
 @1760 down Right
@@ -130,7 +130,7 @@ waitplay
 @5960 cmd invulnerable
 @6000 down Left
 @6001 tap Space 400
-@6110 up Left
+@6111 up Left
 @6240 down Right
 
 # Cross the floor and board the first vertical elevator.
@@ -158,7 +158,7 @@ waitplay
 
 # Switch to the left lift and jump to the right ladder.
 @7144 down Left
-@7145 tap Space 400
+@7149 tap Space 400
 @7170 up Left
 @7240 cmd invulnerable
 @7254 down Right
@@ -196,7 +196,7 @@ waitplay
 # Ride the horizontal lift toward the checkpoint.
 @8460 down Right
 @8461 tap Space 400
-@8493 up Right
+@8494 up Right
 @8580 down Right
 @8581 tap Space 400
 @8710 tap Space 400
@@ -278,6 +278,8 @@ waitplay
 # Drop left and head right past the last checkpoint.
 @11800 down Left
 @11870 up Left
+
+@11910 tap Space 90
 @11930 cmd invulnerable
 @11940 down Right
 @11970 tap Space 400

@@ -117,9 +117,9 @@ waitplay
 @4131 tap Space 400
 @4186 tap Space 400
 @4330 cmd invulnerable
-@4340 tap Space 400
-@4395 tap Space 400
-@4450 tap Space 400
+@4342 tap Space 400
+@4387 tap Space 400
+@4442 tap Space 400
 @4505 tap Space 400
 @4560 tap Space 400
 @4615 tap Space 400
@@ -129,8 +129,8 @@ waitplay
 @4676 down Right
 @4677 tap Space 400
 @4719 up Right
-@4730 down Right
 @4731 tap Space 400
+@4733 down Right
 @4779 up Right
 @4795 down Up
 @4796 tap Space 400
@@ -170,7 +170,7 @@ waitplay
 @6175 tap Space 400
 @6230 tap Space 400
 @6285 tap Space 400
-@6340 tap Space 400
+@6355 tap Space 400
 @6395 tap Space 400
 @6450 tap Space 400
 @6505 tap Space 400
@@ -181,7 +181,7 @@ waitplay
 
 # Use a running jump, then climb the timed pegs.
 @6780 tap Space 400
-@6788 up Right
+@6787 up Right
 @6821 tap Space 400
 @6863 tap Space 400
 @6905 tap Space 400
@@ -222,7 +222,7 @@ waitplay
 @8053 tap Space 400
 @8102 up Left
 @8104 down Right
-@8105 tap Space 400
+@8107 tap Space 400
 @8158 tap Space 400
 @8211 tap Space 400
 @8264 tap Space 400

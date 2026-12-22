@@ -1,0 +1,17 @@
+# L2, edge of a solid wall: Claw dropped at x 11084..11086 stops there (vel 0) but
+# ground=0 and he keeps falling in place; at 11083 he passes, from 11087 he stands (ground=1).
+wait 2000
+level 2
+waitplay
+@20 cmd godhits
+@60 cmd teleport 11083 3340
+@130 mark x11083
+@140 cmd teleport 11084 3340
+@210 mark x11084
+@220 cmd teleport 11085 3340
+@290 mark x11085
+@300 cmd teleport 11086 3340
+@370 mark x11086
+@380 cmd teleport 11087 3340
+@450 mark x11087
+@460 quit

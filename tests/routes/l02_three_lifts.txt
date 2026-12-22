@@ -84,7 +84,7 @@ waitplay
 @3700 up Right
 @3701 down Right
 @3950 log 100
-@4000 tap Space 400
+@4001 tap Space 400
 @4100 tap Space 400
 @4200 tap Space 400
 @4260 up Right
@@ -96,7 +96,7 @@ waitplay
 @4340 down Right
 @4341 tap Space 400
 @4440 tap Space 400
-@4510 tap Space 400
+@4504 tap Space 400
 @4580 down Up
 @4581 tap Space 400
 @4660 up Up
@@ -142,7 +142,7 @@ waitplay
 @6120 down Down
 @6220 up Down
 @6225 down Left
-@6330 up Left
+@6342 up Left
 @6395 down Right
 @6480 tap Space 400
 @6550 down Up
@@ -159,13 +159,13 @@ waitplay
 @6881 tap Space 400
 @6960 tap Space 400
 @7011 up Right
+@7129 tap Space 400
 @7140 down Right
-@7141 tap Space 400
 @7245 tap Space 400
-@7315 down Up
 @7316 tap Space 400
+@7317 down Up
 @7390 up Up
-@7400 tap Space 400
+@7397 tap Space 400
 @7490 tap Space 400
 @7575 down Up
 @7580 tap Space 400
@@ -212,7 +212,7 @@ waitplay
 @9300 down Down
 @9450 up Down
 @9455 down Right
-@9540 tap Space 400
+@9538 tap Space 400
 @9620 tap Space 400
 @9670 down Up
 @9700 up Right
@@ -278,9 +278,9 @@ waitplay
 
 # Cross the top, then drop to the second super checkpoint.
 @11505 cmd invulnerable
-@11510 down Right
 @11511 tap Space 400
-@11580 tap Space 400
+@11518 down Right
+@11585 tap Space 400
 @11675 up Right
 @11760 down Right
 @11820 up Right
@@ -289,7 +289,7 @@ waitplay
 @11860 down Right
 @11861 tap Space 400
 @11890 watch TogglePeg 150 650
-@11916 tap Space 400
+@11915 tap Space 400
 @11928 up Right
 @12000 down Right
 @12001 tap Space 400
