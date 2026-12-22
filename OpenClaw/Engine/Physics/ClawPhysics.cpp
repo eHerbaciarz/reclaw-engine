@@ -2307,6 +2307,10 @@ namespace
     }
     const float kTouch = 0.76f;       // px: tiles nearer than this touch
     const float kOneWayCatch = 3.75f; // px: a sole this far below a one-way top still counts as on it
+    // px: tiles4/5, Claw's feet on a one-way top are this much narrower a side than his
+    // 40 px box (CLAW.EXE's body is 32 px wide, Box2D's sole has bevelled corners). With
+    // the whole box he hung on a ladder's top beside a gap as wide as himself (level 1).
+    const float kFootInset = 5.0f;
     // Box2D's listener (PhysicsContactListener PreSolve) keeps a one-way contact while the
     // sole is above the platform's centre + 0.45 m: a body that sank into it (a deep step,
     // a teleport, an elevator rising into it) is pushed back on top, not let through
@@ -2649,12 +2653,14 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         // CLAW.EXE: Claw lands on a one-way top only from above it (a teleport that
         // puts his feet 12 px into the L14 elevator lets him fall through); the deep
         // catch is kept for the other bodies (crates the level puts into platforms)
+        const float foot = pCtrl ? kFootInset : 0.0f;
         auto oneWayDeepestFor = [&](float t, float b) { return pCtrl ? t + kOneWayCatch : oneWayDeepest(t, b); };
         if (dy != 0.0f)
         {
             m_TileWorld.Query(nl - 1, std::min(s.t, s.t + dy), nr + 1, std::max(s.b, s.b + dy), [&](const TileWorld::Rect& rc) {
                 if (!(rc.category & mask)) return;
-                if (rc.l >= nr - eps || rc.r <= nl + eps) return;            // not above / below it
+                const float in = rc.type == TileWorld::Ground ? foot : 0.0f;
+                if (rc.l >= nr - in - eps || rc.r <= nl + in + eps) return;  // not above / below it
                 if (dy > 0)
                 {
                     const float deepest = rc.type == TileWorld::Ground ? oneWayDeepestFor(rc.t, rc.b) : rc.t + eps;
@@ -2671,7 +2677,8 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             });
             for (const PlatRect& rc : plats)
             {
-                if (rc.dy != 0.0f || rc.l >= nr - eps || rc.r <= nl + eps) continue;
+                const float in = rc.oneWay ? foot : 0.0f;
+                if (rc.dy != 0.0f || rc.l >= nr - in - eps || rc.r <= nl + in + eps) continue;
                 if (dy > 0)
                 {
                     const float deepest = rc.oneWay ? oneWayDeepestFor(rc.t, rc.b) : rc.t + eps;
@@ -2697,7 +2704,8 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
             if (dy > 0 && lift < -0.5f) my = std::max(lift, -0.2f * METERS_TO_PIXELS);
             for (const PlatRect& rc : plats)
             {
-                if (rc.dy == 0.0f || rc.l >= nr - eps || rc.r <= nl + eps) continue;
+                const float in = rc.oneWay ? foot : 0.0f;
+                if (rc.dy == 0.0f || rc.l >= nr - in - eps || rc.r <= nl + in + eps) continue;
                 // an elevator that moved this step: by where its top was at the start of
                 // the step - one going up into a falling body (or past a rising one)
                 // still catches it and lifts it, as Box2D's contact does
@@ -2855,6 +2863,7 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                         continue;
                     }
                     if (pBody->GetLinearVelocity().y <= -2.0f) continue;
+                    if (rc.oneWay && (rc.l >= nb.r - kFootInset - eps || rc.r <= nb.l + kFootInset + eps)) continue;
                     if (nb.b >= rc.t - gap - kTouch && nb.b <= rc.t + kOneWayCatch)
                     {
                         ground.push_back(rc.pFixture);
@@ -2888,7 +2897,8 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         const PxBox nb{ box.l + cx, box.t + cy, box.r + cx, box.b + cy };
         m_TileWorld.Query(nb.l, nb.b - kOneWayCatch, nb.r, nb.b + kTouch, [&](const TileWorld::Rect& rc) {
             if (rc.type != TileWorld::Ground) return;
-            if (rc.l >= nb.r - eps || rc.r <= nb.l + eps) return;
+            const float in = pCtrl ? kFootInset : 0.0f;
+            if (rc.l >= nb.r - in - eps || rc.r <= nb.l + in + eps) return;
             if (nb.b >= rc.t - gap - kTouch && nb.b <= rc.t + kOneWayCatch) now |= TileContact_OneWay;
         });
     }
