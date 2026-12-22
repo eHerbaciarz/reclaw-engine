@@ -190,6 +190,7 @@ private:
     float LadderTopY();
     float FootOffset();
     bool LadderTopReached(float tolerance);
+    void LeaveLadderTopEdge();
 
     // Original (CLAW.EXE) movement, GlobalOptions::originalMovement:
     // run build-up and the held jump (see VUpdate).

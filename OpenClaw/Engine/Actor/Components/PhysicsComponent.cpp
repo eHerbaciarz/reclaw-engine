@@ -305,6 +305,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
     }
 
     assert(m_NumFootContacts >= 0);
+    LeaveLadderTopEdge();
     //assert(m_IsJumping && m_IsFalling && "Cannot be jumping and falling at the same time");
 
     /*LOG("Jumping: " + ToStr((m_IsJumping)) + ", Falling: " + ToStr(m_IsFalling) + ", JumpHeight: " + ToStr(m_HeightInAir) + ", NumFootContacts: " + ToStr(m_NumFootContacts));
@@ -1249,6 +1250,39 @@ float PhysicsComponent::OrigJumpLedgeLift()
 float PhysicsComponent::FootOffset()
 {
     return (float)(m_BodySize.y / 2 + 10);
+}
+
+// Box2D: Claw standing on nothing but the top of a ladder falls once his feet
+// (15 px a side, as kFootInset in the tile physics; CLAW.EXE's body is 32 px
+// wide) are past its end. His sole is wider: beside level 1's first ladder the
+// wall stopped him with a bevelled corner of it still on the top.
+void PhysicsComponent::LeaveLadderTopEdge()
+{
+    const float kFootHalfWidth = 15.0f;
+    // (one contact: the top alone. Next to a floor he must keep it - switched
+    // off it stays off until he has left it, and he would fall stepping back)
+    if (m_IsClimbing || m_NumFootContacts != 1 || m_pTopLadderContact == NULL || !m_pTopLadderContact->IsEnabled())
+    {
+        return;
+    }
+    // (the tile physics' stand-in contact has no fixtures: it sees to this itself)
+    const b2Fixture* pTop = m_pTopLadderContact->GetFixtureA();
+    if (pTop && pTop->GetUserData() != (void*)FixtureType_TopLadderGround) pTop = m_pTopLadderContact->GetFixtureB();
+    if (!pTop || pTop->GetUserData() != (void*)FixtureType_TopLadderGround) return;
+
+    b2AABB aabb;
+    pTop->GetShape()->ComputeAABB(&aabb, pTop->GetBody()->GetTransform(), 0);
+    const float skin = pTop->GetShape()->m_radius;
+    const float left = (float)MetersToPixels(b2Vec2(aabb.lowerBound.x + skin, 0)).x;
+    const float right = (float)MetersToPixels(b2Vec2(aabb.upperBound.x - skin, 0)).x;
+    const float x = (float)m_pOwner->GetPositionComponent()->GetPosition().x;
+    if (x + kFootHalfWidth > left && x - kFootHalfWidth < right) return;
+
+    // As the end of the contact (PhysicsContactListener::EndContact), which
+    // then finds nothing more to do.
+    m_pTopLadderContact->SetEnabled(false);
+    m_pTopLadderContact = NULL;
+    RemoveOverlappingGround(pTop);
 }
 
 bool PhysicsComponent::LadderTopReached(float tolerance)
