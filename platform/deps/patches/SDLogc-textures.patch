@@ -1,0 +1,101 @@
+diff --git a/src/render/ogc/SDL_render_ogc.c b/src/render/ogc/SDL_render_ogc.c
+index 39996c8..41887ab 100644
+--- a/src/render/ogc/SDL_render_ogc.c
++++ b/src/render/ogc/SDL_render_ogc.c
+@@ -767,13 +767,14 @@ SDL_RenderDriver OGC_RenderDriver = {
+     .info = {
+         .name = "ogc",
+         .flags = SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE,
+-        .num_texture_formats = 5,
++        .num_texture_formats = 6,
+         .texture_formats = {
+             [0] = SDL_PIXELFORMAT_RGB565,
+             [1] = SDL_PIXELFORMAT_RGBA8888,
+             [2] = SDL_PIXELFORMAT_ARGB8888,
+             [3] = SDL_PIXELFORMAT_RGB24,
+             [4] = SDL_PIXELFORMAT_XRGB8888,
++            [5] = SDL_PIXELFORMAT_ARGB1555, /* ReClaw */
+             // TODO: add more
+         },
+         .max_texture_width = 1024,
+diff --git a/src/video/ogc/SDL_ogcmouse.c b/src/video/ogc/SDL_ogcmouse.c
+index 6e3bda2..37d1a50 100644
+--- a/src/video/ogc/SDL_ogcmouse.c
++++ b/src/video/ogc/SDL_ogcmouse.c
+@@ -38,7 +38,11 @@
+ #include <ogc/cache.h>
+ #include <ogc/gx.h>
+ #include <ogc/lwp_watchdog.h>
++#ifdef SDL_VIDEO_OPENGL
+ #include <opengx.h>
++#else
++#define ogx_prepare_swap_buffers() 0 /* ReClaw: built without OpenGL */
++#endif
+ #include <wiiuse/wpad.h>
+ 
+ typedef struct _OGC_CursorData
+diff --git a/src/video/ogc/SDL_ogcpixels.c b/src/video/ogc/SDL_ogcpixels.c
+index 2d87b40..60bfc4a 100644
+--- a/src/video/ogc/SDL_ogcpixels.c
++++ b/src/video/ogc/SDL_ogcpixels.c
+@@ -63,6 +63,8 @@ static u8 texture_format_from_SDL(const SDL_PixelFormatEnum format)
+         return GX_TF_CI8;
+     case SDL_PIXELFORMAT_RGB565:
+         return GX_TF_RGB565;
++    case SDL_PIXELFORMAT_ARGB1555:
++        return GX_TF_RGB5A3; /* ReClaw */
+     case SDL_PIXELFORMAT_RGB24:
+     case SDL_PIXELFORMAT_RGBA8888:
+     case SDL_PIXELFORMAT_ARGB8888:
+@@ -214,6 +216,25 @@ static void pixels_16_to_texture(void *pixels, const SDL_Rect *rect, int16_t pit
+     }
+ }
+ 
++/* ReClaw: 16-bit pictures with see-through pixels, half the memory of 32-bit
++ * ones. RGB5A3 with the top bit set is opaque RGB555, the same as ARGB1555;
++ * without it the pixel is ARGB3444: 0 is fully see-through. Any size. */
++static void pixels_ARGB1555_to_texture(void *pixels, const SDL_Rect *rect, int16_t pitch,
++                                       void *texture, int16_t tex_width)
++{
++    const int cells = (tex_width + 3) / 4;
++    for (int row = 0; row < rect->h; row++) {
++        const u16 *src = (const u16 *)((const u8 *)pixels + pitch * row);
++        const int y = rect->y + row;
++        u16 *line = (u16 *)texture + (y >> 2) * cells * 16 + (y & 3) * 4;
++        for (int col = 0; col < rect->w; col++) {
++            const int x = rect->x + col;
++            const u16 c = *src++;
++            line[(x >> 2) * 16 + (x & 3)] = (c & 0x8000) ? c : 0;
++        }
++    }
++}
++
+ static void pixels_16_from_texture(void *pixels, int16_t pitch, int16_t h,
+                                    void *texture)
+ {
+@@ -298,6 +319,9 @@ void OGC_pixels_to_texture(void *pixels, const SDL_PixelFormatEnum format,
+     case SDL_PIXELFORMAT_RGB565:
+         pixels_16_to_texture(pixels, rect, pitch, texture, tex_width);
+         break;
++    case SDL_PIXELFORMAT_ARGB1555:
++        pixels_ARGB1555_to_texture(pixels, rect, pitch, texture, tex_width);
++        break;
+     case SDL_PIXELFORMAT_RGB24:
+         pixels_RGB_to_texture(pixels, rect, pitch, texture, tex_width);
+         break;
+diff --git a/src/video/ogc/SDL_ogcvideo.c b/src/video/ogc/SDL_ogcvideo.c
+index a99077b..792cf07 100644
+--- a/src/video/ogc/SDL_ogcvideo.c
++++ b/src/video/ogc/SDL_ogcvideo.c
+@@ -43,7 +43,11 @@
+ #include <ogc/video.h>
+ #include <wiikeyboard/keyboard.h>
+ 
++#ifdef SDL_VIDEO_OPENGL
+ #include <opengx.h>
++#else
++#define ogx_prepare_swap_buffers() 0 /* ReClaw: built without OpenGL */
++#endif
+ 
+ #define DEFAULT_FIFO_SIZE 256 * 1024
+ 
