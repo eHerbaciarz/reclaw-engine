@@ -7,7 +7,7 @@ do `claw-main`.
 
 Oznaczenia: **[wspólne]** – zmienia grę na wszystkich platformach;
 **[PC]** – Windows / macOS; **[PS2/DC]** – tylko PS2 i Dreamcast (reszta platform
-bez zmian); **[skrypty]** – tylko skrypty testowe, gra bez zmian.
+bez zmian); **[Android]** – tylko Android; **[skrypty]** – tylko skrypty testowe, gra bez zmian.
 
 Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzucone
 
@@ -202,6 +202,15 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Wygładzanie działa też w menu (tła i przyciski PCX/PNG) | e868154 |
 | [ ] | Opcje > Grafika > Pełny ekran wł./wył. działa (zapamiętany); bez awarii przy wyjściu z gry po wygładzaniu menu | 7d212ad, bddc120 |
 | [x] | libwap: IO.h → WapIO.h (kompilacja na Windows) – **w claw-main-test** (9976b6c) | 2741c1b |
+
+## Android [Android]
+
+| Status | Zmiana | Commity |
+|---|---|---|
+| [ ] | Przybliżenie / oddalenie planszy jak na PC: Opcje → Grafika → Widok (menu pauzy), lupy − / + na ekranie, klawisze + / − klawiatury; dodatkowo widoki bliższe niż oryginał: 120 % i 140 %. Obraz gry rysowany w 720 liniach (było 480), wygładzanie do wyboru w Grafice (domyślnie włączone, jak na Switchu) | b5c8f17e |
+| [ ] | Ikony sterowania dotykowego: szabla zamiast klatki ciosu Clawa; zmiana broni = broń w ręku (obrazek z HUD) między dwiema strzałkami | b5c8f17e |
+| [ ] | Opcje → Grafika: suwak „Widoczność dotyku” (0–100 % co 10, obok przycisk-próbka); przy 0 % przyciski niewidoczne, ale działają | b5c8f17e |
+| [ ] | [PC] + / − na pełnym ekranie zmienia widok od razu (skala nie trafiała do obrazu pełnego ekranu) | b5c8f17e |
 
 ## PS2 i Dreamcast [PS2/DC]
 
