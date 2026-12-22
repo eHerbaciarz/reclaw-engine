@@ -269,14 +269,48 @@ skraj 0x456440, LS_JUMP 0x7c (0x456550).
   do szczytu i tam wisi ok. 340 ms (klatki 11–13), potem spada; trafiony w spadaniu – wisi
   od razu 370–420 ms. ReClaw zatrzymuje go od razu w miejscu trafienia na ~300 ms.
 
-## Wolvington – co już wiadomo (do przeniesienia)
+## Wolvington (22.12, z dekompilacji)
 
-Logika `Wolvington` (0x4a36c0): konstruktor 0x4a3830, vtable 0x511b1c na klasie bossa
-0x40e5c0. Mapa stanów: LS_HOME 0x4a44d0, LS_SGATTACK, LS_GATTACK, LS_SUPPERCUT,
-LS_SWORDATTACK, LS_RUNUPPERCUT, LS_ADVANCE (0x4a4650…0x4a4e20). LS_HOME: strefy 0–2 na tik
-< 100 LS_SGATTACK (0x4a4600), 100–299 LS_RUNUPPERCUT (0x4a4c80), 300–999 LS_ADVANCE
-(0x4a4d50, prędkość [0x428]); strefy 3–4 na tik < 500 cios mieczem (Claw kuca) albo
-LS_SUPPERCUT, inaczej (także między tikami) krok w tył; strefy 5/6 spacer.
+Logika `Wolvington` (0x4a36c0): konstruktor 0x4a3830, vtable 0x511b1c na klasie bossa 0x40e5c0.
+Losowanie `r = rand % 1000` tylko na tiku co 100 ms.
+
+- Strefy: 0 – 500 px, 1 – 300, 2 – 200, 3 i 4 – **56** w bok; 40 w górę/dół; w poziomie nie ma
+  własnego terenu (MinX/MaxX puste).
+- LS_HOME (0x4a44d0): strefy 0–2 (56–500 px): r < 100 magia, < 300 bieg z ciosem, inaczej marsz.
+  Strefy 3–4 (< 56 px): r < 500 cios (LS_SUPPERCUT, a gdy Claw kuca – miecz nisko), inaczej, także
+  w każdej klatce między tikami, krok w tył (LS_MOVEBACK, 75–125 px, 150 px/s).
+- Marsz (0x4a4e20): 60 px/s, na tiku 1 % magia i 1 % bieg; dalej niż 300 px – 120 px/s.
+- Magia (0x4a4600–0x4a48a0): przed **każdym** strzałem nowe k = rand % 4: nieparzyste – nisko
+  (STRIKE4, +10 px, WMAGICLOW), parzyste – wysoko (STRIKE3, −20 px, WMAGIC), k = 3 – ostatni. Seria nie
+  ma więc stałej długości (średnio 4). 65 px przed nim, 300 px/s, 5 obrażeń.
+- Bieg (0x4a4cc0): 480 px/s, animacja 4× szybsza, aż Claw będzie bliżej niż 56 px – wtedy zawsze
+  hak (STRIKE2).
+- Ciosy: hak (-59,-63)–(-36,-8) w klatce 5, miecz (-95,1)–(-24,42) w klatce 3; po 5 obrażeń.
+- Obrona (0x4a42e0): Claw macha mieczem w jego stronę z mniej niż 56 px – 99 % odskok o 100 px
+  (LS_JUMPBACK), także w trakcie jego ciosu; nie skacze, gdy za nim nie ma miejsca. Miecza **nie
+  blokuje** (0x44ecb0) – trafia się go pod ścianą albo z dalej niż 56 px.
+- Po trafieniu (300 ms) od razu bieg z ciosem i 500 ms nietykalności (0x4a4380).
+
+Co było źle w ReClaw: ciosy z 56–200 px, a bliżej niż 56 px żadnych; blok miecza 50 %; serie 1–4
+strzałów na przemian; decyzja co 400 ms; kontra dopiero 500 ms po trafieniu.
+
+`tests/bossfight/l6.txt`, 4 walki po 25 s: ciosy z ok. 50 px (było 34–200), Claw trafiony 6–9 razy
+(było 1–6), Wolvington 1–4 (0–3). LaRaux, Katherine, oficer i żołnierz: przebiegi identyczne jak
+przed zmianą. Z żywym oryginałem jeszcze nieporównane.
+
+## Klasa bazowa przeciwnika – reguły wspólne (22.12, z dekompilacji)
+
+Mapa stanów 0x44e1f0, przygotowanie klatki 0x44e880.
+
+- Pozycja przeciwnika jest liczbą zmiennoprzecinkową, więc prędkości są takie jak w kodzie – podwójny
+  ułamek (`docs/DEKOMPILACJA.md`) dotyczy tylko Clawa. Domyślnie: marsz 60, szybki 120, spacer 120,
+  krok w tył 150 px/s.
+- Koniec podłogi albo ściana (0x43f000) staje się na stałe końcem jego terenu.
+- Claw poza wszystkimi strefami 500 ms (strefa 5): raz LS_IDLE; LS_IDLE (0x450a70): Claw w strefie –
+  LS_HOME, inaczej po 2 s 1 na 201 klatek – LS_PACING (0x450730: na końcu terenu 50 % LS_IDLE).
+- LS_FASTADVANCE (0x450450): strefa 2 – marsz, 3/4 – LS_HOME. Marsz (0x450230): strefa 0 – szybki.
+- LS_JUMPBACK (0x44fe20): 100 px od Clawa, tylko gdy jest tam podłoga i nie ma ściany.
+- Trafienie (0x44ecb0): 300 ms nietykalności, odrzut 200 px/s malejący o 25 co klatkę.
 
 ## Do zrobienia
 

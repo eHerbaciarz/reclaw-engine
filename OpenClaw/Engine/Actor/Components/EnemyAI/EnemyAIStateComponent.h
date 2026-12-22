@@ -35,7 +35,6 @@ enum EnemyAIState
     EnemyAIState_TigerGuard,
     EnemyAIState_Leap,
     EnemyAIState_Step,
-    EnemyAIState_WolvingtonMoves,
     EnemyAIState_RauxMoves,
 };
 

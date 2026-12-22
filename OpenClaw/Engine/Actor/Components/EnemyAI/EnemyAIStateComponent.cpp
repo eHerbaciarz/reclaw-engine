@@ -2144,11 +2144,20 @@ void WolvingtonBossAIStateComponent::VOnBossFightStarted()
     // To refresh contact list after Claw's death
     g_pApp->GetGameLogic()->VGetGamePhysics()->VActivate(m_pOwner->GetGUID());
 
+    // CLAW.EXE's way of choosing his moves (RauxMovesAIStateComponent, Wolvington mode)
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(true);
+    }
     m_pEnemyAIComponent->EnterBestState(true);
 }
 
 void WolvingtonBossAIStateComponent::VOnBossFightEnded(bool isBossDead)
 {
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(false);
+    }
     if (isBossDead)
     {
         SoundInfo soundInfo(SOUND_GAME_AMULET_RISE);

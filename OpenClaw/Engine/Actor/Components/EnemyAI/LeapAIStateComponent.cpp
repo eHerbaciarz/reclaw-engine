@@ -389,327 +389,6 @@ void StepAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextState)
     m_IsActive = false;
 }
 
-//=====================================================================================================================
-// WolvingtonMovesAIStateComponent
-//=====================================================================================================================
-
-const char* WolvingtonMovesAIStateComponent::g_Name = "WolvingtonMovesAIStateComponent";
-
-WolvingtonMovesAIStateComponent::WolvingtonMovesAIStateComponent()
-    : BaseEnemyAIStateComponent("WolvingtonMovesState")
-{
-}
-
-bool WolvingtonMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
-{
-    ParseValueFromXmlElem(&m_NearRange, pData->FirstChildElement("NearRange"));
-    ParseValueFromXmlElem(&m_CloseRange, pData->FirstChildElement("CloseRange"));
-    ParseValueFromXmlElem(&m_FarRange, pData->FirstChildElement("FarRange"));
-    ParseValueFromXmlElem(&m_LevelRange, pData->FirstChildElement("LevelRange"));
-    ParseValueFromXmlElem(&m_BlowChance, pData->FirstChildElement("BlowChance"));
-    ParseValueFromXmlElem(&m_MagicChance, pData->FirstChildElement("MagicChance"));
-    ParseValueFromXmlElem(&m_RunChance, pData->FirstChildElement("RunChance"));
-    ParseValueFromXmlElem(&m_RunSpeed, pData->FirstChildElement("RunSpeed"));
-    ParseValueFromXmlElem(&m_BackSpeed, pData->FirstChildElement("BackSpeed"));
-    ParseValueFromXmlElem(&m_UppercutDamage, pData->FirstChildElement("UppercutDamage"));
-    ParseValueFromXmlElem(&m_SwordDamage, pData->FirstChildElement("SwordDamage"));
-    ParseValueFromXmlElem(&m_CheckEveryMs, pData->FirstChildElement("CheckEveryMs"));
-    ParseValueFromXmlElem(&m_CounterDelayMs, pData->FirstChildElement("CounterDelayMs"));
-    std::string proto;
-    if (ParseValueFromXmlElem(&proto, pData->FirstChildElement("MagicPrototype")))
-    {
-        m_MagicProto = StringToEnum_ActorPrototype(proto);
-    }
-    return true;
-}
-
-void WolvingtonMovesAIStateComponent::VPostInit()
-{
-    BaseEnemyAIStateComponent::VPostInit();
-}
-
-bool WolvingtonMovesAIStateComponent::ClawLevel(double& dx, double& absDx, bool& ducking)
-{
-    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
-    if (!pClaw)
-    {
-        return false;
-    }
-    const Point me = m_pPositionComponent->GetPosition();
-    const Point claw = pClaw->GetPositionComponent()->GetPosition();
-    dx = claw.x - me.x;
-    absDx = fabs(dx);
-    ducking = false;
-    if (auto pCtrl = MakeStrongPtr(pClaw->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)))
-    {
-        if (pCtrl->IsDying())
-        {
-            return false;
-        }
-        ducking = pCtrl->IsDucking();
-    }
-    return fabs(claw.y - me.y) <= m_LevelRange;
-}
-
-WolvingtonMovesAIStateComponent::Move WolvingtonMovesAIStateComponent::Decide()
-{
-    double dx, absDx;
-    bool ducking;
-    if (!ClawLevel(dx, absDx, ducking) || absDx >= m_FarRange || absDx < m_CloseRange)
-    {
-        return Move_None;
-    }
-    const int roll = rand() % 1000;
-    if (absDx < m_NearRange)
-    {
-        if (roll < m_BlowChance)
-        {
-            return ducking ? Move_Sword : Move_Uppercut;
-        }
-        return Move_Back;
-    }
-    if (roll < m_MagicChance) return Move_Magic;
-    if (roll < m_MagicChance + m_RunChance) return Move_Run;
-    return Move_None; // advance: his patrol walks on
-}
-
-void WolvingtonMovesAIStateComponent::Face(double dx)
-{
-    m_pRenderComponent->SetMirrored(dx > 0);
-}
-
-void WolvingtonMovesAIStateComponent::VUpdate(uint32 msDiff)
-{
-    if (!m_IsActive)
-    {
-        // a hit: 500 ms after it the run and uppercut (0x4a4380)
-        if (auto pHealth = MakeStrongPtr(m_pOwner->GetComponent<HealthComponent>(HealthComponent::g_Name)))
-        {
-            const int hp = pHealth->GetCurrentHealth();
-            if (m_LastHealth >= 0 && hp < m_LastHealth && hp > 0)
-            {
-                m_CounterMs = m_CounterDelayMs;
-            }
-            m_LastHealth = hp;
-        }
-        BaseEnemyAIStateComponent* pCurrent = m_pEnemyAIComponent->GetCurrentState();
-        if (!pCurrent || m_pEnemyAIComponent->IsDead())
-        {
-            m_CheckMs = 0;
-            return;
-        }
-        const EnemyAIState type = pCurrent->VGetStateType();
-        if (type == EnemyAIState_TakingDamage || type == EnemyAIState_Parry)
-        {
-            return;
-        }
-        if (m_CounterMs >= 0)
-        {
-            m_CounterMs -= (int)msDiff;
-            if (m_CounterMs >= 0) return;
-            m_CounterMs = -1;
-            double dx, absDx;
-            bool ducking;
-            if (type == EnemyAIState_Patrolling && ClawLevel(dx, absDx, ducking) && absDx < m_FarRange)
-            {
-                m_Planned = Move_Run;
-                m_pEnemyAIComponent->EnterBestState(true);
-                m_Planned = Move_None;
-            }
-            return;
-        }
-        if (type != EnemyAIState_Patrolling)
-        {
-            m_CheckMs = 0;
-            return;
-        }
-        if ((m_CheckMs += msDiff) < m_CheckEveryMs)
-        {
-            return;
-        }
-        m_CheckMs = 0;
-        m_Planned = Decide();
-        if (m_Planned != Move_None)
-        {
-            m_pEnemyAIComponent->EnterBestState(true);
-        }
-        m_Planned = Move_None;
-        return;
-    }
-
-    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
-    const uint32 guid = m_pOwner->GetGUID();
-    const Point vel = pPhysics->VGetVelocity(guid);
-    m_TimeLeft -= (int)msDiff;
-
-    if (m_Move == Move_Back || m_Move == Move_Run)
-    {
-        const double x = m_pPositionComponent->GetX();
-        double dx, absDx;
-        bool ducking;
-        const bool level = ClawLevel(dx, absDx, ducking);
-        bool stop = m_TimeLeft <= 0;
-        if (m_Move == Move_Back)
-        {
-            stop = stop || (m_Dir > 0 && x >= m_TargetX) || (m_Dir < 0 && x <= m_TargetX);
-        }
-        else if (level && absDx < m_NearRange)
-        {
-            // close enough: the uppercut on the spot (0x4a4cc0 -> 0x4a4a70)
-            pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
-            m_pAnimationComponent->SetFrameTimeScale(1.0f);
-            Face(dx);
-            m_Move = Move_Uppercut;
-            StartBlow("strike2");
-            return;
-        }
-        // no floor ahead or a wall: stop there
-        const double ahead = x + m_Dir * 40.0;
-        const Point me = m_pPositionComponent->GetPosition();
-        if (pPhysics->VRayCast(Point(me.x, me.y - 20), Point(ahead, me.y - 20), CollisionFlag_Solid).foundIntersection ||
-            !pPhysics->VRayCast(Point(ahead, me.y), Point(ahead, me.y + 120), CollisionFlag_Solid | CollisionFlag_Ground).foundIntersection)
-        {
-            stop = true;
-        }
-        if (stop)
-        {
-            pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
-            Finish();
-            return;
-        }
-        const double speed = m_Move == Move_Run ? m_RunSpeed : m_BackSpeed;
-        pPhysics->VSetLinearSpeed(guid, Point(m_Dir * speed / 75.0, vel.y));
-        return;
-    }
-
-    // a blow or a shot: its frame, then the end of the animation
-    pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
-    std::shared_ptr<Animation> pAnim = m_pAnimationComponent->GetCurrentAnimation();
-    if (!pAnim || pAnim->GetName() != m_Anim)
-    {
-        Finish();
-        return;
-    }
-    const int frame = (int)pAnim->GetCurrentAnimationFrame()->idx;
-    const bool facingRight = m_pRenderComponent->IsMirrored();
-    const double side = facingRight ? 1.0 : -1.0;
-    const Direction dir = facingRight ? Direction_Right : Direction_Left;
-    const int hitFrame = m_Move == Move_Uppercut ? 5 : m_Move == Move_Sword ? 3 : 4;
-    if (!m_HitDone && frame >= hitFrame)
-    {
-        m_HitDone = true;
-        const Point me = m_pPositionComponent->GetPosition();
-        if (m_Move == Move_Uppercut)
-        {
-            // CLAW.EXE's box for it: (-59,-63)..(-36,-8) in front of him
-            ActorTemplates::CreateAreaDamage(Point(me.x + side * 48, me.y - 36), Point(40, 56),
-                m_UppercutDamage, CollisionFlag_EnemyAIAttack, "Rectangle", DamageType_MeleeAttack, dir, m_pOwner->GetGUID());
-            Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetMeleeAttackSounds());
-        }
-        else if (m_Move == Move_Sword)
-        {
-            // (-95,1)..(-24,42): low, at Claw's feet
-            ActorTemplates::CreateAreaDamage(Point(me.x + side * 60, me.y + 21), Point(71, 41),
-                m_SwordDamage, CollisionFlag_EnemyAIAttack, "Rectangle", DamageType_MeleeAttack, dir, m_pOwner->GetGUID());
-            Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetMeleeAttackSounds());
-        }
-        else if (m_Move == Move_Magic && m_MagicProto != ActorPrototype_None)
-        {
-            const bool low = (m_ShotIdx & 1) != 0;
-            ActorTemplates::CreateActor_Projectile(m_MagicProto, Point(me.x + side * 65, me.y + (low ? 10 : -20)), dir, m_pOwner->GetGUID());
-            Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetRangedAttackSounds());
-        }
-    }
-    const bool ended = (m_HitDone && frame < m_LastFrame) || m_TimeLeft <= 0 ||
-        (pAnim->IsAtLastAnimFrame() && m_HitDone && frame > hitFrame && pAnim->GetCurrentAnimationFrame()->duration == 0);
-    m_LastFrame = frame;
-    if (!ended)
-    {
-        return;
-    }
-    if (m_Move == Move_Magic && --m_ShotsLeft > 0)
-    {
-        ++m_ShotIdx;
-        double dx, absDx;
-        bool ducking;
-        if (ClawLevel(dx, absDx, ducking)) Face(dx);
-        StartBlow((m_ShotIdx & 1) ? "strike4" : "strike3");
-        return;
-    }
-    Finish();
-}
-
-void WolvingtonMovesAIStateComponent::StartBlow(const std::string& anim)
-{
-    m_Anim = anim;
-    m_HitDone = false;
-    m_LastFrame = 0;
-    m_TimeLeft = 1500;
-    m_pAnimationComponent->SetAnimation(anim);
-    m_pAnimationComponent->ResetAnimation();
-}
-
-void WolvingtonMovesAIStateComponent::Start(Move move)
-{
-    m_Move = move;
-    double dx = 0, absDx = 0;
-    bool ducking;
-    ClawLevel(dx, absDx, ducking);
-    Face(dx);
-    const double toward = dx < 0 ? -1.0 : 1.0;
-    switch (move)
-    {
-        case Move_Uppercut: StartBlow("strike2"); break;
-        case Move_Sword: StartBlow("strike1"); break;
-        case Move_Magic:
-            // 0x4a4600: counter = rand & 3, a shot per step until it reaches 3
-            m_ShotIdx = rand() % 4;
-            m_ShotsLeft = 4 - m_ShotIdx;
-            StartBlow((m_ShotIdx & 1) ? "strike4" : "strike3");
-            break;
-        case Move_Back:
-        {
-            m_Dir = -toward;
-            m_TargetX = m_pPositionComponent->GetX() + m_Dir * (75 + rand() % 51);
-            m_TimeLeft = (int)(fabs(m_TargetX - m_pPositionComponent->GetX()) / m_BackSpeed * 1000.0) + 300;
-            m_pAnimationComponent->SetAnimation("advance");
-            break;
-        }
-        case Move_Run:
-            m_Dir = toward;
-            m_TimeLeft = (int)((double)m_FarRange / m_RunSpeed * 1000.0) + 500;
-            m_pAnimationComponent->SetAnimation("fastadvance");
-            m_pAnimationComponent->SetFrameTimeScale(0.25f);
-            break;
-        default: break;
-    }
-}
-
-void WolvingtonMovesAIStateComponent::Finish()
-{
-    m_pAnimationComponent->SetFrameTimeScale(1.0f);
-    m_IsActive = false;
-    m_Move = Move_None;
-    m_pEnemyAIComponent->EnterBestState(true);
-}
-
-void WolvingtonMovesAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
-{
-    m_IsActive = true;
-    Start(m_Planned);
-}
-
-void WolvingtonMovesAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextState)
-{
-    if (m_IsActive)
-    {
-        g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
-        m_pAnimationComponent->SetFrameTimeScale(1.0f);
-    }
-    m_IsActive = false;
-    m_Move = Move_None;
-}
-
 bool LeapAIStateComponent::Request(bool anyRange)
 {
     if (m_IsActive || m_CooldownLeftMs > 0 || m_pEnemyAIComponent->IsDead())
@@ -785,9 +464,32 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
     ParseValueFromXmlElem(&homeMode, pData->FirstChildElement("HomeMode"));
     m_Soldier = homeMode == "Soldier";
     m_Katherine = homeMode == "Katherine";
+    m_Wolvington = homeMode == "Wolvington";
     // CLAW.EXE: before Claw has been in any of her zones she has no last zone - she stands
     // (measured: no step while Claw falls onto the stager, the first whip as he lands)
-    if (m_Katherine) m_LastZone = -1;
+    if (m_Katherine || m_Wolvington) m_LastZone = -1;
+    ParseValueFromXmlElem(&m_Zone1Range, pData->FirstChildElement("Zone1Range"));
+    ParseValueFromXmlElem(&m_MagicChance, pData->FirstChildElement("MagicChance"));
+    ParseValueFromXmlElem(&m_RunChance, pData->FirstChildElement("RunChance"));
+    ParseValueFromXmlElem(&m_BlowChance, pData->FirstChildElement("BlowChance"));
+    ParseValueFromXmlElem(&m_JumpBackChance, pData->FirstChildElement("JumpBackChance"));
+    ParseValueFromXmlElem(&m_RunSpeed, pData->FirstChildElement("RunSpeed"));
+    ParseValueFromXmlElem(&m_JumpBackAnim, pData->FirstChildElement("JumpBackAnimation"));
+    ParseValueFromXmlElem(&m_IdleMinMs, pData->FirstChildElement("IdleMinMs"));
+    std::string magicProto;
+    if (ParseValueFromXmlElem(&magicProto, pData->FirstChildElement("MagicPrototype")))
+    {
+        m_MagicProto = StringToEnum_ActorPrototype(magicProto);
+    }
+    auto readSounds = [&](const char* name, std::vector<std::string>& list)
+    {
+        for (TiXmlElement* p = pData->FirstChildElement(name); p; p = p->NextSiblingElement(name))
+            if (p->GetText()) list.push_back(p->GetText());
+    };
+    readSounds("MagicHighSound", m_MagicHighSound);
+    readSounds("MagicLowSound", m_MagicLowSound);
+    readSounds("StrikeSound", m_StrikeSound);
+    readSounds("JumpBackSound", m_JumpBackSound);
     ParseValueFromXmlElem(&m_CloseStrikeAnim, pData->FirstChildElement("CloseStrikeAnimation"));
     ParseValueFromXmlElem(&m_CloseStrikeFrame, pData->FirstChildElement("CloseStrikeFrame"));
     if (TiXmlElement* pElem = pData->FirstChildElement("CloseAttackOffset"))
@@ -1052,7 +754,7 @@ int RauxMovesAIStateComponent::RawZone(double& dx)
     {
         // (soldiers have no MinX / MaxX in the level: CLAW.EXE's range is endless for them)
         const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
-        if (l < r && !m_Soldier && !m_Katherine) { lo = l - m_ZonePad; hi = r + m_ZonePad; }
+        if (l < r && !m_Soldier && !m_Katherine && !m_Wolvington) { lo = l - m_ZonePad; hi = r + m_ZonePad; }
     }
     const int cx = (int)floor(claw.x), cy = (int)floor(claw.y), my = (int)me.y;
     auto inRect = [&](int halfW, int halfH)
@@ -1063,7 +765,7 @@ int RauxMovesAIStateComponent::RawZone(double& dx)
     if (inRect(m_Near, m_Level)) return 4;
     if (inRect(m_Mid, m_Level)) return 3;
     if (inRect(m_Far, m_Level)) return 2;
-    if (inRect(m_Far, m_Zone1Level)) return 1;
+    if (inRect(m_Zone1Range >= 0 ? m_Zone1Range : m_Far, m_Zone1Level)) return 1;
     if (inRect(m_ZoneFar, m_Level)) return 0;
     return -2;
 }
@@ -1096,6 +798,11 @@ void RauxMovesAIStateComponent::Home()
     if (m_Katherine)
     {
         KatherineHome(zone, dx);
+        return;
+    }
+    if (m_Wolvington)
+    {
+        WolvingtonHome(zone, dx);
         return;
     }
     if (m_Officer)
@@ -1360,6 +1067,12 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         return;
     }
 
+    if (m_Wolvington)
+    {
+        WolvingtonUpdate(msDiff, zone, dx);
+        return;
+    }
+
     // 0x481600: Claw's blow at him from within 150 px - when it starts on CLAW.EXE's
     // tick (its [0x3ec] = rand % 1000, else none): < 100 LS_JUMPBACK, < 200 LS_JUMP,
     // < 500 LS_JUMPOVER
@@ -1578,6 +1291,16 @@ void RauxMovesAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPrevio
         StartOfficerIdle(false);
         return;
     }
+    if (m_Wolvington && pPreviousState && pPreviousState->VGetStateType() == EnemyAIState_TakingDamage)
+    {
+        // 0x4a4380: out of LS_HITHIGH / LS_HITLOW straight into the run and uppercut
+        double dx;
+        if (Zone(dx) >= 0)
+        {
+            StartRun(dx);
+            return;
+        }
+    }
     if (IsRaux() && pPreviousState && pPreviousState->VGetStateType() == EnemyAIState_TakingDamage)
     {
         double dx;
@@ -1598,4 +1321,274 @@ void RauxMovesAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextSt
         m_pAnimationComponent->SetFrameTimeScale(1.0f);
     }
     m_IsActive = false;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+// Wolvington (CLAW.EXE 0x4a36c0, class 0x4a3830)
+//---------------------------------------------------------------------------------------------------------------------
+
+// LS_HOME (0x4a44d0)
+void RauxMovesAIStateComponent::WolvingtonHome(int zone, double dx)
+{
+    if (m_Act != Act_Home)
+    {
+        m_Act = Act_Home;
+        m_pAnimationComponent->SetFrameTimeScale(1.0f);
+        m_pAnimationComponent->SetAnimation(m_PauseAnim);   // (one frame, 200: the last of his blows)
+    }
+    if (zone < 0) return;
+    Face(dx);
+    const int r = m_TickNow ? rand() % 1000 : -1;
+    if (zone <= 2)
+    {
+        if (r < 0) return;
+        if (r < m_MagicChance) StartMagic(dx);
+        else if (r < m_MagicChance + m_RunChance) StartRun(dx);
+        else Start(Act_Advance, dx);
+        return;
+    }
+    if (zone <= 4)
+    {
+        if (r >= 0 && r < m_BlowChance)
+        {
+            Start(Act_Strike, dx);
+            // (the uppercut has its sound from the start, the sword none: 0x4a4a70 / 0x4a4ba0)
+            if (m_CurStrikeAnim == m_StrikeAnim) Util::PlayRandomSoundFromList(m_StrikeSound);
+            return;
+        }
+        Start(Act_MoveBack, dx);   // (no room behind him: LS_HOME again next frame)
+        return;
+    }
+    StartPacing();
+}
+
+// 0x4a4600 / 0x4a4650: k = rand & 3 anew for every shot; an odd one is low, 3 is the last
+void RauxMovesAIStateComponent::StartMagic(double dx)
+{
+    m_Act = Act_Magic;
+    Face(dx);
+    m_MagicK = rand() % 4;
+    const bool low = (m_MagicK & 1) != 0;
+    m_MagicRight = dx > 0;
+    m_HitDone = false;
+    m_LastFrame = 0;
+    m_LastFrameMs = 0;
+    m_TimeLeft = 2000;
+    m_CurStrikeAnim = low ? m_MagicLowAnim : m_MagicHighAnim;
+    m_pAnimationComponent->SetFrameTimeScale(1.0f);
+    m_pAnimationComponent->SetAnimation(m_CurStrikeAnim);
+    m_pAnimationComponent->ResetAnimation();
+    Util::PlayRandomSoundFromList(low ? m_MagicLowSound : m_MagicHighSound);
+}
+
+// 0x4a4c80
+void RauxMovesAIStateComponent::StartRun(double dx)
+{
+    m_Act = Act_Run;
+    Face(dx);
+    m_pAnimationComponent->SetAnimation(m_FastAdvanceAnim);
+    m_pAnimationComponent->SetFrameTimeScale(0.25f);
+}
+
+// no way on that way: a wall, or no floor
+bool RauxMovesAIStateComponent::FloorOrWallAhead(double dir)
+{
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    const Point me = m_pPositionComponent->GetPosition();
+    const double ahead = me.x + dir * 30.0;
+    return pPhysics->VRayCast(Point(me.x, me.y - 20), Point(ahead, me.y - 20), CollisionFlag_Solid).foundIntersection ||
+           !pPhysics->VRayCast(Point(ahead, me.y), Point(ahead, me.y + 120), CollisionFlag_Solid | CollisionFlag_Ground).foundIntersection;
+}
+
+// 0x44fe20 does nothing when there is no floor 100 px behind him (or a wall in the way)
+bool RauxMovesAIStateComponent::JumpBackFits(double dx)
+{
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    const Point me = m_pPositionComponent->GetPosition();
+    const double x = me.x + (dx < 0 ? 1.0 : -1.0) * m_JumpBackDistance;
+    if (pPhysics->VRayCast(Point(me.x, me.y - 20), Point(x, me.y - 20), CollisionFlag_Solid).foundIntersection ||
+        !pPhysics->VRayCast(Point(x, me.y), Point(x, me.y + 120), CollisionFlag_Solid | CollisionFlag_Ground).foundIntersection)
+    {
+        return false;
+    }
+    // (StartFlight keeps him in his range)
+    const int l = GetLeftPatrolBorder(), r = GetRightPatrolBorder();
+    return !(l < r && (x < l || x > r));
+}
+
+bool RauxMovesAIStateComponent::ClawSwingsAtMe()
+{
+    ClawBlowStarts();
+    return m_ClawWasAttacking;
+}
+
+void RauxMovesAIStateComponent::WolvingtonUpdate(uint32 msDiff, int zone, double dx)
+{
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    const uint32 guid = m_pOwner->GetGUID();
+    const Point vel = pPhysics->VGetVelocity(guid);
+    auto stand = [&]() { pPhysics->VSetLinearSpeed(guid, Point(0, vel.y)); };
+    auto walk = [&](double speed) { pPhysics->VSetLinearSpeed(guid, Point(m_Dir * speed / 75.0, vel.y)); };
+
+    // 0x4a42e0: in any of his moves (every frame Claw swings)
+    if (ClawSwingsAtMe() && (zone == 3 || zone == 4) && rand() % 100 < m_JumpBackChance && JumpBackFits(dx))
+    {
+        stand();
+        Start(Act_JumpBack, dx);
+        Util::PlayRandomSoundFromList(m_JumpBackSound);
+        return;
+    }
+
+    // 0x44e880: Claw gone from all his zones for 0.5 s - LS_IDLE, once
+    const bool out = zone == 5;
+    if (out && !m_WasOut)
+    {
+        m_WasOut = true;
+        stand();
+        Start(Act_Idle, dx);
+        return;
+    }
+    m_WasOut = out;
+
+    switch (m_Act)
+    {
+        case Act_Idle:
+            // 0x450a70: Claw back in a zone - LS_HOME; else after 2 s 1 in 201 a frame - pacing
+            stand();
+            if (zone >= 0 && zone <= 4) Home();
+            else if (m_TimeLeft <= 0 && rand() % 201 == 1) StartPacing();
+            return;
+
+        case Act_Pacing:
+        {
+            // 0x450730: at an end of his way half the times LS_IDLE, else back
+            if (zone >= 0 && zone <= 4) { stand(); Home(); return; }
+            const double x = m_pPositionComponent->GetX();
+            const int l = GetLeftPatrolBorder(), r = GetRightPatrolBorder();
+            const bool atEnd = l < r && ((m_Dir < 0 && x <= l) || (m_Dir > 0 && x >= r));
+            if (atEnd || FloorOrWallAhead(m_Dir))
+            {
+                if (rand() % 100 < 50) { stand(); Start(Act_Idle, dx); return; }
+                m_Dir = -m_Dir;
+                m_pRenderComponent->SetMirrored(m_Dir > 0);
+            }
+            walk(m_PacingSpeed);
+            return;
+        }
+
+        case Act_Advance:
+        case Act_FastAdvance:
+        {
+            // 0x4a4e20 / 0x450450
+            if (zone < 0) { stand(); Home(); return; }
+            Face(dx);
+            m_Dir = dx < 0 ? -1.0 : 1.0;
+            if (m_Act == Act_Advance)
+            {
+                if (zone == 0) { Start(Act_FastAdvance, dx); return; }
+                if (zone >= 3) { stand(); Home(); return; }
+                const int r = m_TickNow ? rand() % 1000 : -1;
+                if (r >= 0 && r < 10) { stand(); StartMagic(dx); return; }
+                if (r >= 10 && r < 20) { StartRun(dx); return; }
+            }
+            else
+            {
+                if (zone == 2) { Start(Act_Advance, dx); return; }
+                if (zone == 3 || zone == 4) { stand(); Home(); return; }
+            }
+            if (FloorOrWallAhead(m_Dir)) { stand(); Home(); return; }   // (LS_IDLE, and LS_HOME a frame later)
+            walk(m_Act == Act_Advance ? m_AdvanceSpeed : m_FastAdvanceSpeed);
+            return;
+        }
+
+        case Act_MoveBack:
+        {
+            const double x = m_pPositionComponent->GetX();
+            if (m_TimeLeft <= 0 || (m_Dir > 0 && x >= m_TargetX) || (m_Dir < 0 && x <= m_TargetX) || FloorOrWallAhead(m_Dir))
+            {
+                stand();
+                Home();
+                return;
+            }
+            walk(m_StepSpeed);
+            return;
+        }
+
+        case Act_Run:
+            // 0x4a4cc0
+            if (zone < 0) { stand(); Home(); return; }
+            if (zone == 3 || zone == 4)
+            {
+                stand();
+                m_pAnimationComponent->SetFrameTimeScale(1.0f);
+                Face(dx);
+                const std::string duck = m_DuckStrikeAnim;   // always the uppercut
+                m_DuckStrikeAnim.clear();
+                Start(Act_Strike, dx);
+                m_DuckStrikeAnim = duck;
+                Util::PlayRandomSoundFromList(m_StrikeSound);
+                return;
+            }
+            Face(dx);
+            m_Dir = dx < 0 ? -1.0 : 1.0;
+            if (FloorOrWallAhead(m_Dir)) stand();
+            else walk(m_RunSpeed);
+            return;
+
+        case Act_Strike:
+        case Act_Magic:
+            break;
+
+        default:
+            stand();
+            Home();
+            return;
+    }
+
+    // a blow or a shot: its frame, then the end of the animation
+    stand();
+    if (m_Act == Act_Magic && zone >= 0) Face(dx);
+    std::shared_ptr<Animation> pAnim = m_pAnimationComponent->GetCurrentAnimation();
+    if (!pAnim || pAnim->GetName() != m_CurStrikeAnim)
+    {
+        Home();
+        return;
+    }
+    const int frame = (int)pAnim->GetCurrentAnimationFrame()->idx;
+    const Point me = m_pPositionComponent->GetPosition();
+    if (!m_HitDone && frame >= (m_Act == Act_Magic ? m_MagicFrame : m_CurStrikeFrame))
+    {
+        m_HitDone = true;
+        if (m_Act == Act_Magic)
+        {
+            // 0x4a48a0: 65 px in front of where he faced at the start, 10 px below his middle
+            // (low) or 20 above it (high)
+            if (m_MagicProto != ActorPrototype_None)
+            {
+                ActorTemplates::CreateActor_Projectile(m_MagicProto,
+                    Point(me.x + (m_MagicRight ? 65 : -65), me.y + ((m_MagicK & 1) ? 10 : -20)),
+                    m_MagicRight ? Direction_Right : Direction_Left, guid);
+            }
+        }
+        else
+        {
+            const bool facingRight = m_pRenderComponent->IsMirrored();
+            ActorTemplates::CreateAreaDamage(
+                Point(me.x + (facingRight ? -1.0 : 1.0) * m_CurAttackOffset.x, me.y + m_CurAttackOffset.y), m_CurAttackSize,
+                m_Damage, CollisionFlag_EnemyAIAttack, "Rectangle", DamageType_MeleeAttack,
+                facingRight ? Direction_Right : Direction_Left, guid);
+        }
+    }
+    if (m_HitDone && pAnim->IsAtLastAnimFrame()) m_LastFrameMs += (int)msDiff;
+    else m_LastFrameMs = 0;
+    const bool ended = (m_HitDone && frame < m_LastFrame) || m_TimeLeft <= 0 ||
+        (m_HitDone && pAnim->IsAtLastAnimFrame() && m_LastFrameMs >= (int)pAnim->GetCurrentAnimationFrame()->duration);
+    m_LastFrame = frame;
+    if (!ended) return;
+    if (m_Act == Act_Magic && m_MagicK != 3)
+    {
+        StartMagic(dx);
+        return;
+    }
+    Home();
 }

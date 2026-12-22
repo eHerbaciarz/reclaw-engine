@@ -101,64 +101,6 @@ private:
     int m_TimeLeft = 0;
 };
 
-// Wolvington's own fight, as CLAW.EXE decides it (0x4a44d0, "LS_HOME"),
-// rolled each time he is free (patrolling) and Claw is level with him:
-//   Claw 56-200 px away: half the time a blow - standing uppercut (STRIKE2,
-//     0x4a4a70) or, when Claw ducks, the low sword (STRIKE1, 0x4a4ba0);
-//     otherwise MOVEBACK (0x4407a0) 75-125 px at 150 px/s;
-//   Claw 200-500 px away: 10% a magic series (0x4a4600): 1-4 shots
-//     (rand 0..3 up to 3) alternating low (STRIKE4, +10 px) and high
-//     (STRIKE3, -20 px) from 65 px in front, 300 px/s; 20% run and
-//     uppercut (0x4a4c80: FASTADVANCE at 4x his 120 px/s, animation 4x as
-//     fast, uppercut once Claw is within 200); the rest he advances
-//     (his patrol);
-//   500 ms after a hit he answers with the run and uppercut (0x4a4380).
-class WolvingtonMovesAIStateComponent : public BaseEnemyAIStateComponent
-{
-public:
-    WolvingtonMovesAIStateComponent();
-    virtual ~WolvingtonMovesAIStateComponent() { }
-
-    static const char* g_Name;
-    virtual const char* VGetName() const override { return g_Name; }
-
-    virtual bool VDelegateInit(TiXmlElement* pData) override;
-    virtual void VPostInit() override;
-    virtual void VUpdate(uint32 msDiff) override;
-    virtual void VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState) override;
-    virtual void VOnStateLeave(BaseEnemyAIStateComponent* pNextState) override;
-    virtual EnemyAIState VGetStateType() const override { return EnemyAIState_WolvingtonMoves; }
-    virtual bool VCanEnter() override { return m_IsActive || m_Planned != Move_None; }
-
-private:
-    enum Move { Move_None, Move_Uppercut, Move_Sword, Move_Back, Move_Magic, Move_Run };
-
-    bool ClawLevel(double& dx, double& absDx, bool& ducking);
-    Move Decide();
-    void Start(Move move);
-    void StartBlow(const std::string& anim);
-    void Finish();
-    void Face(double dx);
-
-    int m_NearRange = 200, m_CloseRange = 56, m_FarRange = 500, m_LevelRange = 60;
-    int m_BlowChance = 500, m_MagicChance = 100, m_RunChance = 200; // of 1000
-    double m_RunSpeed = 480.0, m_BackSpeed = 150.0;
-    int m_UppercutDamage = 5, m_SwordDamage = 5;
-    int m_CheckEveryMs = 400, m_CounterDelayMs = 500;
-    ActorPrototype m_MagicProto = ActorPrototype_None;
-
-    Move m_Planned = Move_None, m_Move = Move_None;
-    int m_CheckMs = 0;
-    int m_LastHealth = -1;
-    int m_CounterMs = -1;
-    int m_ShotsLeft = 0, m_ShotIdx = 0;
-    std::string m_Anim;
-    int m_LastFrame = 0;
-    bool m_HitDone = false;
-    int m_TimeLeft = 0;
-    double m_Dir = 0.0, m_TargetX = 0.0;
-};
-
 // LaRaux's fight as CLAW.EXE decides it (docs/ORYGINAL_BOSSOWIE.md): after every
 // action one frame of LS_HOME rolls the next one from where Claw is -
 //   zone 4 (< 100 px): half the time LS_MOVEBACK, else LS_STRIKE
@@ -189,12 +131,13 @@ public:
 
 private:
     enum Act { Act_Home, Act_Advance, Act_FastAdvance, Act_MoveAhead, Act_MoveBack, Act_Strike, Act_Pause,
-               Act_Idle, Act_Jump, Act_JumpBack, Act_Pacing, Act_Fire };
+               Act_Idle, Act_Jump, Act_JumpBack, Act_Pacing, Act_Fire,
+               Act_Run, Act_Magic };
 
     int Zone(double& dx);
     int RawZone(double& dx);   // -2: Claw in none of the rectangles
     bool ClawBlowStarts();
-    bool IsRaux() const { return !m_Officer && !m_Katherine; }
+    bool IsRaux() const { return !m_Officer && !m_Katherine && !m_Wolvington; }
     void StartFlight(Act act, double dx);
     void Home();
     void BaseHome(int zone);
@@ -227,6 +170,32 @@ private:
     bool m_Katherine = false;
     void KatherineHome(int zone, double dx);
     bool m_TickNow = false;
+    // <HomeMode>Wolvington</HomeMode> (docs/ORYGINAL_BOSSOWIE.md; class 0x4a3830, LS_HOME
+    // 0x4a44d0). On CLAW.EXE's 100 ms tick, r = rand % 1000:
+    //   Claw 56-500 px away: < 100 magic, < 300 run and uppercut, else LS_ADVANCE;
+    //   within 56 px: < 500 a blow (the uppercut, the low sword when Claw ducks), else -
+    //     and on every frame between ticks - LS_MOVEBACK;
+    // advancing (0x4a4e20): on the tick 1 % magic, 1 % run;
+    // magic (0x4a4600): one shot at a time, k = rand % 4: low if k is odd, the last if k is 3;
+    // run (0x4a4cc0): 480 px/s until Claw is within 56 px, then the uppercut;
+    // Claw swings at him from the front within 56 px: 99 % LS_JUMPBACK, 100 px (0x4a42e0);
+    // after a hit the run at once (0x4a4380). He never blocks the sword.
+    bool m_Wolvington = false;
+    void WolvingtonHome(int zone, double dx);
+    void WolvingtonUpdate(uint32 msDiff, int zone, double dx);
+    void StartMagic(double dx);
+    void StartRun(double dx);
+    bool FloorOrWallAhead(double dir);
+    bool JumpBackFits(double dx);
+    bool ClawSwingsAtMe();
+    int m_Zone1Range = -1;                // half width of zone 1 (-1: as zone 2)
+    int m_MagicChance = 100, m_RunChance = 200, m_BlowChance = 500, m_JumpBackChance = 99; // 1000 / 100
+    double m_RunSpeed = 480.0;
+    ActorPrototype m_MagicProto = ActorPrototype_None;
+    std::string m_MagicHighAnim = "strike3", m_MagicLowAnim = "strike4";
+    std::vector<std::string> m_MagicHighSound, m_MagicLowSound, m_StrikeSound, m_JumpBackSound;
+    int m_MagicFrame = 4, m_MagicK = 0;
+    bool m_MagicRight = false, m_WasOut = false;
     std::string m_CloseStrikeAnim;
     int m_CloseStrikeFrame = 3;
     Point m_CloseAttackOffset = Point(-23, -26), m_CloseAttackSize = Point(49, 38);
