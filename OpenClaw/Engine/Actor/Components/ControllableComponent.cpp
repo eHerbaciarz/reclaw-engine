@@ -361,6 +361,13 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
     assert(g_pApp->GetHumanView() && g_pApp->GetHumanView()->GetCamera());
     shared_ptr<CameraNode> pCamera = g_pApp->GetHumanView()->GetCameraForActor(m_pOwner->GetGUID());
 
+    // A jump (or a fall) begun just as he starts to look up ends the looking: with Up still held
+    // CanMove() would stay false and Claw hang in the air until Up is let go
+    if (m_State == ClawState_Jumping || m_State == ClawState_Falling)
+    {
+        m_LookingUpTime = 0;
+    }
+
     if (m_DuckingTime > g_pApp->GetGlobalOptions()->startLookUpOrDownTime)
     {
         if (pCamera->GetCameraOffsetY() < g_pApp->GetGlobalOptions()->maxLookUpOrDownDistance)
