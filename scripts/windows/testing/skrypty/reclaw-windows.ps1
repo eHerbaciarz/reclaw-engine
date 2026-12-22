@@ -244,10 +244,21 @@ if (-not (Test-Path $zapis100)) {
 
 # --- 3. Dane gry ---------------------------------------------------------------
 Krok "Podpinam dane gry"
+# Dowiazanie (junction) pamieta pelna sciezke: po przeniesieniu folderu z testami
+# prowadzi donikad, a Test-Path dalej mowi, ze jest. Takie usuwam (samo dowiazanie,
+# nigdy zwykly folder), zeby ponizej powstalo nowe.
+function Usun-MartweDowiazanie($sciezka) {
+    try { $atr = [System.IO.File]::GetAttributes($sciezka) } catch { return }   # nic tam nie ma
+    if (-not ($atr -band [System.IO.FileAttributes]::ReparsePoint)) { return }
+    try { [System.IO.Directory]::GetFileSystemEntries($sciezka) | Out-Null; return } catch { }
+    cmd /c "rmdir `"$sciezka`"" | Out-Null
+    Write-Host "Usunalem nieaktualne dowiazanie: $sciezka" -ForegroundColor Yellow
+}
 $dataPl = Join-Path $ReClawDir "data\pl"
 New-Item -ItemType Directory $dataPl -Force | Out-Null
 $assetsSrc = Join-Path $Oryginal "Assets"
 $assetsDst = Join-Path $dataPl "Assets"
+Usun-MartweDowiazanie $assetsDst
 $rezSrc = Join-Path $Oryginal "CLAW.REZ"
 if ((Test-Path $rezSrc) -and (Get-Item $rezSrc).Length -gt 1000000) {
     # pelny CLAW.REZ (nie atrapa 1 KB): skopiuj, jesli jeszcze go nie ma
@@ -261,17 +272,25 @@ if ((Test-Path $rezSrc) -and (Get-Item $rezSrc).Length -gt 1000000) {
         # dowiazanie katalogu (junction) - bez kopiowania i bez praw administratora
         cmd /c "mklink /J `"$assetsDst`" `"$assetsSrc`"" | Out-Null
     }
+    if (-not (Test-Path (Join-Path $assetsDst "STATES"))) { throw "data\pl\Assets nie prowadzi do danych gry (brak folderu STATES): $assetsDst" }
     Write-Host "Assets z oryginalu podpiete jako data\pl\Assets."
 } else {
     throw "W $Oryginal nie ma ani pelnego CLAW.REZ, ani folderu Assets."
 }
-# atrapa CLAW.REZ (1 KB) w data\pl przeslonilaby folder Assets
-$atrapa = Join-Path $dataPl "CLAW.REZ"
-if ((Test-Path $atrapa) -and (Get-Item $atrapa).Length -lt 1000000) { Remove-Item $atrapa -Force }
+# atrapa CLAW.REZ (1 KB, z CrazyHooka) przeslonilaby folder Assets - ReClaw bierze
+# CLAW.REZ przed Assets, z data\pl, data i z folderu obok ReClaw.exe
+foreach ($gdzie in $dataPl, (Join-Path $ReClawDir "data"), $ReClawDir) {
+    $atrapa = Join-Path $gdzie "CLAW.REZ"
+    if ((Test-Path $atrapa) -and (Get-Item $atrapa).Length -lt 1000000) {
+        Remove-Item $atrapa -Force
+        Write-Host "Usunalem atrape CLAW.REZ: $atrapa" -ForegroundColor Yellow
+    }
+}
 
 # wlasne poziomy oryginalu (CUSTOM, m.in. plansze-skroty z boss-levels.bat) - ten sam folder dla ReClaw
 $customSrc = Get-ChildItem $Oryginal -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -ieq 'custom' } | Select-Object -First 1
 $customDst = Join-Path $dataPl "Custom"
+Usun-MartweDowiazanie $customDst
 if ($customSrc -and -not (Test-Path $customDst)) {
     cmd /c "mklink /J `"$customDst`" `"$($customSrc.FullName)`"" | Out-Null
     Write-Host "Wlasne poziomy oryginalu podpiete jako data\pl\Custom."
