@@ -78,6 +78,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Liany: Spacja znów puszcza linę i Claw skacze (ze strzałką – w jej stronę); od skoku „jak w oryginale” nie dało się zeskoczyć z żadnej liany | 83e8a50e |
 | [ ] | [wspólne] Skok: gdy na szczycie skoku stopy są kilka px pod krawędzią podłogi/liścia, Claw podciąga się na nią jak w oryginale (145 zamiast 134 px). Na liście w sali Katherine da się znów wskoczyć z podłogi | 1a837b7c |
 | [ ] | [PS2/DC] Dreamcast znów się linkuje: brakowało SDL_SYS_DetachThread w wątkach KallistiOS portu SDL2 (od nowego KallistiOS ten port wątków jest używany zamiast pthreads) | 5a02e4d2 |
+| [ ] | [skrypty] Testy automatyczne powtarzają się co do linijki (walki z bossami były za każdym razem inne): stałe ziarno losowania w autoplay, drżenie kamery ma własny generator. W grze bez zmian | 646520a0 |
 | [ ] | [PS2/DC] Poprawka kompilacji PS2: listy kodów liter w GameFont (po literach rosyjskich PS2 się nie budowało) | d8362ba2 |
 | [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
