@@ -641,6 +641,8 @@ public:
     virtual bool VIsActorOverlap(uint32_t actorId, FixtureType overlapType) = 0;
     // Snap to a confirmed, nearby ladder cap before restoring gravity.
     virtual bool VTryStandOnLadderTop(uint32_t actorId, float ladderTopY) { return false; }
+    // Tester (Autoplay.cpp, "map FILE"): the level's tiles and still / moving bodies as text.
+    virtual void VDumpMap(const char* file) {}
 
     virtual RaycastResult VRayCast(const Point& fromPoint, const Point& toPoint, uint32_t filterMask) = 0;
 

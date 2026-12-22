@@ -4,6 +4,8 @@
     scripts/routes.py --game /tmp/rt check [l06 ...]    play them: does Claw still finish the level?
     scripts/routes.py --game /tmp/rt fix   [l06 ...]    play them again, mending the broken ones
 
+    scripts/routes.py --game /tmp/rt find 7 [--via X,Y ...]   a new route, from the level's start to its end
+
 A route is keys pressed at fixed steps, so every change of the physics breaks it. "fix"
 does not need the old physics: beside each route lies its .path file (where Claw was
 every few steps when it last worked), and the tool leads Claw along that path. It keeps
@@ -13,21 +15,26 @@ whichever got furthest. Bosses are fought anew (their moves depend on chance), a
 gem is jumped for. A mended route is played from the start in a plain run before the
 files are written; one that cannot be mended is left as it was.
 
+"find" has no path to follow: it dumps the level's map, works out how far every place is
+from the end (up only by jumps, ladders, ropes, springs, blowers) and searches towards it
+the same way. --via: places to pass first, where that guess leads astray.
+
 --game: folder with openclaw, data/<lang>/CLAW.REZ, ASSETS.ZIP ... as for physics_test.py,
         best a build without Box2D (-DRECLAW_NO_BOX2D=ON).
 """
-import argparse, bisect, glob, math, os, random, re, select, signal, subprocess, sys, tempfile, time
+import argparse, bisect, glob, heapq, math, os, random, re, select, signal, subprocess, sys, tempfile, time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROUTES = os.path.join(REPO, "tests", "routes")
 LOG_RE = re.compile(r"log pos=([-\d.]+),([-\d.]+) vel=([-\d.]+),([-\d.]+) st=(-?\d+) air=(-?\d+) climb=(-?\d+) "
                     r"ground=(-?\d+) hp=(-?\d+) anim=(.*?) score=(-?\d+) step=(\d+)")
 BOSS_RE = re.compile(r"watch (\S+)#\d+ pos=([-\d.]+),([-\d.]+) .*anim=(.*) hp=(-?\d+) fr=")
-GEM_RE = re.compile(r"watch \S*GEM#\d+ pos=([-\d.]+),([-\d.]+)")
+GEM_RE = re.compile(r"watch \S*(?:GEM|Gem)#\d+ pos=([-\d.]+),([-\d.]+)")
 BOSSES = {2: "LaRaux", 4: "Katherine", 6: "Wolvington", 8: "Gabriel", 10: "Marrow", 12: "Aquatis", 13: "RedTail", 14: "Omar"}
 DONE = "states/booty"        # the score screen's sounds: the level is finished
 CLIMB, ROPE = 5, 15          # ClawState
 INVULNERABLE_EVERY = 800     # steps
+CANNON_UP = "rise"           # (the animation of Gabriel's cannon while it aims at him)
 
 
 def step_of(line):
@@ -222,7 +229,7 @@ class Node:
         self.name, self.parent, self.lines, self.step, self.keys = name, parent, lines, step, keys
         self.x, self.y, self.st, self.inv = x, y, st, inv
         self.at, self.off = at, off                      # the step of the path he is at, px from it
-        self.visits = self.busy = 0
+        self.visits = self.busy = self.air = 0
         self.cell = None
 
     def worth(self):
@@ -403,7 +410,7 @@ class Fixer:
         name, ok, log = snap.many(n.name, [(probe, s + 1900)])[0]
         ss = [q for q in samples(log) if q.step > s + 60]
         snap.drop(name)
-        ready = next((b.step for a, b in zip(ss, ss[1:]) if abs(a.x - b.x) > 0.5), None)
+        ready = next((b.step for a, b in zip(ss, ss[1:]) if b.anim == "walk" and 0.5 < abs(a.x - b.x) < 50), None)
         if ready is None:
             self.say("   the fight does not start")
             return None
@@ -418,6 +425,9 @@ class Fixer:
             self.say("   no boss in the log")
             return None
         hp0 = hp = int(cur.boss[5])
+        if boss == "Gabriel":
+            cur = self.gabriel(snap, cur)
+            return self.gem(snap, cur) if cur else None
         dull = 0
         while hp > 0:
             if time.time() - t0 > self.budget:
@@ -460,6 +470,55 @@ class Fixer:
                 last = m
         return last
 
+    def gabriel(self, snap, cur):
+        """The sword does nothing to him: Claw's blow in a jump hits the button up on the mast, which turns the cannon
+        up, and Gabriel's own order to fire then costs him 20. Five times."""
+        guide = Finder(self.game, self.r.level, [], self.budget, self.rng.random(), self.say)
+        guide.look()
+        guide.strike = True
+        button = next((q[1], q[2]) for q in guide.map.objects if "GabrielButton" in q[0])
+
+        def turned(log):
+            seen = re.findall(r"GabrielCannon#\d+ pos=\S+ .*anim=(\S*)", log)
+            return bool(seen) and seen[-1] == CANNON_UP
+
+        hp = int(cur.boss[5])
+        t0 = time.time()
+        while hp > 0:
+            if time.time() - t0 > 4 * self.budget:
+                self.say("   the boss still has %d" % hp)
+                return None
+            got = guide.seek(snap, cur, button, False, turned)
+            if not got:
+                return None
+            cur = got[0]
+            # he fires when he likes: Claw keeps still (hit or not) till it has struck him
+            for _ in range(40):
+                s = cur.step + 1
+                lines = ["@%d %s" % (s, l.split(None, 1)[1]) for l in self.change(s, cur.keys, frozenset())]
+                inv = cur.inv
+                if s - inv > INVULNERABLE_EVERY - 100:
+                    lines.append("@%d cmd invulnerable" % s)
+                    inv = s
+                name, ok, log = snap.many(cur.name, [(lines, s + 60)])[0]
+                b, ss = self.seen(log, "Gabriel"), samples(log)
+                if not ok or not b or not ss or ss[-1].hp <= 0:
+                    self.say("   Claw fell while waiting for the shot")
+                    return None
+                q = ss[-1]
+                old, cur = cur, Node(name, cur, lines, s + 60, frozenset(), q.x, q.y, q.st, inv, 0, 0)
+                cur.air = q.air
+                snap.drop(old.name)
+                if int(b[5]) < hp:
+                    break
+            if int(b[5]) >= hp:
+                self.say("   Gabriel does not fire")
+                return None
+            hp = int(b[5])
+            self.say("   Gabriel has %d, step %d" % (hp, cur.step))
+        cur.boss = b
+        return cur
+
     def blows(self, n):
         rng, s = self.rng, n.step + 1
         side = "Right" if float(n.boss[2]) > n.x else "Left"
@@ -495,7 +554,7 @@ class Fixer:
         t0 = time.time()
         s = cur.step + 1
         for wait in (240, 480, 900):
-            name, ok, log = snap.many(cur.name, [(["@%d watch GEM 100 100000" % (s + wait - 1)], s + wait)])[0]
+            name, ok, log = snap.many(cur.name, [(["@%d watch %s 100 100000" % (s + wait - 1, g) for g in ("GEM", "Gem")], s + wait)])[0]
             where = GEM_RE.findall(log)
             if where or DONE in log.lower():
                 break
@@ -585,20 +644,397 @@ def with_notes(route, lines, end, marks):
     return "\n".join(o) + "\n"
 
 
+CELL = 32
+FEET = 64                    # px from Claw's middle down to his soles
+JUMP, SPRING, BLOWER = 150, 320, 520     # px up
+
+
+def fall_steps(h):
+    """Logic steps to fall h px."""
+    return math.sqrt(max(h, 0) / 0.3125) if h < 225 else 27 + (h - 225) / 16.7
+
+
+class Map:
+    """The level's map (Autoplay's "map" and "list") as a net of the places he can stand on or hold
+    on to, joined where he can walk, climb, jump or fall from one to the other."""
+
+    def __init__(self, dump, objects):
+        self.objects = objects                           # [(name, x, y)]
+        self.solid, self.stand, self.hold, self.throw = set(), {}, {}, {}
+        self.moving = set()                              # where lifts pass
+        water = {}
+        for l in open(dump):
+            p = l.split()
+            kind, b = int(p[1]), list(map(float, p[2:6]))
+            cols = range(int((b[0] + 4) // CELL), int((b[2] - 4) // CELL) + 1)
+            name = p[6] if len(p) > 6 else ""
+            if p[0] == "tile":
+                if kind == 1:
+                    for x in range(int((b[0] + 6) // CELL), int((b[2] - 6) // CELL) + 1):
+                        for y in range(int((b[1] + 6) // CELL), int((b[3] - 6) // CELL) + 1):
+                            self.solid.add((x, y))
+                if kind != 3:
+                    self.floor(cols, b[1])
+                else:
+                    water.update((x, b[1]) for x in cols)
+            elif kind == 4:
+                for y in range(int((b[1] - 30) // CELL), int(b[3] // CELL) + 1):
+                    self.hold[(int((b[0] + b[2]) / 2 // CELL), y)] = "ladder"
+            elif kind in (1, 2, 3) and not any(w in name for w in ("Sound", "Vent", "Cannon")):
+                far = 6 if "Elevator" in name else 0         # (a lift goes to and fro)
+                for r in range(-far, far + 1):
+                    self.floor(range(cols[0] - far, cols[-1] + far + 1), b[1] + r * CELL)
+                    if far:
+                        self.moving.update((x, int((b[1] + r * CELL) // CELL)) for x in range(cols[0] - far, cols[-1] + far + 1))
+        for name, x, y in objects:
+            cx, cy = int(x // CELL), int(y // CELL)
+            if "GroundBlower" in name or "SpringBoard" in name:
+                for i in (-1, 0, 1):
+                    for r in range(-1, 5):
+                        if (cx + i, cy + r) in self.stand:
+                            self.throw[(cx + i, cy + r)] = BLOWER if "Blower" in name else SPRING
+            elif "BaseRope" in name:
+                for i in range(-5, 6):
+                    self.hold[(cx + i, cy + 5 - abs(i) // 3)] = "rope"
+        for c in [c for c, t in self.stand.items() if any((c[0], c[1] - k) in self.solid for k in (1, 2, 3)) or 0 <= t - water.get(c[0], 1e9) < 200]:
+            del self.stand[c]
+        self.floors = {c for c in self.stand if c not in self.moving}
+        self.columns = {}
+        for (x, y), top in self.stand.items():
+            self.columns.setdefault(x, []).append((top, (x, y)))
+        for (x, y), kind in self.hold.items():
+            self.columns.setdefault(x, []).append((y * CELL + 80, (x, y, "hold")))
+        for c in self.columns.values():
+            c.sort()
+        self.into = {}                                   # place -> [(from, cost)]
+        for c, top in self.stand.items():
+            self.leaps(c, c, top, self.throw.get(c, JUMP))
+            if c in self.throw:
+                self.leaps(c, c, top, JUMP)
+        for (x, y), kind in self.hold.items():
+            h = (x, y, "hold")
+            for n in ((x, y - 1), (x, y + 1), (x - 1, y), (x + 1, y)):
+                if n in self.hold:
+                    self.join(h, n + ("hold",), CELL)
+            self.leaps(h, (x, y), y * CELL + 80, JUMP)
+
+    def floor(self, cols, top):
+        for x in cols:
+            c = (x, int(top // CELL))
+            self.stand[c] = min(top, self.stand.get(c, 1e9))
+
+    def join(self, a, b, cost):
+        self.into.setdefault(b, []).append((a, cost))
+
+    def free(self, x0, x1, y0, y1):
+        """No wall on the way up from y0 at x0, along at the higher of the two, down to y1 at x1,
+        and no floor on the way down."""
+        high = min(y0, y1) - 1
+        step = 1 if x1 >= x0 else -1
+        return not (any((x0, y) in self.solid for y in range(high, y0)) or
+                    any((x, high - k) in self.solid for x in range(x0, x1 + step, step) for k in (0, 1, 2)) or
+                    any((x1, y) in self.solid or (x1, y) in self.floors for y in range(high, y1)))
+
+    def leaps(self, place, cell, top, up):
+        """Joins for sure what a jump reaches, and at forty times the cost what lies up to twice as far
+        (a crate to climb on, a lift that comes nearer ...): the search finds out."""
+        x, y = cell
+        rise = up / 6.0 if up <= JUMP else up / 12.0
+        for i in range(-30, 31):
+            for t, to in self.columns.get(x + i, ()):
+                down = t - top
+                if down < -2 * max(up, 60) or down > 1400 or to == place:
+                    continue
+                reach = 4.5 * (rise + fall_steps(up + down)) if up + down >= 0 else 0
+                sure = down >= -up and abs(i) * CELL - 40 <= reach
+                if not sure and abs(i) * CELL - 40 > 2 * max(reach, 180):
+                    continue
+                if (abs(i) > 1 or abs(down) > 8) and not self.free(x, x + i, y, to[1]):
+                    continue
+                walk = abs(i) <= 1 and abs(down) <= 34
+                cost = abs(i) * CELL + abs(down) * (0.5 if down > 0 else 1) + (0 if walk else 60)
+                self.join(place, to, cost if sure else 40 * cost)
+
+    def aim(self, x, y):
+        """Lengths of the way from every place to x, y."""
+        near = [(math.hypot(c[0] * CELL + 16 - x, (c[1] * CELL + 16) - (y + FEET / 2)), c)
+                for c in list(self.stand) + [h + ("hold",) for h in self.hold]]
+        first = [c for d, c in near if d < 150] or [min(near, key=lambda n: n[0])[1]]
+        D = {c: 0.0 for c in first}
+        q = [(0.0, i, c) for i, c in enumerate(first)]
+        heapq.heapify(q)
+        n = len(q)
+        while q:
+            d, _, c = heapq.heappop(q)
+            if d > D[c]:
+                continue
+            for a, cost in self.into.get(c, ()):
+                if d + cost < D.get(a, 1e18):
+                    D[a] = d + cost
+                    n += 1
+                    heapq.heappush(q, (d + cost, n, a))
+        self.D = D
+
+    def far(self, x, y, st, air):
+        cx, feet = int(x // CELL), y + FEET
+        best = 1e9
+        if st in (CLIMB, ROPE):
+            cy = int(y // CELL)
+            for i in range(-2, 3):
+                for j in range(-3, 4):
+                    best = min(best, self.D.get((cx + i, cy + j, "hold"), 1e9) + (abs(i) + abs(j)) * CELL)
+            if best < 1e8:
+                return best
+        for i in range(-20, 21):
+            for t, to in self.columns.get(cx + i, ()):
+                down = t - feet
+                if to not in self.D or down < -40 or down > 1600:
+                    continue
+                if not air and abs(down) > 18 and st != CLIMB:
+                    continue
+                if abs(i) * CELL - 30 > (4.5 * fall_steps(down) if air else 40):
+                    continue
+                if air and not self.free(cx, cx + i, int(feet // CELL), to[1]):
+                    continue
+                best = min(best, self.D[to] + abs(i) * CELL + ((0.5 * down + 60 + (400 if to in self.moving else 0)) if air else 0))
+        return best
+
+
+class Finder(Fixer):
+    strike = False               # blows too
+
+    def __init__(self, game, level, vias, budget, seed, say, keep="", base=None, start=60):
+        self.game, self.budget, self.say, self.keep = game, budget, say, keep
+        self.rng = random.Random(seed)
+        self.r = type("Level", (), {"level": level})
+        self.first = ["wait 2000", "level %d" % level, "waitplay"]
+        self.base = base or self.first + ["@20 cmd godhits", "@40 cmd invulnerable", "@50 log 50"]
+        self.start, self.vias = start, vias
+
+    def look(self):
+        with tempfile.TemporaryDirectory() as d:
+            t = d + "/look.txt"
+            open(t, "w").write("\n".join(self.first + ["@20 map %s/map" % d, "@21 list ", "@30 quit"]) + "\n")
+            play(self.game, t, d + "/log", 120)
+            o = [(m[1], float(m[2]), float(m[3])) for m in
+                 re.finditer(r" list (.*?)#\d+ pos=([-\d.]+),([-\d.]+)", open(d + "/log", errors="replace").read())]
+            self.map = Map(d + "/map", o)
+        end = [q for q in o if "BOSSWARP" in q[0]] or [q for q in o if "MAPPIECE" in q[0]]
+        self.room = next((q for q in o if "BossStager" in q[0]), None)
+        self.has_warp = "BOSSWARP" in end[0][0]
+        return end[0][1:]
+
+    def keys_from(self, n):
+        rng, s, inv = self.rng, n.step + 1, n.inv
+        if n.st == ROPE:
+            new = frozenset(rng.choice([("Right",), ("Left",), ("Right",), ("Left",), (), (), ()]))
+            o = [(s, l.split(None, 1)[1]) for l in self.change(s, n.keys, new)]
+            end = n.step + rng.choice([6, 13, 24, 40])
+            if new:
+                o.append((s + 1, "tap Space 400"))
+                end = n.step + rng.choice([30, 45, 60])
+        else:
+            if n.st == CLIMB:
+                new = rng.choice([("Up",)] * 3 + [("Down",)] * 2 + [("Right",), ("Left",), ("Right", "Up"), ("Left", "Up")])
+            else:
+                new = rng.choice([("Right",)] * 5 + [("Left",)] * 5 + [()] * 2 + [("Down",)] * 2 + [("Up",)] * 2 + [("Right", "Up"), ("Left", "Up")])
+            new = frozenset(new)
+            o = [(s, l.split(None, 1)[1]) for l in self.change(s, n.keys, new)]
+            long, when = rng.choice([10, 18, 28, 40, 55, 75, 100, 130] if not n.air else [28, 55, 75, 100, 130]), rng.choice([1, 1, 1, 6, 14])
+            jump = rng.choice([0, 0, 90, 180, 400, 400, 400])
+            end = n.step + long
+            if n.st == CLIMB and new & {"Left", "Right"} and rng.random() < 0.7:
+                # off a ladder with a real jump: let go of Up / Down first
+                o = [(s, l.split(None, 1)[1]) for l in self.change(s, n.keys, frozenset())]
+                o += [(s + 9, "down " + k) for k in sorted(new - {"Up", "Down"})] + [(s + 10, "tap Space 400")]
+                end = n.step + rng.choice([24, 32, 40, 55, 70])
+                if rng.random() < 0.6:                   # (and on to the next ladder)
+                    o.append((s + rng.randint(16, 23), "down Up"))
+                    new = new | {"Up"}
+                else:
+                    new = new - {"Up", "Down"}
+            elif jump and when < long:
+                o.append((s + when, "tap Space %d" % jump))
+        if self.strike and rng.random() < 0.6 and end - s > 8:
+            o.append((rng.randint(s + 4, end - 1), "tap Left Ctrl 80"))
+        if s - inv > INVULNERABLE_EVERY:
+            inv = s
+            o.insert(0, (s, "cmd invulnerable"))
+        o.sort(key=lambda q: q[0])
+        return ["@%d %s" % q for q in o], end, new, inv
+
+    def seek(self, snap, root, goal, last, until=None):
+        """Towards goal, or till until(log) is true. -> (node, finished) or None"""
+        self.map.aim(*goal)
+        far = lambda n: self.map.far(n.x, n.y, n.st, n.air) - (350 if n.st == ROPE else 0)
+        root.d = far(root)
+        root.visits = root.busy = 0
+        t0 = said = time.time()
+        better = t0
+        alive, cells, running, best, tries = [root], {}, {}, root, 0
+        while time.time() - better < self.budget:
+            while len(running) < 2:
+                free = [n for n in alive if n.busy < 2]
+                if self.rng.random() < 0.35:
+                    free = self.rng.sample(free, min(len(free), 12))
+                n = min(free, key=lambda n: n.d + 18 * n.visits + self.rng.random() * 60)
+                k = self.keys_from(n)
+                n.visits += 1
+                n.busy += 1
+                running[snap.start(n.name, k[0], k[1])] = (n,) + k
+            what, name = snap.answer()
+            if what == "timeout":
+                self.say("   the game does not answer")
+                return None
+            if name not in running:
+                continue
+            p, lines, end, keys, inv = running.pop(name)
+            p.busy -= 1
+            tries += 1
+            log = snap.log(name)
+            ss = samples(log)
+            if last and not self.has_warp and DONE in log.lower():
+                return Node(name, p, lines, end, keys, 0, 0, 0, inv, 0, 0), True
+            if what != "ready" or not ss or "no claw" in log or any(s.hp <= 0 or "death" in s.anim for s in ss):
+                snap.drop(name)
+                continue
+            q = ss[-1]
+            n = Node(name, p, lines, end, keys, q.x, q.y, q.st, inv, 0, 0)
+            n.air = q.air
+            if last and self.has_warp and self.room and abs(q.x - self.room[1]) + abs(q.y - self.room[2]) < 900:
+                return n, False
+            where = [(p.x, p.y)] + [(a.x, a.y) for a in ss]
+            if any(abs(a[0] - b[0]) + abs(a[1] - b[1]) > 250 for a, b in zip(where, where[1:])):
+                snap.drop(name)                          # (a warp or a new life)
+                continue
+            n.d = far(n)
+            if until(log) if until else not last and math.hypot(q.x - goal[0], q.y - goal[1]) < 90:
+                for z in alive:
+                    if z is not p:
+                        snap.drop(z.name)
+                return n, False
+            if q.st == ROPE:
+                cell = ("rope", int(q.x // 150), (end // 8) % 24)
+            elif (int(q.x // CELL), int((q.y + FEET) // CELL)) in self.map.moving:
+                cell = ("lift", int(q.x // 50), int(q.y // 50), (end // 15) % 20)
+            else:
+                cell = (int(q.x // 40), int(q.y // 40), q.st == CLIMB, (end // 25) % 12 if n.d < best.d + 900 and not q.air else 0)
+            old = cells.get(cell)
+            if n.d > 1e8 or (old and old.step <= end):
+                snap.drop(name)
+                continue
+            if old and old in alive and not old.busy:
+                alive.remove(old)
+                snap.drop(old.name)
+            cells[cell] = n
+            alive.append(n)
+            if n.d < best.d - 1 and (q.st == ROPE or not q.air or n.d < best.d - 250):
+                if n.d < best.d - 40:
+                    better = time.time()
+                best = n
+                if self.keep:
+                    open(self.keep, "w").write("\n".join(self.base + n.script()) + "\n")
+            if len(alive) > 90:
+                for z in sorted((z for z in alive if not z.busy), key=lambda z: -(z.d + 18 * z.visits))[:20]:
+                    alive.remove(z)
+                    snap.drop(z.name)
+                    for c in [c for c, v in cells.items() if v is z]:
+                        del cells[c]
+            if time.time() - said > 20:
+                said = time.time()
+                self.say("   %3.0f s: %.0f px to go, at %.0f,%.0f, step %d, %d tries" % (said - t0, best.d, best.x, best.y, best.step, tries))
+        self.say("   stuck %.0f px before %.0f,%.0f, at %.0f,%.0f, step %d" % ((best.d,) + tuple(goal) + (best.x, best.y, best.step)))
+        return None
+
+    def run(self):
+        end = self.look()
+        self.say("   from the start to %.0f,%.0f" % end)
+        snap = Snapshots(self.game, self.base, self.start)
+        try:
+            ss = samples(open(snap.dir + "/boot.log", errors="replace").read())
+            inv = max([step_of(l) for l in self.base if l.endswith("cmd invulnerable")] + [40])
+            held = set()
+            for l in self.base:
+                w = l.split(None, 2)
+                if l[0] == "@" and w[1] == "down":
+                    held.add(w[2])
+                elif l[0] == "@" and w[1] == "up":
+                    held.discard(w[2])
+            n = Node("root", None, [], self.start, frozenset(held), ss[-1].x, ss[-1].y, ss[-1].st, inv, 0, 0)
+            for i, goal in enumerate(self.vias + [end]):
+                got = self.seek(snap, n, goal, i == len(self.vias))
+                if not got:
+                    return None
+                n, finished = got
+                self.say("   there, step %d" % n.step)
+                if self.keep:
+                    open(self.keep, "w").write("\n".join(self.base + n.script()) + "\n")
+            if not finished:
+                n = self.fight(snap, n)
+                if not n:
+                    if self.keep and getattr(self, "last", None):
+                        open(self.keep, "w").write("\n".join(self.base + self.last.script()) + "\n")
+                    return None
+            return self.base + n.script(), n.step
+        finally:
+            snap.close()
+            for f in glob.glob(snap.dir + "/*"):
+                os.remove(f)
+            os.rmdir(snap.dir)
+
+
+def find(a, say):
+    level = int(a.only[0])
+    f = os.path.join(ROUTES, "l%02d_%s.txt" % (level, a.name or "level"))
+    base, start = None, 60
+    if a.go_on:                                          # (keys kept from an earlier search)
+        t = open(a.go_on).read().split("\n")
+        start = a.at or max(step_of(l) for l in t if l.startswith("@")) + 20
+        base = [l for l in t if l and l[0] != "#" and (l[0] != "@" or step_of(l) < start)]
+    t0 = time.time()
+    vias = [tuple(map(float, v.split(","))) for v in a.via]
+    say("level %d" % level)
+    got = Finder(a.game, level, vias, a.budget, a.seed, say, a.keep, base, start).run()
+    if not got:
+        return False
+    lines, end = got
+    text = ["# Level %d from the start to its end%s. noBox / tiles5." % (level, " and the gem" if level in BOSSES else ""),
+            "# Assisted run: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.",
+            "# Keys found by a search (scripts/routes.py find), so some moves look odd."]
+    text += [l for l in lines if l[0] != "@"] + sorted((l for l in lines if l[0] == "@"), key=step_of) + ["@%d quit" % (end + 600)]
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as t:
+        t.write("\n".join(text) + "\n")
+    ok, ss = play(a.game, t.name)
+    if not ok:
+        say("   the found keys did not work in a plain run (%s)" % t.name)
+        return False
+    open(f, "w").write(open(t.name).read())
+    write_path(f[:-4] + ".path", ss)
+    os.remove(t.name)
+    say("   found in %.0f s, ends at step %d: %s" % (time.time() - t0, ss[-1].step, os.path.relpath(f, REPO)))
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", default="/tmp/rt")
-    ap.add_argument("--budget", type=float, default=600, help="seconds for the way and for the boss of one route")
+    ap.add_argument("--budget", type=float, default=600, help="seconds for the way and for the boss of one route (find: without getting nearer)")
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--keep", default="", help="write the keys of a failed boss fight to this file")
-    ap.add_argument("what", choices=["check", "fix"])
-    ap.add_argument("only", nargs="*", help="routes whose name has one of these (default: all)")
+    ap.add_argument("--keep", default="", help="write the keys to this file as the search goes (find), or of a failed boss fight (fix)")
+    ap.add_argument("what", choices=["check", "fix", "find"])
+    ap.add_argument("only", nargs="*", help="routes whose name has one of these (default: all); find: the level's number")
+    ap.add_argument("--name", default="", help="find: name of the new route (l07_NAME.txt)")
+    ap.add_argument("--via", action="append", default=[], metavar="X,Y", help="find: a place to pass on the way")
+    ap.add_argument("--go-on", default="", metavar="FILE", help="find: start with the keys of this file (from --keep)")
+    ap.add_argument("--at", type=int, default=0, help="find: ... up to this step")
     a = ap.parse_args()
     bad = 0
 
     def say(t):
         print(t, flush=True)
 
+    if a.what == "find":
+        sys.exit(0 if find(a, say) else 1)
     for f in sorted(glob.glob(os.path.join(ROUTES, "*.txt"))):
         r = Route(f)
         if a.only and not any(o in r.name for o in a.only):

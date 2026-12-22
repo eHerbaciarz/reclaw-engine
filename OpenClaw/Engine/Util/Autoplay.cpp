@@ -27,6 +27,7 @@
 //   waitplay              wait until the level runs (opening roll over); steps are counted from here
 //   @N COMMAND            run COMMAND at logic step N after "waitplay" (InputRecorder writes these)
 //   @N pos X Y            compare Claw's position with X Y (log: "check", summary at the end)
+//   map FILE              the level's tiles, ladders, pegs ... as text (scripts/routes.py find)
 //   fork NAME             (Linux, scripts/routes.py) wait here as a snapshot of the running game:
 //                         copies of it play scripts sent to $RECLAW_FORKDIR/NAME.in
 //   phase X               the logic steps' carried ms fraction (16/17 ms pattern; waitplay sets 0)
@@ -456,6 +457,11 @@ namespace
             if (s_Checks)
                 fprintf(stderr, "[autoplay] summary: %d checks, max off %.2f px, mean %.2f px, first >1 px at step %lld\n",
                         s_Checks, s_MaxDev, s_SumDev / s_Checks, (long long)s_FirstOffAt);
+        }
+        else if (!strcmp(cmd, "map"))
+        {
+            if (g_pApp && g_pApp->GetGameLogic() && g_pApp->GetGameLogic()->VGetGamePhysics())
+                g_pApp->GetGameLogic()->VGetGamePhysics()->VDumpMap(rest.c_str());
         }
 #ifdef __linux__
         else if (!strcmp(cmd, "fork")) s_ForkName = rest.empty() ? "root" : rest;

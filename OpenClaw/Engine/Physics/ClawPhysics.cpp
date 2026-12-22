@@ -2428,6 +2428,31 @@ bool ClawPhysics::VTryStandOnLadderTop(uint32_t actorId, float ladderTopY)
     return true;
 }
 
+void ClawPhysics::VDumpMap(const char* file)
+{
+#if defined(__linux__) && !defined(__ANDROID__)
+    // "tile TYPE l t r b" (TileWorld::Type), "body TYPE l t r b NAME" (FixtureType)
+    FILE* f = fopen(file, "w");
+    if (!f) return;
+    m_TileWorld.Query(-1000.0f, -1000.0f, 1e6f, 1e6f, [&](const TileWorld::Rect& r) {
+        fprintf(f, "tile %d %.1f %.1f %.1f %.1f\n", (int)r.type, r.l, r.t, r.r, r.b);
+    });
+    for (b2Body* b = m_pWorld->GetBodyList(); b; b = b->GetNext())
+    {
+        Actor* a = static_cast<Actor*>(b->GetUserData());
+        for (b2Fixture* x = b->GetFixtureList(); x; x = x->GetNext())
+        {
+            const PxBox q = FixtureBox(x, b->GetTransform());
+            fprintf(f, "body %d %.1f %.1f %.1f %.1f %s\n", (int)reinterpret_cast<intptr_t>(x->GetUserData()),
+                    q.l, q.t, q.r, q.b, a ? a->GetName().c_str() : "-");
+        }
+    }
+    fclose(f);
+#else
+    (void)file;
+#endif
+}
+
 void ClawPhysics::RefreshLiteLists()
 {
     m_LiteCats = m_LiteCatsAll = m_LiteMasks = m_LiteMasksAll = 0;
