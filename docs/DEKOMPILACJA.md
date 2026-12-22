@@ -1,0 +1,88 @@
+# CLAW.EXE w Ghidrze
+
+Pełna dekompilacja CLAW.EXE (wersja z CrazyHookiem 1.4.5.4, SHA-256 `33cf6e26…95004c6`) w Ghidrze 11.4.2:
+5365 z 5366 funkcji ma pseudokod. Sam pseudokod i plik gry **nie trafiają do repo** – tu są tylko
+ustalenia, adresy i skrypty.
+
+Sama automatyczna analiza pomija ok. 1300 funkcji, w tym większość logik obiektów (gra woła je przez
+wskaźniki). `Seed.java` dodaje je i nadaje nazwy z `names.txt`.
+
+```bash
+analyzeHeadless proj claw -import CLAW.exe
+analyzeHeadless proj claw -process CLAW.exe -scriptPath scripts/original/ghidra \
+    -preScript Seed.java $PWD/scripts/original/ghidra/names.txt -postScript DumpAll.java /tmp/out
+```
+
+`emu.py` i `emu_jump.py` (Python, `pip install unicorn`; CLAW.exe w bieżącym folderze) uruchamiają
+oryginalny kod ruchu i skoku w emulatorze procesora – bez Wine i bez reszty gry.
+
+## Dlaczego oryginał chodzi szybciej, niż ma w kodzie (rozwiązane 22.12)
+
+Prędkość to 225 px/s, a zmierzone jest ok. 270. Przyczyna: zamiana przesunięcia na całe piksele
+(0x421f90 dla X, 0x422000 dla Y) dolicza ułamek dwa razy – raz do reszty, drugi raz w samym
+przesunięciu. Klatka 17 ms: 3,825 px z kodu, średnio 4,65 px na ekranie. Zysk zależy więc od długości
+klatki, czyli od odświeżania. Kod z CLAW.EXE w emulatorze (px/s):
+
+| z kodu | 50 Hz | 60 Hz | 75 Hz | 85 Hz | 100 Hz | 120 Hz | 144 Hz |
+|---|---|---|---|---|---|---|---|
+| 225 chód | 225 | **270** | 275 | 275 | 250 | 290 | 306 |
+| 285 po rozpędzie | 315 | **330** | 345 | 320 | 370 | 325 | 426 |
+| 300 kocimiętka | 300 | **360** | 375 | 335 | 300 | 360 | 324 |
+| 200 drabina | 300 | **220** | 250 | 225 | 200 | 240 | 256 |
+| 250 drabina, kocimiętka | 300 | **260** | 250 | 265 | 300 | 260 | 356 |
+
+Pomiary pod Wine (60 Hz): chód 266–275, w ReClaw 270 i 332.
+
+**Decyzja MK (22.12): tego błędu nie przenosimy – ReClaw ma chodzić zawsze tak samo, niezależnie od
+odświeżania.** Prędkości są stałe (wzorzec: oryginał przy 60 Hz), a logika idzie stałym krokiem
+(`GameLogicFps`). Sprawdzone zegarem ściennym: limit obrazu 30 / 60 / 120 i logika 60 oraz 30 kroków
+na sekundę (3DS, PS2) – chód 269–272 px/s, skok 145–146 px, z rozpędu 170–171 px.
+
+Do decyzji: drabina ma w ReClaw 241 px/s (z nagrania MK), oryginał przy równych 60 Hz 220; kocimiętka
+350 zamiast 360.
+
+## Skok (0x41ca10)
+
+Cel rośnie z czasem trzymania do 250 ms: 145 px, 170 po rozpędzie, 195 z kocimiętką. Kod w emulatorze
+dochodzi do tych wartości przy każdym odświeżaniu od 30 do 144 Hz. Przy 60 Hz: szczyt po 366 ms,
+lądowanie po 716 ms. ReClaw od 22.12: 145 px (wcześniej 134 z pomiaru pod Wine; skąd wzięło się 134,
+nie wiadomo – do szczytu brakuje tam ostatnich 3 klatek).
+
+## Adresy wszystkich logik obiektów
+
+- `AmbientPosSound` 0x402e30, `AmbientSound` 0x402cd0, `AmmoPowerup` 0x472cb0, `AmuletGemLogic` 0x40d7c0, `AniCycle` 0x494e60, `AniCycleNormal` 0x494e60
+- `AniRope` 0x403130, `Aquatis` 0x404510, `AquatisCrack` 0x406740, `AquatisDynamite` 0x407200, `AquatisStalactite` 0x407910, `BackStackedCrates` 0x4909a0
+- `BackgroundLogic` 0x409770, `BearSailor` 0x40a020, `BehindAniCandy` 0x4638b0, `BehindCandy` 0x463710, `BehindCrate` 0x4732e0, `BehindStatue` 0x473340
+- `BigSoundTrigger` 0x48f660, `BlinkingEyes` 0x463ce0, `BossHealthMeter` 0x495550, `BossStager` 0x4913d0, `BossStagerAttack` 0x491920, `BossWarp` 0x472450
+- `BouncingGoodie` 0x40ebb0, `BreakPlank` 0x40fd20, `Bullet` 0x410510, `CannonBall` 0x415940, `CannonButton` 0x415b70, `CanonSwitch` 0x416310
+- `CaptainClaw` 0x416ee0, `CaptainClawHit` 0x41e210, `CaptainClawRemoteRacer` 0x42f440, `CaptainClawScreenPosition` 0x4893b0, `Chameleon` 0x422290, `Checkpoint` 0x424470
+- `CheckpointAttack` 0x424570, `CheckpointTimer` 0x4950f0, `ChildChar` 0x42f5b0, `ChildLight` 0x45a580, `ChildRibbon` 0x42f760, `ChildScoreNum` 0x42f660
+- `ClawDialogBigSoundTrigger` 0x48fca0, `ClawDialogHugeSoundTrigger` 0x48fce0, `ClawDialogSmallSoundTrigger` 0x48fcc0, `ClawDialogSound` 0x48f880, `ClawDialogSoundTrigger` 0x48fb50, `ClawDialogTallSoundTrigger` 0x48fd20
+- `ClawDialogTinySoundTrigger` 0x48fd00, `ClawDialogWideSoundTrigger` 0x48fd40, `ClawMultiRacer` 0x42f390, `CoinPowerup` 0x471ce0, `ConveyorBelt` 0x432b70, `CrabBomb` 0x4335e0
+- `CrabNest` 0x433ee0, `Crate` 0x434ac0, `CrateHit` 0x473370, `CratePowerup` 0x4730c0, `CrazyHook` 0x435ba0, `CrumblingPeg` 0x4a1430
+- `CrumblingPegNoRespawn` 0x4a1230, `CursePowerup` 0x472600, `CutThroat` 0x439170, `DoNothing` 0x463670, `DoNothingNormal` 0x463690, `Dynamite` 0x43bc00
+- `Elevator` 0x4a1e40, `EndLevelGem` 0x43dbf0, `EndOfLevelPowerup` 0x471d90, `EnemyDialogSound` 0x48fec0, `FallingDebris` 0x4425a0, `FireBullet` 0x410960
+- `FirstSuperCheckpoint` 0x424840, `Fish` 0x443020, `Flare` 0x459c50, `FloorSpike` 0x463db0, `FloorSpike2` 0x464040, `FloorSpike3` 0x464060
+- `FloorSpike4` 0x464080, `FrontAniCandy` 0x463820, `FrontCandy` 0x4636b0, `FrontCrate` 0x4732b0, `FrontStackedCrates` 0x490820, `FrontStatue` 0x473310
+- `Gabriel` 0x444650, `GabrielBomb` 0x446d50, `GabrielCannon` 0x447950, `GlitterBaby` 0x449bf0, `GlitterMother` 0x449a90, `GlitterlessPowerup` 0x471ce0
+- `GlobalAmbientSound` 0x402cb0, `GoldPowerup` 0x471ce0, `GooBubble` 0x4637b0, `GooCoverup` 0x463770, `GooVent` 0x449c70, `GroundBlower` 0x44a440
+- `GroundCannon` 0x44abf0, `HealthFrame` 0x494220, `HealthPowerup` 0x4728d0, `HermitCrab` 0x44b500, `HitBurst` 0x4639d0, `HugeSoundTrigger` 0x48f6a0
+- `IceBullet` 0x410c40, `JumpSwitch` 0x4552d0, `Katherine` 0x4555d0, `Laser` 0x456c70, `LavaGeyser` 0x457360, `LavaHand` 0x457c20
+- `LavaHandProjectile` 0x458670, `LavaMouth` 0x459250, `LightningBullet` 0x410ad0, `LivesFrame` 0x494880, `LogicAttack` 0x4def20, `LogicHit` 0x4def10
+- `MagicBullet` 0x4107f0, `MagicPowerup` 0x472ac0, `MapPieceLogic` 0x40c730, `MapProgressLogic` 0x40cae0, `Marrow` 0x45a600, `MarrowFloor` 0x45c380
+- `MenuClaw` 0x4614d0, `MenuSparkle` 0x461820, `Mercat` 0x461e50, `Message` 0x494ec0, `MultiStats` 0x495480, `Officer` 0x464850
+- `Omar` 0x465870, `OmarBullet` 0x410f20, `OmarShield` 0x4673c0, `OneTimeSteppingStone` 0x4a29b0, `OneWayStartElevator` 0x4a16e0, `OneWayTriggerElevator` 0x4a1700
+- `Parrot` 0x467ae0, `PathElevator` 0x4a29c0, `PegLeg` 0x46ac10, `PistolBullet` 0x410680, `PointsIcon` 0x475660, `PowderKeg` 0x470dd0
+- `PowerupGlitter` 0x471cf0, `PunkRat` 0x475e90, `Rat` 0x47f0c0, `RatBomb` 0x480090, `Raux` 0x480b40, `RedTail` 0x481ef0
+- `RedTailBullet` 0x4114e0, `RedTailKnife` 0x411370, `RedTailPirate` 0x485060, `RedTailSpikes` 0x486a50, `RedTailWind` 0x487070, `RobberThief` 0x4883e0
+- `SawBlade` 0x4640a0, `SawBlade2` 0x464350, `SawBlade3` 0x464370, `SawBlade4` 0x464390, `ScoreFrame` 0x493e90, `ScoreRibbon` 0x42f840
+- `Seagull` 0x48a020, `SecondSuperCheckpoint` 0x424860, `Shake` 0x48b800, `SimpleAnimation` 0x49ca30, `SingleFrameMessage` 0x494f30, `SinglePlank` 0x48bf90
+- `Siren` 0x48c940, `SirenBullet` 0x411090, `SkullCanon` 0x48da20, `SlidingElevator` 0x4a0f30, `SmallSoundTrigger` 0x48f680, `Soldier` 0x48dc20
+- `SoundTrigger` 0x48f440, `SpecialPowerup` 0x472000, `Splash` 0x463b00, `SpotAmbientSound` 0x402e50, `SpringBoard` 0x4a1740, `Stalactite` 0x491990
+- `StandardElevator` 0x4a05c0, `StartElevator` 0x4a16a0, `StartSteppingStone` 0x4a26d0, `StationaryLight` 0x45a510, `StatusNumberDigit` 0x494fb0, `SteppingStone` 0x4a23b0
+- `SteppingStone2` 0x4a2670, `SteppingStone3` 0x4a2690, `SteppingStone4` 0x4a26b0, `StopElevator` 0x4a1720, `SuperCheckpointAttack` 0x424720, `SuperPowerup` 0x472ed0
+- `TProjectile` 0x49b890, `TallSoundTrigger` 0x48f6e0, `Tentacle` 0x495870, `TigerGuard` 0x4977b0, `TimerFrame` 0x494b20, `TinySoundTrigger` 0x48f6c0
+- `TogglePeg` 0x4a2080, `TogglePeg2` 0x4a2350, `TogglePeg3` 0x4a2370, `TogglePeg4` 0x4a2390, `TowerCannonLeft` 0x499770, `TowerCannonRight` 0x499600
+- `TownGuard1` 0x499a10, `TownGuard2` 0x49a1f0, `TreasureCounter` 0x49c3c0, `TreasureLogic` 0x49ca80, `TreasurePowerup` 0x471900, `TridentBullet` 0x411200
+- `TriggerElevator` 0x4a16c0, `WaterRock` 0x4a19b0, `WeaponFrame` 0x494550, `WideSoundTrigger` 0x48f700, `WindDebris` 0x4a2c00, `Wolvington` 0x4a36c0
+- `WolvingtonBullet` 0x410db0, `WolvingtonLFX` 0x459e00
