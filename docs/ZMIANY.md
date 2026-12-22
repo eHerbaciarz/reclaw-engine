@@ -15,6 +15,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Tryb „Pojedynek VS”: split screen, pistolety, ruchoma szczelina w murze nad lawą i kolcami, zwycięstwo do 3 rund; pozycja Multiplayer dostępna w menu | — (oczekuje na commit) |
+| [ ] | [wspólne] Lokalny tryb bitwy: dwa Klawy na jednej planszy w split screenie, obrażenia PvP i respawn do utraty żyć | — (oczekuje na commit) |
+| [ ] | [wspólne] Beczki detonują falami zgodnie z czasem zapłonu zamiast wybuchać wszystkie w tym samym kroku fizyki | — (oczekuje na commit) |
 | [ ] | Ruch, drabiny, śmierć i otwarcie poziomu jak w oryginale; własne poziomy | 4c21e6f |
 | [ ] | Kocimiętka i drabina jak w oryginale | d0b512f |
 | [ ] | Noszenie i rzucanie beczek; beczka obraca się nad głową i kręci w locie | db08b6c, ce0b6b0 |
@@ -74,6 +77,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Omar: pułapki nie strzelają już przed napisem „Pokonaj Omara”. Poziomy 12 i 14 nie miały szczytów drabin – Claw spadał pod windą na dół sali, prosto pod miotacze ognia; teraz staje na drabinie przy wejściu do walki jak w oryginale. Na drabinach poziomów 12 i 14 można też stać na górze | 89241127 |
 | [ ] | [wspólne] Liany: Spacja znów puszcza linę i Claw skacze (ze strzałką – w jej stronę); od skoku „jak w oryginale” nie dało się zeskoczyć z żadnej liany | 83e8a50e |
 | [ ] | [wspólne] Skok: gdy na szczycie skoku stopy są kilka px pod krawędzią podłogi/liścia, Claw podciąga się na nią jak w oryginale (145 zamiast 134 px). Na liście w sali Katherine da się znów wskoczyć z podłogi | 1a837b7c |
+| [ ] | [PS2/DC] Dreamcast znów się linkuje: brakowało SDL_SYS_DetachThread w wątkach KallistiOS portu SDL2 (od nowego KallistiOS ten port wątków jest używany zamiast pthreads) | 5a02e4d2 |
 | [ ] | [PS2/DC] Poprawka kompilacji PS2: listy kodów liter w GameFont (po literach rosyjskich PS2 się nie budowało) | d8362ba2 |
 | [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
@@ -171,6 +175,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Opcje → Grafika: pozycje nie zachodzą już na siebie (9 rzędów co 34 px od 162, tytuł wyżej; wcześniej ściskane do 25 px); Opcje → Język: rzędy co 42 px przez auto-układ; auto-układ nigdy nie daje rzędów bliżej niż 32 px | c0490015 |
 | [ ] | Język interfejsu bez „Rosyjski alternatywny” (wygląda tak samo jak rosyjski); zapisane `ru-alt` działa jak `ru`; „Jak gra” przy wydaniu Alternative dalej bierze jego nazwy | 99b5cd20 |
 | [ ] | „Russian Alternative” → „Russian Bootleg” (PL: Rosyjski bootleg), kod `ru-alt` → `ru-bootleg`: foldery `data/ru-bootleg/`, `movies/RU-BOOTLEG/`, `lang/ru-bootleg/`; stare `data/ru-alt/`, `movies/RU-ALT/` i zapisane `ru-alt` w ustawieniach dalej działają | 060f4fc6 |
+| [ ] | Windows: proces to ReClaw.exe z ikoną ReClaw i opisem „ReClaw” w Menedżerze zadań (build CI robił openclaw.exe bez ikony i bez opisu, przemianowany tylko w paczce) | 48a6d934 |
 | [ ] | Opcje → Język: na razie ukryte „Język gry” i „Język napisów” (pozycje w MENU.xml zakomentowane, kod został – wrócą później); zostają Język interfejsu i Język filmów | 277ce3c3 |
 | [ ] | Na razie ukryte: Odtwórz film → pierwsza pozycja (film 1, w polskim wydaniu obrazek „Wybór scen”; reszta listy przesunięta o rząd w górę) i Opcje → Poziom trudności (zostaje ten zapisany w `port_settings.txt`, `difficulty=`); pozycje w MENU.xml zakomentowane | 8e09d7bf |
 | [ ] | Odtwórz film w foncie ReClaw: nazwy filmów jak na obrazkach wydań, bez numerów (PL: Wstęp, Ucieczka, Z lasu, Tawerna, Pościg, Znowu razem, Wyspa tygrysów, Spotykamy się znowu, Ceremonia; EN/JP, DE, ES, PT, RU Alternative z ich obrazków; RU – Russobit; FR/IT przetłumaczone z angielskich) | 6b6679aa |

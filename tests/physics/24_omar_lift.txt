@@ -1,0 +1,17 @@
+# Omar's arena: descend, climb back, wait on the ladder top and jump to the lift.
+wait 2000
+boss 14
+waitplay
+@10 cmd invulnerable
+@20 log 50
+@850 watch Base_Elevator 200 1100
+@870 down Down
+@943 up Down
+@982 down Up
+@983 tap Space 400
+@1088 pos 41824 1963.9
+@1088 up Up
+@1093 tap Space 400
+# tiles5 reference. Box2D can differ by one lift step (about 2.4 px).
+@1202 pos 41824 1659.6
+@1470 quit

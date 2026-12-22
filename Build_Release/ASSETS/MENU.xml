@@ -28,23 +28,18 @@
                 <PageName>MenuPage_SinglePlayer</PageName>
             </GeneratedEvent>
         </MenuItem>
-        <!-- hidden for now (multiplayer) <MenuItem>
+        <MenuItem>
             <Name>MULTIPLAYER_BUTTON</Name>
-            [note: experimental (alpha): shown with experimental=1 in port_settings.txt ]
-            <VisibilityCondition>
-                <ConditionType>Experimental</ConditionType>
-            </VisibilityCondition>
             <Type>Button</Type>
             <Hotkey>M</Hotkey>
             <State>Inactive</State>
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/003_MULTIPLAYER.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/004_MULTIPLAYER.PCX</ActiveImage>
             <Position x="320" y="245" align="center" />
-            [note: Race lobby: split screen or network (OpenClaw/Engine/Race) ]
             <GeneratedEvent>
                 <Type>StartRace</Type>
             </GeneratedEvent>
-        </MenuItem> -->
+        </MenuItem>
         <MenuItem>
             <Name>REPLAY_MOVIES_BUTTON</Name>
             <Type>Button</Type>

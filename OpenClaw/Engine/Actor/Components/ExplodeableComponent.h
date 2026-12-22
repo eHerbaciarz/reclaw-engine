@@ -14,6 +14,7 @@ public:
     static const char* g_Name;
     virtual const char* VGetName() const override { return g_Name; }
     virtual void VPostInit() override;
+    virtual void VUpdate(uint32 msDiff) override;
 
     virtual bool VInit(TiXmlElement* data) override;
     virtual TiXmlElement* VGenerateXml() override;
@@ -22,9 +23,13 @@ public:
     virtual void VOnHealthBelowZero(DamageType damageType, int sourceActorId) override;
 
 private:
+    void Explode();
+
     Point m_ExplosionSize;
     int32 m_ExplodingTime;
     int32 m_Damage;
+    int32 m_ExplosionTimeLeft;
+    bool m_bExplosionPending;
 };
 
 #endif

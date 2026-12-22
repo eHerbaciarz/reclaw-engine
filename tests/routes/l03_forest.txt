@@ -1,0 +1,328 @@
+# Level 3, assisted noBox run from spawn. Health recovery and temporary invulnerability.
+# RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
+wait 2000
+level 3
+waitplay
+@20 cmd godhits
+@40 cmd invulnerable
+@50 log 50
+@55 down Right
+@107 tap Space 400
+@160 tap Space 400
+@213 tap Space 400
+@300 tap Space 400
+@396 tap Space 400
+@473 tap Space 400
+@545 tap Space 400
+@780 tap Space 400
+
+# Catch the swinging rope.
+@855 tap Space 400
+@920 tap Space 400
+@995 tap Space 400
+@1055 tap Space 400
+@1115 tap Space 400
+@1150 watch Elevator 50 900
+
+# Wait for the lift to approach.
+@1197 up Right
+@1240 down Right
+@1246 tap Space 400
+@1285 up Right
+@1390 down Right
+@1391 tap Space 400
+
+# Let the peg collapse, then take the lower passage.
+@1502 up Right
+@1640 down Left
+@1735 up Left
+@1740 cmd invulnerable
+@1760 down Right
+@1870 tap Space 400
+@1925 tap Space 400
+@1980 tap Space 400
+@2035 tap Space 400
+@2090 tap Space 400
+
+# Line up with the ladder below the checkpoint (tile 668).
+@2119 up Right
+@2145 down Up
+@2146 tap Space 400
+@2300 up Up
+@2310 down Right
+@2311 tap Space 400
+@2385 tap Space 400
+@2440 tap Space 400
+@2495 tap Space 400
+@2550 tap Space 400
+@2605 tap Space 400
+@2660 tap Space 400
+@2715 tap Space 400
+@2770 tap Space 400
+@2825 tap Space 400
+@2880 tap Space 400
+
+# Climb the alternating ladders.
+@3101 up Right
+@3110 down Left
+@3120 up Left
+@3130 down Up
+@3131 tap Space 400
+@3330 up Up
+@3340 down Right
+@3341 tap Space 400
+@3450 up Right
+@3455 cmd invulnerable
+@3460 down Left
+@3470 up Left
+@3480 down Up
+@3481 tap Space 400
+@3600 up Up
+@3610 down Left
+@3611 tap Space 400
+@3719 up Left
+@3730 down Up
+@3731 tap Space 400
+@3840 up Up
+@3850 down Right
+@3851 tap Space 400
+@3954 down Up
+@3955 tap Space 400
+@3960 up Right
+@4160 up Up
+@4170 down Left
+@4171 tap Space 400
+@4240 tap Space 400
+@4295 tap Space 400
+@4303 up Left
+@4355 down Up
+@4356 tap Space 400
+@4450 up Up
+@4460 down Right
+@4461 tap Space 400
+@4538 tap Space 400
+@4590 tap Space 400
+
+# Drop through the crumbling peg to the first super checkpoint.
+@4695 up Right
+@4840 cmd invulnerable
+@4850 down Right
+
+# Climb back up and cross the spikes.
+@5064 up Right
+@5080 down Up
+@5081 tap Space 400
+@5250 up Up
+@5260 down Right
+@5261 tap Space 400
+@5320 tap Space 400
+@5375 tap Space 400
+@5430 tap Space 400
+@5485 tap Space 400
+@5525 down Up
+@5537 up Right
+@5670 up Up
+@5680 down Right
+@5681 tap Space 400
+
+# Descend to the flag and turn left under the wall.
+@5810 up Right
+@5960 cmd invulnerable
+@6000 down Left
+@6001 tap Space 400
+@6110 up Left
+@6240 down Right
+
+# Cross the floor and board the first vertical elevator.
+@6350 watch Elevator 100 900
+@6400 tap Space 400
+@6540 up Right
+@6620 down Right
+@6621 tap Space 400
+@6671 up Right
+@6740 down Right
+@6741 tap Space 400
+@6778 up Right
+@6820 down Left
+@6821 tap Space 400
+@6846 up Left
+@6933 down Right
+@6934 tap Space 400
+@6959 up Right
+@6988 down Right
+@6989 tap Space 400
+@7019 up Right
+@7092 down Left
+@7093 tap Space 400
+@7123 up Left
+
+# Switch to the left lift and jump to the right ladder.
+@7144 down Left
+@7145 tap Space 400
+@7170 up Left
+@7240 cmd invulnerable
+@7254 down Right
+@7255 tap Space 400
+@7310 up Right
+@7320 down Right
+@7321 tap Space 400
+@7350 up Right
+@7380 down Up
+@7381 tap Space 400
+@7600 up Up
+@7610 down Right
+@7611 tap Space 400
+@7670 tap Space 400
+@7725 tap Space 400
+@7780 tap Space 400
+@7835 tap Space 400
+
+# Catch the tree ladder above the spikes.
+@7880 tap Space 400
+@7894 down Up
+@7910 up Right
+@8010 up Up
+@8015 down Left
+@8025 tap Space 400
+@8040 up Left
+@8075 down Left
+@8076 tap Space 400
+@8110 up Left
+@8140 down Right
+@8141 tap Space 400
+@8183 up Right
+@8190 watch Elevator 100 900
+
+# Ride the horizontal lift toward the checkpoint.
+@8460 down Right
+@8461 tap Space 400
+@8493 up Right
+@8580 down Right
+@8581 tap Space 400
+@8710 tap Space 400
+@8725 down Up
+@8746 up Right
+@8850 up Up
+@8860 down Left
+@8861 tap Space 400
+@8875 up Left
+@8920 down Left
+@8921 tap Space 400
+@8958 up Left
+@8980 down Right
+@8981 tap Space 400
+@9020 up Right
+@9025 cmd invulnerable
+@9040 down Left
+@9041 tap Space 400
+@9080 up Left
+@9100 down Up
+@9101 tap Space 400
+@9200 up Up
+
+# Climb the trees.
+@9250 down Left
+@9251 tap Space 400
+@9305 up Left
+@9310 down Up
+@9311 tap Space 400
+@9410 up Up
+@9420 down Right
+@9421 tap Space 400
+@9490 tap Space 400
+@9520 down Up
+@9533 up Right
+@9700 up Up
+@9710 down Left
+@9711 tap Space 400
+@9725 up Left
+@9770 down Left
+@9771 tap Space 400
+@9808 up Left
+@9830 down Right
+@9831 tap Space 400
+@9873 up Right
+@9890 down Right
+@9891 tap Space 400
+@9960 tap Space 400
+@10020 tap Space 400
+@10080 tap Space 400
+
+# Enter the secret warp, then jump into the return warp.
+@10140 tap Space 400
+@10200 tap Space 400
+@10260 tap Space 400
+@10320 tap Space 400
+@10380 tap Space 400
+@10420 up Right
+@10550 down Right
+@10640 up Right
+@10780 cmd invulnerable
+@10790 down Right
+@10791 tap Space 400
+@10816 up Right
+
+# Climb down onto the one-way lift.
+@10860 down Down
+@10970 up Down
+@10971 watch Elevator 150 800
+@11180 down Up
+@11181 tap Space 400
+@11285 up Up
+@11290 down Right
+@11291 tap Space 400
+@11362 up Right
+@11400 down Down
+@11740 up Down
+
+# Drop left and head right past the last checkpoint.
+@11800 down Left
+@11870 up Left
+@11930 cmd invulnerable
+@11940 down Right
+@11970 tap Space 400
+@12025 tap Space 400
+@12080 tap Space 400
+@12135 tap Space 400
+@12190 tap Space 400
+
+# Climb the last set of ladders.
+@12240 up Right
+@12270 down Up
+@12271 tap Space 400
+@12350 up Up
+@12351 watch Elevator 100 800
+@12476 down Left
+@12477 tap Space 400
+@12518 up Left
+@12644 down Left
+@12645 tap Space 400
+@12654 down Up
+@12671 up Left
+@12750 up Up
+@12782 down Right
+@12783 tap Space 400
+@12827 up Right
+@12893 down Right
+@12894 tap Space 400
+@12900 down Up
+@12916 up Right
+@13000 up Up
+@13000 watch Rope 100 900
+@13006 down Left
+@13007 tap Space 400
+@13046 up Left
+
+# Catch the rope and release near the left end of its arc.
+@13090 tap Space 400
+@13305 down Left
+@13306 tap Space 400
+@13315 down Up
+@13320 up Left
+@13455 up Up
+@13465 down Right
+@13466 tap Space 400
+@13530 tap Space 400
+@13585 tap Space 400
+@13640 up Right
+@14000 quit

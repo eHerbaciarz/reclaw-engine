@@ -173,7 +173,7 @@ namespace
         // movies/movie_01.srt
         if (name.compare(0, 6, "movie_") == 0)
         {
-            const std::string dir = Platform::RootDir() + "movies/";
+            const std::string dir = Platform::MoviesDir();
             found = ReadFile(dir + name + "_" + lang + ".srt", data) || ReadFile(dir + name + ".srt", data);
         }
         for (const std::string& code : codes)
