@@ -436,7 +436,7 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
 
         uint32 tilesCount = wwdPlane.tilesCount;
         int32* pTiles = wwdPlane.tiles;
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         // (small consoles: an element per tile took tens of MB - the PS2 ran
         // out of memory here; one text of numbers instead)
         {

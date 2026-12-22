@@ -262,7 +262,7 @@ ResourceHandle::ResourceHandle(Resource& resource, char* buffer, uint32 size, Re
     _resourceCache = resCache;
 }
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
 void ResourceHandle::FreeData()
 {
     if (!_buffer) return;
@@ -452,7 +452,7 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
     else // Or store meaningful arbitrary file format
     {
         size = loader->VGetLoadedResourceSize(rawBuffer, rawSize);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         // Memory: no loader writes into this buffer (sounds, XML, levels,
         // animations keep what they make in their extra data) - it doubled
         // every sound. Counted for the cache's size, not allocated.
@@ -582,7 +582,7 @@ void ResourceCache::Free(std::shared_ptr<ResourceHandle> gonner)
     _resourceMap.erase(gonner->GetName());
 }
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
 void ResourceCache::Drop(const std::string& name)
 {
     Resource r(name);
@@ -619,7 +619,7 @@ std::vector<std::string> ResourceCache::Match(const std::string pattern)
     // Everything is converted into lower case so maintain consistency
     std::string patternCopy = pattern;
     std::transform(patternCopy.begin(), patternCopy.end(), patternCopy.begin(), (int(*)(int)) std::tolower);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     {
         auto cached = _matchCache.find(patternCopy);
         if (cached != _matchCache.end())
@@ -644,7 +644,7 @@ std::vector<std::string> ResourceCache::Match(const std::string pattern)
         }
     }
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // (only a folder's worth: a whole level's list would cost memory)
     if (matchingNames.size() <= 128)
     {

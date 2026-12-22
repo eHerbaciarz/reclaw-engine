@@ -1,4 +1,4 @@
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
 #include <malloc.h>
 #endif
 #include <set>
@@ -647,7 +647,7 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     LOG_WARNING("Plane " + m_PlaneProperties.name + ": " + ToStr((int)m_ImageMap.size()) + " tile pictures");
 
     TileList tileList;
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // (memory: the lists at their final size, not doubled while growing)
     {
         const int64_t tiles = (int64_t)m_PlaneProperties.tilesOnAxisX * m_PlaneProperties.tilesOnAxisY;
@@ -748,7 +748,7 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         tileIdx++;
     }
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     m_TileImageList.shrink_to_fit();
     const int heapBeforeCollision = mallinfo().uordblks;
 #endif
@@ -756,7 +756,7 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     {
         ProcessMainPlaneTiles(tileList);
     }
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     LOG_WARNING("Plane " + m_PlaneProperties.name + ": " + ToStr(m_PlaneProperties.tilesOnAxisX) + "x" +
                 ToStr(m_PlaneProperties.tilesOnAxisY) + " tiles (" + ToStr((int)(m_TileImageList.capacity() * sizeof(Image*) / 1024)) +
                 " KB list), collision " + ToStr((mallinfo().uordblks - heapBeforeCollision) / 1024) + " KB");

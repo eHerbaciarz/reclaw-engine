@@ -37,6 +37,8 @@ extern "C" { u32 __ctru_linear_heap_size = 56 * 1024 * 1024; }
 extern "C" { extern u32 __ctru_heap, __ctru_heap_size; }
 #elif defined(__WIIU__)
 #include <coreinit/debug.h>
+#elif defined(RECLAW_PSP)
+#include <psppower.h>
 #elif defined(__PS3__) || defined(__PSL1GHT__)
 #include <sys/file.h>
 // No SYS_PROCESS_PARAM: with it the program froze before main() on real
@@ -95,7 +97,7 @@ static bool Ps3CopyFile(const std::string& from, const std::string& to)
 
 #if !defined(_WIN32)
 #include <unistd.h>
-#if !defined(__vita__) && !defined(__3DS__) && !defined(__WIIU__) && !defined(__SWITCH__) && !defined(__PSL1GHT__) && !defined(__PS4__) && !defined(__ANDROID__) && !defined(__EMSCRIPTEN__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(__vita__) && !defined(__3DS__) && !defined(__WIIU__) && !defined(__SWITCH__) && !defined(__PSL1GHT__) && !defined(__PS4__) && !defined(__ANDROID__) && !defined(__EMSCRIPTEN__) && !defined(RECLAW_LOWMEM)
 #include <pwd.h>
 #endif
 #endif
@@ -319,6 +321,12 @@ namespace Platform
         return "windows";
 #elif defined(__APPLE__)
         return "macos";
+#elif defined(RECLAW_PSP)
+        return "psp";
+#elif defined(RECLAW_WII)
+        return "wii";
+#elif defined(OPENCLAW_PSCLASSIC)
+        return "psclassic";
 #elif defined(RECLAW_PS2)
         return "ps2";
 #elif defined(RECLAW_DREAMCAST)
@@ -330,7 +338,7 @@ namespace Platform
 
     bool IsConsole()
     {
-#if defined(__SWITCH__) || defined(__vita__) || defined(__3DS__) || defined(__WIIU__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__3DS__) || defined(__WIIU__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_LOWMEM)
         return true;
 #elif defined(OPENCLAW_PORTMASTER) || defined(OPENCLAW_STEAMDECK)
         // Linux handhelds and the Steam Deck: full screen, a gamepad, no
@@ -355,6 +363,12 @@ namespace Platform
         // The rear touch pad is touched by accident while holding the Vita:
         // SDL ignores it (read before SDL_Init).
         SDL_setenv("VITA_DISABLE_TOUCH_BACK", "1", 1);
+#elif defined(RECLAW_PSP)
+        // Programs start at 222 MHz; the game needs the full 333 MHz.
+        scePowerSetClockFrequency(333, 333, 166);
+        // SDL_GetTicks counts from SDL's start; asked before it, it gave the time
+        // since the year 1 and then jumped back.
+        SDL_InitSubSystem(SDL_INIT_TIMER);
 #elif defined(__SWITCH__)
         // The touch screen works the menus as a mouse; BaseGameApp turns the
         // touches into mouse events itself (SDL's own ones were unreliable).
@@ -381,7 +395,7 @@ namespace Platform
         // top screen's coordinates).
         SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 #endif
-#if defined(__3DS__) || defined(__vita__) || defined(__PSL1GHT__) || defined(__SWITCH__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(__3DS__) || defined(__vita__) || defined(__PSL1GHT__) || defined(__SWITCH__) || defined(RECLAW_LOWMEM)
         // An uncaught exception (e.g. out of memory) ends the program without
         // a word, and on the 3DS the sound thread then crashes on the freed
         // memory. Write what happened to the log and stop the sound first.
@@ -460,6 +474,18 @@ namespace Platform
 #elif defined(__WIIU__)
         g_RootDir = "fs:/vol/external01/wiiu/apps/reclaw/";
         g_BundleDir = "fs:/vol/content/";   // the .wuhb's content folder
+#elif defined(RECLAW_WII)
+        // Homebrew Channel: everything in the folder of boot.dol (argv[0], e.g.
+        // sd:/apps/reclaw/boot.dol or usb:/apps/reclaw/boot.dol)
+        g_RootDir = "sd:/apps/reclaw/";
+        if (argc > 0 && argv && argv[0])
+        {
+            const std::string p = argv[0];
+            const size_t slash = p.rfind('/');
+            if (p.find(':') != std::string::npos && slash != std::string::npos) g_RootDir = p.substr(0, slash + 1);
+        }
+        g_BinaryDir = g_RootDir;
+        g_BundleDir = g_RootDir;
 #elif defined(RECLAW_DREAMCAST)
         // Dreamcast: everything on the disc (/cd/: data/pl/CLAW.REZ etc.);
         // saves and the log in the RAM disk (lost when switched off).
@@ -484,8 +510,9 @@ namespace Platform
             MakeDirs(g_BundleDir);
             ExtractAndroidBundle(g_BundleDir);
         }
-#elif defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(RECLAW_PS2)
-        // (PS2: everything in the folder of reclaw.elf, e.g. mass:/reclaw/)
+#elif defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(RECLAW_PS2) || defined(RECLAW_PSP)
+        // (PS2: everything in the folder of reclaw.elf, e.g. mass:/reclaw/;
+        // PSP: next to EBOOT.PBP, e.g. ms0:/PSP/GAME/RECLAW/)
         g_RootDir = g_BinaryDir;
         g_BundleDir = g_BinaryDir;
 #elif defined(__APPLE__)
@@ -775,9 +802,9 @@ namespace Platform
 
     ButtonLabels Buttons()
     {
-#if defined(__SWITCH__) || defined(__3DS__) || defined(__WIIU__)
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__WIIU__) || defined(RECLAW_WII)
         return ButtonLabels::Nintendo;
-#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__)
+#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_PSP) || defined(OPENCLAW_PSCLASSIC)
         return ButtonLabels::PlayStation;
 #else
         return ButtonLabels::Xbox;
@@ -802,7 +829,9 @@ namespace Platform
         return "3ds";
 #elif defined(__WIIU__)
         return "wiiu";
-#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__)
+#elif defined(RECLAW_WII)
+        return "wii";
+#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_PSP) || defined(OPENCLAW_PSCLASSIC)
         return "playstation";
 #elif defined(OPENCLAW_STEAMDECK)
         return "steamdeck";
@@ -884,7 +913,7 @@ namespace Platform
         // Alpha: save states and rewind are experimental (not tested enough);
         // on with experimental=1 in port_settings.txt / the cheats screen.
         // TODO(MK tests): always false on __vita__ / __3DS__ if too slow.
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_LOWMEM)
         // PS2 (MK's test, level 1): with experimental=1 every actor keeps its
         // XML and rewind keeps snapshots - 2-3 MB more, the heap (26 MB)
         // ran out right after loading and the game ended on a black screen.

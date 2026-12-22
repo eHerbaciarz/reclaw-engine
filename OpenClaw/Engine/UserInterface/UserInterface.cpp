@@ -176,7 +176,7 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem, std::strin
     }
 
     std::string imagePath = pElem->GetText();
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     STARTUP_TRACE("menu:       picture " + imagePath);
 #endif
     // Length has to be atleast 5: A.BCD - one char for name, dot and 3 chars extension
@@ -1011,7 +1011,7 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
         ParseValueFromXmlElem(&pageName, pMenuPageElem->FirstChildElement("PageName"));
         assert(!pageName.empty());
         MenuPage pageType = StringToMenuPageEnum(pageName);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         if (pageType != m_DefaultMenuPage)
         {
             m_LazyPages[pageType] = shared_ptr<TiXmlNode>(pMenuPageElem->Clone());
@@ -1117,7 +1117,7 @@ bool ScreenElementMenu::ActivatePage(MenuPage pageType)
         }
         retirePrevious();   // (first: the memory is needed for the new page)
         if (!m_RetiredPages.empty() && m_RetiredPages.back() == m_pActiveMenuPage) m_pActiveMenuPage.reset();
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         // The files in the resource cache (PS2, level 1: 1.6 MB) leave it
         // first - the pause menu's Cheats page ran out of memory in a level
         // (24 MB of 26 in use) and the game restarted. Whatever is still in
@@ -1621,7 +1621,7 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
 
         shared_ptr<ScreenElementMenuItem> pItem(new ScreenElementMenuItem(m_pRenderer));
         const Uint32 itemT0 = SDL_GetTicks();
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         {
             std::string traceName;
             ParseValueFromXmlElem(&traceName, pMenuItemElem->FirstChildElement("Name"));
@@ -1643,7 +1643,7 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
         {
             LOG_ERROR("Unknown exception while building a menu item");
         }
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         STARTUP_TRACE(std::string("menu:   item ") + (itemOk ? "ok" : "FAILED"));
 #endif
         if (!itemOk)
@@ -2400,7 +2400,7 @@ bool ScreenElementMenuItem::VOnEvent(SDL_Event& evt)
 }
 
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
 // (PS2: building one menu item ends the menu without an error - where)
 #define ITEM_STEP(what) STARTUP_TRACE(std::string("menu:     ") + (what))
 #else

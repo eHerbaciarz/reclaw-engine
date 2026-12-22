@@ -7,7 +7,7 @@
 #include <cstring>
 #include <cstdio>
 
-#if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
+#if defined(OPENCLAW_STARTUP_TRACE) && defined(RECLAW_LOWMEM)
 #define RECLAW_WATCHDOG 1
 #include "../Logger/Logger.h"
 #if defined(RECLAW_PS2)

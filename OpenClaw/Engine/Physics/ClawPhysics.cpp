@@ -30,7 +30,7 @@ extern void ReclawDispatchGroundContact(bool begin, b2Fixture* pGround, b2Body* 
 extern int g_ReclawPhysicsStep;
 
 #include <cstdlib>
-#if (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)) && !defined(RECLAW_NO_BOX2D)
+#if defined(RECLAW_LOWMEM) && !defined(RECLAW_NO_BOX2D)
 namespace
 {
     // (static initialisation: before anything else has split the heap)
@@ -227,7 +227,7 @@ bool ClawPhysics::VInitialize()
     if (engine != "tiles5") LOG_WARNING("Physics: built without Box2D - <PhysicsEngine>" + engine + " -> tiles5");
     engine = "tiles5";
 #endif
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     if ((engine == "tiles" || engine == "tiles2" || engine == "tiles3" || engine == "tiles4" || engine == "tiles5") && b2_treeStaticBuffer)
     {
         // Tiles physics: ~1000 fixtures at most, not 8000 - the 576 KB
