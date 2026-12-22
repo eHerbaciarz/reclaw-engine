@@ -2431,7 +2431,7 @@ bool ClawPhysics::VTryStandOnLadderTop(uint32_t actorId, float ladderTopY)
 void ClawPhysics::VDumpMap(const char* file)
 {
 #if defined(__linux__) && !defined(__ANDROID__)
-    // "tile TYPE l t r b" (TileWorld::Type), "body TYPE l t r b NAME" (FixtureType)
+    // "tile TYPE l t r b" (TileWorld::Type), "body TYPE l t r b NAME" (FixtureType), "lift ..."
     FILE* f = fopen(file, "w");
     if (!f) return;
     m_TileWorld.Query(-1000.0f, -1000.0f, 1e6f, 1e6f, [&](const TileWorld::Rect& r) {
@@ -2445,6 +2445,15 @@ void ClawPhysics::VDumpMap(const char* file)
             const PxBox q = FixtureBox(x, b->GetTransform());
             fprintf(f, "body %d %.1f %.1f %.1f %.1f %s\n", (int)reinterpret_cast<intptr_t>(x->GetUserData()),
                     q.l, q.t, q.r, q.b, a ? a->GetName().c_str() : "-");
+        }
+        // "lift x y left right up down": how far it goes from where it is now
+        if (auto k = a ? MakeStrongPtr(a->GetComponent<KinematicComponent>()) : nullptr)
+        {
+            const Point at = a->GetPositionComponent()->GetPosition(), v = k->GetSpeed();
+            const Point lo = k->GetMinPosition(), hi = k->GetMaxPosition();
+            const bool x = fabs(v.x) > 0.01, y = fabs(v.y) > 0.01;
+            fprintf(f, "lift %.1f %.1f %.1f %.1f %.1f %.1f\n", at.x, at.y, x ? lo.x - at.x : 0.0, x ? hi.x - at.x : 0.0,
+                    y ? lo.y - at.y : 0.0, y ? hi.y - at.y : 0.0);
         }
     }
     fclose(f);

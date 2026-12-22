@@ -647,6 +647,7 @@ def with_notes(route, lines, end, marks):
 CELL = 32
 FEET = 64                    # px from Claw's middle down to his soles
 JUMP, SPRING, BLOWER = 150, 320, 520     # px up
+SPRINGS = {9: 450}           # (some levels' springs throw higher)
 
 
 def fall_steps(h):
@@ -658,13 +659,17 @@ class Map:
     """The level's map (Autoplay's "map" and "list") as a net of the places he can stand on or hold
     on to, joined where he can walk, climb, jump or fall from one to the other."""
 
-    def __init__(self, dump, objects):
+    def __init__(self, dump, objects, level=0, lifts=()):
         self.objects = objects                           # [(name, x, y)]
         self.solid, self.stand, self.hold, self.throw = set(), {}, {}, {}
         self.moving = set()                              # where lifts pass
         water = {}
-        for l in open(dump):
-            p = l.split()
+        lines = [l.split() for l in open(dump)]
+        lifts = [w for w in (tuple(map(float, p[1:7])) for p in lines if p[0] == "lift")
+                 if 8 < w[3] - w[2] + w[5] - w[4] < 8000] + list(lifts)
+        for p in lines:
+            if p[0] == "lift":
+                continue
             kind, b = int(p[1]), list(map(float, p[2:6]))
             cols = range(int((b[0] + 4) // CELL), int((b[2] - 4) // CELL) + 1)
             name = p[6] if len(p) > 6 else ""
@@ -682,17 +687,30 @@ class Map:
                     self.hold[(int((b[0] + b[2]) / 2 // CELL), y)] = "ladder"
             elif kind in (1, 2, 3) and not any(w in name for w in ("Sound", "Vent", "Cannon")):
                 far = 6 if "Elevator" in name else 0         # (a lift goes to and fro)
-                for r in range(-far, far + 1):
-                    self.floor(range(cols[0] - far, cols[-1] + far + 1), b[1] + r * CELL)
-                    if far:
-                        self.moving.update((x, int((b[1] + r * CELL) // CELL)) for x in range(cols[0] - far, cols[-1] + far + 1))
+                way = next((w for w in lifts if far and abs(w[0] - (b[0] + b[2]) / 2) < 6 and abs(w[1] - (b[1] + b[3]) / 2) < 6), None)
+                if way:                                      # (seen on its way: that and no more)
+                    _, _, x0, x1, y0, y1 = way
+                    over = range(int((b[0] + x0 + 4) // CELL), int((b[2] + x1 - 4) // CELL) + 1)
+                    for r in range(int(y0 // CELL), int(-(-y1 // CELL)) + 1):
+                        top = b[1] + min(max(r * CELL, y0), y1)
+                        self.floor(over, top)
+                        self.moving.update((x, int(top // CELL)) for x in over)
+                    continue
+                self.floor(cols, b[1])
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if far else ():
+                    for k in range(far + 1):             # (along one line, as far as the walls let it)
+                        over = [(x + dx * k, int((b[1] + dy * k * CELL) // CELL)) for x in cols]
+                        if any(c in self.solid for c in over):
+                            break
+                        self.floor([c[0] for c in over], b[1] + dy * k * CELL)
+                        self.moving.update(over)
         for name, x, y in objects:
             cx, cy = int(x // CELL), int(y // CELL)
             if "GroundBlower" in name or "SpringBoard" in name:
                 for i in (-1, 0, 1):
                     for r in range(-1, 5):
                         if (cx + i, cy + r) in self.stand:
-                            self.throw[(cx + i, cy + r)] = BLOWER if "Blower" in name else SPRING
+                            self.throw[(cx + i, cy + r)] = BLOWER if "Blower" in name else SPRINGS.get(level, SPRING)
             elif "BaseRope" in name:
                 for i in range(-5, 6):
                     self.hold[(cx + i, cy + 5 - abs(i) // 3)] = "rope"
@@ -703,7 +721,7 @@ class Map:
         for (x, y), top in self.stand.items():
             self.columns.setdefault(x, []).append((top, (x, y)))
         for (x, y), kind in self.hold.items():
-            self.columns.setdefault(x, []).append((y * CELL + 80, (x, y, "hold")))
+            self.columns.setdefault(x, []).append((y * CELL + (74 if kind == "rope" else 110), (x, y, "hold")))   # (ladders: with the arms up)
         for c in self.columns.values():
             c.sort()
         self.into = {}                                   # place -> [(from, cost)]
@@ -743,7 +761,7 @@ class Map:
         for i in range(-30, 31):
             for t, to in self.columns.get(x + i, ()):
                 down = t - top
-                if down < -2 * max(up, 60) or down > 1400 or to == place:
+                if down < -2 * max(up, 60) or down > 3000 or to == place:
                     continue
                 reach = 4.5 * (rise + fall_steps(up + down)) if up + down >= 0 else 0
                 sure = down >= -up and abs(i) * CELL - 40 <= reach
@@ -788,7 +806,7 @@ class Map:
         for i in range(-20, 21):
             for t, to in self.columns.get(cx + i, ()):
                 down = t - feet
-                if to not in self.D or down < -40 or down > 1600:
+                if to not in self.D or down < -40 or down > 3000:
                     continue
                 if not air and abs(down) > 18 and st != CLIMB:
                     continue
@@ -814,11 +832,19 @@ class Finder(Fixer):
     def look(self):
         with tempfile.TemporaryDirectory() as d:
             t = d + "/look.txt"
-            open(t, "w").write("\n".join(self.first + ["@20 map %s/map" % d, "@21 list ", "@30 quit"]) + "\n")
+            open(t, "w").write("\n".join(self.first + ["@20 map %s/map" % d, "@21 list "] + ["@%d list Elevator" % k for k in range(40, 900, 20)] + ["@910 quit"]) + "\n")
             play(self.game, t, d + "/log", 120)
-            o = [(m[1], float(m[2]), float(m[3])) for m in
-                 re.finditer(r" list (.*?)#\d+ pos=([-\d.]+),([-\d.]+)", open(d + "/log", errors="replace").read())]
-            self.map = Map(d + "/map", o)
+            o, seen = [], {}
+            for m in re.finditer(r" list ((.*?)#\d+) pos=([-\d.]+),([-\d.]+)", open(d + "/log", errors="replace").read()):
+                if m[1] not in seen:
+                    o.append((m[2], float(m[3]), float(m[4])))
+                seen.setdefault(m[1], []).append((float(m[3]), float(m[4])))
+            lifts = []                                       # (x, y at first, how far left, right, up, down)
+            for v in seen.values():
+                (x, y), xs, ys = v[0], [q[0] for q in v], [q[1] for q in v]
+                if max(xs) - min(xs) + max(ys) - min(ys) > 8:
+                    lifts.append((x, y, min(xs) - x, max(xs) - x, min(ys) - y, max(ys) - y))
+            self.map = Map(d + "/map", o, self.r.level, lifts)
         end = [q for q in o if "BOSSWARP" in q[0]] or [q for q in o if "MAPPIECE" in q[0]]
         self.room = next((q for q in o if "BossStager" in q[0]), None)
         self.has_warp = "BOSSWARP" in end[0][0]
@@ -830,9 +856,12 @@ class Finder(Fixer):
             new = frozenset(rng.choice([("Right",), ("Left",), ("Right",), ("Left",), (), (), ()]))
             o = [(s, l.split(None, 1)[1]) for l in self.change(s, n.keys, new)]
             end = n.step + rng.choice([6, 13, 24, 40])
-            if new:
+            if new or rng.random() < 0.4:
                 o.append((s + 1, "tap Space 400"))
                 end = n.step + rng.choice([30, 45, 60])
+                if rng.random() < 0.5:                       # (and on to a ladder)
+                    o.append((s + 9, "down Up"))
+                    new = new | {"Up"}
         else:
             if n.st == CLIMB:
                 new = rng.choice([("Up",)] * 3 + [("Down",)] * 2 + [("Right",), ("Left",), ("Right", "Up"), ("Left", "Up")])
@@ -866,7 +895,7 @@ class Finder(Fixer):
     def seek(self, snap, root, goal, last, until=None):
         """Towards goal, or till until(log) is true. -> (node, finished) or None"""
         self.map.aim(*goal)
-        far = lambda n: self.map.far(n.x, n.y, n.st, n.air) - (350 if n.st == ROPE else 0)
+        far = lambda n: self.map.far(n.x, n.y, n.st, n.air) - (150 if n.st == ROPE else 0)
         root.d = far(root)
         root.visits = root.busy = 0
         t0 = said = time.time()
@@ -943,6 +972,9 @@ class Finder(Fixer):
             if time.time() - said > 20:
                 said = time.time()
                 self.say("   %3.0f s: %.0f px to go, at %.0f,%.0f, step %d, %d tries" % (said - t0, best.d, best.x, best.y, best.step, tries))
+                if os.environ.get("ROUTES_DEBUG"):
+                    for z in sorted(alive, key=lambda z: z.d)[:12]:
+                        self.say("       %.0f at %.0f,%.0f state %d air %d visits %d %s" % (z.d, z.x, z.y, z.st, z.air, z.visits, "+".join(sorted(z.keys))))
         self.say("   stuck %.0f px before %.0f,%.0f, at %.0f,%.0f, step %d" % ((best.d,) + tuple(goal) + (best.x, best.y, best.step)))
         return None
 
