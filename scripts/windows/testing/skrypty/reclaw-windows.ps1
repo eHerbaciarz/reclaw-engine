@@ -24,7 +24,7 @@
 # config.xml, plus nagrywanie przycisków do save\rec_*.txt (dla testera).
 
 param(
-    [string]$Folder = $PSScriptRoot,
+    [string]$Folder = $(if ((Split-Path $PSScriptRoot -Leaf) -eq 'skrypty') { Split-Path $PSScriptRoot } else { $PSScriptRoot }),   # folder z batami i builds\
     [string]$Repo = "eHerbaciarz/reclaw-engine",
     [string]$Galaz = "claw-experimental",
     [string]$Nazwa = "experimental",
@@ -156,11 +156,16 @@ if (-not $BezPobierania) {
         if (-not (Test-Path $zip) -or (Get-Item $zip).Length -lt 1000000) { throw "Pobieranie nie powiodlo sie." }
 
         Krok "Rozpakowuje"
-        Expand-Archive $zip -DestinationPath $Tmp -Force
-        $wewn = Get-ChildItem $Tmp -Filter "$Paczka.zip" -Recurse | Select-Object -First 1
-        if ($wewn) { Expand-Archive $wewn.FullName -DestinationPath $Tmp -Force }
-        $pkg = Get-ChildItem $Tmp -Directory -Recurse | Where-Object { Test-Path (Join-Path $_.FullName "ReClaw.exe") } | Select-Object -First 1
-        if (-not $pkg) { throw "W paczce nie ma ReClaw.exe." }
+        # do osobnego podfolderu (bez artifact.zip); dwa uklady paczki:
+        #  - od 21.12.2026: pliki gry od razu w artefakcie,
+        #  - starszy: w artefakcie $Paczka.zip z folderem $Paczka
+        $rozp = Join-Path $Tmp "paczka"
+        Expand-Archive $zip -DestinationPath $rozp -Force
+        $wewn = Get-ChildItem $rozp -Filter "$Paczka.zip" -Recurse | Select-Object -First 1
+        if ($wewn) { Expand-Archive $wewn.FullName -DestinationPath $rozp -Force }
+        $exe = Get-ChildItem $rozp -Filter "ReClaw.exe" -File -Recurse | Select-Object -First 1
+        if (-not $exe) { throw "W paczce nie ma ReClaw.exe." }
+        $pkg = $exe.Directory
 
         Zamknij-TenReClaw
         Start-Sleep -Milliseconds 500
