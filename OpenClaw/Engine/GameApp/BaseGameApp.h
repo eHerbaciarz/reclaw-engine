@@ -33,9 +33,15 @@ struct GameOptions {
   void SetDefaults() {
     windowWidth = 1280;
     windowHeight = 780;
-#if defined(__SWITCH__) || defined(__vita__) || defined(__WIIU__) || defined(__PS4__)
-    renderWidth = 854;  // same 480-line widescreen view as the web build
-    renderHeight = 480;
+#if defined(__vita__)
+    // The game's own picture; at the normal view it shows 480 rows of the
+    // level (InitializeDisplay). More rows than those 480 so that the zoomed
+    // out view (70 %: 686 rows of the level) keeps its details.
+    renderWidth = 960;
+    renderHeight = 544;
+#elif defined(__SWITCH__) || defined(__WIIU__) || defined(__PS4__)
+    renderWidth = 1280;
+    renderHeight = 720;
 #else
     renderWidth = 0;
     renderHeight = 0;

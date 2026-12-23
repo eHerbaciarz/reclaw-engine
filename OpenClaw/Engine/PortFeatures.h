@@ -27,10 +27,26 @@
 #endif
 
 // Smoothing and view zoom through SDL's own (GPU) renderer; the 3DS and PS3
-// do them in their GPU layers (RECLAW_GPU).
-#if defined(__SWITCH__) || defined(__vita__)
+// do them in their GPU layers (RECLAW_GPU). Not on PS2, Dreamcast and Wii:
+// the level is 1:1 there (448 / 480 rows) and more of it would cost speed.
+#if defined(__SWITCH__) || defined(__vita__) || defined(__WIIU__) || defined(__PS4__)
 #define RECLAW_SDL_SMOOTH 1
 #define RECLAW_SDL_VIEW_ZOOM 1
+#endif
+// Steam Deck, PortMaster handhelds, PlayStation Classic: the same as on the
+// consoles (always full screen: no fullscreen switch, no resolutions).
+#if defined(OPENCLAW_STEAMDECK) || defined(OPENCLAW_PORTMASTER)
+#define RECLAW_LINUX_HANDHELD 1
+#define RECLAW_SDL_SMOOTH 1
+#define RECLAW_SDL_VIEW_ZOOM 1
+#endif
+// PSP: the view zoom only (the screen shows 272 of the level's 480 rows, at
+// 70 % 388). At the normal view the level is 1:1, so there is nothing to
+// smooth; zoomed out the pictures are sampled smoothly by themselves (plain
+// sampling would drop whole rows of pixels).
+#if defined(RECLAW_PSP)
+#define RECLAW_SDL_VIEW_ZOOM 1
+#define RECLAW_SMOOTH_WHEN_ZOOMED 1
 #endif
 // PC (Windows, Linux, macOS): smoothing (off by default - sharp pixels as in
 // the original) and the view zoom, also on the + / - keys like the original's

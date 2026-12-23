@@ -1422,7 +1422,7 @@
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>
-                <ConditionType>PcOnly</ConditionType>
+                <ConditionType>PcResolution</ConditionType>
             </VisibilityCondition>
             <Position x="320" y="335" align="center" />
             <GeneratedEvent>

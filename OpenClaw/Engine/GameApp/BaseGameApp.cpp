@@ -1635,7 +1635,7 @@ void BaseGameApp::SetSmooth(bool on) {
 #endif
 #if defined(RECLAW_SDL_SMOOTH)
   Image::SetSmooth(on);
-#if defined(RECLAW_DESKTOP_FULLSCREEN)
+#if defined(RECLAW_DESKTOP_FULLSCREEN) || defined(RECLAW_LINUX_HANDHELD)
   // the fullscreen picture's fitting into the screen follows it too
   if (m_pRenderTarget)
     SDL_SetTextureScaleMode(m_pRenderTarget, on ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
@@ -1885,6 +1885,9 @@ int BaseGameApp::NextViewZoom(bool closer) {
 
 void BaseGameApp::SetViewZoom(int percent) {
   PortSettings::SetInt("view_zoom", percent);
+#if defined(RECLAW_SMOOTH_WHEN_ZOOMED)
+  Image::SetSmooth(ViewZoom() != 100);
+#endif
   if (ViewZoomSupported() && s_ViewBaseScale > 0.0) {
     // (the menus draw at scale 1 and put this scale back after each frame;
     // the level's camera takes the new size at once)
@@ -2156,7 +2159,7 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
 #if defined(RECLAW_TOUCH_UI) || defined(OPENCLAW_PORTMASTER) || defined(OPENCLAW_STEAMDECK)
   // Phones, tablets, Linux handhelds and the Steam Deck: the same 480 lines
   // tall view as the other ports, as wide as the screen's aspect ratio
-  // (Steam Deck 1280x800: 768x480 scaled by 5/3; square or 4:3 screens:
+  // (Steam Deck 1280x800: 768x480 of the level, drawn at the screen's size; square or 4:3 screens:
   // 640x480, letterboxed if needed).
   if (gameOptions.renderWidth <= 0 || gameOptions.renderHeight <= 0) {
     int outW = 0, outH = 0;
@@ -2167,6 +2170,9 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
       // Android: 720 rows for the same 480 of the level (scale 1.5), so the
       // zoomed out view (70 %: 686 rows of the level) loses no pixel rows.
       const int rows = 720;
+#elif defined(OPENCLAW_STEAMDECK)
+      // Steam Deck: the screen's own rows, for the zoomed out view's details
+      const int rows = std::max(480, std::min(1080, outH));
 #else
       const int rows = 480;
 #endif
@@ -2290,14 +2296,15 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
   }
 #endif
 #if defined(RECLAW_SDL_VIEW_ZOOM)
-  // Switch, Vita: the game draws straight onto the screen at its scale;
+  // PC, PSP: the game draws straight onto the screen at its scale;
   // Options > view zoom shows more of the level (a smaller scale).
   if (!m_pRenderTarget && gameOptions.scale > 0.0) {
     s_ViewBaseScale = gameOptions.scale;
     gameOptions.scale = s_ViewBaseScale * ViewZoom() / 100.0;
   }
-#if defined(RECLAW_TOUCH_UI)
-  // Android: the same in the game's own picture: 480 rows of the level at 100 %
+#if !defined(RECLAW_DESKTOP_FULLSCREEN) || defined(RECLAW_TOUCH_UI)
+  // Android, consoles, Linux handhelds: the same in the game's own picture:
+  // 480 rows of the level at 100 %
   else if (m_pRenderTarget && gameOptions.renderHeight > 0) {
     s_ViewBaseScale = gameOptions.renderHeight / 480.0;
     gameOptions.scale = s_ViewBaseScale * ViewZoom() / 100.0;
@@ -2309,6 +2316,8 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
                      (float)gameOptions.scale);
 #if defined(RECLAW_GPU) || defined(RECLAW_SDL_SMOOTH)
   if (SmoothSupported()) SetSmooth(Smooth());
+#elif defined(RECLAW_SMOOTH_WHEN_ZOOMED)
+  Image::SetSmooth(ViewZoom() != 100);
 #endif
 #if defined(RECLAW_DESKTOP_FULLSCREEN)
   // Options > Graphics > fullscreen, as left last time (not when the

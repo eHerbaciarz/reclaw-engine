@@ -2705,8 +2705,8 @@ void HumanView::CaptureEffectFrame()
     SDL_Texture* previous = SDL_GetRenderTarget(pRenderer);
     float sx = 1.0f, sy = 1.0f;
     SDL_RenderGetScale(pRenderer, &sx, &sy);
-#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__vita__) && !defined(__SWITCH__) && !defined(RECLAW_DREAMCAST) && !defined(RECLAW_WII)
-    // PC with a render target (fullscreen=1): the picture is a copy of what
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_DREAMCAST) && !defined(RECLAW_WII)
+    // PC with a render target (fullscreen=1), Switch, Vita, Wii U...: the picture is a copy of what
     // the game drew into it last - the pixels on the screen. Drawing the
     // level again into the picture came out at scale 1 there (MK's Windows,
     // scale 1.195; the same on Linux with that config): the roll (and the

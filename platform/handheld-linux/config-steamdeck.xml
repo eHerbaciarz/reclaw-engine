@@ -1,6 +1,6 @@
 <Configuration>
   <Display>
-    <!-- Steam Deck: 1280x800 full screen; the game renders 768x480, scaled by 5/3 -->
+    <!-- Steam Deck: 1280x800 full screen, drawn at its size; 480 rows of the level at the normal view -->
     <Size width="1280" height="800" />
     <Scale>1</Scale>
     <UseVerticalSync>true</UseVerticalSync>
