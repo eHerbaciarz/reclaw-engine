@@ -138,6 +138,17 @@ void ActorController::OnUpdate(uint32 msDiff)
         return;
     }
 
+    // The local duel is a fixed firing lane. Keep Claw in place while leaving
+    // key/button events active so the pistol still uses its normal animation.
+    if (m_bDuelStationary)
+    {
+        m_GamepadMoveX = 0.0f;
+        m_GamepadMoveY = 0.0f;
+        m_bPendingAttack = false;
+        m_bWasMovingX = false;
+        return;
+    }
+
     int count;
     SDL_PumpEvents();
     m_pKeyStates = SDL_GetKeyboardState(&count);
@@ -254,8 +265,17 @@ void ActorController::OnUpdate(uint32 msDiff)
     }
 }
 
+static void CountInputPress(uint32_t actorId)
+{
+    StrongActorPtr pActor = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(actorId));
+    auto pClaw = pActor ? MakeStrongPtr(pActor->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)) : nullptr;
+    if (pClaw) pClaw->CountInputPress();
+}
+
 bool ActorController::VOnKeyDown(SDL_Keycode key)
 {
+    if (m_pControlledObject) CountInputPress(m_pControlledObject->VGetProperties()->GetActorId());
+
     // Save states on the keyboard: F5 save, F8 load, hold F6 to rewind.
     if (key == SDLK_F5) { SaveStateManager::Get()->RequestSave(); return true; }
     if (key == SDLK_F8) { SaveStateManager::Get()->RequestLoad(); return true; }
@@ -270,7 +290,7 @@ bool ActorController::VOnKeyDown(SDL_Keycode key)
         if (plus || minus)
         {
             const int zoom = BaseGameApp::ViewZoom();
-            const int next = plus ? std::max(70, zoom - 10) : std::min(100, zoom + 10);
+            const int next = BaseGameApp::NextViewZoom(minus);
             if (next != zoom) g_pApp->SetViewZoom(next);
             return true;
         }
@@ -573,6 +593,8 @@ bool ActorController::OnPress(int id, const Touch_PressEvent &evt, bool start) {
 
 bool ActorController::VOnGamepadButtonDown(GamepadButton button, float value)
 {
+    if (m_pControlledObject) CountInputPress(m_pControlledObject->VGetProperties()->GetActorId());
+
     switch (button)
     {
         case GamepadButton::A:  // Jump

@@ -19,6 +19,7 @@
 #include "../../../ActorTemplates.h"
 #include "../../../../Util/Util.h"
 #include <cmath>
+#include "../LeapAIStateComponent.h"
 
 const char* MarrowAIStateComponent::g_Name = "MarrowAIStateComponent";
 const char* MarrowParrotAIStateComponent::g_Name = "MarrowParrotAIStateComponent";
@@ -226,6 +227,10 @@ void MarrowAIStateComponent::VOnBossFightStarted()
     m_bFloorsOpen = false;
     m_Threshold = m_pOwner->GetRawComponent<HealthComponent>()->GetCurrentHealth();
     m_pEnemyAIComponent->SetPhased(false);
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(true);
+    }
     m_pOwner->GetRawComponent<EnemyAIComponent>(true)->EnterBestState(true);
     if (m_pParrot)
     {
@@ -237,6 +242,10 @@ void MarrowAIStateComponent::VOnBossFightEnded(bool isBossDead)
 {
     BaseBossAIStateComponennt::VOnBossFightEnded(isBossDead);
 
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(false);
+    }
     m_Phase = Phase_None;
     m_bFloorsOpen = false;
     m_pEnemyAIComponent->SetPhased(false);

@@ -64,6 +64,19 @@ The current language stays. = The current language stays.
 The language changes when you restart the game. = The language changes when you restart the game.
 Could not write config.xml! = Could not write config.xml!
 
+# OpenClaw/Engine/Platform/VideoMode.cpp
+Automatic = Automatic
+Keep this picture? = Keep this picture?
+Restore the old one = Restore the old one
+Keep = Keep
+"The old one comes back in " = "The old one comes back in "
+TV picture = TV picture
+Frame rate: half = Frame rate: half
+Frame rate: full = Frame rate: full
+The game always runs at the same speed. = The game always runs at the same speed.
+480P: component cable only. = 480P: component cable only.
+VGA cable: always 480P, 60 HZ. = VGA cable: always 480P, 60 HZ.
+
 # OpenClaw/Engine/Race/Race.cpp
 You = You
 Opponent = Opponent
@@ -104,6 +117,17 @@ Race = Race
 Split screen (one console) = Split screen (one console)
 Network (two consoles) = Network (two consoles)
 First to reach the end of the level wins. = First to reach the end of the level wins.
+VS duel (split screen) = VS duel (split screen)
+Split-screen race = Split-screen race
+Duel: first to 3 rounds wins. Time shots through the moving gap. = Duel: first to 3 rounds wins. Time shots through the moving gap.
+Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. = Player 1: Left Alt, mouse or controller 1. Player 2: controller 2.
+Player 1: fire on controller 1. Player 2: fire on controller 2. = Player 1: fire on controller 1. Player 2: fire on controller 2.
+
+# OpenClaw/Engine/Race/Race.cpp
+Duel = Duel
+First to three rounds wins = First to three rounds wins
+" wins the round" = " wins the round"
+Shoot when the gap crosses the gold line = Shoot when the gap crosses the gold line
 
 # OpenClaw/Engine/Race/RaceUi.cpp
 " - continue" = " - continue"
@@ -258,6 +282,8 @@ VIEW: NORMAL = VIEW: NORMAL
 VIEW: WIDE = VIEW: WIDE
 VIEW: WIDER = VIEW: WIDER
 VIEW: WIDEST = VIEW: WIDEST
+VIEW: CLOSEST = VIEW: CLOSEST
+VIEW: CLOSE = VIEW: CLOSE
 SMOOTHING: ON = SMOOTHING: ON
 SMOOTHING: OFF = SMOOTHING: OFF
 ASPECT: WIDESCREEN = ASPECT: WIDESCREEN
@@ -271,9 +297,11 @@ FRONT PLANE: OFF = FRONT PLANE: OFF
 FONT: CLASSIC = FONT: CLASSIC
 FONT: SHADED = FONT: SHADED
 FONT: RECLAW = FONT: RECLAW
+TV PICTURE = TV PICTURE
 RESOLUTION = RESOLUTION
 FULLSCREEN: ON = FULLSCREEN: ON
 FULLSCREEN: OFF = FULLSCREEN: OFF
+TOUCH VISIBILITY = TOUCH VISIBILITY
 SUBTITLES: ON = SUBTITLES: ON
 SUBTITLES: OFF = SUBTITLES: OFF
 

@@ -47,6 +47,10 @@ private:
 
     bool m_bReady;
     int m_StartDelayLeft;
+    int m_RestLeft = 0;
+    bool m_bRearmed = true;
+    bool TryToFireWithRest();
+    void ShowIdle();
 };
 
 

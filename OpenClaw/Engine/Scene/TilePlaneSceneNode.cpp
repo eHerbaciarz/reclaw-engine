@@ -1,6 +1,6 @@
-#include <cmath>
 #include "../Graphics2D/Stereo3D.h"
 #include <SDL2/SDL.h>
+#include <cmath>
 #include "Scene.h"
 #include "TilePlaneSceneNode.h"
 #include "../Actor/Components/RenderComponent.h"

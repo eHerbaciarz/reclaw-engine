@@ -1,0 +1,16 @@
+# Level 3, ladder below the checkpoint. Reposition only for this isolated test.
+wait 2000
+level 3
+waitplay
+@20 cmd teleport 11168 8659
+@25 log 50
+@60 down Up
+@61 tap Space 400
+@215 up Up
+@240 pos 11168 8211.9
+@250 down Right
+@251 tap Space 400
+@295 up Right
+# tiles5 landing. Box2D lands 1.3 px farther left.
+@325 pos 11364.5 8147.9
+@340 quit

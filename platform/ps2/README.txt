@@ -10,6 +10,10 @@ while loading a level.
    in reclaw/data/en/ (English) or reclaw/data/pl/ (Polish).
 3. Start reclaw/reclaw.elf with wLaunchELF (or "Run ELF" in PCSX2).
 The log is written to reclaw/reclaw.log.
+Options > Graphics > TV picture: PAL 50 Hz, NTSC 60 Hz, 480p (component cable)
+or automatic (the console's region), full or half frame rate. The game's speed
+stays the same. No picture at the start? Remove the video_mode line from
+port_settings.txt.
 
 PL
 To jest wersja eksperymentalna. PS2 ma tylko 32 MB RAM, a silnik był pisany
@@ -21,3 +25,6 @@ podczas wczytywania planszy.
    do reclaw/data/pl/ (polska wersja) albo reclaw/data/en/ (angielska).
 3. Uruchom reclaw/reclaw.elf przez wLaunchELF (albo "Run ELF" w PCSX2).
 Log zapisuje się w reclaw/reclaw.log.
+Opcje > Grafika > Obraz TV: PAL 50 Hz, NTSC 60 Hz, 480p (kabel component)
+albo automatycznie (region konsoli), pełna lub połowa klatek. Szybkość gry się
+nie zmienia. Brak obrazu po starcie? Usuń linię video_mode z port_settings.txt.

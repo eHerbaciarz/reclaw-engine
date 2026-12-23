@@ -371,7 +371,7 @@ static shared_ptr<Image> LoadOriginalLoadingScreen(const std::string& path)
             return nullptr;
         }
         handle->SetExtraData(extraData);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         handle->FreeData();   // (memory: the picture exists)
 #endif
     }
@@ -603,7 +603,7 @@ static void TraceLevel(const char* step)
     STARTUP_TRACE(std::string("  memory: ") + MemStats::Report());
 }
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
 // PS2 / Dreamcast: what the level's actors take, per type (the Type
 // attribute: the object's image set) - which objects to slim down.
 namespace ActorMemByType
@@ -676,7 +676,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         s_LoadedFilter = Image::Filter();
     }
 
-#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_LOWMEM)
     // 3DS, PS3, PS2, Dreamcast memory: the menu's images and files (and the decoded pictures they
     // keep) leave the resource caches before the level is built.
     PidResourceLoader::ClearKept();
@@ -685,7 +685,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     g_pApp->GetResourceMgr()->VFlush();
     TraceLevel("caches flushed");
 #endif
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // Memory: every actor kept the text of its XML for save states (a tile
     // plane hundreds of KB, an enemy ~8 KB - level 1 ran the PS2 out of
     // memory). Kept only when save states (experimental) or a race use it.
@@ -720,7 +720,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     // Background loading image
     std::string backgroundPath = "/LEVEL" + ToStr(m_pCurrentLevel->m_LeveNumber) + "/SCREENS/LOADING.PCX";
     shared_ptr<Image> pBackgroundImage;
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // The level's own 4:3 loading screen from CLAW.REZ (sharp; localized):
     // the screen is 4:3, and the widened one from ASSETS is wider than the
     // GPU allows - it was made half size (blurred) through a ~3 MB copy.
@@ -730,7 +730,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     pBackgroundImage = PcxResourceLoader::LoadAndReturnImage(backgroundPath.c_str());
     assert(pBackgroundImage != nullptr);
     assert(pBackgroundImage->GetTexture() != NULL);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     s_pLoadingScreenOverlay.reset();   // (memory: the widened background is enough)
 #else
     s_pLoadingScreenOverlay = LoadOriginalLoadingScreen(backgroundPath);
@@ -743,7 +743,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     // up (it used to happen before it: the menu froze for seconds on the
     // handhelds), with the bar moving.
     STARTUP_TRACE("level: preload");
-#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_LOWMEM)
     // (3DS: the level does not fit the small cache anyway - no preload;
     // PS3: all of the level's pictures took 73 MB - the game ran out of memory;
     // PS2 / Dreamcast: the level's sounds alone ran the memory out)
@@ -795,7 +795,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     assert(pWwd != NULL);
     TraceLevel(pWwd ? "WWD loaded" : "WWD FAILED");
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // (small consoles: the objects are made a few at a time below)
     const bool streamObjects = true;
 #else
@@ -912,7 +912,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     {
         StrongActorPtr pActor;
         const char* pActorType = pActorElem->Attribute("Type");
-#if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
+#if defined(OPENCLAW_STARTUP_TRACE) && defined(RECLAW_LOWMEM)
         const std::string typeForStats = pActorType ? pActorType : "?";
         const int heapBefore = mallinfo().uordblks;
         const int64_t texBefore = MemStats::g_TextureBytes;
@@ -946,7 +946,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
                 char step[64];
                 snprintf(step, sizeof(step), "%d actors", s_created);
                 TraceLevel(step);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
                 ActorMemByType::Report(step);
 #endif
             }
@@ -1001,7 +1001,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
                 }
             }
             TraceLevel("objects created");
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
             // Memory: the level file (all planes' tiles, ~0.8 MB in level 1)
             // is not needed once its objects exist (read again next time)
             if (!m_pCurrentLevel->IsCustomLevel())
@@ -1019,7 +1019,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         }
         if (!createActor(pElem)) return false;
 
-#if defined(__3DS__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(__3DS__) || defined(RECLAW_LOWMEM)
         // 3DS (PS2, Dreamcast) memory: the actor's XML is not needed once it exists (the
         // level's XML is ~20 MB, more than is left for the actors).
         pXmlLevelRoot->RemoveChild(pElem);
@@ -1054,7 +1054,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     loadingProgress = 95.0f;
     TraceLevel("actors created");
     LoadStep("actors");
-#if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
+#if defined(OPENCLAW_STARTUP_TRACE) && defined(RECLAW_LOWMEM)
     ActorMemByType::Report("all actors");
     ActorMemByType::s_Types.clear();
 #endif
@@ -1818,7 +1818,7 @@ void BaseGameLogic::VChangeState(GameState newState)
     {
         // Unload level if applicable
         UnloadLevel();
-#if defined(__3DS__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(__3DS__) || defined(RECLAW_LOWMEM)
         // 3DS (PS2, Dreamcast: memory): the level's pictures (textures in the GPU's memory) and files
         // leave the caches before the menu's are made (going back to the menu
         // ran out of GPU memory: the game quit)
@@ -1852,7 +1852,7 @@ void BaseGameLogic::VChangeState(GameState newState)
         // Lazy loading: Preload level-specific assets on-demand
         LOG("Loading assets for " + levelName + "...");
         std::string levelAssetPath = "/" + levelName + "/*";
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         // (PS2, Dreamcast: the whole level does not fit in memory - it ran out
         // in the level's sounds; files are read when used)
         (void)levelAssetPath;

@@ -1,0 +1,14 @@
+# Isolated ladder above spikes in Dark Woods. Use a short jump to grab it.
+wait 2000
+level 4
+waitplay
+@20 cmd invulnerable
+@30 cmd teleport 2484 3409
+@39 log 50
+@60 down Right
+@61 tap Space 400
+@78 down Up
+@99 up Right
+@185 up Up
+@199 pos 2656 3033.9
+@220 quit

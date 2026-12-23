@@ -1,3 +1,4 @@
+#include "../Platform/VideoMode.h"
 #include "../PortFeatures.h"
 #include <new>
 #include "KeyScancode.h"
@@ -24,7 +25,7 @@
 #include "../Resource/Loaders/WavLoader.h"
 #include "../Resource/Loaders/PidLoader.h"
 #include "../Resource/ResourceMgr.h"
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
 #include <malloc.h>
 #endif
 #include "../Resource/Loaders/XmlLoader.h"
@@ -45,6 +46,7 @@
 #include "Subtitles.h"
 #include "CheatCode.h"
 #include "../Platform/Platform.h"
+#include "../Platform/Input/PadMouse.h"
 #include "../Util/Watchdog.h"
 #include "../Race/RaceLobby.h"
 #include "../Scene/HUDSceneNode.h"
@@ -128,6 +130,22 @@ namespace BossTitle
         for (const auto& b : BossModes::Bosses()) if (b.level == level) name = b.name;
         if (name.empty()) return;
         g_Lines[0] = Lang::Tr("Pokonaj", "Defeat");
+        // Polish intro names take the accusative after "Pokonaj". In other
+        // languages keep the boss's listed name; English names are indeclinable.
+        if (Lang::Code() == "pl")
+        {
+            switch (level)
+            {
+                case 2: name = "Le Rauxe'a"; break;
+                case 4: name = "Katherine"; break;
+                case 6: name = "Wolvingtona"; break;
+                case 8: name = "Gabriela"; break;
+                case 10: name = "Marrowa"; break;
+                case 12: name = "Aquatisa"; break;
+                case 13: name = "Red Taila"; break;
+                case 14: name = "Omara"; break;
+            }
+        }
         g_Lines[1] = name;
         for (int i = 0; i < 2; ++i)
         {
@@ -324,8 +342,8 @@ void HumanView::VOnRender(uint32 msDiff)
             if (!g_pApp->WasLastInputMouse()) showCursor = false;
     #endif
     #if defined(__ANDROID__)
-            // A touch screen has no hovering pointer.
-            showCursor = false;
+            // A touch screen has no hovering pointer (a pad's right stick has).
+            if (!PadMouse::Active()) showCursor = false;
     #endif
             if (showCursor && !m_CursorFrames.empty())
             {
@@ -822,7 +840,7 @@ void HumanView::LoadScoreScreen(TiXmlElement* pScoreScreenRootElem)
 
     g_pApp->GetAudio()->StopAllSounds();
     STARTUP_TRACE("score screen: sounds stopped");
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // (the score screen's XML lives in the resource cache: a copy of it is
     // used, the cache's copy goes with the flush below)
     std::unique_ptr<TiXmlNode> pXmlCopy(pScoreScreenRootElem ? pScoreScreenRootElem->Clone() : nullptr);
@@ -1347,7 +1365,7 @@ void HumanView::RequestPlaySoundDelegate(IEventDataPtr pEventData)
             bool isXmi = path.size() >= 4 &&
                 (path.compare(path.size() - 4, 4, ".XMI") == 0 ||
                  path.compare(path.size() - 4, 4, ".xmi") == 0);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
             // Pre-rendered music (music/*.WAV, made on a PC from the player's
             // CLAW.REZ): streamed from the disc
             if (g_pApp->GetAudio()->PlayMusicStream(path, pSoundInfo->loops != 0))
@@ -1400,7 +1418,7 @@ void HumanView::RequestPlaySoundDelegate(IEventDataPtr pEventData)
 #endif
         }
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         // The treasure map's music (MAPLOOP.WAV, 650 KB - it did not fit after
         // level 1) is a sound, not music: pre-rendered, it streams as music
         if (g_pApp->GetAudio()->HasMusicStream(pSoundInfo->soundToPlay) &&
@@ -1773,7 +1791,7 @@ void HumanView::IngameMenuEndGameDelegate(IEventDataPtr pEventData)
     // (with the question still on it) to black in about half a second, and
     // the main menu then unrolls from the middle, as when the game starts.
     // ReClaw cut straight to the menu.
-#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(RECLAW_LOWMEM)
     if (!Race::IsActive() && !BossModes::IsActive())
     {
         FadeOutScreen(500);
@@ -2086,6 +2104,11 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Open_Language> pEvent =
         static_pointer_cast<EventData_Menu_Open_Language>(pEventData);
+    if (pEvent->GetCode() == "videomode")
+    {
+        VideoMode::RunMenu(g_pApp->GetRenderer());
+        return;
+    }
     if (pEvent->GetCode() == "resolution")
     {
         g_pApp->RunResolutionMenu();
@@ -2184,10 +2207,21 @@ void HumanView::EnableSplitScreen(uint32 secondActorId)
         LOG_ERROR("Split screen: player 2 has no scene node");
         return;
     }
+    // Rebind both cameras explicitly when split-screen starts. The primary
+    // camera may still have a target from the level-loading/menu transition.
+    shared_ptr<SceneNode> pFirstNode = m_pScene ? static_pointer_cast<SceneNode>(m_pScene->FindActor(m_ActorId)) : nullptr;
+    if (pFirstNode) m_pCamera->SetTarget(pFirstNode);
     Point window = g_pApp->GetWindowSize();
     m_pCamera->SetSize((uint32)(window.x / 2), (uint32)window.y);
     m_pCamera2.reset(new CameraNode(m_pCamera->GetPosition(), (uint32)(window.x / 2), (uint32)window.y));
     m_pCamera2->SetTarget(pNode);
+    if (Race::IsDuel())
+    {
+        // Keep both Captains visible near the outer edge of their viewport;
+        // the arena wall then sits in the middle of each split view.
+        m_pCamera->SetCameraOffset(75, -80);
+        m_pCamera2->SetCameraOffset(-75, -80);
+    }
     m_SecondActorId = secondActorId;
     VCreateSecondController(secondActorId);
     if (m_pHUD) m_pHUD->VSetVisible(false);
@@ -2205,6 +2239,7 @@ void HumanView::DisableSplitScreen()
     m_pGamepadHandler2.reset();
     m_pCamera2.reset();
     m_SecondActorId = 0;
+    m_pCamera->SetCameraOffset(0, 0);
     Point window = g_pApp->GetWindowSize();
     m_pCamera->SetSize((uint32)window.x, (uint32)window.y);
     if (m_pHUD) m_pHUD->VSetVisible(true);
@@ -2278,14 +2313,19 @@ void HumanView::RenderSplitScene(SDL_Renderer* pRenderer)
     int halfW = fullW / 2;
     SDL_Rect views[2] = { { 0, 0, halfW, fullH }, { halfW, 0, fullW - halfW, fullH } };
     shared_ptr<CameraNode> cameras[2] = { m_pCamera, m_pCamera2 };
+    const uint32 actorIds[2] = { m_ActorId, m_SecondActorId };
 
     for (int i = 0; i < 2; ++i)
     {
         SDL_RenderSetViewport(pRenderer, &views[i]);
+        // Keep each viewport tied to its own player's scene node. This also
+        // repairs stale targets if the view was rebound during level loading.
+        shared_ptr<SceneNode> pTarget = static_pointer_cast<SceneNode>(m_pScene->FindActor(actorIds[i]));
+        if (pTarget) cameras[i]->SetTarget(pTarget);
         m_pScene->SetCamera(cameras[i]);
         m_pScene->OnRender();
         SDL_Rect local = { 0, 0, views[i].w, views[i].h };
-        Minimap::Render(pRenderer, local, i == 0 ? m_ActorId : m_SecondActorId);
+        if (!Race::IsDuel()) Minimap::Render(pRenderer, local, i == 0 ? m_ActorId : m_SecondActorId);
         Race::RenderOverlay(pRenderer, i, local);
     }
     SDL_RenderSetViewport(pRenderer, NULL);
@@ -2633,7 +2673,8 @@ void HumanView::ToggleAspectRatioDelegate(IEventDataPtr pEventData)
 
 void HumanView::CaptureEffectFrame()
 {
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PS2) || defined(RECLAW_PSP)
+    // (PSP: no 1 MB picture left next to the screen in its 2 MB of video memory)
     // PS2: SDL's renderer does not draw into textures (SetRenderTarget does
     // nothing), and the 560 KB picture failed on every death in level 1 with
     // the heap near its ceiling. The effect draws the level live instead.
@@ -2664,7 +2705,7 @@ void HumanView::CaptureEffectFrame()
     SDL_Texture* previous = SDL_GetRenderTarget(pRenderer);
     float sx = 1.0f, sy = 1.0f;
     SDL_RenderGetScale(pRenderer, &sx, &sy);
-#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__vita__) && !defined(__SWITCH__) && !defined(RECLAW_DREAMCAST)
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__vita__) && !defined(__SWITCH__) && !defined(RECLAW_DREAMCAST) && !defined(RECLAW_WII)
     // PC with a render target (fullscreen=1): the picture is a copy of what
     // the game drew into it last - the pixels on the screen. Drawing the
     // level again into the picture came out at scale 1 there (MK's Windows,

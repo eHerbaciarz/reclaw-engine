@@ -801,6 +801,7 @@
         <MenuItem>
             <!-- ReClaw (PC, 3DS, PS3, Switch, Vita): how much of the level is seen; each
                  press goes to the next one (100, 90, 80, 70 % of the zoom) -->
+            <Only>notouch</Only>
             <Name>VIEW_ZOOM_70_BUTTON</Name>
             <GameFontText en="VIEW: WIDEST">WIDOK: NAJSZERSZY</GameFontText>
             <Type>Button</Type>
@@ -821,6 +822,114 @@
             <GeneratedEvent>
                 <Type>ModifyMenuItemState</Type>
                 <MenuItemName>VIEW_ZOOM_70_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>VIEW_ZOOM_100_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>VIEW_ZOOM_100_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw (Android): ... 80, 70, then the closer views 140, 120, 100 % -->
+            <Only>touch</Only>
+            <Name>VIEW_ZOOM_70_BUTTON</Name>
+            <GameFontText en="VIEW: WIDEST">WIDOK: NAJSZERSZY</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>ViewZoom:70</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="150" align="center" />
+            <GeneratedEvent>
+                <Type>SetViewZoom</Type>
+                <Percent>140</Percent>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>VIEW_ZOOM_70_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>VIEW_ZOOM_70_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>VIEW_ZOOM_140_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>VIEW_ZOOM_140_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw (Android): ... 80, 70, then the closer views 140, 120, 100 % -->
+            <Only>touch</Only>
+            <Name>VIEW_ZOOM_140_BUTTON</Name>
+            <GameFontText en="VIEW: CLOSEST">WIDOK: NAJBLIŻSZY</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>ViewZoom:140</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="150" align="center" />
+            <GeneratedEvent>
+                <Type>SetViewZoom</Type>
+                <Percent>120</Percent>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>VIEW_ZOOM_140_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>VIEW_ZOOM_140_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>VIEW_ZOOM_120_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>VIEW_ZOOM_120_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw (Android): ... 80, 70, then the closer views 140, 120, 100 % -->
+            <Only>touch</Only>
+            <Name>VIEW_ZOOM_120_BUTTON</Name>
+            <GameFontText en="VIEW: CLOSE">WIDOK: BLISKI</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>ViewZoom:120</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="150" align="center" />
+            <GeneratedEvent>
+                <Type>SetViewZoom</Type>
+                <Percent>100</Percent>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>VIEW_ZOOM_120_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>VIEW_ZOOM_120_BUTTON</MenuItemName>
                 <State>Inactive</State>
             </GeneratedEvent>
             <GeneratedEvent>
@@ -1293,6 +1402,20 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            [note: ReClaw (PS2, Dreamcast): 50 / 60 Hz, 480p, full or half frame rate (list) ]
+            <Name>VIDEO_MODE_BUTTON</Name>
+            <GameFontText en="TV PICTURE">OBRAZ TV</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>VideoModes</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="335" align="center" />
+            <GeneratedEvent>
+                <Type>OpenVideoMode</Type>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
             [note: ReClaw (PC): the size the game draws at (list; at once, kept for the next start) ]
             <Name>PC_RESOLUTION_BUTTON</Name>
             <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
@@ -1373,6 +1496,17 @@
                 <MenuItemName>PC_FULLSCREEN_ON_BUTTON</MenuItemName>
                 <State>Active</State>
             </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw (Android): how visible the on-screen controls are; the slider beside
+                 the text is drawn by the engine (ScreenElementMenuItem::RenderTouchOpacity) -->
+            <Only>touch</Only>
+            <Name>TOUCH_OPACITY_BUTTON</Name>
+            <GameFontText en="TOUCH VISIBILITY">WIDOCZNOŚĆ DOTYKU</GameFontText>
+            <GameFontScale>75</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="345" align="center" />
         </MenuItem>
         <MenuItem>
             <Name>BACK_BUTTON</Name>

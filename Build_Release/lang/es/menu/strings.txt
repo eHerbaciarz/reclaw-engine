@@ -64,6 +64,19 @@ The current language stays. = Se mantiene el idioma actual.
 The language changes when you restart the game. = El idioma cambiará al reiniciar el juego.
 Could not write config.xml! = ¡No se pudo guardar config.xml!
 
+# OpenClaw/Engine/Platform/VideoMode.cpp
+Automatic = Automático
+Keep this picture? = ¿Mantener esta imagen?
+Restore the old one = Restaurar la anterior
+Keep = Mantener
+"The old one comes back in " = "La anterior vuelve en "
+TV picture = Imagen de TV
+Frame rate: half = Fotogramas: mitad
+Frame rate: full = Fotogramas: todos
+The game always runs at the same speed. = El juego va siempre a la misma velocidad.
+480P: component cable only. = 480P: solo con cable de componentes.
+VGA cable: always 480P, 60 HZ. = Cable VGA: siempre 480P, 60 HZ.
+
 # OpenClaw/Engine/Race/Race.cpp
 You = Tú
 Opponent = Rival
@@ -258,6 +271,8 @@ VIEW: NORMAL = Vista: normal
 VIEW: WIDE = Vista: amplia
 VIEW: WIDER = Vista: más amplia
 VIEW: WIDEST = Vista: máxima
+VIEW: CLOSEST = Vista: la más cercana
+VIEW: CLOSE = Vista: cercana
 SMOOTHING: ON = Suavizado: sí
 SMOOTHING: OFF = Suavizado: no
 ASPECT: WIDESCREEN = Formato: panorámico
@@ -271,9 +286,11 @@ FRONT PLANE: OFF = Primer plano: no
 FONT: CLASSIC = Fuente: clásica
 FONT: SHADED = Fuente: sombreada
 FONT: RECLAW = Fuente: ReClaw
+TV PICTURE = IMAGEN DE TV
 RESOLUTION = Resolución
 FULLSCREEN: ON = Pantalla completa: sí
 FULLSCREEN: OFF = Pantalla completa: no
+TOUCH VISIBILITY = Visibilidad táctil
 SUBTITLES: ON = Subtítulos: sí
 SUBTITLES: OFF = Subtítulos: no
 

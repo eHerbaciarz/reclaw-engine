@@ -1,0 +1,137 @@
+# Omar practice, default keys. Tested in tiles5 and Box2D at RECLAW_WINDOW=320x180@0.25.
+# Supply the four elemental swords to isolate the fight from the side rooms.
+# Damage is delivered by Left Ctrl. No health refill in the ring phase.
+# The second phase starts by teleport: there only a blow from close by hurts him (CLAW.EXE 0x466750).
+wait 2000
+boss 14
+waitplay
+@20 log 25
+@30 list BossStager
+@850 watch Level14_Omar 100 2000
+# From the top of the ladder, descend to the gong.
+@870 down Down
+@943 up Down
+# Against the ring, strike from the low ledges on alternating sides.
+@1000 cmd frostsword
+@1020 down Right
+@1046 up Right
+@1070 tap Left Ctrl 80
+@1190 cmd firesword
+@1191 down Left
+@1192 tap Space 400
+@1256 up Left
+@1265 tap Left Ctrl 80
+@1290 tap Left Ctrl 80
+@1410 cmd frostsword
+@1411 down Right
+@1412 tap Space 400
+@1476 up Right
+@1485 tap Left Ctrl 80
+@1510 tap Left Ctrl 80
+@1715 cmd firesword
+@1716 down Left
+@1717 tap Space 400
+@1782 up Left
+@1805 tap Left Ctrl 80
+@1832 tap Left Ctrl 80
+@1890 watch Level14_Omar 100 3000
+# Up on the ledge, beside him, by turns at his two spots.
+@2115 cmd godhits
+@2118 watch Level14_Omar 100 3000
+@2130 cmd teleport 42250 1040
+@2175 down Right
+@2179 up Right
+@2181 tap Left Ctrl 80
+@2210 down Right
+@2214 up Right
+@2216 tap Left Ctrl 80
+@2245 down Right
+@2249 up Right
+@2251 tap Left Ctrl 80
+@2280 down Right
+@2284 up Right
+@2286 tap Left Ctrl 80
+@2315 down Right
+@2319 up Right
+@2321 tap Left Ctrl 80
+@2350 down Right
+@2354 up Right
+@2356 tap Left Ctrl 80
+@2420 cmd teleport 41395 1040
+@2465 down Left
+@2469 up Left
+@2471 tap Left Ctrl 80
+@2500 down Left
+@2504 up Left
+@2506 tap Left Ctrl 80
+@2535 down Left
+@2539 up Left
+@2541 tap Left Ctrl 80
+@2570 down Left
+@2574 up Left
+@2576 tap Left Ctrl 80
+@2605 down Left
+@2609 up Left
+@2611 tap Left Ctrl 80
+@2640 down Left
+@2644 up Left
+@2646 tap Left Ctrl 80
+@2710 cmd teleport 42250 1040
+@2755 down Right
+@2759 up Right
+@2761 tap Left Ctrl 80
+@2790 down Right
+@2794 up Right
+@2796 tap Left Ctrl 80
+@2825 down Right
+@2829 up Right
+@2831 tap Left Ctrl 80
+@2860 down Right
+@2864 up Right
+@2866 tap Left Ctrl 80
+@2895 down Right
+@2899 up Right
+@2901 tap Left Ctrl 80
+@2930 down Right
+@2934 up Right
+@2936 tap Left Ctrl 80
+@3000 cmd teleport 41395 1040
+@3045 down Left
+@3049 up Left
+@3051 tap Left Ctrl 80
+@3080 down Left
+@3084 up Left
+@3086 tap Left Ctrl 80
+@3115 down Left
+@3119 up Left
+@3121 tap Left Ctrl 80
+@3150 down Left
+@3154 up Left
+@3156 tap Left Ctrl 80
+@3185 down Left
+@3189 up Left
+@3191 tap Left Ctrl 80
+@3220 down Left
+@3224 up Left
+@3226 tap Left Ctrl 80
+@3290 cmd teleport 42250 1040
+@3335 down Right
+@3339 up Right
+@3341 tap Left Ctrl 80
+@3370 down Right
+@3374 up Right
+@3376 tap Left Ctrl 80
+@3405 down Right
+@3409 up Right
+@3411 tap Left Ctrl 80
+@3440 down Right
+@3444 up Right
+@3446 tap Left Ctrl 80
+@3475 down Right
+@3479 up Right
+@3481 tap Left Ctrl 80
+@3510 down Right
+@3514 up Right
+@3516 tap Left Ctrl 80
+@3580 watch BossGem 100 1800
+@3700 quit

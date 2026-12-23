@@ -81,24 +81,22 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
         // Here should be any objects that cant for some reason by created in that function
         if (logic.find("StackedCrates") != std::string::npos)
         {
-            if (wwdObject->height == 0)
+            // CLAW.EXE 0x490b20: one crate for each item set in the object, from the
+            // bottom up; the height some levels give is not used
+            std::vector<PickupType> items;
+            for (int item : { (int)wwdObject->powerup,
+                              (int)wwdObject->userRect1.left, (int)wwdObject->userRect1.top,
+                              (int)wwdObject->userRect1.right, (int)wwdObject->userRect1.bottom,
+                              (int)wwdObject->userRect2.left, (int)wwdObject->userRect2.top,
+                              (int)wwdObject->userRect2.right, (int)wwdObject->userRect2.bottom })
             {
-                wwdObject->height = 1;
+                if (item > 0) { items.push_back(PickupType(item)); }
             }
-            assert(wwdObject->height > 0 && wwdObject->height <= 8 && "Invalid stacked crate height. Should be between 1 and 8");
+            if (items.empty()) { items.push_back(PickupType_Default); }
 
-            for (int crateIdx = 0; crateIdx < wwdObject->height; crateIdx++)
+            for (int crateIdx = 0; crateIdx < (int)items.size(); crateIdx++)
             {
-                std::vector<PickupType> loot;
-                // Is there a better way ?
-                if (crateIdx == 0) { loot.push_back(PickupType(wwdObject->userRect1.left)); }
-                else if (crateIdx == 1) { loot.push_back(PickupType(wwdObject->userRect1.top)); }
-                else if (crateIdx == 2) { loot.push_back(PickupType(wwdObject->userRect1.right)); }
-                else if (crateIdx == 3) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
-                else if (crateIdx == 4) { loot.push_back(PickupType(wwdObject->userRect1.left)); }
-                else if (crateIdx == 5) { loot.push_back(PickupType(wwdObject->userRect1.top)); }
-                else if (crateIdx == 6) { loot.push_back(PickupType(wwdObject->userRect1.right)); }
-                else if (crateIdx == 7) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
+                std::vector<PickupType> loot(1, items[crateIdx]);
 
                 int positionOffset = -(crateIdx * 60);
 
@@ -107,7 +105,7 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
                     crateImageSet,
                     Point(wwdObject->x, wwdObject->y + positionOffset),
                     loot,
-                    5, wwdObject->z + crateIdx));
+                    5, wwdObject->z + crateIdx, true));
             }
         }
         else if (levelNumber == 3 && sound == "LEVEL_AMBIENT_ANVIL")
@@ -436,7 +434,7 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
 
         uint32 tilesCount = wwdPlane.tilesCount;
         int32* pTiles = wwdPlane.tiles;
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         // (small consoles: an element per tile took tens of MB - the PS2 ran
         // out of memory here; one text of numbers instead)
         {

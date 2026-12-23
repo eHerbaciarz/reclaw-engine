@@ -247,6 +247,7 @@ enum DamageType
     DamageType_GabrielCannonBall,
     DamageType_Trident,
     DamageType_SirenProjectile,
+    DamageType_BearHug,         // LS_HUG: 1 at a time, Claw is held
     DamageType_Max
 };
 
@@ -639,6 +640,10 @@ public:
 
     virtual SDL_Rect VGetAABB(uint32_t actorId, bool discardSensors) = 0;
     virtual bool VIsActorOverlap(uint32_t actorId, FixtureType overlapType) = 0;
+    // Snap to a confirmed, nearby ladder cap before restoring gravity.
+    virtual bool VTryStandOnLadderTop(uint32_t actorId, float ladderTopY) { return false; }
+    // Tester (Autoplay.cpp, "map FILE"): the level's tiles and still / moving bodies as text.
+    virtual void VDumpMap(const char* file) {}
 
     virtual RaycastResult VRayCast(const Point& fromPoint, const Point& toPoint, uint32_t filterMask) = 0;
 

@@ -38,7 +38,7 @@
     </ParryEnemyAIStateComponent>
     <MeleeAttackAIStateComponent>
         <StatePriority>20</StatePriority>
-        <AttackDelay>300</AttackDelay>
+        <AttackDelay>0</AttackDelay>
         <Attacks>
             <AttackAction>
                 <Animation>strike1</Animation>
@@ -59,10 +59,16 @@
                 </AgroSensorFixture>
             </AttackAction>
         </Attacks>
+        <!-- CLAW.EXE 0x462b40, 0x462ba0: 1-2 s in LS_HOME before each attack -->
+        <AttackPause>
+            <Animation>home</Animation>
+            <MinInterval>1180</MinInterval>
+            <MaxInterval>2180</MaxInterval>
+        </AttackPause>
     </MeleeAttackAIStateComponent>
     <RangedAttackAIStateComponent>
         <StatePriority>10</StatePriority>
-        <AttackDelay>500</AttackDelay>
+        <AttackDelay>0</AttackDelay>
         <Attacks>
             <AttackAction>
                 <Animation>strike1</Animation>
@@ -94,7 +100,29 @@
             <AttackSpeechSound>/LEVEL11/SOUNDS/MERCAT/00440009.WAV</AttackSpeechSound>
             <AttackSpeechSoundPlayChance>20</AttackSpeechSoundPlayChance>
         </AttackSpeech>
+        <!-- CLAW.EXE 0x462b40, 0x462ba0: 1-2 s in LS_HOME before each attack -->
+        <AttackPause>
+            <Animation>home</Animation>
+            <MinInterval>1180</MinInterval>
+            <MaxInterval>2180</MaxInterval>
+        </AttackPause>
     </RangedAttackAIStateComponent>
+    <!-- CLAW.EXE 0x462a40: jumps back at Claw's blow, up to three times -->
+    <LeapAIStateComponent>
+        <StatePriority>30</StatePriority>
+        <Mode>Back</Mode>
+        <Animation>jump</Animation>
+        <MinDistance>100</MinDistance>
+        <MaxDistance>100</MaxDistance>
+        <ClawMaxRange>100</ClawMaxRange>
+        <Chance>90</Chance>
+        <ChanceStep>30</ChanceStep>
+        <CooldownMs>500</CooldownMs>
+        <RestMinMs>1000</RestMinMs>
+        <RestMaxMs>2000</RestMaxMs>
+        <SpeechSound>/LEVEL11/SOUNDS/MERCAT/00440009.WAV</SpeechSound>
+        <SpeechSound>/LEVEL11/SOUNDS/MERCAT/00440007.WAV</SpeechSound>
+    </LeapAIStateComponent>
     <TakeDamageAIStateComponent>
         <StatePriority>0</StatePriority>
         <TakeDamageAnimation>hithigh</TakeDamageAnimation>

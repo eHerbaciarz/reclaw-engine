@@ -32,6 +32,7 @@
 #include "../Actor/Components/KinematicComponent.h"
 #include "../Actor/Components/PathElevatorComponent.h"
 #include "../Actor/Components/SawBladeComponent.h"
+#include "../Actor/Components/FloorSpikeComponent.h"
 #include "../Actor/Components/SteppingGroundComponent.h"
 #include "../Actor/Components/SpringBoardComponent.h"
 #include "../Actor/Components/RopeComponent.h"
@@ -41,6 +42,7 @@
 #include "../Actor/Components/AuraComponents/AuraComponent.h"
 #include "../Actor/Components/FollowableComponent.h"
 #include "../Actor/Components/GlitterComponent.h"
+#include "../Actor/Components/BouncingGoodieComponent.h"
 #include "../Actor/Components/PredefinedMoveComponent.h"
 #include "../Actor/Components/AreaDamageComponent.h"
 #include "../Actor/Components/PowderKegComponent.h"
@@ -94,7 +96,12 @@ void ControllableComponent::VSerializeState(StateArchive& ar)
 
 void ClawControllableComponent::VSerializeState(StateArchive& ar)
 {
+    // (a bear's hug is not kept: a loaded game has him free)
+    const bool frozen = m_bFrozen;
+    if (ar.IsSaving() && m_bGrabbed) m_bFrozen = false;
     ControllableComponent::VSerializeState(ar);
+    if (ar.IsSaving()) m_bFrozen = frozen;
+    else m_bGrabbed = false;
 
     ar(m_bIsInBossFight);
     ar(m_TakeDamageTimeLeftMs);
@@ -334,7 +341,15 @@ void PathElevatorComponent::VSerializeState(StateArchive& ar)
 
 void SawBladeComponent::VSerializeState(StateArchive& ar)
 {
-    ar(m_CurrTimeOff);
+    ar(m_Clock.m_Ms);
+    ar(m_Phase);
+}
+
+void FloorSpikeComponent::VSerializeState(StateArchive& ar)
+{
+    ar(m_Clock.m_Ms);
+    ar(m_Phase);
+    ar(m_PhaseMs);
 }
 
 void SteppingGroundComponent::VSerializeState(StateArchive& ar)
@@ -367,6 +382,8 @@ void ProjectileSpawnerComponent::VSerializeState(StateArchive& ar)
 {
     ar(m_bReady);
     ar(m_StartDelayLeft);
+    ar(m_RestLeft);
+    ar(m_bRearmed);
 }
 
 void GlobalAmbientSoundComponent::VSerializeState(StateArchive& ar)
@@ -390,6 +407,13 @@ void FollowableComponent::VSerializeState(StateArchive& ar)
 void GlitterComponent::VSerializeState(StateArchive& ar)
 {
     ar(m_Active);
+}
+
+void BouncingGoodieComponent::VSerializeState(StateArchive& ar)
+{
+    ar(m_LastSpeedX);
+    ar(m_LastSpeedY);
+    ar(m_LandingCount);
 }
 
 void PredefinedMoveComponent::VSerializeState(StateArchive& ar)

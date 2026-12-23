@@ -480,18 +480,22 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
     else if (logic.find("Crate") != std::string::npos)
     {
         std::vector<PickupType> loot;
+        // CLAW.EXE 0x473370: only the powerup
         if (wwdObject->powerup > 0) { loot.push_back(PickupType(wwdObject->powerup)); }
-        if (wwdObject->userRect1.left > 0) { loot.push_back(PickupType(wwdObject->userRect1.left)); }
-        if (wwdObject->userRect1.right > 0) { loot.push_back(PickupType(wwdObject->userRect1.right)); }
-        if (wwdObject->userRect1.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
-        if (wwdObject->userRect1.top > 0) { loot.push_back(PickupType(wwdObject->userRect1.top)); }
-        if (wwdObject->userRect2.left > 0) { loot.push_back(PickupType(wwdObject->userRect2.left)); }
-        if (wwdObject->userRect2.right > 0) { loot.push_back(PickupType(wwdObject->userRect2.right)); }
-        if (wwdObject->userRect2.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect2.bottom)); }
-        if (wwdObject->userRect2.top > 0) { loot.push_back(PickupType(wwdObject->userRect2.top)); }
+        else
+        {
+            if (wwdObject->userRect1.left > 0) { loot.push_back(PickupType(wwdObject->userRect1.left)); }
+            if (wwdObject->userRect1.right > 0) { loot.push_back(PickupType(wwdObject->userRect1.right)); }
+            if (wwdObject->userRect1.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
+            if (wwdObject->userRect1.top > 0) { loot.push_back(PickupType(wwdObject->userRect1.top)); }
+            if (wwdObject->userRect2.left > 0) { loot.push_back(PickupType(wwdObject->userRect2.left)); }
+            if (wwdObject->userRect2.right > 0) { loot.push_back(PickupType(wwdObject->userRect2.right)); }
+            if (wwdObject->userRect2.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect2.bottom)); }
+            if (wwdObject->userRect2.top > 0) { loot.push_back(PickupType(wwdObject->userRect2.top)); }
+        }
 
         SAFE_DELETE(pActorElem);
-        return ActorTemplates::CreateXmlData_CrateActor(tmpImageSet, Point(wwdObject->x, wwdObject->y), loot, 5, wwdObject->z);
+        return ActorTemplates::CreateXmlData_CrateActor(tmpImageSet, Point(wwdObject->x, wwdObject->y), loot, 5, wwdObject->z, false);
     }
     else if (logic.find("Statue") != std::string::npos)
     {
@@ -505,12 +509,12 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         if (wwdObject->powerup > 0) { loot.push_back(PickupType(wwdObject->powerup)); }
         if (wwdObject->userRect1.left > 0) { loot.push_back(PickupType(wwdObject->userRect1.left)); }
         if (wwdObject->userRect1.right > 0) { loot.push_back(PickupType(wwdObject->userRect1.right)); }
-        if (wwdObject->userRect1.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
         if (wwdObject->userRect1.top > 0) { loot.push_back(PickupType(wwdObject->userRect1.top)); }
+        if (wwdObject->userRect1.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
         if (wwdObject->userRect2.left > 0) { loot.push_back(PickupType(wwdObject->userRect2.left)); }
         if (wwdObject->userRect2.right > 0) { loot.push_back(PickupType(wwdObject->userRect2.right)); }
-        if (wwdObject->userRect2.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect2.bottom)); }
         if (wwdObject->userRect2.top > 0) { loot.push_back(PickupType(wwdObject->userRect2.top)); }
+        if (wwdObject->userRect2.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect2.bottom)); }
 
         return ActorTemplates::CreateXmlData_LootContainer(
             ActorPrototype_Level5_LootStatue, 
@@ -1010,37 +1014,37 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         {
             shootAnim = "launchleft";
             projectileProto = ActorPrototype_Level14_FireProjectile_Right;
-            projectileSpawnOffset.Set(40, 0);
+            projectileSpawnOffset.Set(0, 0);
         }
         else if (imageSet.find("LAUNCHRIGHT") != std::string::npos)
         {
             shootAnim = "launchright";
             projectileProto = ActorPrototype_Level14_FireProjectile_Left;
-            projectileSpawnOffset.Set(-40, 0);
+            projectileSpawnOffset.Set(0, 0);
         }
         else if (imageSet.find("UP") != std::string::npos)
         {
             shootAnim = "puffdartup";
             projectileProto = ActorPrototype_Level9_DartProjectile_Up;
-            projectileSpawnOffset.Set(0, 60);
+            projectileSpawnOffset.Set(0, 0);
         }
         else if (imageSet.find("DOWN") != std::string::npos)
         {
             shootAnim = "puffdartdown";
             projectileProto = ActorPrototype_Level9_DartProjectile_Down;
-            projectileSpawnOffset.Set(0, -60);
+            projectileSpawnOffset.Set(0, 0);
         }
         else if (imageSet.find("RIGHT") != std::string::npos)
         {
             shootAnim = "puffdartright";
             projectileProto = ActorPrototype_Level9_DartProjectile_Right;
-            projectileSpawnOffset.Set(-60, 0); 
+            projectileSpawnOffset.Set(0, 0); 
         }
         else if (imageSet.find("LEFT") != std::string::npos)
         {
             shootAnim = "puffdartleft";
             projectileProto = ActorPrototype_Level9_DartProjectile_Left;
-            projectileSpawnOffset.Set(60, 0);
+            projectileSpawnOffset.Set(0, 0);
         }
 
         assert(!shootAnim.empty());
@@ -1051,12 +1055,20 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             ((wwdObject->maxX + wwdObject->minX) / 2) - actorPosition.x, 
             ((wwdObject->maxY + wwdObject->minY) / 2) - actorPosition.y);
 
-        // Level 14 fire shooters store their firing period in "speed" (ms)
-        if (imageSet.find("LAUNCH") != std::string::npos && wwdObject->speed >= 300 && wwdObject->speed <= 5000)
-        {
-            xmlOverrideList.push_back(XmlNodeOverride("Actor.ProjectileSpawnerComponent.MinSpawnDelay", ToStr(wwdObject->speed)));
-            xmlOverrideList.push_back(XmlNodeOverride("Actor.ProjectileSpawnerComponent.MaxSpawnDelay", ToStr(wwdObject->speed)));
-        }
+        // CLAW.EXE 0x49ba00: each has its own rest between shots ("speed", ms), projectile speed
+        // (speedX / speedY, px/s) and delay of the first shot ("smarts", ms)
+        const int restAfterShot = wwdObject->speed > 0 ? wwdObject->speed : 500;
+        const double speedX = wwdObject->speedX != 0 ? wwdObject->speedX : 100;
+        const double speedY = wwdObject->speedY != 0 ? wwdObject->speedY : 100;
+        Point projectileSpeed;
+        if (projectileProto == ActorPrototype_Level9_DartProjectile_Up) projectileSpeed.Set(0, -speedY);
+        else if (projectileProto == ActorPrototype_Level9_DartProjectile_Down) projectileSpeed.Set(0, speedY);
+        else if (projectileProto == ActorPrototype_Level9_DartProjectile_Left ||
+                 projectileProto == ActorPrototype_Level14_FireProjectile_Left) projectileSpeed.Set(-speedX, 0);
+        else projectileSpeed.Set(speedX, 0);
+        xmlOverrideList.push_back(XmlNodeOverride("Actor.ProjectileSpawnerComponent.RestAfterShot", restAfterShot));
+        xmlOverrideList.push_back(XmlNodeOverride("Actor.ProjectileSpawnerComponent.RearmDelay", wwdObject->smarts > 0 ? wwdObject->smarts : 0));
+        xmlOverrideList.push_back(XmlNodeOverride("Actor.ProjectileSpawnerComponent.ProjectileSpeedPx", "x", projectileSpeed.x, "y", projectileSpeed.y));
 
         xmlOverrideList.push_back(XmlNodeOverride("Actor.ProjectileSpawnerComponent.FireAnim", shootAnim));
         xmlOverrideList.push_back(XmlNodeOverride("Actor.ProjectileSpawnerComponent.ProjectilePrototype", EnumToString_ActorPrototype(projectileProto)));
@@ -1076,12 +1088,14 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
 
         if (logic == "LavaHand")
         {
-            // The hand rises when Claw is in its area (minMax) and throws a
-            // lava ball every "speed" ms
+            // The hand rises when Claw is in its area (minMax), throws "smarts" lava
+            // balls and rests for "speed" ms (CLAW.EXE 0x4581d0, 0x458570)
             if (wwdObject->speed > 0)
             {
                 xmlOverrideList.push_back(XmlNodeOverride("Actor.LavaHazardComponent.Pause", wwdObject->speed));
             }
+            // balls in a row ("smarts"), then the pause
+            xmlOverrideList.push_back(XmlNodeOverride("Actor.LavaHazardComponent.Throws", wwdObject->smarts > 0 ? wwdObject->smarts : 1));
             if (wwdObject->maxX > wwdObject->minX && wwdObject->maxY > wwdObject->minY)
             {
                 xmlOverrideList.push_back(XmlNodeOverride("Actor.LavaHazardComponent.TriggerMin", "x", wwdObject->minX, "y", wwdObject->minY));
@@ -1273,7 +1287,7 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         }
 
 
-        int projectileSpawnOffsetX = 32;
+        int projectileSpawnOffsetX = 50;     // CLAW.EXE 0x414e10
         if (bIsMirrored)
         {
             xmlOverrideList.push_back(XmlNodeOverride("Actor.ProjectileSpawnerComponent.ProjectileSpawnOffset", "x", projectileSpawnOffsetX * -1, "y", 10));

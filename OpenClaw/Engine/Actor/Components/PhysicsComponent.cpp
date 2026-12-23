@@ -305,6 +305,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
     }
 
     assert(m_NumFootContacts >= 0);
+    LeaveLadderTopEdge();
     //assert(m_IsJumping && m_IsFalling && "Cannot be jumping and falling at the same time");
 
     /*LOG("Jumping: " + ToStr((m_IsJumping)) + ", Falling: " + ToStr(m_IsFalling) + ", JumpHeight: " + ToStr(m_HeightInAir) + ", NumFootContacts: " + ToStr(m_NumFootContacts));
@@ -449,6 +450,8 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
 
     //LOG("Climbing: " + ToStr(m_IsClimbing));
     if (m_ClimbingSpeed.y > -DBL_EPSILON) m_UpHeldSinceLadderTop = false;   // Up let go
+    // Fell off the top after all: Up, still held, may catch the ladder again
+    if (m_IsFalling && m_FallHeight > 16.0f) m_UpHeldSinceLadderTop = false;
     if (m_IsClimbing)
     {
         // TODO: Climbing up when on top of the ladder should be disabled
@@ -504,49 +507,48 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
             m_HeightInAir = 0;
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
         }
-        if (m_OverlappingLaddersList.empty())
+        const bool hasLadder = !m_OverlappingLaddersList.empty();
+        if (hasLadder) m_LastLadderTopY = LadderTopY();
+        // If Up was released this frame, the body may still be rising from
+        // the previous physics step. Finish that climb too, but never a descent.
+        const bool ascending = m_ClimbingSpeed.y < -DBL_EPSILON ||
+            (fabs(m_ClimbingSpeed.y) < DBL_EPSILON && GetVelocity().y < 0);
+        if (ascending && m_pPhysics->VTryStandOnLadderTop(m_pOwner->GetGUID(), m_LastLadderTopY))
         {
+            // The real cap is present and the physical feet are above it.
             m_IsClimbing = false;
-            // Climbed off the top: step onto it instead of flying on upwards
-            // (that started a jump and the ladder loop).
-            if (GetVelocity().y < 0)
+            m_IsJumping = false;
+            m_IsFalling = false;
+            m_OrigJump = false;
+            m_OrigJumpLedge = false;
+            m_IgnoreJump = true;
+            m_UpHeldSinceLadderTop = m_ClimbingSpeed.y < -DBL_EPSILON;
+            m_HeightInAir = 0;
+            m_FallHeight = 0;
+            m_CurrentSpeed = Point(0, 0);
+            m_ClimbingSpeed = Point(0, 0);
+            m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
+            if (m_pControllableComponent) m_pControllableComponent->VOnClimbFinished();
+            return;
+        }
+        if (!hasLadder)
+        {
+            // An open end or a lost ladder contact is not proof of a floor:
+            // never snap to a sensor edge without a real cap underneath.
+            m_IsClimbing = false;
+            m_FallHeight = 0;
+            if (ascending)
             {
-                // feet on the top (a few px into the one-way top it lets him fall through)
-                if (m_LastLadderTopY > 0.0f)
-                {
-                    const Point pos = m_pOwner->GetPositionComponent()->GetPosition();
-                    m_pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(pos.x, m_LastLadderTopY - FootOffset() - 2.0));
-                }
                 SetVelocity(Point(0, 0));
                 m_IgnoreJump = true;
-                m_UpHeldSinceLadderTop = true;
+                m_UpHeldSinceLadderTop = m_ClimbingSpeed.y < -DBL_EPSILON;
             }
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
             if (m_pControllableComponent) m_pControllableComponent->VOnClimbFinished();
-        }
-        else if (m_ClimbingSpeed.y < -DBL_EPSILON && LadderTopReached(0.0f))
-        {
-            // Feet at the top of the ladder: Claw steps onto it and stands
-            // there (CLAW.EXE), Up held does nothing more.
-            // feet exactly on the top: a few px into it the one-way top lets him through
-            {
-                const Point pos = m_pOwner->GetPositionComponent()->GetPosition();
-                m_pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(pos.x, LadderTopY() - FootOffset() - 2.0));
-            }
-            SetVelocity(Point(0, 0));
-            m_IsClimbing = false;
-            m_IgnoreJump = true;
-            m_UpHeldSinceLadderTop = true;
-            m_HeightInAir = 0;
-            m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
-            if (m_pControllableComponent) m_pControllableComponent->VOnClimbFinished();
-            m_ClimbingSpeed = Point(0, 0);
-            return;
         }
         else
         {
             //LOG("ClimbingSpeed: " + ToStr(m_ClimbingSpeed.y));
-            m_LastLadderTopY = LadderTopY();
             double climbVy = m_ClimbingSpeed.y;
             if (g_pApp->GetGlobalOptions()->originalMovement && m_pOwner->GetName() == "Claw")
             {
@@ -715,6 +717,14 @@ set_velocity:
             }
         }
 
+        // Release before the original jump curve checks the rope state.
+        // Otherwise it cancels the new jump and clears the detach input.
+        if (original && !m_IgnoreJump && ySpeed < -DBL_EPSILON &&
+            m_pControllableComponent->VIsAttachedToRope())
+        {
+            m_pControllableComponent->VDetachFromRope();
+        }
+
         if (original && !m_bIsForcedUp)
         {
             // The jump of CLAW.EXE: a 45 px hop that grows while the button is
@@ -737,18 +747,20 @@ set_velocity:
                 // where he took off from: the height of the jump is counted
                 // from here (see below)
                 m_OrigJumpStartY = m_pOwner->GetPositionComponent()->GetY() + m_HeightInAir;
-                m_MaxJumpHeight = (int)(250 * m_OrigJumpRate) + 4;
+                // (+10: a ledge at the very top, see OrigJumpLedgeLift)
+                m_MaxJumpHeight = (int)(250 * m_OrigJumpRate) + 10;
                 if (g_pApp->GetGameCheats()->clawInfiniteJump) m_MaxJumpHeight = 100000;
             }
             if (m_OrigJump)
             {
                 // cheat "unlimited jump": he keeps rising while it is held
                 const bool unlimited = g_pApp->GetGameCheats()->clawInfiniteJump;
-                // (CLAW.EXE under Wine, 11.12: held 300 / 400 ms the jump tops out at
-                // 134 px - 231 ms of holding at 0.58 px per ms)
-                if (ySpeed < 0 && (unlimited || m_OrigJumpHoldMs < 231))
+                // (CLAW.EXE 0x41ca10, its code run in an emulator at 30-144 Hz: held for
+                // the whole 250 ms the jump always tops out at 145 px, 170 after the
+                // run build-up, 195 with catnip)
+                if (ySpeed < 0 && (unlimited || m_OrigJumpHoldMs < 250))
                 {
-                    m_OrigJumpHoldMs = std::min(231, m_OrigJumpHoldMs + (int)msDiff);
+                    m_OrigJumpHoldMs = std::min(250, m_OrigJumpHoldMs + (int)msDiff);
                     m_OrigJumpTarget = std::max(m_OrigJumpTarget, m_OrigJumpHoldMs * m_OrigJumpRate);
                     if (unlimited) m_OrigJumpTarget = std::max(m_OrigJumpTarget, (float)(m_OrigJumpStartY - m_pOwner->GetPositionComponent()->GetY()) + 60.0f);
                 }
@@ -764,17 +776,15 @@ set_velocity:
                                      risen - m_OrigJumpLastHeight < 0.05f;
                 m_OrigJumpLastHeight = risen;
                 m_OrigJumpFrames++;
-                // CLAW.EXE: at the top of the rise with his feet a little below the
-                // top of a floor he is passing (a leaf of Katherine's room: 11 px
-                // under it after 134 px) he goes on up onto it - measured under
-                // Wine: 145 px from the floor to the leaf, where the rise alone
-                // gives 134 everywhere else
+                // At the top of the rise with his feet level with a floor he is passing
+                // (a leaf of Katherine's room, 145 px up - the height of a full jump) he
+                // goes on just over it, so that Box2D lets him land on it.
                 if (left <= 0.5f && !blocked && !m_IsFalling && !m_IsClimbing && !m_OrigJumpLedge &&
                     !m_pControllableComponent->VIsAttachedToRope())
                 {
                     m_OrigJumpLedge = true;
                     const float lift = OrigJumpLedgeLift();
-                    if (lift > 0.0f) m_OrigJumpTarget += lift + 3.0f;   // (a little over: Box2D lands only from above)
+                    if (lift > 0.0f) m_OrigJumpTarget += lift + 1.0f;   // (a little over: Box2D lands only from above)
                 }
                 const float left2 = m_OrigJumpTarget - risen;
                         if (left2 <= 0.5f || blocked || m_IsFalling || m_IsClimbing ||
@@ -1223,12 +1233,12 @@ float PhysicsComponent::LadderTopY()
 }
 
 // From Claw's position (centre) down to the soles of his feet.
-// How far above Claw's feet a floor's top is, if it is no more than 16 px up
+// How far above Claw's feet a floor's top is, if it is no more than 1 px up
 // (a one-way floor he is rising through, or a ledge): rays down at his middle
-// and near his sides from 16 px above his feet.
+// and near his sides from 1 px above his feet.
 float PhysicsComponent::OrigJumpLedgeLift()
 {
-    const float kReach = 16.0f;
+    const float kReach = 1.0f;
     SDL_Rect box = m_pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
     if (box.w <= 0 || box.h <= 0) return 0.0f;
     const double feet = box.y + box.h;
@@ -1250,10 +1260,45 @@ float PhysicsComponent::FootOffset()
     return (float)(m_BodySize.y / 2 + 10);
 }
 
+// Box2D: Claw standing on nothing but the top of a ladder falls once his feet
+// (15 px a side, as kFootInset in the tile physics; CLAW.EXE's body is 32 px
+// wide) are past its end. His sole is wider: beside level 1's first ladder the
+// wall stopped him with a bevelled corner of it still on the top.
+void PhysicsComponent::LeaveLadderTopEdge()
+{
+    const float kFootHalfWidth = 15.0f;
+    // (one contact: the top alone. Next to a floor he must keep it - switched
+    // off it stays off until he has left it, and he would fall stepping back)
+    if (m_IsClimbing || m_NumFootContacts != 1 || m_pTopLadderContact == NULL || !m_pTopLadderContact->IsEnabled())
+    {
+        return;
+    }
+    // (the tile physics' stand-in contact has no fixtures: it sees to this itself)
+    const b2Fixture* pTop = m_pTopLadderContact->GetFixtureA();
+    if (pTop && pTop->GetUserData() != (void*)FixtureType_TopLadderGround) pTop = m_pTopLadderContact->GetFixtureB();
+    if (!pTop || pTop->GetUserData() != (void*)FixtureType_TopLadderGround) return;
+
+    b2AABB aabb;
+    pTop->GetShape()->ComputeAABB(&aabb, pTop->GetBody()->GetTransform(), 0);
+    const float skin = pTop->GetShape()->m_radius;
+    const float left = (float)MetersToPixels(b2Vec2(aabb.lowerBound.x + skin, 0)).x;
+    const float right = (float)MetersToPixels(b2Vec2(aabb.upperBound.x - skin, 0)).x;
+    const float x = (float)m_pOwner->GetPositionComponent()->GetPosition().x;
+    if (x + kFootHalfWidth > left && x - kFootHalfWidth < right) return;
+
+    // As the end of the contact (PhysicsContactListener::EndContact), which
+    // then finds nothing more to do.
+    m_pTopLadderContact->SetEnabled(false);
+    m_pTopLadderContact = NULL;
+    RemoveOverlappingGround(pTop);
+}
+
 bool PhysicsComponent::LadderTopReached(float tolerance)
 {
     if (m_OverlappingLaddersList.empty()) return false;
-    const float footY = (float)m_pOwner->GetPositionComponent()->GetPosition().y + FootOffset();
+    const SDL_Rect box = m_pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
+    const float footY = box.h > 0 ? (float)(box.y + box.h) :
+        (float)m_pOwner->GetPositionComponent()->GetPosition().y + FootOffset();
     return footY - tolerance <= LadderTopY();
 }
 
@@ -1328,6 +1373,7 @@ void PhysicsComponent::RequestClimb(Point climbMovement)
             m_pControllableComponent->VOnClimb(bIsClimbingUp, bIsOnTopLadder);
 
             m_IsClimbing = true;
+            m_LastLadderTopY = LadderTopY();
             m_IgnoreJump = true;
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), 0);
         }

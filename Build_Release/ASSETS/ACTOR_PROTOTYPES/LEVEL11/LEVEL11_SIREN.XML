@@ -44,34 +44,6 @@
             <IdleSpeechSoundPlayChance>60</IdleSpeechSoundPlayChance>
         </IdleSpeech>
     </PatrolEnemyAIStateComponent>
-    <RangedAttackAIStateComponent>
-        <StatePriority>10</StatePriority>
-        <AttackDelay>500</AttackDelay>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike1</Animation>
-                <AttackAnimFrameIdx>2</AttackAnimFrameIdx>
-                <ProjectilePrototype>ActorPrototype_Level11_SirenProjectile</ProjectilePrototype>
-                <AttackSpawnPositionOffset x="-32" y="2" />
-                <AttackAreaSize width="0" height="0" />
-                <Damage>0</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIRangedSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="250" height="30" />
-                    <Offset x="0" y="-20" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-        <AttackSpeech>
-            <AttackSpeechSound>/LEVEL11/SOUNDS/SIREN/00460007.WAV</AttackSpeechSound>
-            <AttackSpeechSound>/LEVEL11/SOUNDS/SIREN/00980002.WAV</AttackSpeechSound>
-            <AttackSpeechSoundPlayChance>20</AttackSpeechSoundPlayChance>
-        </AttackSpeech>
-    </RangedAttackAIStateComponent>
     <FollowableComponent>
         <Offset x="-5" y="-82" />
         <ImageSet>/GAME/IMAGES/EXCLAMATION/*</ImageSet>
@@ -82,4 +54,36 @@
             <Size width="40" height="80" />
         </ActorFixture>
     </PhysicsComponent>
+    <!-- CLAW.EXE 0x48d500, 0x48d7b0 (docs/DEKOMPILACJA.md) -->
+    <RauxMovesAIStateComponent>
+        <StatePriority>25</StatePriority>
+        <Enabled>true</Enabled>
+        <HomeMode>Siren</HomeMode>
+        <NearRange>100</NearRange>
+        <MidRange>150</MidRange>
+        <FarRange>200</FarRange>
+        <Zone1Range>300</Zone1Range>
+        <Zone0Range>500</Zone0Range>
+        <LevelRange>40</LevelRange>
+        <Zone1LevelRange>40</Zone1LevelRange>
+        <AdvanceSpeed>60</AdvanceSpeed>
+        <FastAdvanceSpeed>120</FastAdvanceSpeed>
+        <PacingSpeed>120</PacingSpeed>
+        <AdvanceAnimation>advance</AdvanceAnimation>
+        <FastAdvanceAnimation>fastadvance</FastAdvanceAnimation>
+        <PacingAnimation>advance</PacingAnimation>
+        <PauseAnimation>idle</PauseAnimation>
+        <IdleAnimation>idle</IdleAnimation>
+        <!-- her call: from frame 202 on, four notes 300 ms apart, (-28,-10), 200 px/s -->
+        <StrikeAnimation>strike1</StrikeAnimation>
+        <StrikeFrame>1</StrikeFrame>
+        <SingSound>/LEVEL11/SOUNDS/SIREN/SIRENCALL.WAV</SingSound>
+        <FirePrototype>ActorPrototype_Level11_SirenProjectile</FirePrototype>
+        <FireOffset x="-28" y="-10" />
+        <JumpBackAnimation>jump</JumpBackAnimation>
+        <DodgeChance>0</DodgeChance>
+        <StrikeSpeechSound>/LEVEL11/SOUNDS/SIREN/00460007.WAV</StrikeSpeechSound>
+        <EdgeSpeechSound>/LEVEL11/SOUNDS/SIREN/00460010.WAV</EdgeSpeechSound>
+        <EdgeSpeechSound>/LEVEL11/SOUNDS/SIREN/00980002.WAV</EdgeSpeechSound>
+    </RauxMovesAIStateComponent>
 </Actor>

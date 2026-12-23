@@ -119,6 +119,7 @@ class TeleportPickupComponent : public PickupComponent
 {
 public:
     TeleportPickupComponent();
+    const Point& GetDestination() const { return m_Destination; }   // (tester)
 
     static const char* g_Name;
     virtual const char* VGetName() const { return g_Name; }

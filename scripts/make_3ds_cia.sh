@@ -14,6 +14,6 @@ python3 "$REPO/scripts/make_3ds_banner.py" "$C/banner.png" "$B/banner.cgfx"
 "$BANNERTOOL" makebanner -ci "$B/banner.cgfx" -a "$C/banner.wav" -o "$B/banner.bnr" > /dev/null
 "$MAKEROM" -f cia -o "$B/reclaw.cia" -target t -exefslogo \
     -elf "$B/openclaw.elf" -rsf "$C/reclaw.rsf" \
-    -icon "$B/reclaw.smdh" -banner "$B/banner.bnr" -major 0 -minor 1 -micro 0 \
+    -icon "$B/reclaw.smdh" -banner "$B/banner.bnr" -major 0 -minor 2 -micro 0 \
     -DAPP_ROMFS="$B/romfs"
 echo "wrote $B/reclaw.cia"

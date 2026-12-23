@@ -28,6 +28,7 @@ public:
     virtual void VOnActorEnteredTrigger(Actor* pActorWhoEntered, FixtureType triggerType) override;
     virtual void VOnActorLeftTrigger(Actor* pActorWhoLeft, FixtureType triggerType) override;
 
+    int GetSpringHeight() const { return m_Properties.springHeight; }   // (tester)
     // Internal
     void OnActorBeginContact(Actor* pActor);
     void OnActorEndContact(Actor* pActor);

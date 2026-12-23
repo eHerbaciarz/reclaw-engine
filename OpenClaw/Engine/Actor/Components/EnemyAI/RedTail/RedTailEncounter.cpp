@@ -94,15 +94,16 @@ int RedTailAIStateComponent::Zone() const
 {
     // his zones (0x481ef0 constructor): 2000, 600, 300, 200, 100 px wide, 1000 high
     Actor* pClaw = RtClaw();
-    if (!pClaw) return 0;
+    // numbered as 0x43f480 does: 4 the narrowest ... 0 the widest, 5 none of them
+    if (!pClaw) return 5;
     const double dx = fabs(ClawDx());
-    if (fabs(pClaw->GetPositionComponent()->GetY() - m_pPositionComponent->GetY()) > 1000) return 0;
-    if (dx < 100) return 5;
-    if (dx < 200) return 4;
-    if (dx < 300) return 3;
-    if (dx < 600) return 2;
-    if (dx < 2000) return 1;
-    return 0;
+    if (fabs(pClaw->GetPositionComponent()->GetY() - m_pPositionComponent->GetY()) > 1000) return 5;
+    if (dx < 100) return 4;
+    if (dx < 200) return 3;
+    if (dx < 300) return 2;
+    if (dx < 600) return 1;
+    if (dx < 2000) return 0;
+    return 5;
 }
 
 void RedTailAIStateComponent::FaceClaw()
@@ -134,7 +135,7 @@ void RedTailAIStateComponent::GoHome()
     m_Act = Act_Home;
     FaceClaw();
     SetAnim("idle");
-    m_DecideCooldown = std::max(m_DecideCooldown, 500);
+    m_DecideCooldown = 500;
     g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
 }
 
@@ -252,7 +253,9 @@ void RedTailAIStateComponent::Jump(bool up, Next next)
         }
     }
     const Point target = up ? m_UpTarget : Point(Util::GetRandomNumber(m_DownMinX, m_DownMaxX), m_DownY - 60);
-    m_JumpDuration = up ? 0.7 : 0.6;
+    // the lowest jump that reaches it (measured: down 0.44 s, up 0.69 s to the target)
+    m_JumpDuration = sqrt(2.0 * sqrt((target.x - m_JumpStart.x) * (target.x - m_JumpStart.x) +
+        (target.y - m_JumpStart.y) * (target.y - m_JumpStart.y)) / kRtGravity);
     const double T = m_JumpDuration;
     m_JumpVel.Set((target.x - m_JumpStart.x) / T, (target.y - m_JumpStart.y - 0.5 * kRtGravity * T * T) / T);
     m_JumpTime = 0;
@@ -634,9 +637,9 @@ void RedTailAIStateComponent::VUpdate(uint32 msDiff)
             const double t0 = m_JumpTime;
             m_JumpTime += msDiff / 1000.0;
             const double t = m_JumpTime;
-            const Point prev(m_JumpStart.x + m_JumpVel.x * std::min(t0, m_JumpDuration),
+            const Point prev(m_JumpStart.x + m_JumpVel.x * t0,
                 m_JumpStart.y + m_JumpVel.y * t0 + 0.5 * kRtGravity * t0 * t0);
-            Point pos(m_JumpStart.x + m_JumpVel.x * std::min(t, m_JumpDuration),
+            Point pos(m_JumpStart.x + m_JumpVel.x * t,
                 m_JumpStart.y + m_JumpVel.y * t + 0.5 * kRtGravity * t * t);
             const double vy = m_JumpVel.y + kRtGravity * t;
             // down: only the beach counts, not the bridge he left (0x484780: below y 2000)

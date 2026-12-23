@@ -7,4 +7,8 @@
         <AnimationPath>/LEVEL12/ANIS/SIREN/*.ANI</AnimationPath>
         <PauseOnStart>false</PauseOnStart>
     </AnimationComponent>
+    <!-- CLAW.EXE 0x48d380: only on level 12 she jumps back at Claw's blow, up to three times -->
+    <RauxMovesAIStateComponent>
+        <DodgeChance>90</DodgeChance>
+    </RauxMovesAIStateComponent>
 </Actor>

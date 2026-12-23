@@ -4,6 +4,7 @@
 #   platform/deps/fetch.sh          upstream SDL (Android, 3DS)
 #   platform/deps/fetch.sh wiiu     + devkitPro's Wii U SDL (GX2 renderer,
 #                                     TV / GamePad windows)
+#   platform/deps/fetch.sh wii      + devkitPro's Wii SDL (GX renderer)
 set -e
 SRC="$(cd "$(dirname "$0")" && pwd)/src"
 mkdir -p "$SRC"
@@ -21,6 +22,13 @@ if [ ! -f "$SRC/SDL_ttf/external/freetype/CMakeLists.txt" ]; then
 fi
 if [ "$1" = "wiiu" ]; then
     clone https://github.com/devkitPro/SDL wiiu-sdl2-2.28 SDL-wiiu
+fi
+if [ "$1" = "wii" ]; then
+    # (the patch stops the build if the branch has moved on: remake it then)
+    if [ ! -d "$SRC/SDL-ogc" ]; then
+        clone https://github.com/devkitPro/SDL ogc-sdl-2.28 SDL-ogc
+        git -C "$SRC/SDL-ogc" apply "$(dirname "$SRC")/patches/SDLogc-textures.patch"
+    fi
 fi
 # ReClaw fixes on top of the upstream sources (applied once)
 for p in "$(dirname "$SRC")"/patches/SDL-*.patch; do

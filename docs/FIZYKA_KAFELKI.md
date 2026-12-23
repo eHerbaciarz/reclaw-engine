@@ -161,6 +161,30 @@ odsłonięciu poziomu), `@N polecenie` (w kroku N), `down/up/tap KLAWISZ`,
 `cmd …` (konsola: teleport, invulnerable…), `@N pos X Y` (porównanie
 z nagraniem), `quit`.
 
+## Przejścia całych poziomów i ich naprawianie (`scripts/routes.py`)
+
+`tests/routes/*.txt` – poziomy 2–9 od startu do końca (na 2, 4, 6, 8 z bossem
+i klejnotem). To naciśnięcia w stałych krokach, więc każda zmiana ruchu Clawa
+je psuje. Obok leży plik `.path`: gdzie był Claw, gdy przejście ostatnio działało.
+
+```bash
+scripts/routes.py --game /tmp/rt check        # które przejścia działają (ok. 5 min)
+scripts/routes.py --game /tmp/rt fix          # naprawia zepsute (2–5 min na poziom)
+scripts/routes.py --game /tmp/rt fix l04      # tylko jedno
+scripts/routes.py --game /tmp/rt find 9       # nowe przejście, od startu do końca
+```
+
+`fix` prowadzi Clawa wzdłuż `.path`: trzyma migawki działającej gry (polecenie
+`fork` w `Autoplay.cpp`, tylko Linux), z każdej próbuje starych naciśnięć,
+potem przesuniętych, potem własnych, i idzie dalej od najlepszej. Z bossem
+walczy od nowa. Zapisuje dopiero to, co przeszło od startu w zwykłym przebiegu.
+`find` nie ma ścieżki: zrzuca mapę poziomu (polecenie `map`), liczy, skąd dokąd
+da się dojść, doskoczyć i zejść, i szuka drogi tak samo. Gdy utknie, podaje
+miejsce – pomaga `--via X,Y` albo dalszy ciąg z pliku `--keep` (`--go-on`).
+Potrzebny build na Linuksa bez Box2D (`-DRECLAW_NO_BOX2D=ON`).
+Gra działa wtedy bez dźwięków (`RECLAW_NO_SOUNDS=1`): walki z bossami zaczynają się
+po ich kwestiach, więc z innym CLAW.REZ (bez dźwięków) wychodziłyby inaczej.
+
 ## Nagrywanie przycisków (MK)
 
 `<RecordInput>1</RecordInput>` – w każdym poziomie gra zapisuje naciśnięcia

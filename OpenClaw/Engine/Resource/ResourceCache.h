@@ -139,7 +139,7 @@ public:
 
     const std::string GetName() { return _resource.GetName(); }
     uint32 GetSize() const { return _size; }
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // The file's bytes given back once what was made from them (a picture)
     // exists; the handle stays (no longer counted in the cache's size)
     void FreeData();
@@ -190,7 +190,7 @@ public:
     std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath);
 
     void Flush();
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // One resource out of the cache now (with what was made from it); read
     // again when next asked for
     void Drop(const std::string& name);
@@ -215,7 +215,7 @@ protected:
 private:
     std::string m_Name;
     IResourceFile* _resourceFile;
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // Match() results by pattern: every animated actor asked for its folder
     // and each answer went through all of CLAW.REZ (~0.2 s on the PS2)
     std::map<std::string, std::vector<std::string>> _matchCache;
