@@ -887,12 +887,13 @@ namespace ActorTemplates
         return pHealthComponent;
     }
 
-    TiXmlElement* CreateExplodeableComponent(const Point& explosionSize, int damage, int explodingTime = 100)
+    TiXmlElement* CreateExplodeableComponent(const Point& explosionSize, int damage, int enemyDamage, int explodingTime)
     {
         TiXmlElement* pExplodeableComponent = new TiXmlElement("ExplodeableComponent");
 
         XML_ADD_2_PARAM_ELEMENT("ExplosionSize", "width", ToStr(explosionSize.x).c_str(), "height", ToStr(explosionSize.y).c_str(), pExplodeableComponent);
         XML_ADD_TEXT_ELEMENT("Damage", ToStr(damage).c_str(), pExplodeableComponent);
+        XML_ADD_TEXT_ELEMENT("EnemyDamage", ToStr(enemyDamage).c_str(), pExplodeableComponent);
         XML_ADD_TEXT_ELEMENT("ExplodingTime", ToStr(explodingTime).c_str(), pExplodeableComponent);
 
         return pExplodeableComponent;
@@ -1609,7 +1610,10 @@ namespace ActorTemplates
         pActor->LinkEndChild(CreateAnimationComponent("/LEVEL1/ANIS/POWDERKEG/EXPLODE.ANI", true));
         pActor->LinkEndChild(CreateDestroyableComponent(true, "explode", { SOUND_LEVEL1_KEG_EXPLODE }));
         pActor->LinkEndChild(CreateHealthComponent(1, 1));
-        pActor->LinkEndChild(CreateExplodeableComponent(Point(140, 140), damage));
+        // CLAW.EXE 0x471680: the blast comes with the third picture of the
+        // explosion (2 x 60 ms), its size is that picture's. It takes 20 from
+        // Claw; enemies have twice the original health here, so 40 from them.
+        pActor->LinkEndChild(CreateExplodeableComponent(Point(91, 107), damage, damage * 2, 120));
         // Claw can lift and throw it
         pActor->LinkEndChild(new TiXmlElement("PowderKegComponent"));
 

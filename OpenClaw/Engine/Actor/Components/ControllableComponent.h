@@ -220,6 +220,7 @@ private:
     class EnemyAIComponent* GetCarriedEnemy();
     void ReleaseCarried(const Point& start, const Point& velocityPxPerSec, float kegGravityScale);
     void DropKeg();
+    Point GetCarriedStart();    // where a thrown / dropped keg or enemy leaves from
     void ThrowKeg();
 
     uint32 m_CarriedKegId;

@@ -530,7 +530,7 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
             double dir = vx < -0.01 ? -1.0 : (vx > 0.01 ? 1.0 : 0.0);
             m_bLiftHeld = false;
             m_LiftChargeMs = 0;
-            Point start(m_pPositionComponent->GetX(), m_pPositionComponent->GetY() + PowderKegComponent::GetThrowHeight());
+            Point start = GetCarriedStart();
             ReleaseCarried(start, Point(dir * 225.0, 0), (float)(2000.0 / (9.8 * 75.0)));
         }
         else if (m_bLiftHeld && m_LiftChargeMs + (int)msDiff >= 3000)
@@ -804,7 +804,7 @@ void ClawControllableComponent::ThrowKeg()
     }
 
     double facing = (m_Direction == Direction_Left) ? -1.0 : 1.0;
-    Point start(m_pPositionComponent->GetX() + facing * 35, m_pPositionComponent->GetY() + PowderKegComponent::GetThrowHeight());
+    Point start = GetCarriedStart();
     Point velocity;
     float gravityScale = -1.0f;
     if (g_pApp->GetGlobalOptions()->originalMovement)
@@ -834,22 +834,36 @@ void ClawControllableComponent::ThrowKeg()
     }
 }
 
+Point ClawControllableComponent::GetCarriedStart()
+{
+    // CLAW.EXE: thrown and dropped things leave from where Claw holds them,
+    // above his head and a little behind his middle
+    const double facing = (m_Direction == Direction_Left) ? -1.0 : 1.0;
+    const Point offset = GetCarriedEnemy() ? EnemyAIComponent::GetCarryOffset() : PowderKegComponent::GetThrowOffset();
+    const Point claw = m_pPositionComponent->GetPosition();
+    Point start(claw.x + facing * offset.x, claw.y + offset.y);
+    // (his back to a wall: not inside it)
+    RaycastResult wall = g_pApp->GetGameLogic()->VGetGamePhysics()->VRayCast(
+        Point(claw.x, start.y), Point(start.x - facing * 24.0, start.y), CollisionFlag_Solid);
+    if (wall.foundIntersection) start.x = claw.x;
+    return start;
+}
+
 void ClawControllableComponent::DropKeg()
 {
+    const Point start = GetCarriedStart();
     PowderKegComponent* pKeg = GetCarriedKeg();
     EnemyAIComponent* pEnemy = GetCarriedEnemy();
     m_CarriedKegId = 0;
     if (pEnemy)
     {
-        double facing = (m_Direction == Direction_Left) ? -1.0 : 1.0;
-        pEnemy->DropFromCarrier(Point(m_pPositionComponent->GetX() + facing * 40, m_pPositionComponent->GetY() - 20));
+        pEnemy->DropFromCarrier(start);
     }
     m_bLiftHeld = false;
     m_LiftChargeMs = 0;
     if (pKeg)
     {
-        double facing = (m_Direction == Direction_Left) ? -1.0 : 1.0;
-        pKeg->Drop(Point(m_pPositionComponent->GetX() + facing * 40, m_pPositionComponent->GetY() - 20));
+        pKeg->Drop(start);
     }
 }
 

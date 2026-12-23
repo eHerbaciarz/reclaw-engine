@@ -1,0 +1,14 @@
+# Level 2: an officer lifted and thrown: two bounces, half a second lying, -8 health, gets up.
+wait 2000
+level 2
+waitplay
+steprand
+@20 cmd invulnerable
+@30 cmd teleport 1278 4390
+@33 log 16
+@33 watch Officer 16 700
+@44 down Up
+@60 tap Left Ctrl 40
+@64 up Up
+@150 tap Left Ctrl 40
+@420 quit
