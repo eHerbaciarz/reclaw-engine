@@ -326,7 +326,7 @@ static RezDirectory* GetChildDirectory(RezDirectory* currentDirectory, std::stri
     RezDirectory* searchedDirectory = NULL;
 
     // Check validity
-    if (currentDirectory == NULL)
+    if ((currentDirectory == NULL) || (currentDirectory->directoryContents == NULL))   // (an empty directory)
     {
         return NULL;
     }

@@ -178,7 +178,7 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
         {
             continue;
         }
-        else if (levelNumber == 12 && logic == "Shake")
+        else if (logic == "Shake")   // (custom levels use it on any level)
         {
             // CLAW.EXE 0x48b970: shakes the view while Claw is in its attack rectangle
             if (TiXmlElement* pElem = ActorTemplates::CreateXmlData_Actor(ActorPrototype_Level12_ShakeArea, Point(wwdObject->x, wwdObject->y)))

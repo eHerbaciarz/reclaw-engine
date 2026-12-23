@@ -1412,6 +1412,7 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         logic == "BehindCandy" || logic == "FrontAniCandy" ||
         logic == "AniCycle" || logic == "AniCycleNormal" ||
         logic == "GooCoverup" || // goo edge drawn over Claw (L2), CLAW.EXE 0x463770
+        logic == "Flare" || // CLAW.EXE 0x459c50: only a picture (there drawn as light)
         logic == "RedTailSpikes") // its damage is Red Tail's (RedTailEncounter.cpp)
     {
         return pActorElem;

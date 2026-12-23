@@ -894,11 +894,12 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             // TileDescription will maybe be used by editor, it is not used directly by game
             //    but only to parse TileCollisionPrototype from it which is used by physics subsystem
             TileDescription tileDesc;
-            tileDesc.tileId = std::stoi(pTileDescElem->FirstChildElement("TileId")->GetText());
+            // (stoll: some custom levels have values past the int range, which CLAW.EXE takes as they are)
+            tileDesc.tileId = (int)std::stoll(pTileDescElem->FirstChildElement("TileId")->GetText());
 
             TiXmlElement* pTileSizeElem = pTileDescElem->FirstChildElement("Size");
-            tileDesc.width = std::stoi(pTileSizeElem->Attribute("width"));
-            tileDesc.height = std::stoi(pTileSizeElem->Attribute("height"));
+            tileDesc.width = (int)std::stoll(pTileSizeElem->Attribute("width"));
+            tileDesc.height = (int)std::stoll(pTileSizeElem->Attribute("height"));
 
             if (std::string(pTileDescElem->FirstChildElement("Type")->GetText()) == "single")
             {
@@ -907,15 +908,15 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             else
             {
                 tileDesc.type = WAP_TILE_TYPE_DOUBLE;
-                tileDesc.outsideAttrib = std::stoi(pTileDescElem->FirstChildElement("OutsideAttrib")->GetText());
+                tileDesc.outsideAttrib = (int)std::stoll(pTileDescElem->FirstChildElement("OutsideAttrib")->GetText());
             }
-            tileDesc.insideAttrib = std::stoi(pTileDescElem->FirstChildElement("InsideAttrib")->GetText());
+            tileDesc.insideAttrib = (int)std::stoll(pTileDescElem->FirstChildElement("InsideAttrib")->GetText());
 
             TiXmlElement* pTileRectElem = pTileDescElem->FirstChildElement("TileRect");
-            tileDesc.rect.left = std::stoi(pTileRectElem->Attribute("left"));
-            tileDesc.rect.top = std::stoi(pTileRectElem->Attribute("top"));
-            tileDesc.rect.right = std::stoi(pTileRectElem->Attribute("right"));
-            tileDesc.rect.bottom = std::stoi(pTileRectElem->Attribute("bottom"));
+            tileDesc.rect.left = (int)std::stoll(pTileRectElem->Attribute("left"));
+            tileDesc.rect.top = (int)std::stoll(pTileRectElem->Attribute("top"));
+            tileDesc.rect.right = (int)std::stoll(pTileRectElem->Attribute("right"));
+            tileDesc.rect.bottom = (int)std::stoll(pTileRectElem->Attribute("bottom"));
 
             m_pCurrentLevel->m_TileDescriptionMap.insert(std::make_pair(tileDesc.tileId, tileDesc));
 

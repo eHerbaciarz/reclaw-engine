@@ -396,12 +396,14 @@ void ShakeAreaComponent::VUpdate(uint32 msDiff)
         return;
     }
     StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
-    if (!pClaw || m_Right <= m_Left)
+    if (!pClaw || m_Right < m_Left)
     {
         return;
     }
     const Point claw = pClaw->GetPositionComponent()->GetPosition();
-    if (claw.x < m_Left || claw.x > m_Right || claw.y < m_Top || claw.y > m_Bottom)
+    // (custom levels: often a line, left = right; CLAW.EXE tests Claw's box, 16 px to each side)
+    const int side = m_Right - m_Left < 32 ? 16 : 0;
+    if (claw.x < m_Left - side || claw.x > m_Right + side || claw.y < m_Top || claw.y > m_Bottom)
     {
         return;
     }
@@ -409,7 +411,9 @@ void ShakeAreaComponent::VUpdate(uint32 msDiff)
     CameraNode::Shake(m_Duration);
     m_RestLeft = m_Rest;
     const int sound = rand() % 6;
-    if (sound < 5)
+    // (LEVEL_EARTHQUAKE1-5: only level 12 has them, elsewhere CLAW.EXE shakes in silence)
+    const auto pLevel = g_pApp->GetGameLogic()->GetCurrentLevelData();
+    if (sound < 5 && pLevel && pLevel->GetLevelNumber() == 12)
     {
         SoundInfo info("/LEVEL12/SOUNDS/EARTHQUAKE" + ToStr(sound + 1) + ".WAV");
         IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(info)));
