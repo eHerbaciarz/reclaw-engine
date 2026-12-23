@@ -43,6 +43,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Zamach przy rzucie beczki: przy przytrzymanym przycisku rzutu Claw odchyla się do tyłu (frame044), beczka idzie za rękami | 7d8a4ecd |
 | [ ] | Wczytywanie poziomu ~1,3 s krótsze (pasek rysowany najwyżej co 50 ms zamiast ~100 razy z czekaniem na odświeżenie ekranu); w reclaw.log czasy etapów „Level N loaded in …” | 80ac6e4f |
 | [ ] | Wałek: obraz na nim to kopia ekranu – przy pełnym ekranie nie jest już pomniejszony (też efekt śmierci / teleportu); w czasie wałka poziom stoi (pochodnie, przeciwnicy i Claw ruszają po odsłonięciu) | 8cbaf7d7 |
+| [ ] | [wspólne] Ekran tytułowy: mapa z logo leży na teksturze mapy (tło menu bez czaszki) zamiast na czarnym tle, z przezroczystymi postrzępionymi brzegami i cieniem; wałki rozwijają się na całą szerokość ekranu (16:9 i inne), nie tylko na 4:3, i bez czarnej przerwy przechodzą w menu. Wałek menu też na całą szerokość (po „Koniec gry” dalej z czerni). Bez PS2 / DC / PSP | 93e77439 |
 | [ ] | [wspólne] Wałek na początku etapu i kółko przy śmierci / teleporcie: poziom nie jest już pomniejszony w lewym górnym rogu, gdy gra rysuje w skali innej niż 1 bez własnego obrazu (Switch, Vita, okno na PC) – skala była czytana dopiero po przełączeniu na nową teksturę, a ta zaczyna od 1. Wałek ma też 100 px poziomu, a nie 100 px ekranu | 34b1d4b4 |
 | [ ] | Beczka: chód z nią 60 px/s (było 30); nie drga przy chodzeniu; obraca się z Clawem; przy zamachu Claw może się obrócić; po 3 s zamachu rzuca sam; odbija się od sufitu (wybucha na podłodze, ścianie, przeciwniku) | 7eae3520 |
 | [ ] | Plany tła i pierwszego planu w tym samym miejscu co w oryginale (paralaksa liczona od środka ekranu; pierwszy plan był 60 px niżej, tło przesunięte) | e43cd4ae |
@@ -228,6 +229,10 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | **Tylko claw-experimental:** Rozdzielczość znowu widoczna (menu główne i pauzy) i zapisana działa przy starcie; na claw-main i claw-main-test ten commit jest cofnięty (tam dalej ukryta) | 2293327c |
 | [ ] | PC: widok normalny (Przybliżenie 100%) pokazuje 480 wierszy planszy jak oryginał na 640x480 – w oknie 1281x720 skala 1,5 (było 1: 720 wierszy, plansza bardzo oddalona); HUD odpowiednio większy; `<Scale>` w config.xml liczy się od tego; RECLAW_WINDOW bez zmian | ab4b2dd3 |
 | [ ] | [wspólne] Prawy analog działa jak mysz: rusza kursorem-szablą w menu i na ekranach-listach, wciśnięcie (R3) = lewy przycisk myszy; wszystkie platformy z prawym analogiem i przeglądarka. New 3DS: C-stick (nie da się go wcisnąć), PS Vita: brak R3 – wskazaną pozycję zatwierdza zwykły przycisk (A / ✕) | a1b7763b |
+| [ ] | [wspólne] Ekran wczytywania w wybranym foncie: Cieniowany i ReClaw – „Poziom N”, nazwa poziomu i „Wczytywanie…” pisane przez grę (w języku interfejsu) na pergaminie bez napisów; Klasyczny – obrazek z gry bez zmian. Obrazki bez napisów: `scripts/make_loading_plates.py` | 20496c79 |
+| [ ] | [wspólne] Opcje → Grafika → Shadery (menu główne i pauza): lista „Bez efektów / Efekt CRT” zamiast przełącznika TAK/NIE; z `filters_test=1` także filtry pikseli | 20496c79 |
+| [ ] | [wspólne] Opcje → Język: Język interfejsu i Język filmów otwierają listę języków (było przeskakiwanie po kolei) | 20496c79 |
+| [ ] | [wspólne] Jednolity font wszędzie: Sterowanie i Twórcy (były zawsze literami gry z cieniem; teraz zmieniają się z fontem, w Klasycznym bez cienia), dopiski pod listami, krótkie komunikaty, „Pokonaj <boss>”, czas i liczniki, Wczytaj poziom (tytuł i Powrót), „Koniec życia” w pauzie poza polskim | 20496c79 |
 
 ## Windows / macOS [PC]
 

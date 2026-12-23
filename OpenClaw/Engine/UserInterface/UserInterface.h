@@ -418,8 +418,11 @@ private:
     shared_ptr<Image> GetReclawImage(MenuItemState state);
     bool GetReclawRect(shared_ptr<Image>& pImage, SDL_Rect& rect);
     int ReclawTrackX();
+    // Credits (1) and controls (2): the whole screen in the chosen font
+    int m_FontScreen = 0, m_FontScreenMade = -1;   // (made: MenuFont::Current())
+    shared_ptr<Image> m_FontScreenImage;
 public:
-    void DropReclawImages() { m_ReclawImages.clear(); }
+    void DropReclawImages() { m_ReclawImages.clear(); m_FontScreenImage.reset(); m_FontScreenMade = -1; }
 private:
     //MenuItemImageContainerList m_MenuItemImageContainerList;
     SDL_Renderer* m_pRenderer;
