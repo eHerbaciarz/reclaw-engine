@@ -1,4 +1,4 @@
-# Porty: Linux, Windows, PS Vita, 3DS, Wii U, PS3, PS4, Android
+# Porty: Linux, Windows, PS Vita, 3DS, Wii U, PS3, PS4, PSP, Wii, PS Classic, Android
 
 Każda paczka zawiera tylko silnik i pliki portu (menu, czcionki, SoundFont,
 grafiki sterowania). **Danych gry nie ma w żadnej paczce**: gracz kopiuje
@@ -19,6 +19,9 @@ CLAW.REZ (i CLAW.FEC) idzie do podfolderu `data/`.
 | Wii U | `reclaw.wuhb` (Aroma, `sd:/wiiu/apps/`) | `sd:/wiiu/apps/reclaw/` |
 | PS3 | `reclaw.pkg` (HEN/CFW) lub `reclaw.self` (RPCS3) | `/dev_hdd0/game/RCLW00001/USRDIR/` |
 | PS4 | `IV0001-RCLW00002_…pkg` (GoldHEN) | `/data/reclaw/` (FTP / USB) |
+| PSP | `reclaw-psp.zip` (CFW, Adrenaline) | `ms0:/PSP/GAME/RECLAW/` |
+| Wii | `reclaw-wii.zip` (Homebrew Channel) | `sd:/apps/reclaw/` |
+| PS Classic | `reclaw-psclassic.zip` (Project Eris / AutoBleem) | `…/SUP/launchers/reclaw/` lub `Apps/reclaw/` |
 | Android | `ReClaw.apk` | `Android/data/org.reclaw.game/files/` (USB / menedżer plików) |
 
 ## Układ folderu ReClaw
@@ -55,14 +58,16 @@ W grze przyciski są **pozycyjne** na każdym padzie: dolny skacze, prawy
 strzela (pistolet / magia / dynamit), lewy atakuje szablą, górny podnosi
 beczki. Różni się tylko menu:
 
-- **PlayStation (Vita, PS3, PS4)**: ✕ zatwierdza, ○ wraca. Skok (✕) i strzał /
+- **PlayStation (Vita, PS3, PS4, PSP, PS Classic)**: ✕ zatwierdza, ○ wraca. Skok (✕) i strzał /
   magia (○) nie są zamieniane.
-- **Nintendo (Switch, 3DS, Wii U)**: A zatwierdza, B wraca (A jest po prawej,
+- **Nintendo (Switch, 3DS, Wii U, Wii)**: A zatwierdza, B wraca (A jest po prawej,
   więc w menu port zamienia przyciski, w grze nie).
 - **Xbox / PC / Android z padem**: A zatwierdza, B wraca.
-- **Android bez pada**: lewa połowa ekranu – ruch, prawa – skok, przesunięcie
-  w prawej połowie – strzał, dotknięcie – atak, lewy górny róg – pauza,
-  prawy górny róg – zmiana broni (sterowanie dotykowe z oryginalnego OpenClaw).
+- **Android bez pada**: przyciski na ekranie – krzyżak po lewej; po prawej skok,
+  strzał, miecz, podnoszenie i zmiana broni; u góry na środku oddalenie, mapa,
+  pauza i przybliżenie planszy (70, 80, 90, 100, 120, 140 %). Widoczność
+  przycisków: Opcje → Grafika (`touch_opacity=` w port_settings.txt, 0–100,
+  50 = zwykły wygląd, 0 = niewidoczne, ale działają).
 
 Plansza „Sterowanie” w Opcjach pokazuje układ właściwy dla platformy.
 
@@ -79,7 +84,10 @@ Ekran odświeża się tylko po zmianie stanu (3DS rysuje programowo).
 |---|---|
 | Switch, Vita, Wii U, PS3, PS4 | 854×480 skalowane do ekranu |
 | 3DS | 400×240 (górny ekran 1:1; `<Scale>` w config.xml zmienia przybliżenie) |
-| Android | 480 linii, szerokość wg proporcji ekranu |
+| PSP | 480×272 (poziom 1:1) |
+| Wii | 640×480 |
+| PS Classic | 480 linii, szerokość wg ekranu, skalowane |
+| Android | 720 linii (480 linii planszy przy widoku normalnym), szerokość wg proporcji ekranu |
 | Linux, Windows | rozmiar okna z config.xml |
 
 ## Budowanie
@@ -114,6 +122,22 @@ cmake -S platform/ps3 -B build-ps3 -DCMAKE_TOOLCHAIN_FILE=platform/ps3/ps3.toolc
 # PS4 (PacBrew: ps4-openorbis ps4-openorbis-portlibs; libc.prx i libSceFios2.prx w platform/ps4/sce_module/)
 source /opt/pacbrew/ps4/openorbis/ps4vars.sh
 openorbis-cmake -S platform/ps4 -B build-ps4 && cmake --build build-ps4 -j
+
+# PSP (pspdev)
+platform/deps/fetch.sh
+cmake -S platform/psp -B build-psp -DCMAKE_TOOLCHAIN_FILE=$PSPDEV/psp/share/pspdev.cmake && cmake --build build-psp -j
+platform/psp/package.sh build-psp dist
+
+# Wii (devkitPPC, wii-dev, ppc-zlib)
+platform/deps/fetch.sh wii
+cmake -S platform/wii -B build-wii -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Wii.cmake && cmake --build build-wii -j
+platform/wii/package.sh build-wii dist
+
+# PlayStation Classic (pip install ziglang)
+export ZIG_TARGET=arm-linux-gnueabihf.2.23 RECLAW_DEPS=/tmp/reclaw-deps/psclassic
+platform/deps/fetch.sh && platform/handheld-linux/build-deps.sh $ZIG_TARGET $RECLAW_DEPS
+cmake -S platform/handheld-linux -B build-psc -DRECLAW_TARGET=psclassic -DCMAKE_TOOLCHAIN_FILE=$PWD/platform/handheld-linux/zig.toolchain.cmake -DCMAKE_BUILD_TYPE=Release && cmake --build build-psc -j
+platform/handheld-linux/package-psclassic.sh build-psc dist
 
 # Android (SDK + NDK 27)
 platform/android/fetch-deps.sh

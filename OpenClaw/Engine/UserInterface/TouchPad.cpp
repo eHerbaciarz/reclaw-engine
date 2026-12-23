@@ -1,4 +1,6 @@
+#include "../PortFeatures.h"
 #include "TouchPad.h"
+#include "TouchIcons.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,12 +18,16 @@
 #include "../Actor/Components/ControllerComponents/AmmoComponent.h"
 #include "../Graphics2D/Image.h"
 #include "../Platform/Events/AppEvent.h"
+#include "../Resource/ResourceMgr.h"
+#include "../Resource/Loaders/PidLoader.h"
+#include "../Resource/Loaders/PalLoader.h"
+#include "../Util/PortSettings.h"
 
 namespace
 {
     // The controls, in the game's coordinates as fractions of the screen
     // height (h) from the left / right edge and the bottom.
-    enum Control { DPad, Jump, Shoot, Sword, Lift, Weapon, Map, Pause, ControlCount };
+    enum Control { DPad, Jump, Shoot, Sword, Lift, Weapon, Map, Pause, ZoomOut, ZoomIn, ControlCount };
 
     enum Anchor { Left, Right, Middle };
 
@@ -39,12 +45,15 @@ namespace
     const Button kButtons[] = {
         { Jump,   GamepadButton::A,          Right, -0.25f, 0.84f, 0.095f, { "jump" }, 2 },
         { Shoot,  GamepadButton::B,          Right, -0.13f, 0.67f, 0.095f, { "pistol" }, 2 },
-        { Sword,  GamepadButton::X,          Right, -0.37f, 0.67f, 0.095f, { "swipe" }, 2 },
+        { Sword,  GamepadButton::X,          Right, -0.37f, 0.67f, 0.095f, { nullptr }, 0 },
         { Lift,   GamepadButton::Y,          Right, -0.25f, 0.50f, 0.080f, { "lift", "pickup", "liftup", "lift1", "lift2" }, 1 },
-        { Weapon, GamepadButton::LeftBumper, Right, -0.10f, 0.45f, 0.060f, { "magic" }, 2 },
+        { Weapon, GamepadButton::LeftBumper, Right, -0.10f, 0.45f, 0.070f, { nullptr }, 0 },
         // top middle: the HUD is in the corners
         { Map,    GamepadButton::Back,       Middle, -0.08f, 0.08f, 0.055f, { nullptr }, 0 },
         { Pause,  GamepadButton::Start,      Middle,  0.08f, 0.08f, 0.055f, { nullptr }, 0 },
+        // the view of the level farther / closer (no gamepad button: SetViewZoom)
+        { ZoomOut, GamepadButton::A,         Middle, -0.24f, 0.08f, 0.055f, { nullptr }, 0 },
+        { ZoomIn, GamepadButton::A,          Middle,  0.24f, 0.08f, 0.055f, { nullptr }, 0 },
     };
     const float kDPadX = 0.27f, kDPadY = 0.72f, kDPadR = 0.20f;
 
@@ -64,7 +73,7 @@ namespace
     // SecondScreen; a Steam Deck has its own buttons).
     bool HasTouch()
     {
-#if defined(__ANDROID__)
+#if defined(RECLAW_TOUCH_UI)
         return true;
 #else
         (void)g_TouchSeen;
@@ -150,6 +159,8 @@ namespace
         return n;
     }
 
+    bool IsZoom(Control c) { return c == ZoomOut || c == ZoomIn; }
+
     bool InDPad(float gx, float gy, float extra)
     {
         float h = (float)g_LastH;
@@ -186,7 +197,12 @@ namespace
             f.control = b->id;
             if (!g_Pressed[b->id]) g_PressStart[b->id] = SDL_GetTicks();
             g_Pressed[b->id] = true;
-            SendButton(b->button, true);
+            if (IsZoom(b->id))
+            {
+                const int next = BaseGameApp::NextViewZoom(b->id == ZoomIn);
+                if (next != BaseGameApp::ViewZoom()) g_pApp->SetViewZoom(next);
+            }
+            else SendButton(b->button, true);
         }
         g_Fingers[id] = f;
     }
@@ -230,12 +246,22 @@ namespace
             if (!other)
             {
                 g_Pressed[f.control] = false;
-                for (const Button& b : kButtons) if (b.id == f.control) SendButton(b.button, false);
+                for (const Button& b : kButtons) if (b.id == f.control && !IsZoom(b.id)) SendButton(b.button, false);
             }
         }
     }
 
     //------------------------------------------------------------ drawing
+    // How visible the controls are (Options > Graphics, 0..100 %): 50 % is
+    // the normal look, 100 % twice as strong (up to solid), 0 % not drawn -
+    // they still work.
+    int g_Opacity = -1;
+
+    Uint8 Alpha(int normal)
+    {
+        return (Uint8)std::min(255, normal * TouchPad::Opacity() / 50);
+    }
+
     SDL_Texture* CircleTexture(SDL_Renderer* r)
     {
         if (g_Circle && g_CircleRenderer == r) return g_Circle;
@@ -275,7 +301,7 @@ namespace
     {
         SDL_Texture* t = CircleTexture(r);
         if (!t) return;
-        SDL_SetTextureAlphaMod(t, alpha);
+        SDL_SetTextureAlphaMod(t, Alpha(alpha));
         SDL_SetTextureColorMod(t, 255, tint, tint);
         SDL_Rect d = { (int)(cx - rad), (int)(cy - rad), (int)(rad * 2), (int)(rad * 2) };
         SDL_RenderCopy(r, t, NULL, &d);
@@ -316,15 +342,137 @@ namespace
         float iw = (float)img->GetWidth(), ih = (float)img->GetHeight();
         float s = std::min(rad * 1.5f / iw, rad * 1.5f / ih);
         SDL_Rect d = { (int)(cx - iw * s / 2), (int)(cy - ih * s / 2), (int)(iw * s), (int)(ih * s) };
-        SDL_SetTextureAlphaMod(img->GetTexture(), pressed ? 255 : 210);
+        SDL_SetTextureAlphaMod(img->GetTexture(), Alpha(pressed ? 255 : 210));
         SDL_RenderCopy(r, img->GetTexture(), NULL, &d);
         SDL_SetTextureAlphaMod(img->GetTexture(), 255);
+    }
+
+    // One of the pictures drawn by the program (TouchIcons), size in game pixels.
+    void DrawIcon(SDL_Renderer* r, TouchIcons::Icon icon, float cx, float cy, float size, int alpha)
+    {
+        static SDL_Texture* s_Icons[TouchIcons::IconCount] = {};
+        static SDL_Renderer* s_IconRenderer = nullptr;
+        if (s_IconRenderer != r)
+        {
+            for (SDL_Texture*& t : s_Icons) t = nullptr;   // (they went with the old renderer)
+            s_IconRenderer = r;
+        }
+        SDL_Texture*& t = s_Icons[icon];
+        if (!t)
+        {
+            const int n = 128;
+            std::vector<uint8_t> px = TouchIcons::Draw(icon, n);
+            t = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, n, n);
+            if (!t) return;
+            SDL_UpdateTexture(t, NULL, px.data(), n * 4);
+            SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+            SDL_SetTextureScaleMode(t, SDL_ScaleModeLinear);
+        }
+        SDL_SetTextureAlphaMod(t, Alpha(alpha));
+        SDL_Rect d = { (int)(cx - size / 2), (int)(cy - size / 2), (int)size, (int)size };
+        SDL_RenderCopy(r, t, NULL, &d);
+    }
+
+    // A picture for a button made from one in CLAW.REZ (see TouchIcons), n x n
+    // pixels. Null: there is no such picture.
+    typedef std::vector<uint8_t> (*MakePicture)(const uint32_t* argb, int w, int h, int size);
+    SDL_Texture* PictureFromRez(SDL_Renderer* r, const std::string& path, MakePicture make, int n)
+    {
+        shared_ptr<ResourceCache> cache = g_pApp->GetResourceCache();
+        if (!cache || path.empty() || cache->Match(path).empty()) return nullptr;
+        // (in the main menu: no level's palette yet)
+        WapPal* palette = g_pApp->GetCurrentPalette();
+        if (!palette) palette = PalResourceLoader::LoadAndReturnPal("/level1/palettes/main.pal");
+        Resource resource(path.c_str());
+        shared_ptr<ResourceHandle> handle = cache->GetHandle(&resource);
+        if (!palette || !handle || !handle->GetDataBuffer()) return nullptr;
+        std::vector<char> data(handle->GetDataBuffer(), handle->GetDataBuffer() + handle->GetSize());
+        WapPid* pid = WAP_PidLoadFromData(data.data(), data.size(), palette);
+        if (!pid) return nullptr;
+        const int w = (int)pid->width, h = (int)pid->height;
+        std::vector<uint32_t> argb;
+        if (w > 0 && h > 0 && (uint32_t)(w * h) == pid->colorsCount)
+        {
+            argb.resize((size_t)w * h);
+            for (size_t i = 0; i < argb.size(); ++i)
+            {
+                const WAP_ColorRGBA c = pid->colors[i];
+                argb[i] = ((uint32_t)c.a << 24) | ((uint32_t)c.r << 16) | ((uint32_t)c.g << 8) | c.b;
+            }
+        }
+        WAP_PidDestroy(pid);
+        if (argb.empty()) return nullptr;
+        std::vector<uint8_t> px = make(argb.data(), w, h, n);
+        SDL_Texture* t = SDL_CreateTexture(r, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, n, n);
+        if (!t) return nullptr;
+        SDL_UpdateTexture(t, NULL, px.data(), n * 4);
+        SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureScaleMode(t, SDL_ScaleModeLinear);
+        return t;
+    }
+
+    // The sword button's picture: a close-up of Claw's thrust with the sword
+    // (frame 27, the longest of his "swipe" animation), made once.
+    SDL_Texture* StrikePicture(SDL_Renderer* r)
+    {
+        static SDL_Texture* s_Picture = nullptr;
+        static SDL_Renderer* s_Renderer = nullptr;
+        if (s_Renderer == r) return s_Picture;
+        s_Renderer = r;
+        s_Picture = PictureFromRez(r, "/claw/images/frame027.pid", TouchIcons::CloseUp, 256);
+        return s_Picture;
+    }
+
+    void DrawStrike(SDL_Renderer* r, float cx, float cy, float rad, bool pressed)
+    {
+        SDL_Texture* t = StrikePicture(r);
+        if (!t) { DrawIcon(r, TouchIcons::Sword, cx, cy, rad * 1.75f, pressed ? 255 : 230); return; }
+        const float size = rad * 2.0f * (pressed ? 1.0f : 0.92f);   // inside the button's light rim
+        SDL_Rect d = { (int)(cx - size / 2), (int)(cy - size / 2), (int)size, (int)size };
+        SDL_SetTextureAlphaMod(t, Alpha(pressed ? 255 : 235));
+        SDL_RenderCopy(r, t, NULL, &d);
+    }
+
+    // A weapon (pistol, magic claw, dynamite) cut out of its HUD picture.
+    SDL_Texture* WeaponPicture(SDL_Renderer* r, AmmoType type)
+    {
+        static std::map<std::string, SDL_Texture*> s_Pictures;
+        static SDL_Renderer* s_Renderer = nullptr;
+        if (s_Renderer != r) { s_Pictures.clear(); s_Renderer = r; }
+        const std::string folder = std::string("/game/images/interface/weapons/") +
+            (type == AmmoType_Magic ? "magic" : (type == AmmoType_Dynamite ? "dynamite" : "pistol")) + "/";
+        auto it = s_Pictures.find(folder);
+        if (it != s_Pictures.end()) return it->second;
+        SDL_Texture* t = nullptr;
+        if (g_pApp->GetResourceCache())
+        {
+            std::vector<std::string> files = g_pApp->GetResourceCache()->Match(folder + "*");
+            std::sort(files.begin(), files.end());
+            if (!files.empty()) t = PictureFromRez(r, files.front(), TouchIcons::Weapon, 128);
+        }
+        s_Pictures[folder] = t;
+        return t;
+    }
+
+    // Weapon change: the weapon in hand with two arrows going round it.
+    void DrawWeaponChange(SDL_Renderer* r, float cx, float cy, float rad, bool pressed)
+    {
+        DrawIcon(r, TouchIcons::SwapArrows, cx, cy, rad * 1.85f, pressed ? 255 : 230);
+        StrongActorPtr claw = g_pApp->GetGameLogic()->GetClawActor();
+        if (!claw) return;
+        shared_ptr<AmmoComponent> ammo = MakeStrongPtr(claw->GetComponent<AmmoComponent>(AmmoComponent::g_Name));
+        SDL_Texture* t = WeaponPicture(r, ammo ? ammo->GetActiveAmmoType() : AmmoType_Pistol);
+        if (!t) return;
+        const float size = rad * 1.22f;     // inside the arrows
+        SDL_Rect d = { (int)(cx - size / 2), (int)(cy - size / 2), (int)size, (int)size };
+        SDL_SetTextureAlphaMod(t, Alpha(pressed ? 255 : 240));
+        SDL_RenderCopy(r, t, NULL, &d);
     }
 
     void DrawSymbol(SDL_Renderer* r, Control id, float cx, float cy, float rad)
     {
         SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(r, 246, 205, 86, 230);
+        SDL_SetRenderDrawColor(r, 246, 205, 86, Alpha(230));
         float u = rad * 0.32f;
         if (id == Pause)
         {
@@ -359,7 +507,7 @@ namespace
             DrawCircle(r, ax, ay, rad * 0.27f, on ? 230 : 140, on ? 120 : 255);
             // a small triangle pointing outwards
             SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-            SDL_SetRenderDrawColor(r, 246, 205, 86, on ? 255 : 200);
+            SDL_SetRenderDrawColor(r, 246, 205, 86, Alpha(on ? 255 : 200));
             float t = rad * 0.13f;
             for (int k = 0; k < (int)t; ++k)
             {
@@ -374,6 +522,31 @@ namespace
 
 namespace TouchPad
 {
+    bool HasScreen()
+    {
+        return HasTouch();
+    }
+
+    int Opacity()
+    {
+        if (g_Opacity < 0) g_Opacity = std::max(0, std::min(100, PortSettings::GetInt("touch_opacity", 50)));
+        return g_Opacity;
+    }
+
+    void SetOpacity(int percent)
+    {
+        percent = std::max(0, std::min(100, percent));
+        if (percent == Opacity()) return;
+        g_Opacity = percent;
+        PortSettings::SetInt("touch_opacity", percent);
+    }
+
+    void DrawSample(SDL_Renderer* r, float cx, float cy, float rad)
+    {
+        DrawCircle(r, cx, cy, rad, 130);
+        DrawStrike(r, cx, cy, rad, false);
+    }
+
     bool IsEnabled()
     {
         return HasTouch() && !g_HiddenByController;
@@ -430,9 +603,10 @@ namespace TouchPad
         else SDL_GetRendererOutputSize(r, &w, &h);
         float sx = 1.0f, sy = 1.0f;
         SDL_RenderGetScale(r, &sx, &sy);
-        SDL_RenderSetScale(r, 1.0f, 1.0f);
-        g_LastW = w;
+        g_LastW = w;                            // (touches need it even when nothing is drawn)
         g_LastH = h;
+        if (Opacity() <= 0) return;
+        SDL_RenderSetScale(r, 1.0f, 1.0f);
 
         DrawDPad(r);
         for (const Button& b : kButtons)
@@ -442,6 +616,14 @@ namespace TouchPad
             bool on = g_Pressed[b.id];
             DrawCircle(r, cx, cy, cr, on ? 200 : 130, on ? 150 : 255);
             if (b.anims[0]) DrawClaw(r, b, cx, cy, cr, on);
+            else if (b.id == Sword) DrawStrike(r, cx, cy, cr, on);
+            else if (b.id == Weapon) DrawWeaponChange(r, cx, cy, cr, on);
+            else if (IsZoom(b.id))
+            {
+                // faded when the view cannot go farther that way
+                const bool more = BaseGameApp::NextViewZoom(b.id == ZoomIn) != BaseGameApp::ViewZoom();
+                DrawIcon(r, b.id == ZoomIn ? TouchIcons::ZoomIn : TouchIcons::ZoomOut, cx, cy, cr * 1.45f, more ? 230 : 80);
+            }
             else DrawSymbol(r, b.id, cx, cy, cr);
         }
         SDL_RenderSetScale(r, sx, sy);

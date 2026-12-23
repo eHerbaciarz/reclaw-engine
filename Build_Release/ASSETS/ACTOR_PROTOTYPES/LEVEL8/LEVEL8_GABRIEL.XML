@@ -35,8 +35,8 @@
         <BossDialogAnimation>idle2</BossDialogAnimation>
         <IdleAnim>idle1</IdleAnim>
         <ThrowBombAnim>strike7</ThrowBombAnim>
-        <FireCannonAnim>strike3</FireCannonAnim>
-        <SpawnPirateAnim>strike2</SpawnPirateAnim>
+        <FireCannonAnim>strike7</FireCannonAnim>
+        <SpawnPirateAnim>strike1</SpawnPirateAnim>
         <ThrowBombAnimFrameIdx>2</ThrowBombAnimFrameIdx>
         <FireCannonAnimFrameIdx>0</FireCannonAnimFrameIdx>
         <NumThrownBombs>3</NumThrownBombs>

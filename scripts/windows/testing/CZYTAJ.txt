@@ -1,6 +1,9 @@
 ReClaw - skrypty testowe (folder "0 - Testing")
 ================================================
 
+W tym folderze klikasz tylko pliki .bat. Reszta (.ps1, .py, .reg i ustawienia
+test_*.json) jest w podfolderze skrypty\ - baty same ich stamtąd używają.
+
 Gałęzie
   claw-experimental  wszystkie nowe zmiany (lista: docs/ZMIANY.md na GitHubie)
   claw-main-test     zmiany wybrane przez MK z experimental - sprawdzenie, czy nic się nie psuje
@@ -38,5 +41,5 @@ Konsole (build testowy z release na GitHubie)
   ps2-test.bat         claw-ps2       -> PCSX2,    logi: logs\claw-ps2\
   dreamcast-test.bat  claw-dreamcast -> Flycast,  logi: logs\claw-dreamcast\
                       (obraz płyty robi reclaw_disc.py - potrzebny Python 3)
-  Ustawienia (ścieżki emulatorów) zapisują się w test_*.json obok skryptów;
+  Ustawienia (ścieżki emulatorów) zapisują się w skrypty\test_*.json;
   ponowny wybór: dopisz -Setup (np. ps2-test.bat -Setup).

@@ -42,7 +42,7 @@ shared_ptr<Image> PcxResourceLoader::LoadAndReturnImage(const char* resourceStri
         LOG_ERROR(std::string("Picture not found: ") + resourceString);
         return nullptr;
     }
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     {
         char t[96];
         snprintf(t, sizeof(t), "pcx: %u bytes, sp %p", (unsigned)handle->GetSize(), __builtin_frame_address(0));
@@ -64,7 +64,7 @@ shared_ptr<Image> PcxResourceLoader::LoadAndReturnImage(const char* resourceStri
         }
 
         handle->SetExtraData(extraData);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         // Memory: a big picture's bytes (screens, backgrounds) once it exists;
         // the small ones stay (the menu letters are cut from their bytes)
         if (handle->GetSize() > 64 * 1024)

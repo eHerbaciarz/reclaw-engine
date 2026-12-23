@@ -70,6 +70,18 @@ jobs:
             gh run download "$PORTS" -R "$REPO" -n "$a" -D "art/$a"
           done
           gh run download "$SWITCH" -R "$REPO" -n reclaw-switch -D art/reclaw-switch
+          # macOS: uploaded as ready zips. Taken as they are - unpacking and packing
+          # them again here would lose the app's signature / executable flags.
+          # Optional: commits before the legacy build have only two of them.
+          mkdir -p art/macos
+          for a in reclaw-macos-arm64 reclaw-macos-x86_64 reclaw-macos-legacy-arm64 reclaw-macos-legacy-x86_64; do
+            ID=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$a.zip" \
+              --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
+            if [ -z "$ID" ]; then echo "::warning::$a.zip not in this build - the release goes without it"; continue; fi
+            gh api "repos/$REPO/actions/artifacts/$ID/zip" > "art/macos/$a.zip"
+            unzip -Z1 "art/macos/$a.zip" | grep -Fx ReClaw.app/Contents/MacOS/reclaw > /dev/null ||
+              { echo "::error::$a.zip is not the ReClaw.app package"; exit 1; }
+          done
           find art -type f | sort
       - name: Release files
         run: |
@@ -94,6 +106,7 @@ jobs:
               *) cp "$f" rel/reclaw-ps3.pkg ;;
             esac
           done
+          find art/macos -name '*.zip' -exec cp {} rel/ \;
           printf '%s\n' "$SHA" > rel/commit.txt
           ls -l rel
           for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-ps3.pkg; do

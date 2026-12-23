@@ -12,8 +12,9 @@
 // gives him a quarter back.
 // When the ring phase bar is empty he flies up to the ledge the lift leads to,
 // bar full again, no ring: there any hit takes a quarter, and he flies
-// between two spots up there. Energy balls (300 px/s, straight ahead) and a
-// strike when Claw comes close in both phases. When he falls the gem appears
+// between two spots up there. Only there he shoots back: energy balls (300 px/s,
+// straight ahead), 5 % on every 100 ms tick (0x466dd0); behind the ring he just
+// stands (LS_IDLE 0x466c10) - touching him costs 30. When he falls the gem appears
 // and picking it up ends the game.
 class OmarAIStateComponent : public BaseBossAIStateComponennt, public AnimationObserver
 {
@@ -32,7 +33,10 @@ public:
     virtual EnemyAIState VGetStateType() const override { return EnemyAIState_BrainOmar; }
 
     virtual void VUpdate(uint32 msDiff) override;
-    virtual bool VCanEnter() override { return m_bBossFightStarted == false; }
+    virtual bool VCanEnter() override { return true; }
+
+    virtual void VOnAnimationFrameChanged(Animation* pAnimation, AnimationFrame* pLastFrame, AnimationFrame* pNewFrame) override;
+    virtual void VOnAnimationLooped(Animation* pAnimation) override;
 
     virtual void VOnHealthChanged(int32 oldHealth, int32 newHealth, DamageType damageType, Point impactPoint, int sourceActorId) override;
     virtual bool VCanResistDamage(DamageType damageType, Point impactPoint) override;
@@ -51,6 +55,7 @@ private:
     void StartMove(const Point& target);
     void UpdateMove(uint32 msDiff);
     bool IsHitByRightSword(DamageType damageType) const;
+    bool IsBlow(DamageType damageType) const;
 
     // XML
     int m_HitDamage;
@@ -82,6 +87,13 @@ private:
     Point m_MoveTo;
     bool m_bAllowDamage;
     bool m_bDead;
+
+    void SetStanding();
+    void SetTouchHurts(bool hurts);
+    void UpdateStanding(uint32 msDiff);
+    void FaceClaw();
+    bool m_bCasting = false, m_bCast = false;
+    int m_TickMs = 0;
 };
 
 // Puts the magic sword back on its spot a while after Claw takes it, so he can

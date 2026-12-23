@@ -4,6 +4,9 @@
 		<ImagePath>/LEVEL5/IMAGES/STATUE/*</ImagePath>
 		<Palette>/LEVEL5/PALETTES/MAIN.PAL</Palette>
 	</ActorRenderComponent>
+    <LootComponent>
+        <ThrowStyle>Statue</ThrowStyle>
+    </LootComponent>
     <DestroyableComponent>
         <DeleteOnDestruction>false</DeleteOnDestruction>
         <DeathSound>/GAME/SOUNDS/CRATEBREAK2.WAV</DeathSound>

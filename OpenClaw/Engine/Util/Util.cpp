@@ -5,6 +5,7 @@
 #include <iostream>
 
 #include "Util.h"
+#include "Autoplay.h"
 #include "../SharedDefines.h"
 #include "../GameApp/BaseGameLogic.h"
 
@@ -407,10 +408,24 @@ namespace Util
 
     int GetRandomNumber(int fromRange, int toRange)
     {
+        std::uniform_int_distribution<int> uni(fromRange, toRange);
+        // Autoplay (tests): one engine with a fixed seed, so a run repeats exactly
+        // (RECLAW_SEED=n: another repeatable run) - with the hardware seed the
+        // bosses' choices differed from run to run and two builds could not be
+        // compared
+        if (Autoplay::Active())
+        {
+            static std::mt19937 s_Test([] {
+                const char* e = getenv("RECLAW_SEED");
+                return (unsigned)(777u + (e ? (unsigned long)atol(e) * 7919u : 0u));
+            }());
+            static unsigned s_Step = 0;
+            const unsigned step = Autoplay::StepSeed();
+            if (step && step != s_Step) { s_Step = step; s_Test.seed(step); }
+            return uni(s_Test);
+        }
         static std::random_device rd;
         std::mt19937 rng(rd());
-        std::uniform_int_distribution<int> uni(fromRange, toRange);
-
         return uni(rng);
     }
 

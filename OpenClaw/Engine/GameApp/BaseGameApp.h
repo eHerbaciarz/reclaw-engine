@@ -322,7 +322,7 @@ public:
   // filter's Refilter tells levels apart by this pointer)
   void SetCurrentPalette(WapPal *palette)
   {
-#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(RECLAW_LOWMEM)
     m_pPalette = palette;
     return;
 #endif
@@ -417,6 +417,9 @@ public:
   // 3DS (GPU drawing): how much of the level is seen, in percent of the
   // normal zoom (100, 90, 80, 70; port_settings.txt view_zoom=). Saved.
   static int ViewZoom();
+  // The zoom one step closer / farther (the same one at the end of the range).
+  // Android: also 120 and 140 %, closer than the original's view.
+  static int NextViewZoom(bool closer);
   void SetViewZoom(int percent);
   // Options: how much of the level is seen (3DS / PS3 GPU drawing, Switch, Vita)
   static bool ViewZoomSupported();

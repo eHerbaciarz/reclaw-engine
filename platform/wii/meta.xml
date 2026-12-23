@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>ReClaw</name>
+  <coder>Herbaciarz</coder>
+  <version>0.3 alpha (experimental)</version>
+  <short_description>Unofficial engine for Claw (1997)</short_description>
+  <long_description>Unofficial engine for Claw (1997), the pirate platformer by Monolith.
+
+Needs CLAW.REZ from your own copy of the game in apps/reclaw/data/en/ (English release) or apps/reclaw/data/pl/ (Polish release).</long_description>
+  <ahb_access/>
+</app>

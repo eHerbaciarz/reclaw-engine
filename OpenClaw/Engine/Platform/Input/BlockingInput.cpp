@@ -1,4 +1,5 @@
 #include "BlockingInput.h"
+#include "PadMouse.h"
 
 #ifndef __EMSCRIPTEN__
 
@@ -58,7 +59,8 @@ namespace
     unsigned Ps3Buttons(const padData& d)
     {
         return (d.BTN_CROSS ? 1u : 0u) | (d.BTN_CIRCLE ? 2u : 0u) | (d.BTN_START ? 4u : 0u) |
-               (d.BTN_UP ? 8u : 0u) | (d.BTN_DOWN ? 16u : 0u) | (d.BTN_SELECT ? 32u : 0u);
+               (d.BTN_UP ? 8u : 0u) | (d.BTN_DOWN ? 16u : 0u) | (d.BTN_SELECT ? 32u : 0u) |
+               (d.BTN_R3 ? 64u : 0u);
     }
 #endif
 }
@@ -89,7 +91,7 @@ namespace BlockingInput
                 const unsigned now = Ps3Buttons(d);
                 unsigned pressed = now & ~g_Ps3Prev[i];
                 g_Ps3Prev[i] = now;
-                if (pressed & 1u) result |= Accept;
+                if (pressed & (1u | 64u)) result |= Accept;   // (R3 = mouse button)
                 if (pressed & (2u | 32u)) result |= Back;
                 if (pressed & 4u) result |= Start;
                 if (pressed & 8u) result |= Up;
@@ -120,11 +122,15 @@ namespace BlockingInput
                 case SDL_CONTROLLER_BUTTON_DPAD_UP: result |= Up; break;
                 case SDL_CONTROLLER_BUTTON_DPAD_DOWN: result |= Down; break;
                 case SDL_CONTROLLER_BUTTON_A: result |= Accept; break;
+                case SDL_CONTROLLER_BUTTON_RIGHTSTICK: result |= Accept; break;   // = mouse button
                 case SDL_CONTROLLER_BUTTON_B: case SDL_CONTROLLER_BUTTON_BACK: result |= Back; break;
                 case SDL_CONTROLLER_BUTTON_START: result |= Start; break;
                 default: break;
             }
         }
+        // a real mouse or finger takes the cursor over from the right stick
+        n = SDL_PeepEvents(ev, 16, SDL_GETEVENT, SDL_MOUSEMOTION, SDL_MOUSEMOTION);
+        for (int i = 0; i < n; ++i) PadMouse::OnSdlEvent(ev[i]);
         if (SDL_PeepEvents(ev, 16, SDL_GETEVENT, SDL_FINGERDOWN, SDL_FINGERDOWN) > 0) result |= Accept;
         if (SDL_PeepEvents(ev, 16, SDL_GETEVENT, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONDOWN) > 0) result |= Accept;
         if (SDL_PeepEvents(ev, 16, SDL_PEEKEVENT, SDL_QUIT, SDL_QUIT) > 0) result |= Quit;

@@ -50,6 +50,16 @@ void FloorSpikeComponent::VPostInit()
         LOG_WARNING("Floor spike without an animation: " + m_pOwner->GetName());
         return;
     }
+    if (m_TimeOn + m_TimeOff > 0)
+    {
+        m_bClocked = true;
+        m_Clock.Init(m_StartDelay, m_TimeOn, m_TimeOff);
+        m_pAnimationComponent = pAnimComponent.get();
+        m_pAnimationComponent->ResetAnimation();
+        m_pAnimationComponent->PauseAnimation();
+        m_pDamageAuraComponent->SetEnabled(false);
+        return;
+    }
     pAnimComponent->GetCurrentAnimation()->SetDelay(m_StartDelay);
     pAnimComponent->GetCurrentAnimation()->SetReverseAnim(true);
 
@@ -64,8 +74,81 @@ void FloorSpikeComponent::VPostInit()
     m_TimeOff = m_TimeOff >= 0 ? m_TimeOff : 0;
 }
 
+void FloorSpikeComponent::PlaySpikeSound(const std::string& path)
+{
+    if (path.empty())
+    {
+        return;
+    }
+    SoundInfo sound;
+    sound.soundVolume = 40;
+    sound.setPositionEffect = true;
+    sound.setDistanceEffect = true;
+    sound.soundSourcePosition = m_pOwner->GetPositionComponent()->GetPosition();
+    sound.soundToPlay = path;
+    IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(sound)));
+}
+
+void FloorSpikeComponent::VUpdate(uint32 msDiff)
+{
+    if (!m_bClocked)
+    {
+        return;
+    }
+    shared_ptr<Animation> pAnim = m_pAnimationComponent->GetCurrentAnimation();
+    const int frames = (int)pAnim->GetAnimFramesSize();
+    m_Clock.Update((int)msDiff);
+    m_PhaseMs += (int)msDiff;
+
+    int frame = 0;
+    switch (m_Phase)
+    {
+        case Phase_Off:
+            if (m_Clock.IsOn())
+            {
+                m_Phase = Phase_Up;
+                m_PhaseMs = 0;
+                PlaySpikeSound(m_ActivateSound);
+            }
+            break;
+        case Phase_Up:
+            frame = std::min(m_PhaseMs / m_StepMs, frames - 1);
+            // they hurt when all the way up only
+            if (m_PhaseMs >= frames * m_StepMs)
+            {
+                m_Phase = Phase_On;
+                m_pDamageAuraComponent->SetEnabled(true);
+            }
+            break;
+        case Phase_On:
+            frame = frames - 1;
+            if (!m_Clock.IsOn())
+            {
+                m_Phase = Phase_Down;
+                m_PhaseMs = 0;
+                m_pDamageAuraComponent->SetEnabled(false);
+                PlaySpikeSound(m_DeactivateSound);
+            }
+            break;
+        case Phase_Down:
+            frame = std::max(frames - 1 - m_PhaseMs / m_StepMs, 0);
+            if (m_PhaseMs >= frames * m_StepMs)
+            {
+                m_Phase = Phase_Off;
+            }
+            break;
+    }
+    pAnim->SetAnimationFrame(frame);
+    pAnim->Pause();
+}
+
 void FloorSpikeComponent::VOnAnimationFrameChanged(Animation* pAnimation, AnimationFrame* pLastFrame, AnimationFrame* pNewFrame)
 {
+    if (m_bClocked)
+    {
+        return;
+    }
+
     const bool isUpAnimation = pNewFrame->idx > pLastFrame->idx;
     if (isUpAnimation)
     {

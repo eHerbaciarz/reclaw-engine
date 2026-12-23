@@ -85,6 +85,8 @@ def put_text(buf, off, length, text):
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
+    if os.path.basename(here).lower() == "skrypty":   # builds\ jest obok batow, poziom wyzej
+        here = os.path.dirname(here)
     orig = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "builds", "crazyhook-windows")
     if not os.path.isdir(orig) and os.path.isdir(os.path.join(here, "orginal")):
         orig = os.path.join(here, "orginal")

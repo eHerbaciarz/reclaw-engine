@@ -124,6 +124,16 @@ public:
     virtual void VSerializeState(StateArchive& ar) override;
     bool IsInBossFight() const { return m_bIsInBossFight; }
 
+    // CLAW.EXE 0x420fc0 / 0x421160: a bear sailor holds him, nothing he does works until
+    // he is let go. Pressing buttons frees him (CountInputPress: called for each press).
+    bool Grab();
+    void StartHugged(const Point& position, bool mirrored);
+    void Release();
+    // (a blow of another enemy frees him)
+    bool IsGrabbed() const { return m_bGrabbed && m_bFrozen; }
+    int GetInputPresses() const { return m_InputPresses; }
+    void CountInputPress() { ++m_InputPresses; }
+
     // Lifting and throwing powder kegs: press to lift a keg in front of
     // Claw, press again and release to throw it (hold longer = farther).
     bool OnLiftPressed();
@@ -193,6 +203,8 @@ public:
     virtual void VOnHealthChanged(int32 oldHealth, int32 newHealth, DamageType damageType, Point impactPoint, int sourceActorId) override;
 
 private:
+    bool m_bGrabbed = false;
+    int m_InputPresses = 0;
     void BossFightStartedDelegate(IEventDataPtr pEvent);
     void BossFightEndedDelegate(IEventDataPtr pEvent);
 

@@ -3,6 +3,7 @@
 #include "../../PositionComponent.h"
 #include "../../RenderComponent.h"
 #include "../../ControllerComponents/HealthComponent.h"
+#include "../../AuraComponents/AuraComponent.h"
 
 #include "../../../../GameApp/BaseGameLogic.h"
 #include "../../../../GameApp/BaseGameApp.h"
@@ -131,6 +132,76 @@ void OmarAIStateComponent::VPostInit()
 void OmarAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
 {
     m_IsActive = true;
+    SetStanding();
+}
+
+// (0x466980: out of the hit list on the way, back in it at 0x466b60)
+void OmarAIStateComponent::SetTouchHurts(bool hurts)
+{
+    if (auto pAura = MakeStrongPtr(m_pOwner->GetComponent<DamageAuraComponent>(DamageAuraComponent::g_Name)))
+    {
+        pAura->SetEnabled(hurts);
+    }
+}
+
+void OmarAIStateComponent::SetStanding()
+{
+    m_bCasting = false;
+    m_pAnimationComponent->SetAnimation(!m_bBossFightStarted ? m_BossDialogAnimation : m_Phase == 1 ? "idle" : "home");
+}
+
+void OmarAIStateComponent::FaceClaw()
+{
+    if (StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor())
+    {
+        m_pRenderComponent->SetMirrored(pClaw->GetPositionComponent()->GetX() > m_pOwner->GetPositionComponent()->GetX());
+    }
+}
+
+// LS_IDLE (0x466c10) behind the ring, LS_HOME (0x466dd0) up on the ledge, on CLAW.EXE's 100 ms tick
+void OmarAIStateComponent::UpdateStanding(uint32 msDiff)
+{
+    if (!m_IsActive) return;
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, pPhysics->VGetVelocity(m_pOwner->GetGUID()).y));
+    if (m_bCasting) return;
+    FaceClaw();
+    m_TickMs += (int)msDiff;
+    if (m_TickMs < 100) return;
+    m_TickMs = 0;
+    const int r = rand() % 1000;
+    if (r < 10)
+    {
+        // 0x467370
+        static const char* kWords[4] = { "00520014.WAV", "00520015.WAV", "00520008.WAV", "00520010.WAV" };
+        const std::string word = std::string("/LEVEL14/SOUNDS/OMAR/") + kWords[rand() % 4];
+        OmarPlaySound(word.c_str(), m_pOwner->GetPositionComponent()->GetPosition());
+    }
+    if (m_Phase == 2 && r < 50)
+    {
+        // LS_MAGICATTACK (0x4670d0): the ball leaves on frame 214 of strike3
+        m_bCasting = true;
+        m_bCast = false;
+        m_pAnimationComponent->SetAnimation("strike3");
+        m_pAnimationComponent->ResetAnimation();
+    }
+}
+
+void OmarAIStateComponent::VOnAnimationFrameChanged(Animation* pAnimation, AnimationFrame* pLastFrame, AnimationFrame* pNewFrame)
+{
+    if (!m_IsActive || !m_bCasting || m_bCast || pNewFrame->idx != 3) return;
+    m_bCast = true;
+    const bool right = m_pRenderComponent->IsMirrored();
+    const Point pos = m_pOwner->GetPositionComponent()->GetPosition();
+    // 0x467160: 65 px in front, 20 up, 15 points
+    ActorTemplates::CreateActor_Projectile(ActorPrototype_Level14_OmarProjectile, Point(pos.x + (right ? 65 : -65), pos.y - 20),
+        right ? Direction_Right : Direction_Left, m_pOwner->GetGUID());
+    OmarPlaySound("/LEVEL14/SOUNDS/OMAR/ENERGYBALL.WAV", pos);
+}
+
+void OmarAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
+{
+    if (m_IsActive && m_bCasting) SetStanding();
 }
 
 void OmarAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextState)
@@ -142,6 +213,16 @@ bool OmarAIStateComponent::IsHitByRightSword(DamageType damageType) const
 {
     return (m_Shield == Shield_Fire && damageType == DamageType_FrostSword) ||
         (m_Shield == Shield_Ice && damageType == DamageType_FireSword);
+}
+
+// ReClaw's magic swords have no blade of their own, only the flame / ice they throw:
+// from blade's reach that counts as the blow
+bool OmarAIStateComponent::IsBlow(DamageType damageType) const
+{
+    if (damageType == DamageType_MeleeAttack) return true;
+    if (damageType != DamageType_FireSword && damageType != DamageType_FrostSword) return false;
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    return pClaw && fabs(pClaw->GetPositionComponent()->GetX() - m_pOwner->GetPositionComponent()->GetX()) < 120.0;
 }
 
 bool OmarAIStateComponent::VCanResistDamage(DamageType damageType, Point impactPoint)
@@ -174,9 +255,10 @@ bool OmarAIStateComponent::VCanResistDamage(DamageType damageType, Point impactP
             m_InvulnerableLeft = m_InvulnerableTime;
         }
     }
-    else if (canBeHit)
+    else if (canBeHit && IsBlow(damageType))
     {
-        // Second phase: no ring, any hit takes a segment
+        // Second phase: no ring, every blow takes a segment (0x466750); shots and
+        // magic he blocks (0x466800)
         m_bPendingHit = true;
         m_InvulnerableLeft = m_InvulnerableTime;
         return true;
@@ -293,6 +375,8 @@ void OmarAIStateComponent::StartMove(const Point& target)
     m_MoveFrom = m_pOwner->GetPositionComponent()->GetPosition();
     m_MoveTo = target;
     m_MoveLeft = std::max(1, m_MoveTime);
+    SetTouchHurts(false);
+    if (m_IsActive) SetStanding();
     OmarPlaySound(OMAR_SOUND_WARP, m_MoveFrom);
 }
 
@@ -311,6 +395,7 @@ void OmarAIStateComponent::UpdateMove(uint32 msDiff)
     if (m_MoveLeft <= 0)
     {
         m_MoveLeft = 0;
+        SetTouchHurts(true);
         if (m_Phase == 1)
         {
             CreateShield();
@@ -412,6 +497,7 @@ void OmarAIStateComponent::VUpdate(uint32 msDiff)
         return;
     }
 
+    UpdateStanding(msDiff);
     UpdateShield(msDiff);
 }
 
@@ -456,6 +542,7 @@ void OmarAIStateComponent::VOnBossFightEnded(bool isBossDead)
     else
     {
         // Claw died: back to the start, full health, fire ring
+        SetTouchHurts(true);
         m_MoveLeft = 0;
         m_Phase = 1;
         WarpTo(0);

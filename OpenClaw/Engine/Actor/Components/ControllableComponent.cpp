@@ -251,6 +251,26 @@ void ClawControllableComponent::VPostInit()
     }
 
     {
+        // CLAW.EXE 0x40af50: follows the bear's frames 304, 303, 302, 303
+        const int images[] = { 452, 451, 450, 451 };
+        const int durations[] = { 140, 120, 150, 110 };
+        std::vector<AnimationFrame> hugAnimFrames;
+        for (int i = 0; i < 4; ++i)
+        {
+            AnimationFrame frame;
+            frame.idx = i;
+            frame.imageId = images[i];
+            frame.imageName = "frame" + ToStr(images[i]);
+            frame.duration = durations[i];
+            hugAnimFrames.push_back(frame);
+        }
+
+        std::shared_ptr<Animation> pHugAnim = Animation::CreateAnimation(hugAnimFrames, "hug", m_pClawAnimationComponent);
+        assert(pHugAnim);
+        DO_AND_CHECK(m_pClawAnimationComponent->AddAnimation("hug", pHugAnim));
+    }
+
+    {
         AnimationFrame frame;
         frame.idx = 0;
         frame.imageId = 401;
@@ -361,6 +381,13 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
     assert(g_pApp->GetHumanView() && g_pApp->GetHumanView()->GetCamera());
     shared_ptr<CameraNode> pCamera = g_pApp->GetHumanView()->GetCameraForActor(m_pOwner->GetGUID());
 
+    // A jump (or a fall) begun just as he starts to look up ends the looking: with Up still held
+    // CanMove() would stay false and Claw hang in the air until Up is let go
+    if (m_State == ClawState_Jumping || m_State == ClawState_Falling)
+    {
+        m_LookingUpTime = 0;
+    }
+
     if (m_DuckingTime > g_pApp->GetGlobalOptions()->startLookUpOrDownTime)
     {
         if (pCamera->GetCameraOffsetY() < g_pApp->GetGlobalOptions()->maxLookUpOrDownDistance)
@@ -421,7 +448,7 @@ void ClawControllableComponent::VUpdate(uint32 msDiff)
     // its damage animation; forcing "stand" over it left him stuck in TakingDamage)
     if (m_bFrozen && m_State != ClawState_TakingDamage)
     {
-        SetClawAnimation("stand");
+        if (!m_bGrabbed || m_pClawAnimationComponent->GetCurrentAnimationName() != "hug") SetClawAnimation("stand");
         m_IdleTime = 0;
         m_LookingUpTime = 0;
         m_DuckingTime = 0;
@@ -1273,6 +1300,56 @@ bool ClawControllableComponent::CanMove()
     return true;
 }
 
+bool ClawControllableComponent::Grab()
+{
+    if (m_bFrozen || IsDying() || !m_pPhysicsComponent->IsOnGround() || IsHoldingRope() || IsClimbing())
+    {
+        return false;
+    }
+    m_bGrabbed = true;
+    m_bFrozen = true;
+    m_InputPresses = 0;
+    m_State = ClawState_Standing;
+    g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
+    SetClawAnimation("stand");
+    return true;
+}
+
+void ClawControllableComponent::StartHugged(const Point& position, bool mirrored)
+{
+    if (!IsGrabbed())
+    {
+        return;
+    }
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    const Point me = m_pPositionComponent->GetPosition();
+    if (!pPhysics->VRayCast(me, Point(position.x + (position.x > me.x ? 20 : -20), me.y), CollisionFlag_Solid).foundIntersection)
+    {
+        pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(position.x, me.y));
+    }
+    m_pRenderComponent->SetMirrored(mirrored);
+    SetClawAnimation("hug");
+}
+
+void ClawControllableComponent::Release()
+{
+    if (!m_bGrabbed)
+    {
+        return;
+    }
+    m_bGrabbed = false;
+    if (!m_bFrozen)
+    {
+        return;     // hit by somebody else meanwhile
+    }
+    m_bFrozen = false;
+    if (!IsDying())
+    {
+        m_State = ClawState_Standing;
+        SetClawAnimation("stand");
+    }
+}
+
 bool ClawControllableComponent::IsActorFrozen()
 {
     if (m_FrozenTime && m_FrozenTime < g_pApp->GetGlobalOptions()->freezeTime)
@@ -1759,6 +1836,10 @@ void ClawControllableComponent::VOnHealthChanged(int32 oldHealth, int32 newHealt
     if (newHealth <= 0) {
         return;
     } 
+
+    if (damageType == DamageType_BearHug) {
+        return;
+    }
 
     if (damageType == DamageType_SirenProjectile) {
         SetClawAnimation("freeze");

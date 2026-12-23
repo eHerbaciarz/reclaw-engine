@@ -19,6 +19,8 @@ Claw Web supports Xbox, PlayStation, and most standard game controllers.
 | Start | Pause menu |
 | D-pad | Move / Look up/down |
 | Left Stick | Move / Look up/down |
+| Right Stick | Mouse cursor (menus) |
+| Right Stick press (R3) | Left mouse button |
 
 **PlayStation equivalents:** Cross=A, Circle=B, Square=X, Triangle=Y, L1=LB, R1=RB
 

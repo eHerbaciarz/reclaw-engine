@@ -73,6 +73,7 @@ public:
     bool IsFalling() { return m_IsFalling; }
     bool IsJumping() { return m_IsJumping; }
     bool IsClimbing() { return m_IsClimbing; }
+    int GetRunMs() const { return (int)m_RunMs * (m_RunDir < 0 ? -1 : 1); }   // (tester) run build-up, < 0: to the left
     bool IsOnLadder() { return m_OverlappingLaddersList.size() > 0; }
     Point GetClimbingSpeed() { return m_ClimbingSpeed; }
 
@@ -190,6 +191,7 @@ private:
     float LadderTopY();
     float FootOffset();
     bool LadderTopReached(float tolerance);
+    void LeaveLadderTopEdge();
 
     // Original (CLAW.EXE) movement, GlobalOptions::originalMovement:
     // run build-up and the held jump (see VUpdate).

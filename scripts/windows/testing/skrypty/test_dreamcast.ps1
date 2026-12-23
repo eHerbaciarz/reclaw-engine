@@ -18,7 +18,7 @@ param(
     [switch]$Force,
     [switch]$NoLogs,
     [switch]$Setup,
-    [string]$LogRoot = (Join-Path $PSScriptRoot 'logs\claw-dreamcast')
+    [string]$LogRoot = (Join-Path $(if ((Split-Path $PSScriptRoot -Leaf) -eq 'skrypty') { Split-Path $PSScriptRoot } else { $PSScriptRoot }) 'logs\claw-dreamcast')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -149,23 +149,26 @@ if ($Force -or $settings.LastCommit -ne $commit -or -not (Test-Path $gdi)) {
 }
 
 # ------------------------------------------------------------ log Flycasta
-# Flycast trzyma ustawienia w emu.cfg obok programu (wersja przenośna) albo w
-# %APPDATA%\flycast. Włączam log do pliku i konsolę portu szeregowego.
-$cfgDir = if (Test-Path (Join-Path $flycastDir 'emu.cfg')) { $flycastDir } else { Join-Path $env:APPDATA 'flycast' }
+# Flycast dla Windows trzyma emu.cfg zawsze obok flycast.exe, a flycast.log w
+# podfolderze data\. Włączam log do pliku i konsolę portu szeregowego.
+$cfgDir = $flycastDir
 $cfg = Join-Path $cfgDir 'emu.cfg'
 function Set-Ini($file, $section, $key, $value) {
-    $lines = if (Test-Path $file) { [System.Collections.Generic.List[string]](Get-Content $file) } else { New-Object System.Collections.Generic.List[string] }
+    # (lista przypisana wprost: "$x = if ..." zamienia ją w tablicę bez Add/Insert)
+    $lines = New-Object System.Collections.Generic.List[string]
+    if (Test-Path $file) { $lines.AddRange([IO.File]::ReadAllLines($file)) }
+    $utf8 = New-Object Text.UTF8Encoding($false)
     $sec = -1; $end = $lines.Count
     for ($i = 0; $i -lt $lines.Count; $i++) {
         if ($lines[$i].Trim() -eq "[$section]") { $sec = $i; continue }
         if ($sec -ge 0 -and $lines[$i].Trim().StartsWith('[')) { $end = $i; break }
     }
-    if ($sec -lt 0) { $lines.Add("[$section]"); $lines.Add("$key = $value"); Set-Content $file $lines; return }
+    if ($sec -lt 0) { $lines.Add("[$section]"); $lines.Add("$key = $value"); [IO.File]::WriteAllLines($file, $lines, $utf8); return }
     for ($i = $sec + 1; $i -lt $end; $i++) {
-        if ($lines[$i] -match "^\s*$([regex]::Escape($key))\s*=") { $lines[$i] = "$key = $value"; Set-Content $file $lines; return }
+        if ($lines[$i] -match "^\s*$([regex]::Escape($key))\s*=") { $lines[$i] = "$key = $value"; [IO.File]::WriteAllLines($file, $lines, $utf8); return }
     }
     $lines.Insert($end, "$key = $value")
-    Set-Content $file $lines
+    [IO.File]::WriteAllLines($file, $lines, $utf8)
 }
 try {
     New-Item -ItemType Directory -Force -Path $cfgDir | Out-Null
@@ -189,7 +192,7 @@ $proc.WaitForExit()
 $stamp = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
 $logDir = Join-Path $LogRoot "$stamp`_$short"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-foreach ($dir in @($cfgDir, $flycastDir, (Join-Path $cfgDir 'logs'), (Join-Path $flycastDir 'logs'))) {
+foreach ($dir in @((Join-Path $flycastDir 'data'), $flycastDir, (Join-Path $flycastDir 'logs'))) {
     if (-not (Test-Path $dir)) { continue }
     Get-ChildItem $dir -Filter '*.log' -ErrorAction SilentlyContinue |
         Where-Object { $_.LastWriteTime -ge $started.AddMinutes(-1) } |

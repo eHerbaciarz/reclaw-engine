@@ -244,7 +244,7 @@ bool EventMgr::VUpdate(unsigned long maxMillis)
             {
                 EventListenerDelegate listener = (*it);
                 //LOG_TAG("EventLoop", "\t\tSending event " + std::string(pEvent->GetName()) + " to delegate");
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
                 // Little memory: an event whose handling runs out of it is
                 // dropped, the game goes on (PS2: the map screen's 650 KB
                 // background sound after level 1 restarted the game)
