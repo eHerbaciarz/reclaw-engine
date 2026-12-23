@@ -128,6 +128,74 @@ jobs:
           path: start-test/
           if-no-files-found: ignore
 
+  # The same game for older Macs: everything (SDL2 too) compiled here for an old
+  # macOS. Homebrew's / MacPorts' libraries only run on about the runner's macOS.
+  macos-legacy:
+    name: macOS legacy (${{ matrix.cpu }}, ${{ matrix.min }}+)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cpu: Apple Silicon
+            arch: arm64
+            runner: macos-latest
+            min: '11.0'
+          - cpu: Intel
+            arch: x86_64
+            runner: macos-15-intel
+            min: '10.15'
+    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    runs-on: ${{ matrix.runner }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.min }}   # (clang, CMake, FFmpeg and package.sh read it)
+      RECLAW_MAC_SUFFIX: -legacy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sources of SDL2 and its add-ons
+        run: bash platform/deps/fetch.sh
+      - name: Build
+        run: |
+          set -o pipefail
+          if bash scripts/build_ffmpeg_min.sh macos /tmp/ffmpeg-macos > /tmp/ffmpeg-macos.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-macos; echo "FFmpeg (macos): built"
+          else
+            echo "::warning::FFmpeg (macos legacy) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-macos.log
+          fi
+          cmake -S platform/linux -B build-macos -DCMAKE_BUILD_TYPE=Release -DRECLAW_BUNDLED_SDL=ON \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            "-DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local;/opt/local"
+          cmake --build build-macos -j"$(sysctl -n hw.ncpu)" 2>&1 | tee /tmp/build.log || {
+            grep -E "error:|Undefined symbols|ld:" /tmp/build.log | head -8 | sed 's/^/::error::/'; exit 1; }
+          # calls newer than the oldest macOS (they would crash there)
+          grep "Wunguarded-availability" /tmp/build.log | sort -u | head -8 | sed 's/^/::warning::/' || true
+      - name: Package
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          platform/macos/package.sh build-macos dist
+          BIN=dist/ReClaw.app/Contents/MacOS/reclaw
+          lipo "$BIN" -verify_arch "${{ matrix.arch }}"
+          MIN="$(vtool -show-build "$BIN" | awk '$1=="minos" || $1=="version" {print $2; exit}')"
+          PLIST="$(plutil -extract LSMinimumSystemVersion raw dist/ReClaw.app/Contents/Info.plist)"
+          echo "::notice::${{ matrix.arch }}: program needs macOS $MIN, Info.plist $PLIST, bundled libraries: $(ls dist/ReClaw.app/Contents/Frameworks | wc -l | tr -d ' ')"
+          [ "$MIN" = "${{ matrix.min }}" ] && [ "$PLIST" = "${{ matrix.min }}" ] || { echo "::error::wrong oldest macOS"; exit 1; }
+          # nothing but macOS' own libraries
+          if otool -L "$BIN" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib|/System/Library)/'; then echo "::error::linked to external libraries"; exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/reclaw-macos-legacy-${{ matrix.arch }}.zip
+          if-no-files-found: error
+      - name: Start test
+        timeout-minutes: 5
+        run: platform/macos/start_test.sh dist/reclaw-macos-legacy-${{ matrix.arch }}.zip start-test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-legacy-start-test-${{ matrix.arch }}
+          path: start-test/
+          if-no-files-found: ignore
+
   ps2:
     name: PlayStation 2 (.elf, experimental)
     if: github.ref != 'refs/heads/claw-switch' && github.ref != 'refs/heads/claw-dreamcast'   # (other platform test branches: only their own build)
