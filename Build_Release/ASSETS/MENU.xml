@@ -2596,8 +2596,8 @@
                 <PageName>MenuPage_Options_EditPlayers</PageName>
             </GeneratedEvent>
         </MenuItem>
-        <!-- hidden for now (difficulty) <MenuItem>
-            [note: ReClaw: Options > Difficulty (each one has its own saves file); opens the list ]
+        <MenuItem>
+            <!-- ReClaw: Options > Difficulty (each one has its own saves file); opens the list -->
             <Name>DIFFICULTY_SUPEREASY_BUTTON</Name>
             <GameFontText en="DIFFICULTY: SUPER EASY">POZIOM TRUDNOŚCI: SUPER ŁATWY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2611,8 +2611,8 @@
                 <Type>OpenChoice</Type>
                 <Setting>difficulty</Setting>
             </GeneratedEvent>
-        </MenuItem> -->
-        <!-- hidden for now (difficulty) <MenuItem>
+        </MenuItem>
+        <MenuItem>
             <Name>DIFFICULTY_EASY_BUTTON</Name>
             <GameFontText en="DIFFICULTY: EASY">POZIOM TRUDNOŚCI: ŁATWY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2626,8 +2626,8 @@
                 <Type>OpenChoice</Type>
                 <Setting>difficulty</Setting>
             </GeneratedEvent>
-        </MenuItem> -->
-        <!-- hidden for now (difficulty) <MenuItem>
+        </MenuItem>
+        <MenuItem>
             <Name>DIFFICULTY_NORMAL_BUTTON</Name>
             <GameFontText en="DIFFICULTY: NORMAL">POZIOM TRUDNOŚCI: NORMALNY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2641,8 +2641,8 @@
                 <Type>OpenChoice</Type>
                 <Setting>difficulty</Setting>
             </GeneratedEvent>
-        </MenuItem> -->
-        <!-- hidden for now (difficulty) <MenuItem>
+        </MenuItem>
+        <MenuItem>
             <Name>DIFFICULTY_HARD_BUTTON</Name>
             <GameFontText en="DIFFICULTY: HARD">POZIOM TRUDNOŚCI: TRUDNY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2656,7 +2656,7 @@
                 <Type>OpenChoice</Type>
                 <Setting>difficulty</Setting>
             </GeneratedEvent>
-        </MenuItem> -->
+        </MenuItem>
         <MenuItem>
             <Name>CONTROLS_BUTTON</Name>
             <Type>Button</Type>
@@ -3099,7 +3099,7 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            [note: ReClaw (PS2, Dreamcast): 50 / 60 Hz, 480p, full or half frame rate (list) ]
+            <!-- ReClaw (PS2, Dreamcast): 50 / 60 Hz, 480p, full or half frame rate (list) -->
             <Name>VIDEO_MODE_BUTTON</Name>
             <GameFontText en="TV PICTURE">OBRAZ TV</GameFontText>
             <Type>Button</Type>
