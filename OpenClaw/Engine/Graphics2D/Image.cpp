@@ -48,6 +48,12 @@ namespace
     }
 }
 
+static bool g_RendererGone = false;
+void Image::OnRendererDestroyed()
+{
+    g_RendererGone = true;
+}
+
 void Image::SetSmooth(bool on)
 {
     g_Smooth = on;
@@ -96,6 +102,9 @@ Image::Image(SDL_Texture* pSDLTexture)
 
 Image::~Image()
 {
+#if !defined(RECLAW_GPU)
+    if (g_RendererGone) return;   // (quitting: SDL freed the textures with the renderer)
+#endif
     FilterSources().erase(this);
     RemoveSmoothTexture(m_pMirrored);
     RemoveSmoothTexture(m_pTexture);

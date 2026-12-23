@@ -11,6 +11,7 @@
 //   tap KEY MS            press, wait MS, release
 //   log MS                every MS ms log Claw: position, velocity, state, animation (0 = off)
 //   tpto NAME ID DX DY    teleport Claw to that actor (+ DX, DY)
+//   tpend                 teleport Claw to the level's end (map piece, flag)
 //   list NAME             log every actor whose name has NAME (anywhere)
 //   watch NAME [MS]       every MS ms (default 250, 0 = off) log actors whose name has NAME
 //                         within 800 px of Claw: position, visibility, alpha, animation
@@ -34,6 +35,7 @@
 //                         copies of it play scripts sent to $RECLAW_FORKDIR/NAME.in
 //   phase X               the logic steps' carried ms fraction (16/17 ms pattern; waitplay sets 0)
 //   treasure [all]        treasure picked up / seen so far, by kind; the missed ones with positions (all: every one)
+// RECLAW_AUTOPLAY_LOG=file: the log (stderr) written to a file.
 // RECLAW_FAST=2: the same as 1 without drawing the level (quickest).
 // RECLAW_FAST=1: three logic steps per frame without waiting (quicker tests).
 //
@@ -130,11 +132,16 @@ namespace
         s_State = 0;
         const char *path = getenv("RECLAW_AUTOPLAY");
         if (!path || !*path) return;
+        // RECLAW_AUTOPLAY_LOG=file: everything written to stderr goes there
+        // (Windows: a program with a window has no console)
+        if (const char* log = getenv("RECLAW_AUTOPLAY_LOG"))
+            if (*log && freopen(log, "w", stderr)) setvbuf(stderr, NULL, _IONBF, 0);
         std::ifstream f(path);
         std::string l;
         while (std::getline(f, l))
         {
             size_t h = l.find('#');
+            if (l.find("custom ") != std::string::npos && h != 0) h = std::string::npos;   // (names like "Demo Level #1.wwd")
             if (h != std::string::npos) l = l.substr(0, h);
             while (!l.empty() && (l.back() == '\r' || l.back() == ' ')) l.pop_back();
             if (!l.empty()) s_Lines.push_back(l);
@@ -389,6 +396,26 @@ namespace
                     fprintf(stderr, "[autoplay] tpto %s -> %.1f,%.1f\n", name, p.x, p.y);
                     break;
                 }
+        }
+        else if (!strcmp(cmd, "tpend"))
+        {
+            // tpend: Claw teleported to the level's end (map piece, flag)
+            StrongActorPtr c = g_pApp && g_pApp->GetGameLogic() ? g_pApp->GetGameLogic()->GetClawActor() : nullptr;
+            bool found = false;
+            if (c)
+                for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())
+                {
+                    const StrongActorPtr &a = kv.second;
+                    if (!a || !a->GetPositionComponent() ||
+                        !MakeStrongPtr(a->GetComponent<EndLevelPickupComponent>(EndLevelPickupComponent::g_Name))) continue;
+                    if (a->GetName().find("BossGem") != std::string::npos) continue;   // (a beaten boss's, still flying)
+                    const Point p = a->GetPositionComponent()->GetPosition();
+                    found = true;
+                    fprintf(stderr, "[autoplay] tpend %s -> %.1f,%.1f\n", a->GetName().c_str(), p.x, p.y);
+                    IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Teleport_Actor(c->GetGUID(), p)));
+                    break;
+                }
+            if (!found) fprintf(stderr, "[autoplay] tpend: no map piece or flag in this level\n");
         }
         else if (!strcmp(cmd, "list"))
         {

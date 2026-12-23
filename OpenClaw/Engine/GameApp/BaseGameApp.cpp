@@ -489,6 +489,7 @@ void BaseGameApp::Terminate() {
 
   SAFE_DELETE(m_pGame);
   SDL_DestroyRenderer(m_pRenderer);
+  Image::OnRendererDestroyed();
   SDL_DestroyWindow(m_pWindow);
   SAFE_DELETE(m_pAudio);
   SAFE_DELETE(m_pTouchManager);
