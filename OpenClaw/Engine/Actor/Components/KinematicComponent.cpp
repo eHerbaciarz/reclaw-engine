@@ -98,7 +98,7 @@ TiXmlElement* KinematicComponent::VGenerateXml()
 
 void KinematicComponent::VUpdate(uint32 msDiff)
 {
-    if (m_bIsDone)
+    if (m_bIsDone || m_bScripted)
     {
         return;
     }
@@ -187,7 +187,18 @@ void KinematicComponent::VUpdate(uint32 msDiff)
 // goes on the same way when he leaves
 bool KinematicComponent::IsHeldByClaw() const
 {
-    if (!m_Properties.hasStopBehaviour || m_CarriedBodiesList.empty()) return false;
+    return m_Properties.hasStopBehaviour && IsCarryingClaw();
+}
+
+void KinematicComponent::SetScriptedSpeed(const Point& speed)
+{
+    m_CurrentSpeed = speed;
+    m_pPhysics->VSetLinearSpeedEx(m_pOwner->GetGUID(), speed);
+}
+
+bool KinematicComponent::IsCarryingClaw() const
+{
+    if (m_CarriedBodiesList.empty()) return false;
     StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
     if (!pClaw) return false;
     for (b2Body* pBody : m_CarriedBodiesList)
@@ -251,7 +262,7 @@ void KinematicComponent::OnMoved(Point newPosition)
         return;
     }
 
-    if (fabs(m_Speed.x) < DBL_EPSILON || IsHeldByClaw())
+    if (fabs(m_bScripted ? m_CurrentSpeed.x : m_Speed.x) < DBL_EPSILON || IsHeldByClaw())
     {
         m_LastPosition = newPosition;
         return;
@@ -308,6 +319,11 @@ void KinematicComponent::OnMoved(Point newPosition)
 // After claw dies, set elevators to default position
 void KinematicComponent::ClawDiedDelegate(IEventDataPtr pEventData)
 {
+    if (m_bScripted)
+    {
+        m_CarriedBodiesList.clear();
+        return;
+    }
     if (m_Properties.hasTriggerBehaviour)
     {
         m_bIsTriggered = false;

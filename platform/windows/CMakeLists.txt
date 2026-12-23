@@ -13,6 +13,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../cmake/OpenClawGame.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/BundledSDL.cmake")
 
 openclaw_add_game(openclaw)
+openclaw_add_lua(openclaw)
 openclaw_bundled_sdl(openclaw)
 target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/reclaw.rc")
 target_link_libraries(openclaw PRIVATE ws2_32 iphlpapi)

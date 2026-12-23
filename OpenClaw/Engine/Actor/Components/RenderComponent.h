@@ -83,6 +83,16 @@ public:
     void SetImage(std::string imageName);
 
     void SetMirrored(bool mirrored) { m_IsMirrored = mirrored; }
+    void SetInverted(bool inverted) { m_IsInverted = inverted; }
+    // (scripts of custom levels: another image set)
+    void SetImages(const ImageMap& images)
+    {
+        m_ImageMap = images;
+        m_CurrentImageName.clear();
+        if (!m_ImageMap.empty()) m_CachedImage = m_ImageMap.begin()->second;
+        else m_CachedImage.reset();
+        m_IsCachedImageExpired = false;
+    }
 
     inline void SetVisible(bool visible) { m_IsVisible = visible; }
     inline bool IsVisible() { return m_IsVisible; }

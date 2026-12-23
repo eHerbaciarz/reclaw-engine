@@ -31,6 +31,7 @@ pkg_search_module(SDL2GFX QUIET IMPORTED_TARGET SDL2_gfx sdl2_gfx SDL2_gfx-1.0)
 endif()
 
 openclaw_add_game(openclaw)
+openclaw_add_lua(openclaw)
 if (RECLAW_BUNDLED_SDL)
     include("${CMAKE_CURRENT_LIST_DIR}/../cmake/BundledSDL.cmake")
     if (APPLE)

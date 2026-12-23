@@ -1,0 +1,4 @@
+Lua 5.1.5 (MIT, see COPYRIGHT), unchanged sources of the library.
+Left out: lua.c, luac.c, print.c (programs) and linit.c, liolib.c, loslib.c,
+loadlib.c: the scripts of custom levels get no access to files, programs or
+native libraries (OpenClaw/Engine/Lua/LuaLevel.cpp opens the libraries it wants).

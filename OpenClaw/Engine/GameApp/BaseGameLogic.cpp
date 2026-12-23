@@ -1,6 +1,7 @@
 #include "../Util/MemStats.h"
 #include "../UserInterface/LoadingTexts.h"
 #include "../Util/Watchdog.h"
+#include "../Lua/LuaLevel.h"
 #include "../Platform/Platform.h"
 #include "../PortFeatures.h"
 #include <map>
@@ -847,6 +848,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             LOG_ERROR("Could not load custom level: " + m_pCurrentLevel->GetCustomWwdPath());
             return false;
         }
+        LuaLevel::Load(m_pCurrentLevel->GetCustomWwdPath(), pWwd);
     }
     else
     {
@@ -1314,6 +1316,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     TraceLevel("loaded, starting the world");
     { extern int g_ReclawDeDithered; STARTUP_TRACE(("pictures with dithering made see-through so far: " + std::to_string(g_ReclawDeDithered)).c_str()); }
     pEventMgr->VTriggerEvent(IEventDataPtr(new EventData_World_Finished_Loading()));
+    LuaLevel::OnLevelLoaded();
     TraceLevel("world started");
 
     SAFE_DELETE(pXmlLevelRoot);
@@ -2336,6 +2339,7 @@ void BaseGameLogic::UnloadLevel()
 
     //m_pCurrentLevel.reset();
 
+    LuaLevel::Unload();
     m_pPhysics.reset();
 }
 

@@ -245,6 +245,8 @@ public:
     const std::string& GetCustomWwdPath() const { return m_CustomWwdPath; }
 
     const PickupMap* GetLootedItems() { return &m_LootedPickupsMap; }
+    // (scripts of custom levels: treasure they will give)
+    void AddTotalPickups(PickupType type, int count) { m_TotalPickupsMap[type] += count; }
 
 private:
     std::string m_LevelName;

@@ -18,6 +18,7 @@
 #include "Components/SoundComponent.h"
 #include "Components/RenderComponent.h"
 #include "Components/KinematicComponent.h"
+#include "../Lua/LuaLevel.h"
 #include "Components/AIComponents/TogglePegAIComponent.h"
 #include "Components/AIComponents/CrumblingPegAIComponent.h"
 #include "Components/TriggerComponents/TriggerComponent.h"
@@ -82,6 +83,7 @@ ActorFactory::ActorFactory()
     _componentFactory.Register<KinematicComponent>(KinematicComponent::GetIdFromName(KinematicComponent::g_Name));
     _componentFactory.Register<TogglePegAIComponent>(TogglePegAIComponent::GetIdFromName(TogglePegAIComponent::g_Name));
     _componentFactory.Register<CrumblingPegAIComponent>(CrumblingPegAIComponent::GetIdFromName(CrumblingPegAIComponent::g_Name));
+    _componentFactory.Register<LuaLogicComponent>(LuaLogicComponent::GetIdFromName(LuaLogicComponent::g_Name));
     _componentFactory.Register<TriggerComponent>(TriggerComponent::GetIdFromName(TriggerComponent::g_Name));
     _componentFactory.Register<TreasurePickupComponent>(TreasurePickupComponent::GetIdFromName(TreasurePickupComponent::g_Name));
     _componentFactory.Register<LifePickupComponent>(LifePickupComponent::GetIdFromName(LifePickupComponent::g_Name));

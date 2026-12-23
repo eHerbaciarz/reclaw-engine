@@ -5,6 +5,7 @@
 #include "Converters.h"
 #include "../GameApp/BaseGameLogic.h"
 #include "../Events/Events.h"
+#include "../Lua/LuaLevel.h"
 
 void FixupWwdObject(WwdObject* pObj, int levelNumber);
 
@@ -32,6 +33,14 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
         std::string logic = actorProperties.logic;
         std::string imageSet = actorProperties.imageSet;
         std::string sound = actorProperties.sound;
+
+        // An object of a script (CrazyHook levels)
+        if (logic == "CustomLogic")
+        {
+            if (TiXmlElement* pElem = LuaLevel::ObjectToXml(&actorProperties)) root->LinkEndChild(pElem);
+            else notLoadedActorList.push_back(logic);
+            continue;
+        }
 
         // Get image set of actor, e.g. /LEVEL1/IMAGES/SOLDIER/*.PID
         // TODO: This is code duplication. Fix it
