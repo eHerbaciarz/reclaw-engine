@@ -15,6 +15,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Własne poziomy: kafle z maską kolizji (typ 3 w WWD) – Paradise Cove, Wood Castle v2.0 i Le Port de Coolness się wczytują, a Arcana, CAFTA Part 13 i The Poisonous Caves mają właściwe kolizje dalszych kafli. Sama maska jest na razie prostokątem, więc skosy są schodkiem | (hash) |
+| [ ] | [wspólne] Własne poziomy: armata Gabriela bez Gabriela (Fortress Assault) nie wywala gry; [Linux / macOS / Switch] długość danych WWD czytana bez sumy kontrolnej | (hash) |
 | [ ] | [wspólne] Własne poziomy: Crabs Island nie wywala gry przy wczytywaniu (opisy kafli z liczbami spoza zakresu int); szukanie pliku w pustym folderze CLAW.REZ nie wywala gry (np. REZ bez dźwięków) | bbd6d3c |
 | [ ] | [wspólne] Własne poziomy: `Shake` (drżenie ekranu) na każdej planszy, nie tylko 12, także gdy strefa jest linią; dźwięk tylko na planszy 12, jak w CLAW.EXE. `Flare` bez ostrzeżenia w logu (sam obrazek) | bbd6d3c |
 | [ ] | [wspólne] **Domyślna fizyka bez Box2D (`tiles5`) na każdej platformie**, także przy starym `save\config.xml` z wpisem `box2d`; stara fizyka do porównań: `<PhysicsEngine>box2d-old</PhysicsEngine>`. Adventurer i Assassin przestają być za wolne | 5ef27a49 |
