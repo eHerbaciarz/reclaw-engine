@@ -15,6 +15,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Własne poziomy: nieznany obiekt, łup, kafel, teleport bez celu, zły kolor tła albo Marrow bez papugi nie zamykają już gry – poziom rusza bez tego jednego elementu (ze 150 poziomów MK działało 100, teraz 148) | 3bcc1373 |
+| [ ] | [wspólne] Własne poziomy: koniec poziomu (mapa / flaga) nie odlatuje już tam, gdzie spada klejnot bossa, i działa z dowolnym obrazkiem (Creep Diving, Fight with Le Rauxe Clones, Ladders); śmierć Clawa w TRC3 i Xmas with Claw nie wywala gry | 3bcc1373 |
 | [ ] | [wspólne] Rząd beczek wybucha jak w CLAW.EXE: każda ma własny zapłon od trafienia (ok. 0,13 s), więc trafiony w środku idzie w obie strony naraz (czekały na siebie w kolejce); w starej i nowej fizyce tak samo. Zastępuje „Beczki detonują falami” | 550ee3c2 |
 | [ ] | [wspólne] Wybuch beczki jak w CLAW.EXE: Claw traci 20 (było 50), wrogowie 40 (podwójnie, jak ich zdrowie); wybuch sięga wyżej, ale krócej na boki | 550ee3c2 |
 | [ ] | [wspólne] Rzucona beczka wybucha dopiero na podłodze: od ściany spada, obok wroga przelatuje i trafia go wybuch; upuszczona (Claw trafiony, wchodzi na drabinę) spada i wybucha, zamiast leżeć | 550ee3c2 |
