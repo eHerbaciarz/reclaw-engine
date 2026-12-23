@@ -38,6 +38,9 @@ public:
 
     void ClawDiedDelegate(IEventDataPtr pEventData);
 
+    // StopElevator with Claw on it: stands still
+    bool IsHeldByClaw() const;
+
 private:
     // XML Data
     ElevatorDef m_Properties;

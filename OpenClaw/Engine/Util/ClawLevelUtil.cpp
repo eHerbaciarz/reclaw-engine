@@ -12,6 +12,13 @@ namespace ClawLevelUtil
     // This is a convinience function just to have it all at one place
     ActorPrototype ActorLogicToActorPrototype(int levelNumber, const std::string& logic)
     {
+        // Object logics of CLAW.EXE that no original level uses (only custom
+        // ones): the same actor as their relative, with one difference set in
+        // Converters.h
+        if (logic == "StopElevator") return ActorLogicToActorPrototype(levelNumber, "Elevator");              // 0x4a1720
+        if (logic == "CrumblingPegNoRespawn") return ActorLogicToActorPrototype(levelNumber, "CrumblingPeg"); // 0x4a1230
+        if (logic == "OneTimeStartSteppingStone") return ActorLogicToActorPrototype(levelNumber, "CrumblingPeg"); // 0x4a29b0
+
         const shared_ptr<LevelMetadata> pLevelMetadata = g_pApp->GetLevelMetadata(levelNumber);
         assert(pLevelMetadata != nullptr);
 

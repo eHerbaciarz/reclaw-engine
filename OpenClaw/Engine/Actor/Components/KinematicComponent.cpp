@@ -180,7 +180,21 @@ void KinematicComponent::VUpdate(uint32 msDiff)
         //LOG("Speed: " + m_CurrentSpeed.ToString());
     }
 
-    m_pPhysics->VSetLinearSpeedEx(m_pOwner->GetGUID(), m_CurrentSpeed);
+    m_pPhysics->VSetLinearSpeedEx(m_pOwner->GetGUID(), IsHeldByClaw() ? Point(0, 0) : m_CurrentSpeed);
+}
+
+// CLAW.EXE 0x4a0d53: a StopElevator does not move while Claw stands on it and
+// goes on the same way when he leaves
+bool KinematicComponent::IsHeldByClaw() const
+{
+    if (!m_Properties.hasStopBehaviour || m_CarriedBodiesList.empty()) return false;
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    if (!pClaw) return false;
+    for (b2Body* pBody : m_CarriedBodiesList)
+    {
+        if ((Actor*)pBody->GetUserData() == pClaw.get()) return true;
+    }
+    return false;
 }
 
 void KinematicComponent::RemoveCarriedBody(b2Body* pBody)
@@ -237,8 +251,9 @@ void KinematicComponent::OnMoved(Point newPosition)
         return;
     }
 
-    if (fabs(m_Speed.x) < DBL_EPSILON)
+    if (fabs(m_Speed.x) < DBL_EPSILON || IsHeldByClaw())
     {
+        m_LastPosition = newPosition;
         return;
     }
 
@@ -300,11 +315,14 @@ void KinematicComponent::ClawDiedDelegate(IEventDataPtr pEventData)
         
     }
     if (m_Properties.hasStartBehaviour || 
-        m_Properties.hasTriggerBehaviour || 
-        m_Properties.hasStopBehaviour)
+        m_Properties.hasTriggerBehaviour)
     {
         m_CurrentSpeed = Point(0.0, 0.0);
         m_LastSpeed = m_InitialSpeed;
+    }
+    else if (m_Properties.hasStopBehaviour)
+    {
+        m_CurrentSpeed = m_Speed;   // (it moves from the start)
     }
 
     m_CarriedBodiesList.clear();

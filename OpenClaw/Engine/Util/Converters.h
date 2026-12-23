@@ -531,7 +531,9 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             pActorElem->LinkEndChild(elem);
         }
     }
-    else if (logic.find("CrumblingPeg") != std::string::npos)
+    // (OneTimeStartSteppingStone, CLAW.EXE 0x4a29b0: falls apart under Claw and is
+    // back only after he dies - what CrumblingPeg does)
+    else if (logic.find("CrumblingPeg") != std::string::npos || logic == "OneTimeStartSteppingStone")
     {
         SAFE_DELETE(pActorElem);
         if (actorProto == ActorPrototype_None)
@@ -539,7 +541,15 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             return NULL;
         }
 
-        return ActorTemplates::CreateXmlData_CrumblingPeg(actorProto, actorPosition, tmpImageSet, 0);
+        TiXmlElement* pPegElem = ActorTemplates::CreateXmlData_CrumblingPeg(actorProto, actorPosition, tmpImageSet, 0);
+        if (logic == "CrumblingPegNoRespawn")
+        {
+            if (TiXmlElement* pPeg = pPegElem ? pPegElem->FirstChildElement("CrumblingPegAIComponent") : NULL)
+            {
+                XML_ADD_TEXT_ELEMENT("NoRespawn", "true", pPeg);
+            }
+        }
+        return pPegElem;
     }
     else if (logic.find("Elevator") != std::string::npos &&
              logic != "PathElevator")

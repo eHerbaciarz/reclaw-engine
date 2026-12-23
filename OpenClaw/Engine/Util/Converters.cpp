@@ -123,7 +123,7 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
                 case 5: proto = ActorPrototype_Level5_CrumblingPeg; break;
                 case 11: proto = ActorPrototype_Level11_BreakPlank; break;
                 case 12: proto = ActorPrototype_Level12_CrumblingPeg; break;
-                default: notLoadedActorList.push_back(actorProperties.logic); continue;
+                default: proto = ActorPrototype_Level5_CrumblingPeg; break;   // (custom levels)
             }
 
             // Temporary hack
