@@ -1444,6 +1444,9 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     ParseValueFromXmlElem(
         &m_GlobalOptions.physicsEngine,
         pGlobalOptionsRootElem->FirstChildElement("PhysicsEngine"));
+    // The tile physics is the default since 23.12: "box2d" in a config.xml
+    // saved before was the old default, not a choice ("box2d-old" is one)
+    if (m_GlobalOptions.physicsEngine == "box2d") m_GlobalOptions.physicsEngine = "tiles5";
     ParseValueFromXmlElem(
         &m_GlobalOptions.recordInput,
         pGlobalOptionsRootElem->FirstChildElement("RecordInput"));

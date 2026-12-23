@@ -10,11 +10,11 @@ gra działa, a przełącznik w config.xml wybiera starą albo nową fizykę.
 `config.xml` (na PS2: `save\config.xml`), sekcja `<GlobalOptions>`:
 
 ```xml
-<PhysicsEngine>tiles</PhysicsEngine>   <!-- box2d = stara fizyka (domyślnie) -->
+<PhysicsEngine>tiles5</PhysicsEngine>   <!-- domyślnie od 23.12; box2d-old = stara fizyka, do porównań -->
 <RecordInput>1</RecordInput>           <!-- nagrywanie przycisków dla testera -->
 ```
 
-Brak wpisu = `box2d`. Na PC tester może też wybrać fizykę zmienną
+Brak wpisu = `tiles5`; samo `box2d` (ze starych plików) też. Na PC tester może też wybrać fizykę zmienną
 środowiskową `RECLAW_PHYSICS=tiles` (bez ruszania config.xml).
 
 ## Etapy

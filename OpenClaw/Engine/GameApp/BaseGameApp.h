@@ -181,7 +181,7 @@ struct GlobalOptions {
     showPosition = true;
     gameLogicFps = 60;  // Game logic update rate (independent of display FPS)
     originalMovement = true;
-    physicsEngine = "box2d";
+    physicsEngine = "tiles5";
     recordInput = false;
   }
 
@@ -191,8 +191,9 @@ struct GlobalOptions {
   // a jump that rises on a curve and grows while the button is held
   // (PhysicsComponent). false = the old OpenClaw movement.
   bool originalMovement;
-  // <PhysicsEngine>: "box2d" (default) or "tiles" - the level's tiles out of
-  // Box2D, bodies moved against them by ClawPhysics (TileWorld.h)
+  // <PhysicsEngine>: "tiles5" (default) - the tile physics, no Box2D solver:
+  // bodies moved against the level's tiles by ClawPhysics (TileWorld.h);
+  // "box2d-old" - the physics before it, for comparing
   std::string physicsEngine;
   // <RecordInput>: write the keys / pad buttons pressed in levels to
   // save/rec_*.txt (and "[rec]" lines in the log) - a replay for the tester
