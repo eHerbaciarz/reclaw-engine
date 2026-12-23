@@ -246,6 +246,8 @@ class Node:
 
 
 class Fixer:
+    phase = 0
+
     START = 60
 
     def __init__(self, game, route, budget, seed, say, keep=""):
@@ -345,7 +347,10 @@ class Fixer:
         """Along the path to the boss' warp or the end of the level. -> (node, finished) or None"""
         t0 = said = time.time()
         alive, cells, running, best, tries = [root], {}, {}, root, 0
-        while time.time() - t0 < self.budget:
+        ahead, since = 0, t0
+        while time.time() - since < self.budget:
+            if best.at > ahead + 30:
+                ahead, since = best.at, time.time()
             while len(running) < 2:
                 free = [n for n in alive if n.busy < 2]
                 if self.rng.random() < 0.25:
@@ -378,6 +383,8 @@ class Fixer:
             if self.boss and at >= self.boss and off < 200:
                 return n, False
             cell = (at // 12, int(q.x // 24), int(q.y // 24), q.st in (CLIMB, ROPE), (end // 10) % 6 if q.st == ROPE else 0)
+            if self.phase:                              # (pegs that come and go: when he is there matters)
+                cell += (end % self.phase // 32,)
             if off > 170 or cells.get(cell, 0) >= 2:
                 snap.drop(name)
                 continue
@@ -386,7 +393,7 @@ class Fixer:
             alive.append(n)
             if n.worth() > best.at - 1.5 * best.off and n.off < 45:
                 best = n
-            if len(alive) > 60:
+            if len(alive) > (120 if self.phase else 60):
                 for z in sorted((z for z in alive if not z.busy), key=Node.worth)[:20]:
                     alive.remove(z)
                     if z.cell in cells:
@@ -396,6 +403,8 @@ class Fixer:
                 said = time.time()
                 self.say("   %3.0f s: step %d of %d, %d tries" % (said - t0, best.at, self.end, tries))
         self.say("   stuck at step %d of %d (x %.0f, y %.0f)" % (best.at, self.end, best.x, best.y))
+        if self.keep:
+            open(self.keep, "w").write("\n".join(self.base + best.script() + ["# at step %d: x %.0f, y %.0f" % (best.step, best.x, best.y)]) + "\n")
         return None
 
     # -- the boss -----------------------------------------------------------------------
@@ -1051,9 +1060,11 @@ def find(a, say):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game", default="/tmp/rt")
-    ap.add_argument("--budget", type=float, default=600, help="seconds for the way and for the boss of one route (find: without getting nearer)")
+    ap.add_argument("--budget", type=float, default=600, help="seconds without getting further on the way, and for the boss of one route")
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--keep", default="", help="write the keys to this file as the search goes (find), or of a failed boss fight (fix)")
+    ap.add_argument("--keep", default="", help="write the keys to this file as the search goes (find), or as far as a mended route got (fix)")
+    ap.add_argument("--phase", type=int, default=0, help="fix: period (steps) of the level's pegs that come and go, if it "
+                                                         "gets stuck at them (level 11: 192, level 12: 225)")
     ap.add_argument("what", choices=["check", "fix", "find"])
     ap.add_argument("only", nargs="*", help="routes whose name has one of these (default: all); find: the level's number")
     ap.add_argument("--name", default="", help="find: name of the new route (l07_NAME.txt)")
@@ -1087,7 +1098,9 @@ def main():
             bad += 1
             continue
         t0 = time.time()
-        got = Fixer(a.game, r, a.budget, a.seed, say, a.keep).run()
+        fixer = Fixer(a.game, r, a.budget, a.seed, say, a.keep)
+        fixer.phase = a.phase
+        got = fixer.run()
         if not got:
             bad += 1
             continue
