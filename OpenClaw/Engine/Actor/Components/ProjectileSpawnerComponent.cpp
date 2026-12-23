@@ -82,6 +82,7 @@ void ProjectileSpawnerComponent::VPostPostInit()
 
 void ProjectileSpawnerComponent::VUpdate(uint32 msDiff)
 {
+    m_RestLeft = std::max(0, m_RestLeft - (int)msDiff);
     if (!m_bReady)
     {
         m_StartDelayLeft -= msDiff;
@@ -97,7 +98,7 @@ void ProjectileSpawnerComponent::VUpdate(uint32 msDiff)
 void ProjectileSpawnerComponent::VOnActorEnteredTrigger(Actor* pActorWhoEntered, FixtureType triggerType)
 {
     m_ActorsInTriggerArea++;
-    m_pARC->SetVisible(true);
+    if (m_Properties.restAfterShot < 0) m_pARC->SetVisible(true);
     TryToFire();
     assert(m_ActorsInTriggerArea >= 0);
 }
@@ -113,6 +114,16 @@ void ProjectileSpawnerComponent::VOnAnimationLooped(Animation* pAnimation)
     if (pAnimation->GetName() == m_Properties.fireAnim && m_Properties.projectileSpawnAnimFrameIdx == 0)
     {
         SpawnProjectile();
+    }
+
+    if (m_Properties.restAfterShot >= 0)
+    {
+        if (pAnimation->GetName() == m_Properties.fireAnim)
+        {
+            m_RestLeft = m_Properties.restAfterShot;
+            ShowIdle();
+        }
+        return;
     }
 
     if (m_Properties.idleAnim == "INVISIBLE")
@@ -139,11 +150,16 @@ void ProjectileSpawnerComponent::SpawnProjectile()
     {
         // Spawn the projectile
         Point projectilePosition = m_pOwner->GetPositionComponent()->GetPosition() + m_Properties.projectileSpawnOffset;
-        ActorTemplates::CreateActor_Projectile(
+        StrongActorPtr pProjectile = ActorTemplates::CreateActor_Projectile(
             m_Properties.projectileProto,
             projectilePosition,
             m_Properties.projectileDirection,
             m_pOwner->GetGUID());
+        if (pProjectile && !m_Properties.projectileSpeed.IsZeroXY())
+        {
+            g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(pProjectile->GetGUID(),
+                Point(m_Properties.projectileSpeed.x / 75.0, m_Properties.projectileSpeed.y / 75.0));
+        }
     }
 }
 
@@ -177,6 +193,47 @@ void ProjectileSpawnerComponent::VOnAnimationEndedDelay(Animation* pAnimation)
     }
 }
 
+void ProjectileSpawnerComponent::ShowIdle()
+{
+    m_pAnimationComponent->SetFrameTimeScale(1.0f);
+    if (m_Properties.idleAnim == "INVISIBLE")
+    {
+        m_pARC->SetVisible(false);
+        m_pAnimationComponent->PauseAnimation();
+    }
+    else
+    {
+        m_pAnimationComponent->SetAnimation(m_Properties.idleAnim);
+    }
+}
+
+// CLAW.EXE: the wall shooters 0x49ba00 - 0x49c380 (LS_IDLE, LS_FIRING, LS_WAIT), the cannons 0x4153f0
+bool ProjectileSpawnerComponent::TryToFireWithRest()
+{
+    if (IsFiring() || m_RestLeft > 0)
+    {
+        return false;
+    }
+    if (!m_Properties.isAlwaysOn && m_ActorsInTriggerArea <= 0)
+    {
+        m_bRearmed = true;
+        return false;
+    }
+    m_pAnimationComponent->SetAnimation(m_Properties.fireAnim);
+    m_pAnimationComponent->ResetAnimation();
+    m_pAnimationComponent->SetFrameTimeScale((float)m_Properties.fireTimeScale);
+    if (m_bRearmed && m_Properties.rearmDelay > 0)
+    {
+        m_pAnimationComponent->SetDelay(m_Properties.rearmDelay);
+    }
+    else
+    {
+        m_pARC->SetVisible(true);
+    }
+    m_bRearmed = false;
+    return true;
+}
+
 bool ProjectileSpawnerComponent::TryToFire()
 {
     // Options > Difficulty > super easy: the traps that shoot stay quiet
@@ -188,6 +245,11 @@ bool ProjectileSpawnerComponent::TryToFire()
     if (!m_bReady)
     {
         return false;
+    }
+
+    if (m_Properties.restAfterShot >= 0)
+    {
+        return TryToFireWithRest();
     }
 
     /*if (m_Properties.idleAnim == "INVISIBLE" && (m_Properties.isAlwaysOn || m_ActorsInTriggerArea > 0))

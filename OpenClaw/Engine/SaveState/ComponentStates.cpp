@@ -32,6 +32,7 @@
 #include "../Actor/Components/KinematicComponent.h"
 #include "../Actor/Components/PathElevatorComponent.h"
 #include "../Actor/Components/SawBladeComponent.h"
+#include "../Actor/Components/FloorSpikeComponent.h"
 #include "../Actor/Components/SteppingGroundComponent.h"
 #include "../Actor/Components/SpringBoardComponent.h"
 #include "../Actor/Components/RopeComponent.h"
@@ -340,7 +341,15 @@ void PathElevatorComponent::VSerializeState(StateArchive& ar)
 
 void SawBladeComponent::VSerializeState(StateArchive& ar)
 {
-    ar(m_CurrTimeOff);
+    ar(m_Clock.m_Ms);
+    ar(m_Phase);
+}
+
+void FloorSpikeComponent::VSerializeState(StateArchive& ar)
+{
+    ar(m_Clock.m_Ms);
+    ar(m_Phase);
+    ar(m_PhaseMs);
 }
 
 void SteppingGroundComponent::VSerializeState(StateArchive& ar)
@@ -373,6 +382,8 @@ void ProjectileSpawnerComponent::VSerializeState(StateArchive& ar)
 {
     ar(m_bReady);
     ar(m_StartDelayLeft);
+    ar(m_RestLeft);
+    ar(m_bRearmed);
 }
 
 void GlobalAmbientSoundComponent::VSerializeState(StateArchive& ar)

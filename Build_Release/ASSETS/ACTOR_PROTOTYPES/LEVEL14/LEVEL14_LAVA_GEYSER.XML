@@ -13,19 +13,42 @@
 	<AnimationComponent>
 		<SpecialAnimation>
 			<Type>cycle</Type>
-			<FrameDuration>70</FrameDuration>
+			<!-- 70 in the .ANI, 83 on screen (measured) -->
+			<FrameDuration>83</FrameDuration>
 			<HasPositionDelay>false</HasPositionDelay>
 		</SpecialAnimation>
 	</AnimationComponent>
 	<LavaHazardComponent>
 		<StartDelay>0</StartDelay>
-		<Pause>1500</Pause>
-		<ActiveFrameFrom>1</ActiveFrameFrom>
-		<ActiveFrameTo>17</ActiveFrameTo>
+		<Pause>0</Pause>
+		<ActiveFrameFrom>0</ActiveFrameFrom>
+		<ActiveFrameTo>18</ActiveFrameTo>
 		<HitboxInset x="10" y="10" />
 		<Damage>10</Damage>
-		<HitCooldown>1000</HitCooldown>
+		<HitCooldown>100</HitCooldown>
 		<Sound>/LEVEL14/SOUNDS/LAVAGEYSER1.WAV</Sound>
+		<!-- CLAW.EXE 0x457b20: frames 10-12 twice, over and over; the rectangles from 0x50fc30 -->
+		<RepeatFrom>9</RepeatFrom>
+		<RepeatTo>11</RepeatTo>
+		<HitRect left="-11" top="90" right="6" bottom="97" />
+		<HitRect left="-12" top="65" right="13" bottom="96" />
+		<HitRect left="-14" top="45" right="11" bottom="97" />
+		<HitRect left="-18" top="17" right="12" bottom="98" />
+		<HitRect left="-15" top="-10" right="12" bottom="98" />
+		<HitRect left="-15" top="-33" right="12" bottom="98" />
+		<HitRect left="-18" top="-59" right="12" bottom="98" />
+		<HitRect left="-17" top="-76" right="12" bottom="98" />
+		<HitRect left="-17" top="-81" right="12" bottom="98" />
+		<HitRect left="-17" top="-81" right="12" bottom="98" />
+		<HitRect left="-17" top="-81" right="12" bottom="98" />
+		<HitRect left="-17" top="-81" right="12" bottom="98" />
+		<HitRect left="-16" top="-53" right="12" bottom="98" />
+		<HitRect left="-17" top="-31" right="12" bottom="98" />
+		<HitRect left="-18" top="-9" right="12" bottom="98" />
+		<HitRect left="-16" top="18" right="12" bottom="98" />
+		<HitRect left="-14" top="41" right="12" bottom="98" />
+		<HitRect left="-15" top="71" right="12" bottom="98" />
+		<HitRect left="-13" top="90" right="12" bottom="98" />
 		<SoundVolume>60</SoundVolume>
 	</LavaHazardComponent>
 </Actor>

@@ -19,6 +19,8 @@
         <ProjectileSpawnAnimFrameIdx>1</ProjectileSpawnAnimFrameIdx>
         <ProjectilePrototype>ActorPrototype_Level9_CannonBall</ProjectilePrototype>
         <ProjectileDirection>Direction_Right</ProjectileDirection>
-        <ProjectileSpawnOffset x="30" y="10" />
+        <ProjectileSpawnOffset x="50" y="10" />
+        <!-- CLAW.EXE 0x4153f0: a ball every 3 s (the rest is what the animation leaves of them) -->
+        <RestAfterShot>2300</RestAfterShot>
     </ProjectileSpawnerComponent>
 </Actor>

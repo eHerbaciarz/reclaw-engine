@@ -120,6 +120,21 @@ zmierzone). Próba przepada także wtedy, gdy przeciwnik jest w trakcie własneg
 PegLeg (0x46b7e0, 0x46bec0, 0x46c2d0): Claw bliżej niż 200 px – przewrót od niego, dalej – do niego, 150 px,
 250 px/s; bez miejsca strzela. Po trafieniu 2 s bez przewrotów (0x46c830).
 
+## Pułapki (zmierzone pod Wine, zgodne z kodem)
+
+| Pułapka | Kod | Oryginał | ReClaw wcześniej |
+|---|---|---|---|
+| Strzałki i kule ognia ze ścian (`TProjectile`, L9, 10, 13, 14) | 0x49ba00–0x49c380 | strzał od razu po wejściu Clawa w prostokąt, potem przerwa `speed` ms (domyślnie 500; w poziomach 250–5000), pocisk `speedX`/`speedY` px/s (100–1000), opóźnienie pierwszego strzału `smarts`, 5 obrażeń | przerwa 650 ms przed strzałem (L14: `speed`), zawsze 490 px/s, kule ognia 10 obrażeń |
+| Kolce (`FloorSpike`) | 0x463db0, 0x4a2010 | wspólny zegar: w górze, gdy (czas − opóźnienie) % (on + off) ≤ on, klatka 100 ms, ranią dopiero całe wysunięte, 10 obrażeń | klatka 75 ms, raniły od przedostatniej |
+| Piły (`SawBlade`) | 0x4640a0 | ten sam zegar, 1,5 s + 1,5 s, ranią tylko przy kręceniu, 10 obrażeń | cykl ok. 2,5 s, 5 obrażeń |
+| Armaty na wieżach, czaszki | 0x4153f0, 0x414e10 | kula co 3 s, 500 px/s, 10 obrażeń, także kule szczurów | co 1–2 s losowo, 675 px/s, 20 obrażeń |
+| Gejzery lawy | 0x457910–0x457b80 | bez przerw, klatki 10–12 dwa razy (cykl 1,8 s), prostokąty 0x50fc30 | 1,5 s przerwy, inny kształt |
+| Paszcze lawy | 0x459800–0x459b00 | bez przerw, klatka 50 ms (cykl 1,1 s), prostokąty 0x50fe48 | klatka 70 ms, 1 s przerwy |
+| Ręka z lawy | 0x4581d0–0x458de0 | `smarts` kul pod rząd, przerwa `speed`; kula zawsze tym samym łukiem w stronę Clawa (387, −687 px/s, 2000 px/s²); sama ręka nie rani | jedna kula, celowana w Clawa, ręka raniła |
+
+Opary (`GooVent` 0x449de0) i dmuchawa (`GroundBlower` 0x44a8d0, skok 450) sprawdzone – bez zmian.
+Klatki .ANI na ekranie trwają do pełnej 1/60 s: 60 → 67 ms, 70 i 80 → 83 ms.
+
 ## Adresy wszystkich logik obiektów
 
 - `AmbientPosSound` 0x402e30, `AmbientSound` 0x402cd0, `AmmoPowerup` 0x472cb0, `AmuletGemLogic` 0x40d7c0, `AniCycle` 0x494e60, `AniCycleNormal` 0x494e60

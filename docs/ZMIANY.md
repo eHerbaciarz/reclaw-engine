@@ -16,6 +16,10 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | Status | Zmiana | Commity |
 |---|---|---|
 | [ ] | [wspólne] Oficerowie i żołnierze chodzą już 800 px w bok i 600 px w pionie od Clawa, jak w CLAW.EXE (było 600 i 400) – pierwszy oficer na poziomie 1 nie stoi zamrożony, aż Claw wejdzie po drabinie | — (oczekuje na commit) |
+| [ ] | [wspólne] Strzałki i kule ognia ze ścian (poziomy 9, 10, 13, 14) jak w CLAW.EXE: każda ma swoją szybkość i przerwę zapisaną w poziomie (było wszędzie to samo), kule ognia zabierają 5 (było 10) | — (oczekuje na commit) |
+| [ ] | [wspólne] Kolce i piły chodzą według zegara z CLAW.EXE; piła zabiera 10 (było 5), ma dłuższy cykl i rani tylko, gdy się kręci | — (oczekuje na commit) |
+| [ ] | [wspólne] Armaty na wieżach i czaszki: kula co 3 s, 500 px/s i 10 obrażeń jak w CLAW.EXE (było co 1–2 s, szybciej i 20); kule szczurów i armaty Gabriela też 500 px/s i 10 | — (oczekuje na commit) |
+| [ ] | [wspólne] Poziom 14: gejzery i paszcze lawy wybuchają bez przerw i ranią w prostokątach z CLAW.EXE, ręka rzuca kilka kul pod rząd stałym łukiem i sama nie rani | — (oczekuje na commit) |
 | [ ] | [wspólne] Niedźwiedzie (poziomy 7, 8, 13) łapią Clawa jak w CLAW.EXE: uścisk do 3 s, 1 zdrowia co 0,1 s, dziesięć naciśnięć dowolnych przycisków uwalnia | — (oczekuje na commit) |
 | [ ] | [wspólne] Strażnicy miejscy, piraci Red Taila, Hak i niedźwiedzie podejmują decyzje z CLAW.EXE: krok w tył, krok naprzód, podchodzenie do Clawa, odskok przed jego ciosem (strażnicy, piraci, Mercaty i syreny z poziomu 12), przerwy między ciosami; zasięg ciosów z CLAW.EXE | — (oczekuje na commit) |
 | [ ] | [wspólne] Tempo ataków jak w CLAW.EXE: Mercat czeka 1–2 s między atakami (bił prawie trzy razy za często), kameleon po ciosie znika, krab pustelnik chowa się w muszli, rzezimieszek czasem rzuca nożem z bliska, złodziej i PegLeg strzelają rzadziej, PegLeg odsuwa się przewrotem od Clawa, zamiast turlać się tam i z powrotem | — (oczekuje na commit) |
