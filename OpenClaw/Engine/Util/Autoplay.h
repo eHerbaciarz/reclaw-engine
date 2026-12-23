@@ -7,6 +7,7 @@
 namespace Autoplay
 {
     bool Active();
+    bool Exploring();                       // "explore" running: logic only, nothing drawn
     bool Fast();                            // RECLAW_FAST=1: no waiting for real time
     // srand() for seeds made from pointers / the clock: in a test run the
     // same seed sequence every time (memory layout differs between builds

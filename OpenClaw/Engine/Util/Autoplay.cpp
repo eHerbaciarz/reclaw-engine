@@ -21,6 +21,7 @@
 //   custom FILE           start custom/FILE (.WWD)
 //   damage NAME N         damage the actor nearest to Claw whose name has NAME
 //   quit                  end the game
+//   explore               Linux: stop here as a snapshot for scripts/route_search.py
 //   pad down|up BUTTON [V] gamepad button (A, B, X, Y, LeftBumper, Start, DPadLeft ...)
 //   pad axis AXIS V       stick (LeftStickX / LeftStickY / RightStickX / RightStickY, -1..1)
 //   waitplay              wait until the level runs (opening roll over); steps are counted from here
@@ -64,8 +65,18 @@
 #include "../Actor/Components/ControllerComponents/ScoreComponent.h"
 #include "../Platform/Events/AppEvent.h"
 #include "InputRecorder.h"
+#if defined(__linux__) && defined(__x86_64__)      // (AutoplayExplore.inc)
+#include <csignal>
+#include <cstddef>
+#include <dlfcn.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#endif
 #include <cmath>
 #include <cstdio>
+#include <sstream>
+#include <algorithm>
 
 extern double g_LogicMsCarry;   // BaseGameApp.cpp
 #include <cstdlib>
@@ -185,6 +196,8 @@ namespace
         fprintf(stderr, "[autoplay] t=%lld %s pos=%.1f,%.1f vel=%.2f,%.2f st=%d air=%d climb=%d ground=%d hp=%d anim=%s score=%ld\n",
                 (long long)s_TimeMs, why, p.x, p.y, v.x, v.y, st, air, climb, ground, hp, anim.c_str(), score);
     }
+
+#include "AutoplayExplore.inc"
 
     void Run1(const std::string &line)
     {
@@ -334,6 +347,9 @@ namespace
             }
             if (g_pApp) g_pApp->OnAppEvent(e);
         }
+#ifdef RECLAW_EXPLORE
+        else if (!strcmp(cmd, "explore")) Explore::Start();
+#endif
         else if (!strcmp(cmd, "waitplay")) s_WaitPlay = true;
         else if (!strcmp(cmd, "phase")) { g_LogicMsCarry = atof(rest.c_str()); }
         else if (!strcmp(cmd, "push"))
@@ -391,6 +407,15 @@ void Autoplay::Srand(unsigned long seed)
         seed = 12345u + (e ? (unsigned long)atol(e) * 7919u : 0u) + 2654435761u * (++s_Calls);
     }
     srand((unsigned)seed);
+}
+
+bool Autoplay::Exploring()
+{
+#ifdef RECLAW_EXPLORE
+    return Explore::s_On;
+#else
+    return false;
+#endif
 }
 
 bool Autoplay::Fast()
@@ -451,6 +476,9 @@ void Autoplay::Tick(uint32_t ms)
         g_LogicMsCarry = 0.0;     // same steps every run (a recording sets its own: "@0 phase")
         fprintf(stderr, "[autoplay] t=%lld playing (step 0)\n", (long long)s_TimeMs);
     }
+#ifdef RECLAW_EXPLORE
+    if (Explore::s_On) { Explore::Step(); return; }
+#endif
     for (size_t i = 0; i < s_Ups.size();)
         if (s_Ups[i].at <= s_TimeMs) { Key(s_Ups[i].key, false); s_Ups.erase(s_Ups.begin() + i); }
         else ++i;
@@ -505,6 +533,7 @@ unsigned AutoplayStepNow()
 #else
 bool Autoplay::Active() { return false; }
 bool Autoplay::Fast() { return false; }
+bool Autoplay::Exploring() { return false; }
 void Autoplay::Srand(unsigned long seed) { srand((unsigned)seed); }
 void Autoplay::Tick(uint32_t) {}
 void Autoplay::AfterRender(SDL_Renderer *) {}

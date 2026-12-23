@@ -5,6 +5,7 @@
 #include "../Actor/ActorComponent.h"
 #include "../Actor/Components/RenderComponent.h"
 #include "../GameApp/BaseGameApp.h"
+#include "../Util/Autoplay.h"
 
 //=================================================================================================
 // SceneNodeProperties Implementation
@@ -487,7 +488,7 @@ void CameraNode::SetViewPosition(Scene* pScene)
         Point scale = g_pApp->GetScale();
         Point cameraPos = targetPos - Point((m_Width / 2) / scale.x, (m_Height / 2) / scale.y);
         const uint32 now = SDL_GetTicks();
-        if (now < s_CameraShakeUntil)
+        if (now < s_CameraShakeUntil && !Autoplay::Active())     // (goes by the clock: tests would not repeat)
         {
             if (now >= m_NextShakeTick)
             {

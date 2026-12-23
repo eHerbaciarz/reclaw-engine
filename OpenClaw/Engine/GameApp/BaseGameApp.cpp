@@ -768,8 +768,9 @@ void BaseGameApp::StepLoop() {
         InputRecorder::Tick();            // <RecordInput>: the player's keys for the tester
         Autoplay::Tick(fixedDeltaMs);     // scripted test runs (desktop, RECLAW_AUTOPLAY)
         WATCH_PHASE("event queue");
-        IEventMgr::Get()->VUpdate(
-            20); // Allow event queue to process for up to 20 ms
+        // Allow event queue to process for up to 20 ms (a scripted test run: to
+        // the end, else a busy computer moved events to the next step)
+        IEventMgr::Get()->VUpdate(Autoplay::Active() ? (unsigned long)IEventMgr::kINFINITE : 20ul);
 #ifdef OPENCLAW_STARTUP_TRACE
         g_PerfEventTicks += SDL_GetPerformanceCounter() - perfEv0;
 #endif
@@ -813,6 +814,13 @@ void BaseGameApp::StepLoop() {
       // previous/current positions by this alpha, so motion stays smooth even when
       // the display refreshes faster than the fixed logic rate.
       m_alpha = m_accumulator / m_fixedTimestep;
+      if (Autoplay::Exploring()) {
+        // Route search: nothing is drawn, only the view follows Claw as drawing
+        // would move it (traps shoot and projectiles vanish by what it shows)
+        if (HumanView *pView = GetHumanView())
+          if (pView->GetCamera()) pView->GetCamera()->SetViewPosition(nullptr);
+        return;
+      }
 #ifdef OPENCLAW_STARTUP_TRACE
       Uint64 perfT1 = SDL_GetPerformanceCounter();
 #endif
