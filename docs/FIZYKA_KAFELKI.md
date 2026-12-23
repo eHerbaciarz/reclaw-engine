@@ -212,6 +212,8 @@ miejsce – pomaga `--via X,Y` albo dalszy ciąg z pliku `--keep` (`--go-on`).
 Potrzebny build na Linuksa bez Box2D (`-DRECLAW_NO_BOX2D=ON`).
 Gra działa wtedy bez dźwięków (`RECLAW_NO_SOUNDS=1`): walki z bossami zaczynają się
 po ich kwestiach, więc z innym CLAW.REZ (bez dźwięków) wychodziłyby inaczej.
+Zaczyna też zawsze od nowej gry i nie zapisuje postępu (`RECLAW_NO_SAVES=1`): punkty,
+życia i dynamit z poprzedniego testu zmieniały następny.
 
 ## Nagrywanie przycisków (MK)
 
