@@ -30,8 +30,9 @@ bool LootComponent::VInit(TiXmlElement* pData)
         
         if (!(loot >= PickupType_Default && loot < PickupType_Max))
         {
+            // (custom levels: only this item is left out, not the whole level)
             LOG_ERROR("Conflicting pickup: " + ToStr((int)loot));
-            return false;
+            continue;
         }
 
         m_Loot.push_back(loot);

@@ -95,6 +95,7 @@ void CrumblingPegAIComponent::ClawDiedDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<AnimationComponent> pAnimationComponent =
         MakeStrongPtr(m_pOwner->GetComponent<AnimationComponent>(AnimationComponent::g_Name));
+    if (!pAnimationComponent || !pAnimationComponent->GetCurrentAnimation()) return;   // (no pictures in this level)
     pAnimationComponent->GetCurrentAnimation()->Reset();
     pAnimationComponent->GetCurrentAnimation()->Pause();
     pAnimationComponent->SetDelay(m_Properties.crumbleDelay);

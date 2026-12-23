@@ -298,7 +298,7 @@ bool ActorRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     }
 
     // Hacky. Rebuild image names which dont have "frame" in it after initialization
-    if (m_ImageMap.begin()->first.find("frame") == std::string::npos)
+    if (!m_ImageMap.empty() && m_ImageMap.begin()->first.find("frame") == std::string::npos)
     {
         ImageMap normalizedImageMap;
         int currImageIdx = 1;
@@ -622,7 +622,7 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     // Filler tile - for the background plane
 
     WapPal* pPallette = g_pApp->GetCurrentPalette();
-    assert(m_PlaneProperties.fillColor >= 0 && m_PlaneProperties.fillColor <= 255);
+    m_PlaneProperties.fillColor &= 0xFF;   // (custom levels: values past the palette)
     WAP_ColorRGBA wapColor = pPallette->colors[m_PlaneProperties.fillColor];
     SDL_Color fillColor = { wapColor.r, wapColor.g, wapColor.b, wapColor.a };
 

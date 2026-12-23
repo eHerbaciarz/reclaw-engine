@@ -541,7 +541,9 @@ void EndLevelPickupComponent::VUpdate(uint32 msDiff)
     {
         m_FlightState = 2;
         // only gems that appear during play on a boss level (the boss's)
-        if (s_BossGemTarget.x == 0 && s_BossGemTarget.y == 0)
+        // (a map piece or flag the level itself has stays where it is: custom levels with a boss)
+        if ((s_BossGemTarget.x == 0 && s_BossGemTarget.y == 0) ||
+            m_pOwner->GetName() == "GAME_MAPPIECE" || m_pOwner->GetName() == "GAME_CHECKEDFLAG")
         {
             return;
         }

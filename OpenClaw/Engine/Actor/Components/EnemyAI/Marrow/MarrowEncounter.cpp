@@ -62,12 +62,10 @@ void MarrowAIStateComponent::VPostInit()
 void MarrowAIStateComponent::VOnWorldFinishedLoading()
 {
     StrongActorPtr pParrotActor = g_pApp->GetGameLogic()->FindActorByName("Level10_MarrowParrot", true);
-    assert(pParrotActor != nullptr);
-
-    m_pParrot = pParrotActor->GetRawComponent<MarrowParrotAIStateComponent>(true);
+    // (custom levels may have Marrow without his parrot)
+    m_pParrot = pParrotActor ? pParrotActor->GetRawComponent<MarrowParrotAIStateComponent>(true) : nullptr;
 
     m_MarrowFloorActorList = g_pApp->GetGameLogic()->FindActorByName("Level10_MarrowFloor");
-    assert(m_MarrowFloorActorList.size() == 2);
 }
 
 static const char* MW_SOUNDS = "/LEVEL10/SOUNDS/MARROW/";
@@ -313,8 +311,7 @@ void MarrowParrotAIStateComponent::VPostInit()
 void MarrowParrotAIStateComponent::VOnWorldFinishedLoading()
 {
     StrongActorPtr pMarrowActor = g_pApp->GetGameLogic()->FindActorByName("Level10_Marrow", true);
-    assert(pMarrowActor != nullptr);
-    m_pMarrow = pMarrowActor->GetRawComponent<MarrowAIStateComponent>(true);
+    m_pMarrow = pMarrowActor ? pMarrowActor->GetRawComponent<MarrowAIStateComponent>(true) : nullptr;
 }
 
 void MarrowParrotAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)

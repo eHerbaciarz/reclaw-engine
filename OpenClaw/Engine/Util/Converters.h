@@ -940,7 +940,8 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         // Custom levels end on a checked flag (EndOfLevelPowerup with GAME_CHECKEDFLAG):
         // CLAW.EXE takes any picture for the end-of-level pickup, so it is the map
         // piece's pickup drawn with the level's own picture
-        if (logic == "EndOfLevelPowerup" && imageSet == "GAME_CHECKEDFLAG")
+        if (logic == "EndOfLevelPowerup" && imageSet != "GAME_MAPPIECE" &&
+            (imageSet.compare(0, 5, "GAME_") == 0 || imageSet.compare(0, 6, "LEVEL_") == 0))
         {
             TiXmlElement* pFlagElem = ActorTemplates::CreateXmlData_PickupActor(PickupType_Mappiece, Point(wwdObject->x, wwdObject->y), true, paramMap);
             if (pFlagElem)
@@ -951,7 +952,10 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
                     if (TiXmlElement* pPath = pRender->FirstChildElement("ImagePath"))
                     {
                         pPath->Clear();
-                        pPath->LinkEndChild(new TiXmlText("/GAME/IMAGES/CHECKEDFLAG/*.PID"));
+                        std::string dir = imageSet.compare(0, 5, "GAME_") == 0 ? "/GAME/IMAGES/" + imageSet.substr(5)
+                                                                               : "/LEVEL" + ToStr(levelNumber) + "/IMAGES/" + imageSet.substr(6);
+                        std::replace(dir.begin() + 1, dir.end(), '_', '/');
+                        pPath->LinkEndChild(new TiXmlText((dir + "/*.PID").c_str()));
                     }
                 }
             }

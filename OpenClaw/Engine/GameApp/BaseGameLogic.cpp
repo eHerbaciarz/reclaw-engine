@@ -1018,7 +1018,8 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         else
         {
             LOG_ERROR(std::string("Could not create actor ") + (pActorType ? pActorType : "?"));
-            return false;
+            // (a custom level goes on without it, e.g. a warp with no destination)
+            if (!m_pCurrentLevel->IsCustomLevel()) return false;
         }
 
         loadingProgress += actorToPercent;
@@ -2076,7 +2077,7 @@ void BaseGameLogic::CollideableTileCreatedDelegate(IEventDataPtr pEventData)
     if (findIt == m_pCurrentLevel->m_TileCollisionPrototypeMap.end())
     {
         LOG_ERROR("Unknown tile! Id = " + ToStr(tileId));
-        assert(false && "Unknown tile");
+        return;
     }
 
     const TileCollisionPrototype& tileProto = findIt->second;

@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cstdio>
 #include "Converters.h"
+#include "../GameApp/BaseGameLogic.h"
 #include "../Events/Events.h"
 
 void FixupWwdObject(WwdObject* pObj, int levelNumber);
@@ -511,7 +512,12 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
             LOG_ERROR("NOT LOADED: " + actorLogic);
         }
 
-        FAIL("Failed to load level " + ToStr(levelNumber) + " due to unimplemented actor prototypes");
+        // A custom level still starts, without these objects (FAIL quits the game)
+        BaseGameLogic* pLogic = g_pApp->GetGameLogic();
+        if (!(pLogic && pLogic->GetCurrentLevelData() && pLogic->GetCurrentLevelData()->IsCustomLevel()))
+        {
+            FAIL("Failed to load level " + ToStr(levelNumber) + " due to unimplemented actor prototypes");
+        }
     }
 
     root->LinkEndChild(CreateClawActor(wapWwd));
