@@ -247,6 +247,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Opcje → Język: Język interfejsu i Język filmów otwierają listę języków (było przeskakiwanie po kolei) | 20496c79 |
 | [ ] | [wspólne] Jednolity font wszędzie: Sterowanie i Twórcy (były zawsze literami gry z cieniem; teraz zmieniają się z fontem, w Klasycznym bez cienia), dopiski pod listami, krótkie komunikaty, „Pokonaj <boss>”, czas i liczniki, Wczytaj poziom (tytuł i Powrót), „Koniec życia” w pauzie poza polskim | 20496c79 |
 | [ ] | [wspólne] Opcje → Grafika → Font i (w pauzie) Widok otwierają listy zamiast przeskakiwać po kolei; lista fontów zostaje otwarta i od razu pokazuje się w wybranym. Ukryty na razie Poziom trudności też ma listę (dalej ukryty) | 7d070eb1 |
+| [ ] | [wspólne] Opcje → Poziom trudności znowu widoczny, jako lista (Super łatwy, Łatwy, Normalny, Trudny). Obrażenia Clawa ×0,5 / ×0,5 / ×1 / ×1,5; leczenie ×1,5 / ×1,5 / ×1 / ×1; życia na start 9 / 9 / 6 / 3; zdrowie bossów 50 / 75 / 100 / 125 %; Super łatwy bez strzelających pułapek; osobne zapisy | d3aba74a |
 
 ## Windows / macOS [PC]
 
