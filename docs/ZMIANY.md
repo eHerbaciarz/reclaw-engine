@@ -15,6 +15,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Własne poziomy: brakujące obiekty jak w CLAW.EXE – `StopElevator` (winda stoi, dopóki stoi na niej Claw), `CrumblingPegNoRespawn` (półka nie wraca po śmierci), `OneTimeStartSteppingStone`, `BreakPlank` na każdym poziomie | 33394898 |
+| [ ] | [wspólne] Zamykanie gry nie wywala się już czasem na zwalnianiu obrazków | 15164339 |
+| [ ] | [skrypty] custom-levels-test.bat: automatyczny test wszystkich własnych poziomów z folderu CUSTOM (wczytanie, 15 s gry, meta), wyniki w logs\custom-levels\wyniki.csv | 15164339 |
 | [ ] | [wspólne] Własne poziomy: nieznany obiekt, łup, kafel, teleport bez celu, zły kolor tła albo Marrow bez papugi nie zamykają już gry – poziom rusza bez tego jednego elementu (ze 150 poziomów MK działało 100, teraz 148) | 3bcc1373 |
 | [ ] | [wspólne] Własne poziomy: koniec poziomu (mapa / flaga) nie odlatuje już tam, gdzie spada klejnot bossa, i działa z dowolnym obrazkiem (Creep Diving, Fight with Le Rauxe Clones, Ladders); śmierć Clawa w TRC3 i Xmas with Claw nie wywala gry | 3bcc1373 |
 | [ ] | [wspólne] Rząd beczek wybucha jak w CLAW.EXE: każda ma własny zapłon od trafienia (ok. 0,13 s), więc trafiony w środku idzie w obie strony naraz (czekały na siebie w kolejce); w starej i nowej fizyce tak samo. Zastępuje „Beczki detonują falami” | 550ee3c2 |
