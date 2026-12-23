@@ -189,6 +189,34 @@ bool BaseGameLogic::Initialize()
 #endif
 }
 
+// Only reads the saves files of the harder difficulties; a missing or damaged
+// one is skipped.
+bool BaseGameLogic::UnlockFromHarder()
+{
+#ifdef __EMSCRIPTEN__
+    return false;   // the web build has one set of saves
+#else
+    if (!m_pGameSaveMgr->IsSaveSupported() || g_pApp->GetGlobalOptions()->loadAllLevelSaves || getenv("RECLAW_NO_SAVES"))
+    {
+        return false;
+    }
+    bool added = false;
+    for (int d = Difficulty::Get() + 1; d <= Difficulty::Hard; ++d)
+    {
+        const std::string path = g_pApp->GetGameConfig()->userDirectory + Difficulty::SavesFile(g_pApp->GetGameConfig()->savesFile, d);
+        TiXmlDocument doc(path.c_str());
+        if (!doc.LoadFile() || !doc.RootElement()) continue;
+        GameSaveMgr harder;
+        if (harder.Initialize(doc.RootElement()) && m_pGameSaveMgr->UnlockFrom(harder))
+        {
+            LOG_WARNING(std::string("Saves: levels unlocked from difficulty ") + Difficulty::Name(d));
+            added = true;
+        }
+    }
+    return added;
+#endif
+}
+
 // The saves file of the chosen difficulty (Options > Difficulty)
 bool BaseGameLogic::ReloadSaves()
 {
@@ -246,6 +274,10 @@ bool BaseGameLogic::ReloadSaves()
         }
         m_pGameSaveMgr->ResetToNewGame();
         STARTUP_TRACE("saves: new game");
+    }
+
+    if (UnlockFromHarder() || startFresh)
+    {
         TiXmlDocument newSaves;
         newSaves.LinkEndChild(m_pGameSaveMgr->ToXml());
         if (!newSaves.SaveFile(savesFilePath.c_str()))

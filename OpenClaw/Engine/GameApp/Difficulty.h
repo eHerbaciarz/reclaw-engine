@@ -1,9 +1,10 @@
 #ifndef __RECLAW_DIFFICULTY_H__
 #define __RECLAW_DIFFICULTY_H__
 
-// Options > Difficulty. Every difficulty has its own saves file, so progress
-// made on one does not carry over to another (SAVES.XML is the normal one,
-// as before). "difficulty" in port_settings.txt.
+// Options > Difficulty. Every difficulty has its own saves file (SAVES.XML is
+// the normal one, as before). Levels reached on one are unlocked on the easier
+// ones too, never on the harder ones (BaseGameLogic::UnlockFromHarder).
+// "difficulty" in port_settings.txt.
 
 #include <string>
 #include "../Util/PortSettings.h"
@@ -42,10 +43,10 @@ namespace Difficulty
     }
 
     // "SAVES.XML" -> "SAVES_EASY.XML" (normal: unchanged)
-    inline std::string SavesFile(const std::string& base)
+    inline std::string SavesFile(const std::string& base, int d)
     {
         const char* suffix = "";
-        switch (Get())
+        switch (d)
         {
             case SuperEasy: suffix = "_SUPEREASY"; break;
             case Easy: suffix = "_EASY"; break;
@@ -55,6 +56,12 @@ namespace Difficulty
         size_t dot = base.rfind('.');
         if (dot == std::string::npos) return base + suffix;
         return base.substr(0, dot) + suffix + base.substr(dot);
+    }
+
+    // The saves file of the chosen difficulty
+    inline std::string SavesFile(const std::string& base)
+    {
+        return SavesFile(base, Get());
     }
 
     // Damage Claw takes (not falls into death tiles)

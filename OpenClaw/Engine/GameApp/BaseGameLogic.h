@@ -27,6 +27,9 @@ public:
     virtual ~BaseGameLogic();
 
     bool Initialize();
+    // Levels reached on harder difficulties are unlocked on this one too
+    // (not the other way round). Returns true when something was added.
+    bool UnlockFromHarder();
     // Options > Difficulty: load the saves file of the chosen difficulty
     bool ReloadSaves();
 

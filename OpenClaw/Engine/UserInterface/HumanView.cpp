@@ -1836,6 +1836,8 @@ void HumanView::ResetSaveProgressDelegate(IEventDataPtr pEventData)
 
     g_pApp->GetGameLogic()->GetGameSaveMgr()->ResetToNewGame();
 #ifndef __EMSCRIPTEN__
+    // (what a harder difficulty has unlocked stays unlocked, as after a restart)
+    g_pApp->GetGameLogic()->UnlockFromHarder();
     PersistSavesToFile();
 #endif
     CheatCode::Lock();   // the cheats go with the saved games
@@ -1866,6 +1868,8 @@ void HumanView::ResetSaveProgressFromManageSavesDelegate(IEventDataPtr pEventDat
 
     g_pApp->GetGameLogic()->GetGameSaveMgr()->ResetToNewGame();
 #ifndef __EMSCRIPTEN__
+    // (what a harder difficulty has unlocked stays unlocked, as after a restart)
+    g_pApp->GetGameLogic()->UnlockFromHarder();
     PersistSavesToFile();
 #endif
     CheatCode::Lock();   // the cheats go with the saved games
@@ -2144,7 +2148,7 @@ void HumanView::OpenChoice(const std::string& setting)
     {
         title = Lang::Tr("Poziom trudności", "Difficulty");
         prefix = "DIFFICULTY_";
-        note = Lang::Tr("Każdy poziom trudności ma osobne zapisy.", "Each difficulty has its own saved games.");
+        note = Lang::Tr("Postęp liczy się też na łatwiejszych poziomach.", "Progress also counts on the easier ones.");
         add(Difficulty::SuperEasy, Lang::Tr("POZIOM TRUDNOŚCI: SUPER ŁATWY", "DIFFICULTY: SUPER EASY"));
         add(Difficulty::Easy, Lang::Tr("POZIOM TRUDNOŚCI: ŁATWY", "DIFFICULTY: EASY"));
         add(Difficulty::Normal, Lang::Tr("POZIOM TRUDNOŚCI: NORMALNY", "DIFFICULTY: NORMAL"));
