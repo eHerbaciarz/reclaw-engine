@@ -15,6 +15,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Mercat (poziomy 11 i 12) rusza się i atakuje jak w CLAW.EXE: 1–2 s namysłu, potem zawsze trójząb, gdy widzi Clawa, także z bliska; cios tylko zza przeszkody, chodzenie i cztery postawy bez Clawa w pobliżu; trójząb leci 400 px/s (było 525); pociski z pistoletu blokuje w 25 % na 11 i 50 % na 12 (było 15 %) | — (oczekuje na commit) |
+| [ ] | [wspólne] Wróg trafiony w trakcie odskoku ląduje na podłodze, zamiast zawisnąć kilkanaście pikseli nad nią; syrena trafiona w trakcie namysłu zaczyna go od nowa | — (oczekuje na commit) |
+| [ ] | [skrypty] Przejście poziomu 11 dostrojone do nowego Mercata, `l09_start_to_map` do pułapek z CLAW.EXE (ma też plik `.path`). W grze bez zmian | — (oczekuje na commit) |
 | [ ] | [wspólne] Syreny (poziomy 11 i 12) śpiewają jak w CLAW.EXE: cztery nuty co 0,3 s, potem co najmniej 4 s przerwy (śpiewały prawie bez przerwy); widzą Clawa z 500 px i czasem do niego podchodzą, po ziemi chodzą między śpiewami | — (oczekuje na commit) |
 | [ ] | [wspólne] Rzezimieszki (poziomy 3 i 4) jak w CLAW.EXE: chodzą 120 px/s z właściwą animacją, stoją z czterema animacjami, rzucają nożem, gdy tylko widzą Clawa, co 1,5 s (na poziomie 3 co 2 s), nóż leci 400 px/s (było 750) | — (oczekuje na commit) |
 | [ ] | [wspólne] Złodzieje (poziomy 3 i 4) jak w CLAW.EXE: strzała co 1,5 s, 400 px/s (było 750), w miejscu, gdy widzą Clawa, bez niego chodzą i stoją jak w oryginale | — (oczekuje na commit) |

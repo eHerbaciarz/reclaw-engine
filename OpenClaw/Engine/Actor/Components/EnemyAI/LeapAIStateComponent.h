@@ -201,9 +201,10 @@ private:
     // The other enemies on the common class, each with its own LS_HOME:
     // <HomeMode>Guard</HomeMode> (0x49b060), Pirate (0x485fd0), Hook (0x4368d0), Bear (0x40abe0).
     // Pacing and LS_IDLE as the officers'.
-    // <HomeMode>CutThroat</HomeMode> (0x439e60), Thief (0x488ef0), Siren (0x48d460 / 0x48d500)
+    // <HomeMode>CutThroat</HomeMode> (0x439e60), Thief (0x488ef0), Siren (0x48d460 / 0x48d500),
+    // Mercat (0x462b40 / 0x462ba0)
     enum CommonMode { Common_None, Common_Guard, Common_Pirate, Common_Hook, Common_Bear,
-                      Common_CutThroat, Common_Thief, Common_Siren };
+                      Common_CutThroat, Common_Thief, Common_Siren, Common_Mercat };
     CommonMode m_Common = Common_None;
     void CommonHome(int zone, double dx);
     void Wait();                          // stays in LS_HOME, decided again the next frame
@@ -214,6 +215,7 @@ private:
     void CutThroatHome(int zone, double dx);
     void ThiefHome(int zone, double dx);
     void SirenHome(int zone, double dx);
+    void MercatHome(int zone, double dx);
     // LS_SINGING (0x48d640 / 0x48d7b0): 4 notes, one every 300 ms, for as long as her call
     // sounds; again no sooner than 4 s after the last one began
     void UpdateSinging(int msDiff);
