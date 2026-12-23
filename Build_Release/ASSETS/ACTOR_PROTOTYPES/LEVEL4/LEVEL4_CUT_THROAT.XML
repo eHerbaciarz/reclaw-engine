@@ -46,94 +46,43 @@
             <IdleSpeechSoundPlayChance>40</IdleSpeechSoundPlayChance>
         </IdleSpeech>
     </PatrolEnemyAIStateComponent>
-    <MeleeAttackAIStateComponent>
-        <StatePriority>20</StatePriority>
-        <AttackDelay>50</AttackDelay>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike1</Animation>
-                <AttackAnimFrameIdx>2</AttackAnimFrameIdx>
-                <AttackType>0</AttackType>
-                <AttackFxImageSet>NONE</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-30" y="0" />
-                <AttackAreaSize width="110" height="40" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIMeleeSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="160" height="50" />
-                    <Offset x="0" y="0" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0.000000</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-        <AttackSpeech>
-            <AttackSpeechSound>/LEVEL4/SOUNDS/CUTTHROAT/00350012.WAV</AttackSpeechSound>
-            <AttackSpeechSoundPlayChance>30</AttackSpeechSoundPlayChance>
-        </AttackSpeech>
-        <!-- CLAW.EXE 0x439e60: 99 times of 121 the stab, else the thrown knife -->
-        <AttackPause>
-            <OtherAttackChance>22</OtherAttackChance>
-            <Animation>idle</Animation>
-        </AttackPause>
-    </MeleeAttackAIStateComponent>
-    <RangedAttackAIStateComponent>
-        <StatePriority>10</StatePriority>
-        <AttackDelay>250</AttackDelay>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike2</Animation>
-                <ProjectilePrototype>ActorPrototype_Level3_KnifeProjectile</ProjectilePrototype>
-                <AttackSpawnPositionOffset x="-42" y="-30" />
-                <AttackAreaSize width="0" height="0" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIRangedSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="1000" height="50" />
-                    <Offset x="0" y="-30" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0.000000</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-        <AttackSpeech>
-            <AttackSpeechSound>/LEVEL4/SOUNDS/CUTTHROAT/00350013.WAV</AttackSpeechSound>
-            <AttackSpeechSoundPlayChance>30</AttackSpeechSoundPlayChance>
-        </AttackSpeech>
-    </RangedAttackAIStateComponent>
-    <DuckRangedAttackAIStateComponent>
-        <AttackDelay>250</AttackDelay>
-        <StatePriority>5</StatePriority>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike3</Animation>
-                <ProjectilePrototype>ActorPrototype_Level3_KnifeProjectile</ProjectilePrototype>
-                <AttackSpawnPositionOffset x="-42" y="7" />
-                <AttackAreaSize width="0" height="0" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIDuckRangedSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="975" height="20" />
-                    <Offset x="0" y="25" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0.000000</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-    </DuckRangedAttackAIStateComponent>
+    <!-- CLAW.EXE 0x439e60 (docs/DEKOMPILACJA.md) -->
+    <RauxMovesAIStateComponent>
+        <StatePriority>25</StatePriority>
+        <Enabled>true</Enabled>
+        <HomeMode>CutThroat</HomeMode>
+        <NearRange>50</NearRange>
+        <MidRange>75</MidRange>
+        <FarRange>200</FarRange>
+        <Zone1Range>300</Zone1Range>
+        <Zone0Range>400</Zone0Range>
+        <LevelRange>50</LevelRange>
+        <Zone1LevelRange>50</Zone1LevelRange>
+        <PacingSpeed>120</PacingSpeed>
+        <PacingAnimation>walk</PacingAnimation>
+        <PauseAnimation>home</PauseAnimation>
+        <IdleAnimation>stand1</IdleAnimation>
+        <IdleAnimation>stand2</IdleAnimation>
+        <IdleAnimation>stand3</IdleAnimation>
+        <IdleAnimation>stand4</IdleAnimation>
+        <StrikeChance>99</StrikeChance>
+        <StrikeAnimation>strike1</StrikeAnimation>
+        <StrikeFrame>2</StrikeFrame>
+        <Damage>10</Damage>
+        <AttackOffset x="-30" y="0" />
+        <AttackSize width="110" height="40" />
+        <!-- 0x43a020: a knife every 1.5 s, 400 px/s -->
+        <FireCooldownMs>1500</FireCooldownMs>
+        <FireAnimation>strike2</FireAnimation>
+        <FireFrame>6</FireFrame>
+        <DuckFireAnimation>strike3</DuckFireAnimation>
+        <DuckFireFrame>6</DuckFireFrame>
+        <FirePrototype>ActorPrototype_Level3_KnifeProjectile</FirePrototype>
+        <FireOffset x="-65" y="-15" />
+        <DuckFireOffsetY>20</DuckFireOffsetY>
+        <ShootLevelRange>50</ShootLevelRange>
+        <StrikeSpeechSound>/LEVEL4/SOUNDS/CUTTHROAT/00350013.WAV</StrikeSpeechSound>
+        <EdgeSpeechSound>/LEVEL4/SOUNDS/CUTTHROAT/00350003.WAV</EdgeSpeechSound>
+        <EdgeSpeechSound>/LEVEL4/SOUNDS/CUTTHROAT/00350012.WAV</EdgeSpeechSound>
+    </RauxMovesAIStateComponent>
 </Actor>

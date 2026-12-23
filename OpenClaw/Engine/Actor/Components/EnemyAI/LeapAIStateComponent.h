@@ -146,7 +146,7 @@ public:
 private:
     enum Act { Act_Home, Act_Advance, Act_FastAdvance, Act_MoveAhead, Act_MoveBack, Act_Strike, Act_Pause,
                Act_Idle, Act_Jump, Act_JumpBack, Act_Pacing, Act_Fire,
-               Act_Run, Act_Magic, Act_StartHug, Act_Hug };
+               Act_Run, Act_Magic, Act_StartHug, Act_Hug, Act_Sing };
 
     int Zone(double& dx);
     int RawZone(double& dx);   // -2: Claw in none of the rectangles
@@ -201,13 +201,26 @@ private:
     // The other enemies on the common class, each with its own LS_HOME:
     // <HomeMode>Guard</HomeMode> (0x49b060), Pirate (0x485fd0), Hook (0x4368d0), Bear (0x40abe0).
     // Pacing and LS_IDLE as the officers'.
-    enum CommonMode { Common_None, Common_Guard, Common_Pirate, Common_Hook, Common_Bear };
+    // <HomeMode>CutThroat</HomeMode> (0x439e60), Thief (0x488ef0), Siren (0x48d460 / 0x48d500)
+    enum CommonMode { Common_None, Common_Guard, Common_Pirate, Common_Hook, Common_Bear,
+                      Common_CutThroat, Common_Thief, Common_Siren };
     CommonMode m_Common = Common_None;
     void CommonHome(int zone, double dx);
     void Wait();                          // stays in LS_HOME, decided again the next frame
     void CommonStrike(double dx, int cooldownMs, bool closeOne = false);
     bool StrikeReady() const { return m_SinceStrikeMs >= m_StrikeCooldownMs; }
     void UpdateGuardIdle();
+    bool SeesFirst() const { return m_Common == Common_CutThroat || m_Common == Common_Thief; }
+    void CutThroatHome(int zone, double dx);
+    void ThiefHome(int zone, double dx);
+    void SirenHome(int zone, double dx);
+    // LS_SINGING (0x48d640 / 0x48d7b0): 4 notes, one every 300 ms, for as long as her call
+    // sounds; again no sooner than 4 s after the last one began
+    void UpdateSinging(int msDiff);
+    std::string m_SingSound;
+    int m_SingLeftMs = 0, m_SingShots = 0, m_SingShotMs = 0;
+    bool m_bSingOn = false, m_bWaited = false;
+    int m_DodgeChanceFull = 0;
     // LS_JUMPBACK at Claw's blow (0x485d90, 0x49ae30, 0x48d380): chance in %, 30 less after each
     int m_DodgeChance = 0, m_DodgeCooldownMs = 0;
     SoundList m_DodgeSpeech;

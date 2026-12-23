@@ -579,7 +579,10 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
         pElem->Attribute("height", &m_CloseAttackSize.y);
     }
     m_Common = homeMode == "Guard" ? Common_Guard : homeMode == "Pirate" ? Common_Pirate :
-               homeMode == "Hook" ? Common_Hook : homeMode == "Bear" ? Common_Bear : Common_None;
+               homeMode == "Hook" ? Common_Hook : homeMode == "Bear" ? Common_Bear :
+               homeMode == "CutThroat" ? Common_CutThroat : homeMode == "Thief" ? Common_Thief :
+               homeMode == "Siren" ? Common_Siren : Common_None;
+    ParseValueFromXmlElem(&m_SingSound, pData->FirstChildElement("SingSound"));
     ParseValueFromXmlElem(&m_NearLevel, pData->FirstChildElement("NearLevelRange"));
     ParseValueFromXmlElem(&m_StrikeTimeScale, pData->FirstChildElement("StrikeTimeScale"));
     ParseValueFromXmlElem(&m_HugStartSound, pData->FirstChildElement("HugStartSound"));
@@ -588,6 +591,7 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
         if (p->GetText()) m_DodgeSpeech.push_back(p->GetText());
     }
     ParseValueFromXmlElem(&m_DodgeChance, pData->FirstChildElement("DodgeChance"));
+    m_DodgeChanceFull = m_DodgeChance;
     ParseValueFromXmlElem(&m_JumpBackAnim, pData->FirstChildElement("JumpBackAnimation"));
     ParseValueFromXmlElem(&m_HugSound, pData->FirstChildElement("HugSound"));
     m_Officer = homeMode == "Officer" || m_Soldier || m_Common != Common_None;
@@ -1062,8 +1066,113 @@ void RauxMovesAIStateComponent::CommonStrike(double dx, int cooldownMs, bool clo
     m_CloseStrike = false;
 }
 
+// Claw in sight (0x4ce620, 50 px up / down, on the screen) and the knife ready - a throw;
+// within 75 px 99 times of 121 the stab. Farther and out of sight - LS_IDLE.
+void RauxMovesAIStateComponent::CutThroatHome(int zone, double dx)
+{
+    if (zone < 0) { Start(Act_Pause, dx); return; }
+    Face(dx);
+    const bool sees = CanShoot();
+    if (sees && !m_Spoke && !m_StrikeSpeech.empty())
+    {
+        m_Spoke = true;
+        m_pEnemyAIComponent->TryPlaySpeechSound(100, m_StrikeSpeech);
+    }
+    if (sees && m_SinceFireMs >= m_FireCooldownMs) { Start(Act_Fire, dx); return; }
+    const bool close = zone == 3 || zone == 4;
+    if (close && rand() % 121 < m_StrikeChance) { Start(Act_Strike, dx); return; }
+    if (sees) { Wait(); return; }
+    if (close) { BaseHome(zone); return; }
+    if (zone > 4) StartPacing();
+    else StartOfficerIdle(true);
+}
+
+// Claw in sight - an arrow every 1.5 s; else LS_IDLE
+void RauxMovesAIStateComponent::ThiefHome(int zone, double dx)
+{
+    if (zone < 0) { Start(Act_Pause, dx); return; }
+    Face(dx);
+    if (!CanShoot()) { StartOfficerIdle(true); return; }
+    if (m_SinceFireMs >= m_FireCooldownMs) Start(Act_Fire, dx);
+    else Wait();
+}
+
+void RauxMovesAIStateComponent::SirenHome(int zone, double dx)
+{
+    Face(dx);
+    if (!m_bWaited || zone < 0)
+    {
+        // 0x48d460: 1-2 s and perhaps a word before every choice
+        m_bWaited = true;
+        m_Act = Act_Pause;
+        m_TimeLeft = 1000 + rand() % 1001;
+        m_pAnimationComponent->SetFrameTimeScale(1.0f);
+        m_pAnimationComponent->SetAnimation(m_PauseAnim);
+        if (!m_EdgeSpeech.empty()) m_pEnemyAIComponent->TryPlaySpeechSound(50, m_EdgeSpeech);
+        return;
+    }
+    m_bWaited = false;
+    if (zone > 4)
+    {
+        m_DodgeChance = m_DodgeChanceFull;
+        StartPacing();
+        return;
+    }
+    if (rand() % 101 < (zone == 0 ? 50 : zone == 1 ? 25 : 0))
+    {
+        if (!m_StrikeSpeech.empty()) m_pEnemyAIComponent->TryPlaySpeechSound(100, m_StrikeSpeech);
+        Start(Act_Advance, dx);
+        return;
+    }
+    if (m_SinceStrikeMs < 4000) { SirenHome(zone, dx); return; }
+    m_Act = Act_Sing;
+    m_bSingOn = false;
+    m_SingShots = 0;
+    m_pAnimationComponent->SetFrameTimeScale(1.0f);
+    m_pAnimationComponent->SetAnimation(m_StrikeAnim);
+    m_pAnimationComponent->ResetAnimation();
+}
+
+void RauxMovesAIStateComponent::UpdateSinging(int msDiff)
+{
+    if (!m_bSingOn)
+    {
+        std::shared_ptr<Animation> pAnim = m_pAnimationComponent->GetCurrentAnimation();
+        if (!pAnim || pAnim->GetName() != m_StrikeAnim) { Home(); return; }
+        if ((int)pAnim->GetCurrentAnimationFrame()->idx < m_StrikeFrame) return;
+        m_bSingOn = true;
+        m_SinceStrikeMs = 0;
+        m_SingShotMs = 0;
+        m_SingLeftMs = 1700;
+        if (!m_SingSound.empty())
+        {
+            Util::PlaySimpleSound(m_SingSound);
+            const int length = (int)Util::GetSoundDurationMs(m_SingSound);
+            if (length > 0) m_SingLeftMs = length;
+        }
+    }
+    else
+    {
+        m_SingLeftMs -= msDiff;
+        m_SingShotMs -= msDiff;
+    }
+    if (m_SingShots < 4 && m_SingShotMs <= 0 && m_FireProto != ActorPrototype_None)
+    {
+        m_SingShots++;
+        m_SingShotMs = 300;
+        const bool right = m_pRenderComponent->IsMirrored();
+        const Point me = m_pPositionComponent->GetPosition();
+        ActorTemplates::CreateActor_Projectile(m_FireProto, Point(me.x + (right ? -1.0 : 1.0) * m_FireOffset.x, me.y + m_FireOffset.y),
+            right ? Direction_Right : Direction_Left, m_pOwner->GetGUID());
+    }
+    if (m_SingLeftMs <= 0) Home();
+}
+
 void RauxMovesAIStateComponent::CommonHome(int zone, double dx)
 {
+    if (m_Common == Common_CutThroat) { CutThroatHome(zone, dx); return; }
+    if (m_Common == Common_Thief) { ThiefHome(zone, dx); return; }
+    if (m_Common == Common_Siren) { SirenHome(zone, dx); return; }
     if (zone < 0)
     {
         Start(Act_Pause, dx);
@@ -1495,6 +1604,8 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         return;
     }
 
+    if (m_Act != Act_Pause) m_bWaited = false;
+
     // flying: LS_JUMP / LS_JUMPBACK
     if (m_Act == Act_Jump || m_Act == Act_JumpBack)
     {
@@ -1605,6 +1716,20 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             if (m_IdleMs >= 4000 && tick && rand() % 100 < 5) StartPacing();
             return;
         }
+        if (SeesFirst() || m_Common == Common_Siren)
+        {
+            // 0x439d40, 0x450a70. (CLAW.EXE goes to LS_HOME and back every frame while Claw is
+            // in a zone but out of sight; here they just stand)
+            const bool home = SeesFirst() ? CanShoot() || (m_Common == Common_CutThroat && (zone == 3 || zone == 4)) : zone >= 0 && zone <= 4;
+            if (home) { Home(); return; }
+            if (zone > 4 && (m_Common == Common_CutThroat ? m_IdleMs >= 4000 && rand() % 100 < 20 :
+                             m_IdleMs >= 2000 && rand() % 201 == 1))
+            {
+                m_DodgeChance = m_DodgeChanceFull;
+                StartPacing();
+            }
+            return;
+        }
         // (the others go after Claw: at the end of their range they stand a while before trying again)
         if (zone >= (m_Common != Common_None && m_IdleMs < 1000 ? 3 : 0) && zone <= 4) { Home(); return; }
         if (m_IdleMs >= 4000 && rand() % 100 < 20) StartPacing();
@@ -1633,7 +1758,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             m_Dir = -m_Dir;
             m_pRenderComponent->SetMirrored(m_Dir > 0);
         }
-        if (m_Marrow ? CanShoot() : ((zone >= 0 && zone <= 4) || (m_Soldier && CanShoot())))
+        if (m_Marrow || SeesFirst() ? CanShoot() : ((zone >= 0 && zone <= 4) || (m_Soldier && CanShoot())))
         {
             pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
             Home();
@@ -1717,8 +1842,14 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         Home();
         return;
     }
+    if (m_Act == Act_Sing)
+    {
+        UpdateSinging((int)msDiff);
+        return;
+    }
     if (m_Act == Act_Pause)
     {
+        if (m_Common == Common_Siren) Face(dx);
         if (m_TimeLeft <= 0) Home();
         return;
     }
