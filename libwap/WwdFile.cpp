@@ -359,18 +359,35 @@ WapWwd* WAP_TryWwdLoadFromImpl(char* data, uint32_t length)
     const char* compressedMainBlock = data + wapWwd->properties.planesOffset;
     size_t compressedMainBlockSize = length - wapWwd->properties.planesOffset;
 
+    // A cut or foreign file: not a level
+    if (wapWwd->properties.planesOffset > length || wapWwd->properties.mainBlockLength > 256u * 1024u * 1024u)
+    {
+        delete wapWwd;
+        return NULL;
+    }
+
     // Uncompressed WWD file payload info
     std::vector<char> decompressedMainBlockVector(wapWwd->properties.planesOffset + wapWwd->properties.mainBlockLength);
     memcpy(decompressedMainBlockVector.data(), data, wapWwd->properties.planesOffset);
     char* decompressedMainBlock = decompressedMainBlockVector.data() + wapWwd->properties.planesOffset;
 
-    // Inflate compressed WWD file payload
-    // (uLong has 64 bits on Linux, macOS and Switch: a pointer to the 32-bit field took
-    // the checksum behind it as part of the length)
-    uLong mainBlockLength = wapWwd->properties.mainBlockLength;
-    int32_t ret = uncompress((Bytef*)decompressedMainBlock, &mainBlockLength,
-        (Bytef*)compressedMainBlock, compressedMainBlockSize);
-    wapWwd->properties.mainBlockLength = (uint32_t)mainBlockLength;
+    // Inflate compressed WWD file payload. Without the header's flag 2 the payload is
+    // stored as it is (CLAW.EXE 0x4cbea0 takes both kinds)
+    int32_t ret = Z_OK;
+    if (wapWwd->properties.flags & 2)
+    {
+        // (uLong has 64 bits on Linux, macOS and Switch: a pointer to the 32-bit field
+        // took the checksum behind it as part of the length)
+        uLong mainBlockLength = wapWwd->properties.mainBlockLength;
+        ret = uncompress((Bytef*)decompressedMainBlock, &mainBlockLength,
+            (Bytef*)compressedMainBlock, compressedMainBlockSize);
+        wapWwd->properties.mainBlockLength = (uint32_t)mainBlockLength;
+    }
+    else
+    {
+        memcpy(decompressedMainBlock, compressedMainBlock,
+            std::min(compressedMainBlockSize, (size_t)wapWwd->properties.mainBlockLength));
+    }
     // Check if inflation succeeded, if not, free allocated resources and return NULL
     if (ret != Z_OK)
     {

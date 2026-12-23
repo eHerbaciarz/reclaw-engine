@@ -93,7 +93,7 @@ namespace ActorTemplates
         { PickupType_Max,                       NULL },
     };
 
-    PickupType StringToEnum_ImageSetToPickupType(const std::string& pickupImageSet)
+    static const std::map<std::string, PickupType>& ImageSetToPickupTypeMap()
     {
         static const std::map<std::string, PickupType> s_ImageSetToPickupTypeMap =
         {
@@ -128,7 +128,7 @@ namespace ActorTemplates
             { "GAME_HEALTH_POTION2", PickupType_Health_15 },
             { "GAME_MAGIC_GLOW", PickupType_Ammo_Magic_5 },
             { "GAME_MAGIC_STARGLOW", PickupType_Ammo_Magic_10 },
-            { "GAME_MAGIC_MAGICCLAW", PickupType_Ammo_Magic_25 },
+            { "GAME_MAGICCLAW", PickupType_Ammo_Magic_25 },
             { "GAME_MAPPIECE", PickupType_Mappiece },
             { "GAME_WARP", PickupType_Warp },
             { "GAME_VERTWARP", PickupType_Warp },
@@ -160,12 +160,23 @@ namespace ActorTemplates
             { "GAME_POWERUPS_ICESWORD", PickupType_Powerup_FrostSword },
             { "GAME_BOSSWARP", PickupType_BossWarp },
         };
+        return s_ImageSetToPickupTypeMap;
+    }
 
-        auto findIt = s_ImageSetToPickupTypeMap.find(pickupImageSet);
-        if (findIt == s_ImageSetToPickupTypeMap.end())
+    bool IsKnownPickupImageSet(const std::string& pickupImageSet)
+    {
+        // (GAME_HEALTH_BREADWATER is ReClaw's own name for the crates' food)
+        return pickupImageSet != "GAME_HEALTH_BREADWATER" && ImageSetToPickupTypeMap().count(pickupImageSet) > 0;
+    }
+
+    PickupType StringToEnum_ImageSetToPickupType(const std::string& pickupImageSet)
+    {
+        auto findIt = ImageSetToPickupTypeMap().find(pickupImageSet);
+        if (findIt == ImageSetToPickupTypeMap().end())
         {
             LOG_ERROR("Could not find requested enum. Offending key: " + pickupImageSet);
             assert(false);
+            return PickupType_Default;
         }
 
         return findIt->second;
@@ -205,7 +216,7 @@ namespace ActorTemplates
             { PickupType_Health_15,                 "GAME_HEALTH_POTION2" },
             { PickupType_Ammo_Magic_5,              "GAME_MAGIC_GLOW" },
             { PickupType_Ammo_Magic_10,             "GAME_MAGIC_STARGLOW" },
-            { PickupType_Ammo_Magic_25,             "GAME_MAGIC_MAGICCLAW" },
+            { PickupType_Ammo_Magic_25,             "GAME_MAGICCLAW" },
             { PickupType_Mappiece,                  "GAME_MAPPIECE" },
             { PickupType_Warp,                      "GAME_WARP" },
             { PickupType_Treasure_Coins,            "GAME_TREASURE_COINS" },
@@ -412,7 +423,7 @@ namespace ActorTemplates
         else if (imageSet == "GAME_AMMO_DEATHBAG") return std::make_pair("Pistol", 25);
         else if (imageSet == "GAME_MAGIC_GLOW") return std::make_pair("Magic", 5);
         else if (imageSet == "GAME_MAGIC_STARGLOW") return std::make_pair("Magic", 10);
-        else if (imageSet == "GAME_MAGIC_MAGICCLAW") return std::make_pair("Magic", 25);
+        else if (imageSet == "GAME_MAGICCLAW") return std::make_pair("Magic", 35);    // CLAW.EXE 0x4735d0
         else if (imageSet == "GAME_DYNAMITE") return std::make_pair("Dynamite", 5);
         else
         {

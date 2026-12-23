@@ -15,6 +15,13 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Własne poziomy: jedzenie i inne przedmioty z obrazkiem spoza zwykłej gry (ryba, winogrona, grzyb, mleko…) działają jak w CLAW.EXE: jedzenie leczy do 100, skarb daje 100 punktów (ReClaw brał przypadkowy przedmiot); 122 z 623 poziomów paczki | — (oczekuje na commit) |
+| [ ] | [wspólne] Własne poziomy: `GAME_MAGICCLAW` daje 35 magii (jak w CLAW.EXE), jest widoczny i podnosi się; klejnot poziomu (`LEVEL_GEM`) kończy poziom jak mapa | — (oczekuje na commit) |
+| [ ] | [wspólne] Własne poziomy: obiekty ukryte przez autora mapy (kołki, dmuchawy, kamienie, taśmy) są niewidoczne, a odbite i odwrócone – odbite i odwrócone; kołki, kamienie i posągi mają obrazek z mapy, a nie z pożyczonego poziomu | — (oczekuje na commit) |
+| [ ] | [wspólne] Własne poziomy: spadające stalaktyty (`Stalactite`) na każdym poziomie, z obrazkiem z mapy (43 poziomy); do tego `GooBubble`, `StandardElevator`, `SlidingElevator`, `GoldPowerup`, `CoinPowerup`, `SuperPowerup`, `EndLevelGem` | — (oczekuje na commit) |
+| [ ] | [wspólne] Własne poziomy: ozdoby, których obrazki nie zaczynają się od numeru 1 (chwasty i druga pochodnia poziomu 4, czaszka poziomu 1), są widoczne | — (oczekuje na commit) |
+| [ ] | [wspólne] Własne poziomy: uszkodzony plik .WWD daje komunikat i powrót do menu, zamiast zamykać grę; działają też pliki .WWD bez kompresji | — (oczekuje na commit) |
+| [ ] | [wspólne] Poziom 13: wodospady płyną (`AniCycleNormal` to w CLAW.EXE ta sama animacja co `AniCycle`; w ReClaw stały) | — (oczekuje na commit) |
 | [ ] | [wspólne] Zasięg zbierania jak w CLAW.EXE: skarby, teleporty, wzmocnienia i życia zbiera się z większej odległości (pole o 6 px szersze z każdej strony, 10 px w górę, 2 w dół; Claw sięga 45 px nad środek, było ok. 20); zdrowie, amunicja, magia i kawałek mapy – sama grafika, ale też z większym zasięgiem Clawa. Np. monety nad słupami na poziomie 1 (z kocimiętką) były nie do zdobycia, a teleport z ukrytego pokoju wymagał rozbiegu | 2f7fef74 |
 | [ ] | [skrypty] Przejście poziomu 1 ze **wszystkimi** skarbami za jednym razem: 437 z 437 leżących i 181 z 181 ze skrzyń i wrogów, do kawałka mapy (`tests/treasure/l01_la_roca`, bez teleportów, z pomocą nieśmiertelności); `find_route.py` zna skrzynie, wrogów, kocimiętkę i kolejność podaną z ręki. Test fizyki 36 (zasięg zbierania) | 2f7fef74 |
 | [ ] | [skrypty] Trasy 3, 8, 10, 13 (obie) i 14 (Tygrysy) dostrojone do nowego zasięgu zbierania (teleport do bossa łapie Clawa trochę wcześniej); `routes.py find --boss`: szuka samej walki od podanego kroku; nowe liczby skarbów w trasach 2–6 (poziom 5: komplet 352 z 352). W grze bez zmian | 6cea12f4 |
@@ -35,8 +42,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Rzut zaczyna się znad głowy Clawa, a nie 35 px przed nim – krótki rzut spada ok. 50 px bliżej | 550ee3c2 |
 | [ ] | [skrypty] Przejście poziomu 4 (l04) dostrojone: inny losowy cios w walce z Katherine; testy fizyki 34 i 35 (rząd beczek, rzut oficerem). W grze bez zmian | 550ee3c2 |
 | [ ] | [wspólne] Zdrowie oficerów i żołnierzy z CLAW.EXE (×2): poziom 1 – 6 (było 10), poziom 2 – 14 (było 20); miecz i pistolet zabijają tyloma trafieniami co wcześniej | 550ee3c2 |
-| [ ] | [wspólne] Cios mieczem w przycisk armaty Gabriela nie przepada: gra czasem brała nowy cios za poprzedni (pamiętała go po adresie w pamięci) i go ignorowała; to samo dotyczyło innych obszarów, które reagują na znikające obiekty | — (oczekuje na commit) |
-| [ ] | [wspólne] Wczytywanie plików XML z ASSETS.ZIP nie czyta już pamięci za końcem pliku | — (oczekuje na commit) |
+| [ ] | [wspólne] Cios mieczem w przycisk armaty Gabriela nie przepada: gra czasem brała nowy cios za poprzedni (pamiętała go po adresie w pamięci) i go ignorowała; to samo dotyczyło innych obszarów, które reagują na znikające obiekty | 1f1958d9 |
+| [ ] | [wspólne] Wczytywanie plików XML z ASSETS.ZIP nie czyta już pamięci za końcem pliku | 1f1958d9 |
 | [ ] | [wspólne] Mercat (poziomy 11 i 12) rusza się i atakuje jak w CLAW.EXE: 1–2 s namysłu, potem zawsze trójząb, gdy widzi Clawa, także z bliska; cios tylko zza przeszkody, chodzenie i cztery postawy bez Clawa w pobliżu; trójząb leci 400 px/s (było 525); pociski z pistoletu blokuje w 25 % na 11 i 50 % na 12 (było 15 %) | 987bf745 |
 | [ ] | [wspólne] Wróg trafiony w trakcie odskoku ląduje na podłodze, zamiast zawisnąć kilkanaście pikseli nad nią; syrena trafiona w trakcie namysłu zaczyna go od nowa | 987bf745 |
 | [ ] | [skrypty] Przejście poziomu 11 dostrojone do nowego Mercata, `l09_start_to_map` do pułapek z CLAW.EXE (ma też plik `.path`). W grze bez zmian | 987bf745 |

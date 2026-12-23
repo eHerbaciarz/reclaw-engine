@@ -165,6 +165,27 @@ stojącego ok. 20–45 px od niego, sam zginął od swojego rzutu; w ReClaw tego
 Opary (`GooVent` 0x449de0) i dmuchawa (`GroundBlower` 0x44a8d0, skok 450) sprawdzone – bez zmian.
 Klatki .ANI na ekranie trwają do pełnej 1/60 s: 60 → 67 ms, 70 i 80 → 83 ms.
 
+## Własne poziomy
+
+- Poziom bazowy (0x4387d0, 0x4ce150): pierwsza liczba w nazwie poziomu z nagłówka WWD (offset 16). ReClaw bierze go
+  ze ścieżki grafik; w 623 poziomach paczki MK oba sposoby dają to samo.
+- Plik (0x4cbea0): flaga 2 nagłówka = spakowany; bez niej dane są wprost. Zły plik: komunikat i powrót do menu.
+- Start (0x416dd0): 100 zdrowia, 10 kul, 5 magii, 3 dynamity.
+- Przedmioty (tabela 0x4735d0, obrazek → wartość, rodzaj, dźwięk): **co się dzieje, zależy od logiki obiektu**
+  (`HealthPowerup` 0x10000, `TreasurePowerup` 0x40000, `MagicPowerup` 0x100000, `AmmoPowerup` 0x800000,
+  `SpecialPowerup` 0x100), a **ile – od obrazka**. Obrazka nie ma w tabeli: zawsze 100 (0x41e210), czyli jedzenie
+  spoza tabeli leczy do pełna. `GAME_MAGICCLAW` = 35. `LEVEL_GEM` jest w tabeli na poziomach parzystych i 13,
+  na pozostałych jest tam `GAME_MAPPIECE`; oba kończą poziom.
+- `EndOfLevelPowerup` (0x471d90) kończy poziom z dowolnym obrazkiem.
+- `DoNothing` bez numeru obrazka: pierwszy w folderze (FRONTPLANT.PID ma numer 0, TORCH2 zaczyna się od 2).
+- `AniCycle` i `AniCycleNormal` to jedna funkcja (0x494e60); `GoldPowerup` i `GlitterlessPowerup` też (0x471ce0).
+- `GooBubble` (0x4637b0): animowana ozdoba, domyślnie Z 8000. `SlidingElevator` (0x4a0f30): kołek, tak samo długo
+  wysunięty jak schowany (speedX, domyślnie 2000 ms). `StandardElevator` (0x4a05c0): winda w obie strony.
+- `Stalactite` (0x491f40): obrazek LEVEL_PROJECTILES_STALACTITE, a gdy poziom go nie ma – własny obrazek obiektu;
+  autorzy map zrzucają tak beczki, skrzynie i klejnoty.
+- Niezrobione: `CustomLogic` (skrypty Lua CrazyHooka, 39 poziomów), `BackgroundLogic`, części walki z
+  Aquatisem poza poziomem 12.
+
 ## Adresy wszystkich logik obiektów
 
 - `AmbientPosSound` 0x402e30, `AmbientSound` 0x402cd0, `AmmoPowerup` 0x472cb0, `AmuletGemLogic` 0x40d7c0, `AniCycle` 0x494e60, `AniCycleNormal` 0x494e60

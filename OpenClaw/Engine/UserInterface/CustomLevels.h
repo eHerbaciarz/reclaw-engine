@@ -30,6 +30,9 @@ namespace CustomLevels
 
     std::vector<Entry> List();
 
+    // The whole file can be read as a level (List only looks at its header)
+    bool IsReadable(const std::string& path);
+
     // Returns true and fills `out` when the player picked a level.
     bool Pick(SDL_Renderer* pRenderer, Entry& out);
 }

@@ -217,6 +217,8 @@ namespace ActorTemplates
 
     std::string GetSoundPathFromClawPath(const std::string& sound);
 
+    // The picture is in CLAW.EXE's table of items (0x4735d0)
+    bool IsKnownPickupImageSet(const std::string& pickupImageSet);
     PickupType StringToEnum_ImageSetToPickupType(const std::string& pickupImageSet);
     std::string EnumToString_PickupTypeToImageSet(PickupType pickupType);
 };

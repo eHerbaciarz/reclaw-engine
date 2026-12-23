@@ -217,6 +217,28 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
                         pZ->LinkEndChild(new TiXmlText(ToStr(actorProperties.z).c_str()));
                     }
                 }
+                // The map's own flags (hidden, mirrored, upside down): custom levels hide pegs,
+                // blowers and belts, and some of the prototypes always show them
+                TiXmlElement* pLook = pActorElem->FirstChildElement("ActorRenderComponent");
+                if (pLook && ClawLevelUtil::IsCustomLevel() && !pActorElem->FirstChildElement("EnemyAIComponent"))
+                {
+                    const struct { int flag; const char* name; const char* value; } looks[] = {
+                        { WAP_OBJECT_DRAW_FLAG_NO_DRAW, "Visible", "false" },
+                        { WAP_OBJECT_DRAW_FLAG_MIRROR, "Mirrored", "true" },
+                        { WAP_OBJECT_DRAW_FLAG_INVERT, "Inverted", "true" } };
+                    for (const auto& look : looks)
+                    {
+                        if (!(actorProperties.drawFlags & look.flag)) { continue; }
+                        TiXmlElement* pElem = pLook->FirstChildElement(look.name);
+                        if (!pElem)
+                        {
+                            pElem = new TiXmlElement(look.name);
+                            pLook->LinkEndChild(pElem);
+                        }
+                        pElem->Clear();
+                        pElem->LinkEndChild(new TiXmlText(look.value));
+                    }
+                }
                 root->LinkEndChild(pActorElem);
             }
             else

@@ -1938,6 +1938,16 @@ void HumanView::StartCustomLevel(const CustomLevels::Entry& level)
     LOG_WARNING("Loading custom level " + level.path + " (assets of level " + ToStr(level.baseLevel) +
                 ", start " + ToStr(level.startX) + "," + ToStr(level.startY) + ")");
 
+    // CLAW.EXE says "The custom level file is invalid" and stays in the menu
+    if (!CustomLevels::IsReadable(level.path))
+    {
+        LOG_ERROR("Custom level file is invalid: " + level.path);
+        RaceUi::ShowMessage(g_pApp->GetRenderer(), level.fileName,
+            { Lang::Tr("Plik tego poziomu jest uszkodzony", "This level's file is damaged"),
+              Lang::Tr("i nie da się go wczytać.", "and cannot be loaded.") });
+        return;
+    }
+
     FadeOutMenu(500);
     m_ScreenElements.clear();
     m_pMenu.reset();

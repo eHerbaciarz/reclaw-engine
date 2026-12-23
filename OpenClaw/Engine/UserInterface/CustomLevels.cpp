@@ -16,6 +16,8 @@
 #include <cstdio>
 #include <cstring>
 #include <dirent.h>
+#include <fstream>
+#include <iterator>
 #include <sys/stat.h>
 
 #include <libwap.h>
@@ -306,6 +308,22 @@ namespace CustomLevels
         }
         std::sort(out.begin(), out.end(), [](const Entry& a, const Entry& b) { return ToLower(a.fileName) < ToLower(b.fileName); });
         return out;
+    }
+
+    bool IsReadable(const std::string& path)
+    {
+        std::ifstream file(path, std::ios::binary);
+        std::vector<char> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        if (data.empty()) return false;
+        WapWwd* pWwd = WAP_WwdLoadFromData(data.data(), (uint32_t)data.size());
+        if (!pWwd) return false;
+        bool hasMainPlane = false;
+        for (uint32_t i = 0; i < pWwd->planesCount; ++i)
+        {
+            if (pWwd->planes[i].properties.flags & WAP_PLANE_FLAG_MAIN_PLANE) hasMainPlane = true;
+        }
+        WAP_WwdDestroy(pWwd);
+        return hasMainPlane;
     }
 
     bool Pick(SDL_Renderer* r, Entry& out)
@@ -608,6 +626,7 @@ namespace CustomLevels
 {
     void SetSearchRoots(const std::vector<std::string>&) { }
     std::vector<Entry> List() { return {}; }
+    bool IsReadable(const std::string&) { return false; }
     bool Pick(SDL_Renderer*, Entry&) { return false; }
 }
 

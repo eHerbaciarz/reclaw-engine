@@ -6,6 +6,7 @@
 #include "../SharedDefines.h"
 #include "../Actor/ActorTemplates.h"
 #include "../GameApp/BaseGameApp.h"
+#include "../Resource/ResourceCache.h"
 #include "ClawLevelUtil.h"
 
 //
@@ -118,7 +119,8 @@ inline TiXmlElement* CreateCycleAnimation(int animFrameTime)
 
 inline TiXmlElement* EyeCandyToXml(WwdObject* pWwdObject)
 {
-    if (std::string(pWwdObject->logic).find("Ani") != std::string::npos)
+    if (std::string(pWwdObject->logic).find("Ani") != std::string::npos ||
+        std::string(pWwdObject->logic) == "GooBubble")
     {
         // CLAW.EXE (0x4638b0, 0x463820, 0x494e60): animated decorations
         // (candles, torches...) cycle GAME_CYCLE100 - 100 ms a frame
@@ -171,6 +173,48 @@ inline ElevatorStepDef GetElevatorStepDef(int moveType, int value)
     return def; 
 }
 
+// The number in a picture's file name, as CLAW.EXE reads it: FRAME012 -> 12, 3.PID -> 3,
+// FRONTPLANT.PID -> 0
+inline int WwdPictureNumber(const std::string& file)
+{
+    size_t start = file.find_last_of('/');
+    start = start == std::string::npos ? 0 : start + 1;
+    size_t digit = file.find_first_of("0123456789", start);
+    return digit == std::string::npos ? 0 : std::atoi(file.c_str() + digit);
+}
+
+// The first picture of a folder ("" = the folder has none)
+inline std::string WwdFirstPicture(const std::string& folderPattern)
+{
+    std::string first;
+    for (const std::string& file : g_pApp->GetResourceCache()->Match(folderPattern))
+    {
+        if (first.empty() || WwdPictureNumber(file) < WwdPictureNumber(first)) { first = file; }
+    }
+    std::transform(first.begin(), first.end(), first.begin(), (int(*)(int)) std::toupper);   // (as the paths made here)
+    return first;
+}
+
+// Custom levels: an object borrowed from another level (or one this level has with
+// a different picture) is drawn with the picture the map gives it. CLAW.EXE turns
+// pegs and stepping stones solid at the middle picture (0x4a26d0: (first + last) / 2).
+inline void WwdUseOwnPicture(TiXmlElement* pActorElem, const std::string& ownPictures, const char* toggleComponent)
+{
+    TiXmlElement* pRender = pActorElem ? pActorElem->FirstChildElement("ActorRenderComponent") : NULL;
+    TiXmlElement* pPath = pRender ? pRender->FirstChildElement("ImagePath") : NULL;
+    if (!pPath || (pPath->GetText() && ownPictures == pPath->GetText())) return;
+    const size_t count = g_pApp->GetResourceCache()->Match(ownPictures).size();
+    if (count == 0) return;     // (not in the game's files: what the prototype has)
+    pPath->Clear();
+    pPath->LinkEndChild(new TiXmlText(ownPictures.c_str()));
+    if (toggleComponent)
+    {
+        SetTiXmlNodeValue(pActorElem, std::string("Actor.") + toggleComponent + ".ToggleFrameIdx", (int)(count + 1) / 2 - 1);
+        SetTiXmlNode2Attribute(pActorElem, "Actor.PhysicsComponent.CollisionSize", "width", 0, "height", 0);
+        SetTiXmlNode2Attribute(pActorElem, "Actor.PhysicsComponent.PositionOffset", "x", 0, "y", 0);
+    }
+}
+
 inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRootPath, int levelNumber)
 {
     TiXmlElement* pActorElem = new TiXmlElement("Actor");
@@ -178,6 +222,25 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
 
     std::string logic = wwdObject->logic;
     std::string imageSet = wwdObject->imageSet;
+    const bool isCustomLevel = ClawLevelUtil::IsCustomLevel();
+
+    // Object types only custom levels use; each is a twin of one the game's levels have
+    if (isCustomLevel)
+    {
+        if (logic == "StandardElevator") { logic = "Elevator"; }             // 0x4a05c0
+        else if (logic == "GoldPowerup" || logic == "CoinPowerup") { logic = "TreasurePowerup"; }         // 0x471ce0
+        else if (logic == "SlidingElevator")                                      // 0x4a0f30: a peg, as long out as in
+        {
+            logic = "TogglePeg";
+            if (wwdObject->speedX <= 0) { wwdObject->speedX = 2000; }
+            wwdObject->speedY = wwdObject->speedX;
+        }
+        // the level's own gem ends it like the map piece (table 0x4735d0: LEVEL_GEM in
+        // the levels with an even number and 13)
+        else if (logic == "EndLevelGem") { logic = "EndOfLevelPowerup"; }           // 0x43dbf0
+        else if (logic == "SpecialPowerup" && imageSet == "LEVEL_GEM" &&
+                 (levelNumber % 2 == 0 || levelNumber == 13)) { logic = "EndOfLevelPowerup"; }
+    }
 
     // Decoration logics give an object with Z = 0 their own default Z
     // (CLAW.EXE 0x463710 BehindCandy, 0x4636b0 FrontCandy, 0x4638b0 BehindAniCandy,
@@ -187,6 +250,7 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         if (logic == "BehindCandy" || logic == "BehindAniCandy") { wwdObject->z = 990; }
         else if (logic == "FrontCandy" || logic == "FrontAniCandy") { wwdObject->z = 5100; }
         else if (logic == "GooCoverup") { wwdObject->z = 8010; }
+        else if (logic == "GooBubble") { wwdObject->z = 8000; }        // CLAW.EXE 0x4637b0
         else if (logic == "CrumblingPeg") { wwdObject->z = 2000; }     // CLAW.EXE 0x4a155c
     }
 
@@ -257,7 +321,15 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         {
             wwdObject->i = 1;
         }
+        const std::string folderPattern = tmpImageSet;
         tmpImageSet += ToStr(wwdObject->i) + ".PID";
+        // Folders whose pictures do not start at 1 (LEVEL4 FRONTWEEDS/FRONTPLANT.PID,
+        // TORCH2/2.PID): CLAW.EXE takes the first one there is
+        if (isCustomLevel && imageSetValid && g_pApp->GetResourceCache()->Match(tmpImageSet).empty())
+        {
+            const std::string first = WwdFirstPicture(folderPattern);
+            if (!first.empty()) { tmpImageSet = first; }
+        }
     }
 
     // Level 9 and 10 SHOOTERS_PUFFDARTLEFT is screwed (the images are in
@@ -516,16 +588,19 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         if (wwdObject->userRect2.top > 0) { loot.push_back(PickupType(wwdObject->userRect2.top)); }
         if (wwdObject->userRect2.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect2.bottom)); }
 
-        return ActorTemplates::CreateXmlData_LootContainer(
+        TiXmlElement* pStatueElem = ActorTemplates::CreateXmlData_LootContainer(
             ActorPrototype_Level5_LootStatue, 
             Point(wwdObject->x, wwdObject->y), 
             loot, 
             wwdObject->z);
+        if (isCustomLevel) { WwdUseOwnPicture(pStatueElem, tmpImageSet, NULL); }
+        return pStatueElem;
     }
     else if (logic.find("Candy") != std::string::npos ||
-             logic == "AniCycle")
+             logic == "AniCycle" || logic == "GooBubble" ||
+             logic == "AniCycleNormal")     // CLAW.EXE: one function (0x494e60) under both names
     {
-        TiXmlElement* elem = EyeCandyToXml(wwdObject);
+        TiXmlElement* elem = EyeCandyToXml(wwdObject);   // (null for the ones that stand still)
         if (elem)
         {
             pActorElem->LinkEndChild(elem);
@@ -622,9 +697,6 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             return NULL;
         }
 
-        std::string logic = wwdObject->logic;
-        std::string imageSet = wwdObject->imageSet;
-
         TogglePegDef togglePegDef;
 
         uint32 delay = 0;
@@ -696,10 +768,12 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             }
         }
 
-        return ActorTemplates::CreateXmlData_TogglePegActor(
+        TiXmlElement* pPegElem = ActorTemplates::CreateXmlData_TogglePegActor(
             actorProto,
             actorPosition,
             togglePegDef);
+        if (isCustomLevel) { WwdUseOwnPicture(pPegElem, tmpImageSet, "TogglePegAIComponent"); }
+        return pPegElem;
     }
     else if (logic.find("Checkpoint") != std::string::npos)
     {
@@ -862,7 +936,7 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         SAFE_DELETE(pActorElem);
         return ActorTemplates::CreateXmlData_Actor(ActorPrototype_Level8_GabrielButton, actorPosition);
     }
-    else if (logic == "Stalactite" && levelNumber == 12)
+    else if (logic == "Stalactite" && (levelNumber == 12 || isCustomLevel))
     {
         // CLAW.EXE 0x491990: falls when Claw is inside its UserRect1
         SAFE_DELETE(pActorElem);
@@ -877,6 +951,27 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
                     pArea->SetAttribute("top", wwdObject->userRect1.top);
                     pArea->SetAttribute("right", wwdObject->userRect1.right);
                     pArea->SetAttribute("bottom", wwdObject->userRect1.bottom);
+                }
+            }
+            // 0x491f40: LEVEL_PROJECTILES_STALACTITE, or the object's own picture in a level
+            // without it - custom levels drop anything this way (kegs, crates...)
+            if (levelNumber != 12)
+            {
+                const std::string own = "/LEVEL" + ToStr(levelNumber) + "/IMAGES/PROJECTILES/STALACTITE/*";
+                WwdUseOwnPicture(pElem, g_pApp->GetResourceCache()->Match(own).empty() ? tmpImageSet : own, NULL);
+                if (TiXmlElement* pAnim = pElem->FirstChildElement("AnimationComponent"))
+                {
+                    pAnim->Clear();     // (stands on its first picture)
+                    XML_ADD_TEXT_ELEMENT("PauseOnStart", "true", pAnim);
+                    TiXmlElement* pCycle = new TiXmlElement("SpecialAnimation");
+                    XML_ADD_TEXT_ELEMENT("Type", "cycle", pCycle);
+                    XML_ADD_TEXT_ELEMENT("FrameDuration", "100", pCycle);
+                    XML_ADD_TEXT_ELEMENT("HasPositionDelay", "false", pCycle);
+                    pAnim->LinkEndChild(pCycle);
+                }
+                if (TiXmlElement* pFall = pElem->FirstChildElement("FallingStalactiteComponent"))
+                {
+                    XML_ADD_TEXT_ELEMENT("OwnPicture", "true", pFall);
                 }
             }
         }
@@ -918,6 +1013,7 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
              logic == "HealthPowerup" ||
              logic == "BossWarp" ||
              logic == "EndOfLevelPowerup" ||
+             logic == "SuperPowerup" ||
              logic == "MagicPowerup")
     {
         SAFE_DELETE(pActorElem);
@@ -970,6 +1066,38 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
                 }
             }
             return pFlagElem;
+        }
+
+        // A picture CLAW.EXE's table (0x4735d0) does not have: the item keeps it, the logic
+        // decides what it gives and the amount is always 100 - food (fish, grapes, mushroom...)
+        // heals Claw fully, a treasure is 100 points
+        if (isCustomLevel && imageSetValid && !ActorTemplates::IsKnownPickupImageSet(imageSet))
+        {
+            const bool isHealth = logic == "HealthPowerup" || logic == "SuperPowerup";
+            const bool isTreasure = logic == "TreasurePowerup" || logic == "GlitterlessPowerup";
+            const bool isAmmo = logic == "AmmoPowerup" || logic == "MagicPowerup";
+            if ((!isHealth && !isTreasure && !isAmmo) || g_pApp->GetResourceCache()->Match(tmpImageSet).empty())
+            {
+                // SpecialPowerup: a picture nobody can take
+                TiXmlElement* pPlain = new TiXmlElement("Actor");
+                pPlain->SetAttribute("Type", wwdObject->imageSet);
+                INSERT_POSITION_COMPONENT(wwdObject->x, wwdObject->y, pPlain);
+                pPlain->LinkEndChild(CreateActorRenderComponent(tmpImageSet.c_str(), wwdObject->z));
+                return pPlain;
+            }
+            const PickupType like = isHealth ? PickupType_Health_Breadwater : isTreasure ? PickupType_Treasure_Coins :
+                logic == "MagicPowerup" ? PickupType_Ammo_Magic_10 : PickupType_Ammo_Shot;
+            TiXmlElement* pItem = ActorTemplates::CreateXmlData_PickupActor(like, actorPosition, true, paramMap);
+            if (!pItem) { return NULL; }
+            pItem->SetAttribute("Type", wwdObject->imageSet);
+            SetTiXmlNodeValue(pItem, "Actor.ActorRenderComponent.ImagePath", tmpImageSet);
+            if (isHealth) { SetTiXmlNodeValue(pItem, "Actor.HealthPickupComponent.Health", 100); }
+            else if (isTreasure) { SetTiXmlNodeValue(pItem, "Actor.TreasurePickupComponent.ScorePoints", 100); }
+            else if (TiXmlElement* pAmmoComp = pItem->FirstChildElement("AmmoPickupComponent"))
+            {
+                if (TiXmlElement* pAmmo = pAmmoComp->FirstChildElement("Ammo")) { pAmmo->SetAttribute("ammoCount", 99); }
+            }
+            return pItem;
         }
 
         PickupType pickupType = ActorTemplates::StringToEnum_ImageSetToPickupType(wwdObject->imageSet);
@@ -1366,10 +1494,12 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         def.timeOn = 150;
         def.timeOff = 500;
 
-        return ActorTemplates::CreateXmlData_SteppingGround(
+        TiXmlElement* pStoneElem = ActorTemplates::CreateXmlData_SteppingGround(
             actorProto,
             position,
             def);
+        if (isCustomLevel) { WwdUseOwnPicture(pStoneElem, tmpImageSet, "SteppingGroundComponent"); }
+        return pStoneElem;
     }
     else if (logic == "SpringBoard" ||
              logic == "GroundBlower" ||
