@@ -188,7 +188,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
-| [ ] | [wspólne] Menu w trakcie filmu: Start / A / Enter / dotknięcie zatrzymuje film i rozwija małe menu: Pomiń, Język audio (osobne podmenu z językami, jak w menu głównym; film leci dalej od tego samego miejsca w nowym języku), Napisy wł./wył. i – gdy włączone – Język napisów (takie samo podmenu, zmiana od razu widoczna). B = wstecz, Start / dotknięcie obok = wróć do filmu. B / Escape bez menu pomija od razu, jak dotąd | — (oczekuje na commit) |
+| [ ] | [wspólne] Menu w trakcie filmu: Start / A / Enter / dotknięcie zatrzymuje film i rozwija małe menu: Pomiń, Język audio (osobne podmenu z językami, jak w menu głównym; film leci dalej od tego samego miejsca w nowym języku), Napisy wł./wył. i – gdy włączone – Język napisów (takie samo podmenu, zmiana od razu widoczna). B = wstecz, Start / dotknięcie obok = wróć do filmu. B / Escape bez menu pomija od razu, jak dotąd | 1a184238 |
 | [ ] | Zremasterowane filmy na każdej platformie: `movies/movie_XX.mp4` (H.264+AAC), `.avi` (Xvid+MP3, jak w Crazy Hooku), `.mpg` (MPEG-1); FFmpeg w buildach CI (atomowe operacje dla FFmpeg na PS2); na PS2 znów filmy i strona „Odtwórz film” – zbyt ciężkie formaty zablokujemy po testach | 258cca7, 3209276, f7dfde7 |
 | [ ] | PS4: naprawione budowanie (Minimap.cpp, biblioteki Vorbis) | 3209276, f7dfde7 |
 | [ ] | Filmy: przyciski sprawdzane w każdej klatce (na PS2 filmu nie dało się pominąć); PS2/DC: obraz filmu w 16-bitowym formacie renderera zamiast konwersji SDL, spóźnione klatki pomijane, linia w logu o tempie filmu; w logu lista padów; bez smugi na lewej krawędzi filmu | cb484da, e932e27 |
