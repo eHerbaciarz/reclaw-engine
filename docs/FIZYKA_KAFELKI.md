@@ -182,6 +182,8 @@ walczy od nowa. Zapisuje dopiero to, co przeszło od startu w zwykłym przebiegu
 da się dojść, doskoczyć i zejść, i szuka drogi tak samo. Gdy utknie, podaje
 miejsce – pomaga `--via X,Y` albo dalszy ciąg z pliku `--keep` (`--go-on`).
 Potrzebny build na Linuksa bez Box2D (`-DRECLAW_NO_BOX2D=ON`).
+Gra działa wtedy bez dźwięków (`RECLAW_NO_SOUNDS=1`): walki z bossami zaczynają się
+po ich kwestiach, więc z innym CLAW.REZ (bez dźwięków) wychodziłyby inaczej.
 
 ## Nagrywanie przycisków (MK)
 
