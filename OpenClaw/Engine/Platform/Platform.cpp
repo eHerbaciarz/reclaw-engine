@@ -805,7 +805,7 @@ namespace Platform
     {
 #if defined(__SWITCH__) || defined(__3DS__) || defined(__WIIU__) || defined(RECLAW_WII)
         return ButtonLabels::Nintendo;
-#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_PSP) || defined(OPENCLAW_PSCLASSIC)
+#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_PSP) || defined(RECLAW_PS2) || defined(OPENCLAW_PSCLASSIC)
         return ButtonLabels::PlayStation;
 #else
         return ButtonLabels::Xbox;
@@ -832,8 +832,10 @@ namespace Platform
         return "wiiu";
 #elif defined(RECLAW_WII)
         return "wii";
-#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_PSP) || defined(OPENCLAW_PSCLASSIC)
+#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_PSP) || defined(RECLAW_PS2) || defined(OPENCLAW_PSCLASSIC)
         return "playstation";
+#elif defined(RECLAW_DREAMCAST)
+        return "dreamcast";
 #elif defined(OPENCLAW_STEAMDECK)
         return "steamdeck";
 #elif defined(OPENCLAW_PORTMASTER)

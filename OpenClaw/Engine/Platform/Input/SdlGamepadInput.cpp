@@ -216,7 +216,13 @@ namespace
             case SDL_CONTROLLER_BUTTON_DPAD_DOWN:     out = GamepadButton::DPadDown; break;
             case SDL_CONTROLLER_BUTTON_DPAD_LEFT:     out = GamepadButton::DPadLeft; break;
             case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:    out = GamepadButton::DPadRight; break;
+#if defined(RECLAW_WII)
+            // SDL's "guide" is the - button of every Wii controller; the Wii
+            // Remote has no shoulder buttons: - changes the weapon.
+            case SDL_CONTROLLER_BUTTON_GUIDE:         out = GamepadButton::LeftBumper; break;
+#else
             case SDL_CONTROLLER_BUTTON_GUIDE:         out = GamepadButton::Guide; break;
+#endif
             default:
                 return false;
         }
@@ -434,7 +440,14 @@ namespace SdlGamepadInput
                     out = AppEvent();
                     out.type = nowDown ? AppEventType::GamepadButtonDown : AppEventType::GamepadButtonUp;
                     out.gamepadButton.gamepadIndex = c.playerIndex;
+#if defined(RECLAW_DREAMCAST)
+                    // The Dreamcast pad has no shoulder buttons and no Select
+                    // (and there are no save states): L changes the weapon,
+                    // R shows the level map.
+                    out.gamepadButton.button = isLeft ? GamepadButton::LeftBumper : GamepadButton::Back;
+#else
                     out.gamepadButton.button = isLeft ? GamepadButton::LeftTrigger : GamepadButton::RightTrigger;
+#endif
                     out.gamepadButton.value = nowDown ? value : 0.0f;
                     hasEvent = true;
                     return true;
