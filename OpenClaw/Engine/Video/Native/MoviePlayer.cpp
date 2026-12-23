@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <cstring>
 #include <dirent.h>
+#include <functional>
 #include <map>
 #include <memory>
 #include <sys/stat.h>
@@ -31,11 +32,20 @@ extern "C" {
 #include "../../GameApp/GameLanguages.h"
 #include "../../UserInterface/Lang.h"
 #include "RemasterDecoder.h"
+#include "MovieMenu.h"
 
 namespace
 {
-    enum PlayResult { Played, Skipped, Aborted, Missing };
-    enum SkipKind { None = 0, SkipOne, AbortAll };
+    // Restart: again in another language, from g_Switch.positionMs
+    enum PlayResult { Played, Skipped, Aborted, Missing, Restart };
+    enum SkipKind { None = 0, SkipOne, AbortAll, SwitchLanguage };
+
+    // The language picked in the menu over the movie
+    struct LanguageSwitch
+    {
+        std::string language;
+        Uint32 positionMs = 0;
+    } g_Switch;
 
     struct MovieSource
     {
@@ -275,7 +285,8 @@ namespace
     }
 
     //---------------------------------------------------------------- input
-    // A / Start / Enter / tap: skip this movie. B / Select / Escape: stop the sequence.
+    // Title scroll, the last sounds of a movie: A / Start / Enter / tap = skip,
+    // B / Select / Escape = stop the sequence.
     SkipKind SkipRequested()
     {
         int b = BlockingInput::Poll();
@@ -287,6 +298,45 @@ namespace
     void InitSkipInput() { BlockingInput::Reset(); }
     void FlushInput() { BlockingInput::Flush(); }
     bool AppAlive() { return BlockingInput::AppAlive(); }
+
+    // While a movie plays. A / Start / Enter / tap: the movie stops and the
+    // small menu unrolls (skip, audio language, subtitles). B / Select /
+    // Escape: stops the sequence at once, without the menu.
+    // `start` (the time of the first picture) moves by the time spent there.
+    SkipKind MovieInput(SDL_Renderer* r, int movieChannel, Uint32& start, const std::string& track,
+                        const std::function<void()>& drawPicture)
+    {
+        const int b = BlockingInput::Poll();
+        if (b & (BlockingInput::Back | BlockingInput::Quit)) return AbortAll;
+        if (!(b & (BlockingInput::Accept | BlockingInput::Start))) return None;
+
+        const Uint32 position = SDL_GetTicks() - start;
+        if (movieChannel >= 0) Mix_Pause(movieChannel);
+        const MovieMenu::Result res = MovieMenu::Run(r, drawPicture, track, position);
+        if (res.action == MovieMenu::Abort) return AbortAll;
+        if (res.action == MovieMenu::Skip) return SkipOne;
+        if (!res.audioLanguage.empty())
+        {
+            g_Switch.language = res.audioLanguage;
+            g_Switch.positionMs = position;
+            return SwitchLanguage;
+        }
+        start = SDL_GetTicks() - position;
+        Subtitles::SeekTrack(position);
+        if (movieChannel >= 0) Mix_Resume(movieChannel);
+        return None;
+    }
+
+    PlayResult ResultOf(SkipKind skipped)
+    {
+        switch (skipped)
+        {
+            case AbortAll: return Aborted;
+            case SkipOne: return Skipped;
+            case SwitchLanguage: return Restart;
+            default: return Played;
+        }
+    }
 
     // Texture format for the Smacker pictures. ARGB8888 everywhere, except
     // where the game uses 16-bit pictures (PS2, Dreamcast): there a format the
@@ -329,7 +379,8 @@ namespace
         return SDL_Rect{ 0, 0, w, h };
     }
 
-    PlayResult PlaySource(SDL_Renderer* r, const MovieSource& m, int index)
+    // fromMs: starts there (the movie in another language)
+    PlayResult PlaySource(SDL_Renderer* r, const MovieSource& m, int index, Uint32 fromMs)
     {
         STARTUP_TRACE("movie: open");
         FILE* fp = fopen(m.path.c_str(), "rb");
@@ -409,11 +460,19 @@ namespace
             if (!ctx.stream || !ctx.mutex) hasAudio = false;
         }
 
+        // Sound before fromMs is left out, counted in samples: some of it comes
+        // ahead of its picture.
+        const int sampleBytes = hasAudio ? channels[0] * (depth[0] == 16 ? 2 : 1) : 1;
+        unsigned long skipBytes = hasAudio ? (unsigned long)((double)fromMs * rate[0] / 1000.0) * sampleBytes : 0;
         auto pushAudio = [&]()
         {
             if (!hasAudio) return;
             unsigned long size = smk_get_audio_size(s, 0);
             const unsigned char* data = smk_get_audio(s, 0);
+            const unsigned long cut = std::min(size, skipBytes);
+            skipBytes -= cut;
+            size -= cut;
+            if (data) data += cut;
             if (size && data && SDL_LockMutex(ctx.mutex) == 0)
             {
                 SDL_AudioStreamPut(ctx.stream, data, (int)size);
@@ -421,12 +480,13 @@ namespace
             }
         };
 
-        auto drawFrame = [&]()
+        // The picture and the subtitles, not presented (newPicture: from the decoder)
+        auto drawPicture = [&](bool newPicture)
         {
             if (!tex) return;
             const unsigned char* pal = smk_get_palette(s);
             const unsigned char* src = smk_get_video(s);
-            if (pal && src && pTexFormat)
+            if (newPicture && pal && src && pTexFormat)
             {
                 if (!lutReady || memcmp(lutPalette, pal, sizeof(lutPalette)) != 0)
                 {
@@ -476,6 +536,11 @@ namespace
             const SDL_Rect srcRect = MovieSourceRect((int)w, (int)h);
             SDL_RenderCopy(r, tex, &srcRect, &dst);
             Subtitles::Render(r);
+        };
+        auto drawFrame = [&]()
+        {
+            if (!tex) return;
+            drawPicture(true);
             CrtEffect::BeforePresent(r);
             SDL_RenderPresent(r);
         };
@@ -505,6 +570,15 @@ namespace
         STARTUP_TRACE("movie: first frame");
         char status = smk_first(s);
         pushAudio();
+        // (every picture builds on the one before it: all of them are decoded)
+        unsigned long firstFrame = 0;
+        while (status != SMK_ERROR && firstFrame + 1 < frameCount && (firstFrame + 1) * usf / 1000.0 <= fromMs && AppAlive())
+        {
+            WATCH_FRAME();
+            status = smk_next(s);
+            pushAudio();
+            ++firstFrame;
+        }
 
         if (hasAudio)
         {
@@ -523,9 +597,11 @@ namespace
 
         char trackName[32];
         snprintf(trackName, sizeof(trackName), "movie_%02d", index);
+        Subtitles::StopTrack();   // (nothing left of a spoken line of the game)
         Subtitles::StartTrack(trackName);
+        Subtitles::SeekTrack(fromMs);
 
-        Uint32 start = SDL_GetTicks();
+        Uint32 start = SDL_GetTicks() - fromMs;
         const Sint32 frameMs = (Sint32)(usf / 1000.0) > 0 ? (Sint32)(usf / 1000.0) : 1;
         // A console too slow for every picture skips some (never more than
         // kMaxDropped in a row), so the picture keeps up with the sound.
@@ -534,23 +610,26 @@ namespace
         unsigned long shown = 0, dropped = 0;
         Uint64 decodeTicks = 0, pictureTicks = 0;
         const double perfMs = 1000.0 / (double)SDL_GetPerformanceFrequency();
-        for (unsigned long frame = 0; status != SMK_ERROR; ++frame)
+        // (the menu's picture: the first one may not be on the texture yet)
+        auto input = [&]() { return MovieInput(r, movieChannel, start, trackName, [&]() { drawPicture(shown == 0); }); };
+        for (unsigned long frame = firstFrame; status != SMK_ERROR; ++frame)
         {
-            Uint32 due = start + (Uint32)(frame * usf / 1000.0);
-            while ((Sint32)(SDL_GetTicks() - due) < 0)
+            // (start moves when the movie was paused)
+            auto lateBy = [&]() { return (Sint32)(SDL_GetTicks() - (start + (Uint32)(frame * usf / 1000.0))); };
+            while (lateBy() < 0)
             {
                 if (!AppAlive()) { skipped = AbortAll; break; }
-                skipped = SkipRequested();
+                skipped = input();
                 if (skipped != None) break;
                 SDL_Delay(2);
             }
             if (skipped) break;
             // The buttons once per picture too: when every picture is late
             // the wait above never runs (PS2: the movie could not be skipped)
-            skipped = SkipRequested();
+            skipped = input();
             if (skipped) break;
             WATCH_FRAME();   // (a movie is not a stall)
-            if ((Sint32)(SDL_GetTicks() - due) <= frameMs || droppedInRow >= kMaxDropped)
+            if (lateBy() <= frameMs || droppedInRow >= kMaxDropped)
             {
                 const Uint64 t0 = SDL_GetPerformanceCounter();
                 drawFrame();
@@ -616,7 +695,7 @@ namespace
         SDL_SetRenderTarget(r, pPrevTarget);
         smk_close(s);
         FlushInput();
-        return skipped == AbortAll ? Aborted : (skipped == SkipOne ? Skipped : Played);
+        return ResultOf(skipped);
     }
 
     //---------------------------------------------------------------- remastered movies
@@ -703,7 +782,7 @@ namespace
         }
     }
 
-    PlayResult PlayRemaster(SDL_Renderer* r, const std::string& path, bool isMp4, int index)
+    PlayResult PlayRemaster(SDL_Renderer* r, const std::string& path, bool isMp4, int index, Uint32 fromMs)
     {
         std::unique_ptr<RemasterMovies::Decoder> dec =
             isMp4 ? RemasterMovies::CreateFfmpegDecoder() : RemasterMovies::CreateMpeg1Decoder();
@@ -741,9 +820,16 @@ namespace
             if (!ctx.stream || !ctx.mutex) hasAudio = false;
         }
         const int audioChannels = dec->AudioChannels();
+        // (sound before fromMs is left out)
+        Sint64 skipSamples = (Sint64)fromMs * dec->AudioRate() / 1000;
         RemasterMovies::AudioSink sink = [&](const float* samples, int frames)
         {
             if (!hasAudio || frames <= 0) return;
+            const int cut = (int)std::min<Sint64>(frames, skipSamples);
+            skipSamples -= cut;
+            samples += (size_t)cut * audioChannels;
+            frames -= cut;
+            if (frames <= 0) return;
             if (SDL_LockMutex(ctx.mutex) == 0)
             {
                 SDL_AudioStreamPut(ctx.stream, samples, frames * audioChannels * (int)sizeof(float));
@@ -755,6 +841,11 @@ namespace
         SkipKind skipped = None;
         RemasterMovies::Frame frame;
         bool have = dec->NextFrame(frame, sink);
+        while (have && frame.time * 1000.0 < fromMs && AppAlive())
+        {
+            WATCH_FRAME();
+            have = dec->NextFrame(frame, sink);
+        }
 
         if (hasAudio)
         {
@@ -773,31 +864,52 @@ namespace
 
         char trackName[32];
         snprintf(trackName, sizeof(trackName), "movie_%02d", index);
+        Subtitles::StopTrack();   // (nothing left of a spoken line of the game)
         Subtitles::StartTrack(trackName);
+        Subtitles::SeekTrack(fromMs);
 
-        Uint32 start = SDL_GetTicks();
+        Uint32 start = SDL_GetTicks() - fromMs;
         int late = 0, frames = 0;
         // (for the log: how long decoding and showing a picture take)
         Uint64 decodeTicks = 0, pictureTicks = 0;
         const double perfMs = 1000.0 / (double)SDL_GetPerformanceFrequency();
+        // The picture on the texture and the subtitles, not presented
+        auto drawPicture = [&]()
+        {
+            SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+            SDL_RenderClear(r);
+            if (tex)
+            {
+                int outW = 0, outH = 0;
+                SDL_GetRendererOutputSize(r, &outW, &outH);
+                double scale = std::min((double)outW / texW, (double)outH / texH);
+                SDL_Rect dst = { (int)((outW - texW * scale) / 2), (int)((outH - texH * scale) / 2),
+                                 (int)(texW * scale), (int)(texH * scale) };
+                const SDL_Rect srcRect = MovieSourceRect(texW, texH);
+                SDL_RenderCopy(r, tex, &srcRect, &dst);
+            }
+            Subtitles::Render(r);
+        };
+        auto input = [&]() { return MovieInput(r, movieChannel, start, trackName, drawPicture); };
         while (have)
         {
-            Uint32 due = start + (Uint32)(frame.time * 1000.0);
-            while ((Sint32)(SDL_GetTicks() - due) < 0)
+            // (start moves when the movie was paused)
+            auto lateBy = [&]() { return (Sint32)(SDL_GetTicks() - (start + (Uint32)(frame.time * 1000.0))); };
+            while (lateBy() < 0)
             {
                 if (!AppAlive()) { skipped = AbortAll; break; }
-                skipped = SkipRequested();
+                skipped = input();
                 if (skipped != None) break;
                 SDL_Delay(1);
             }
             if (skipped) break;
             // (buttons once per picture too, also when every picture is late)
-            skipped = SkipRequested();
+            skipped = input();
             if (skipped) break;
             WATCH_FRAME();   // (a movie is not a stall)
             ++frames;
             // Counted for the log: pictures shown more than two frames late.
-            if ((Sint32)(SDL_GetTicks() - due) > 66) ++late;
+            if (lateBy() > 66) ++late;
 
             if (!tex || texW != frame.width || texH != frame.height)
             {
@@ -824,16 +936,7 @@ namespace
                     YuvToArgb(frame, rgb);
                     SDL_UpdateTexture(tex, NULL, rgb.data(), texW * 4);
                 }
-                int outW = 0, outH = 0;
-                SDL_GetRendererOutputSize(r, &outW, &outH);
-                double scale = std::min((double)outW / texW, (double)outH / texH);
-                SDL_Rect dst = { (int)((outW - texW * scale) / 2), (int)((outH - texH * scale) / 2),
-                                 (int)(texW * scale), (int)(texH * scale) };
-                SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
-                SDL_RenderClear(r);
-                const SDL_Rect srcRect = MovieSourceRect(texW, texH);
-                SDL_RenderCopy(r, tex, &srcRect, &dst);
-                Subtitles::Render(r);
+                drawPicture();
                 CrtEffect::BeforePresent(r);
                 SDL_RenderPresent(r);
             }
@@ -894,7 +997,7 @@ namespace
         SDL_RenderPresent(r);
         SDL_SetRenderTarget(r, pPrevTarget);
         FlushInput();
-        return skipped == AbortAll ? Aborted : (skipped == SkipOne ? Skipped : Played);
+        return ResultOf(skipped);
     }
 
     // A movie by index: the remastered file if there is one, else CLAW.FEC.
@@ -907,18 +1010,39 @@ namespace
         ~UnscaledRender() { if (r) SDL_RenderSetScale(r, sx, sy); }
     };
 
-    PlayResult PlayIndex(SDL_Renderer* r, int index)
+    PlayResult PlayFrom(SDL_Renderer* r, int index, Uint32 fromMs)
     {
-        UnscaledRender unscaled(r);
         bool isMp4 = false;
         std::string remaster = RemasterPath(index, &isMp4);
         if (!remaster.empty())
         {
-            PlayResult res = PlayRemaster(r, remaster, isMp4, index);
+            PlayResult res = PlayRemaster(r, remaster, isMp4, index, fromMs);
             if (res != Missing) return res;
         }
         if (index < 0 || index >= (int)g_Movies.size()) return Missing;
-        return PlaySource(r, g_Movies[index], index);
+        return PlaySource(r, g_Movies[index], index, fromMs);
+    }
+
+    PlayResult PlayIndex(SDL_Renderer* r, int index)
+    {
+        UnscaledRender unscaled(r);
+        PlayResult res = PlayFrom(r, index, 0);
+        while (res == Restart)
+        {
+            // Another audio language: its movie from the same moment
+            const LanguageSwitch to = g_Switch;
+            const std::string before = GameLanguages::Choice("movies");
+            MovieMenu::ShowLoading(r);
+            GameLanguages::Set("movies", to.language);
+            BuildIndex();
+            res = PlayFrom(r, index, to.positionMs);
+            if (res != Missing) continue;
+            LOG_WARNING("Movie " + std::to_string(index) + " is missing in language " + to.language);
+            GameLanguages::Set("movies", before);
+            BuildIndex();
+            res = PlayFrom(r, index, to.positionMs);
+        }
+        return res;
     }
 
     int MovieCount()
@@ -926,8 +1050,9 @@ namespace
         return std::max((int)g_Movies.size(), RemasterCount());
     }
 
-    // Plays a list of movies; B / + stops the rest of the list.
-    void PlayList(SDL_Renderer* r, const std::vector<int>& list)
+    // Plays a list of movies; B stops the rest of the list.
+    // (a copy of the list: a change of language reads movies.xml again)
+    void PlayList(SDL_Renderer* r, const std::vector<int> list)
     {
         for (int index : list)
         {

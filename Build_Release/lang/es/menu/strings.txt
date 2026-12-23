@@ -271,7 +271,7 @@ VIEW: NORMAL = Vista: normal
 VIEW: WIDE = Vista: amplia
 VIEW: WIDER = Vista: más amplia
 VIEW: WIDEST = Vista: máxima
-Each difficulty has its own saved games. = Cada dificultad tiene sus propias partidas guardadas.
+Progress also counts on the easier ones. =
 DIFFICULTY: SUPER EASY = Dificultad: súper fácil
 DIFFICULTY: EASY = Dificultad: fácil
 DIFFICULTY: NORMAL = Dificultad: normal
@@ -290,6 +290,12 @@ Loading... = Cargando...
 Battle =
 Duel =
 Race = Carrera
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Idioma del audio
+Skip = Saltar
+Subtitles = Subtítulos
+no file = sin archivo
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = Trucos

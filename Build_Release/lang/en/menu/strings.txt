@@ -271,7 +271,7 @@ VIEW: NORMAL = VIEW: NORMAL
 VIEW: WIDE = VIEW: WIDE
 VIEW: WIDER = VIEW: WIDER
 VIEW: WIDEST = VIEW: WIDEST
-Each difficulty has its own saved games. = Each difficulty has its own saved games.
+Progress also counts on the easier ones. = Progress also counts on the easier ones.
 DIFFICULTY: SUPER EASY = DIFFICULTY: SUPER EASY
 DIFFICULTY: EASY = DIFFICULTY: EASY
 DIFFICULTY: NORMAL = DIFFICULTY: NORMAL
@@ -290,6 +290,12 @@ Loading... = Loading...
 Battle = Battle
 Duel = Duel
 Race = Race
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Audio language
+Skip = Skip
+Subtitles = Subtitles
+no file = no file
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = CHEATS

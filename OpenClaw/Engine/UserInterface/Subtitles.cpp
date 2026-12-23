@@ -371,6 +371,13 @@ namespace Subtitles
         g_Track.clear();
     }
 
+    void SeekTrack(uint32_t ms)
+    {
+        if (g_Track.empty()) return;
+        g_TrackStart = SDL_GetTicks() - ms;
+        g_TrackRunning = true;
+    }
+
     void OnSoundPlayed(const std::string& soundPath)
     {
         if (!IsEnabled() || soundPath.empty()) return;

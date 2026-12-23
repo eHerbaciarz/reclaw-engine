@@ -100,7 +100,7 @@ You lose! = Przegrałeś!
 " wins the round" = " wygrywa rundę"
 Shoot when the gap crosses the gold line = Strzelaj, gdy szczelina mija złotą linię
 "Health " = "Zdrowie "
-"Lives " = "Жизни "
+"Lives " = "Życia "
 Waiting for the opponent... = Czekam na rywala...
 Go! = Start!
 
@@ -271,7 +271,7 @@ VIEW: NORMAL = WIDOK: NORMALNY
 VIEW: WIDE = WIDOK: SZEROKI
 VIEW: WIDER = WIDOK: SZERSZY
 VIEW: WIDEST = WIDOK: NAJSZERSZY
-Each difficulty has its own saved games. = Każdy poziom trudności ma osobne zapisy.
+Progress also counts on the easier ones. = Postęp liczy się też na łatwiejszych poziomach.
 DIFFICULTY: SUPER EASY = POZIOM TRUDNOŚCI: SUPER ŁATWY
 DIFFICULTY: EASY = POZIOM TRUDNOŚCI: ŁATWY
 DIFFICULTY: NORMAL = POZIOM TRUDNOŚCI: NORMALNY
@@ -290,6 +290,12 @@ Loading... = Wczytywanie...
 Battle = Bitwa
 Duel = Pojedynek
 Race = Wyścig
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Język audio
+Skip = Pomiń
+Subtitles = Napisy
+no file = brak pliku
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = KODY

@@ -32,6 +32,8 @@ namespace Subtitles
     // exists). Returns true when a track was started.
     bool StartTrack(const std::string& name);
     void StopTrack();
+    // The running track is at `ms` now (a paused movie, a movie started midway).
+    void SeekTrack(uint32_t ms);
 
     // Called for every sound effect / voice that starts playing.
     void OnSoundPlayed(const std::string& soundPath);

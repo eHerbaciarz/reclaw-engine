@@ -348,7 +348,7 @@ namespace GameLanguages
     // "Rosyjski", "Russian"... in the language of the menus: the end of the
     // Language page's own texts (translated in lang/<code>/menu/strings.txt),
     // so the list is written in one font whatever the letters.
-    static std::string ChoiceName(const std::string& code)
+    std::string ChoiceName(const std::string& code)
     {
         static const char* kTexts[][3] = {
             { "auto", "JĘZYK FILMÓW: JAK GRA", "MOVIE LANGUAGE: AS THE GAME" },

@@ -271,7 +271,7 @@ VIEW: NORMAL = Обзор: обычный
 VIEW: WIDE = Обзор: широкий
 VIEW: WIDER = Обзор: шире
 VIEW: WIDEST = Обзор: максимальный
-Each difficulty has its own saved games. = У каждой сложности свои сохранения.
+Progress also counts on the easier ones. =
 DIFFICULTY: SUPER EASY = Сложность: очень легко
 DIFFICULTY: EASY = Сложность: легко
 DIFFICULTY: NORMAL = Сложность: нормально
@@ -290,6 +290,12 @@ Loading... = Загрузка...
 Battle =
 Duel =
 Race = Гонка
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Язык озвучки
+Skip = Пропустить
+Subtitles = Субтитры
+no file = нет файла
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = Коды
