@@ -322,7 +322,7 @@ public:
   // filter's Refilter tells levels apart by this pointer)
   void SetCurrentPalette(WapPal *palette)
   {
-#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(RECLAW_LOWMEM)
     m_pPalette = palette;
     return;
 #endif

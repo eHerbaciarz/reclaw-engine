@@ -15,7 +15,7 @@
 		<Damage>0</Damage>
 		<ProjectileType>DamageType_SirenProjectile</ProjectileType>
 		<!-- CAN BE MODIFIED IN CODE -->
-		<ProjectileSpeed x="2.50000" y="0.000000" /> 
+		<ProjectileSpeed x="2.66667" y="0.000000" /> 
 		<DestroyAfterAnimLoop>true</DestroyAfterAnimLoop>
 	</ProjectileAIComponent>
 	<PhysicsComponent>

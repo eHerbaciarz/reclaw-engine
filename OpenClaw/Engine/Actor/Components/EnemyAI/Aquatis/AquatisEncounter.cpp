@@ -227,7 +227,12 @@ void AquatisAIStateComponent::SetAct(Act act)
             // 0x405220: idle1 or idle2, a taunt, a second before he may punch
             FaceClaw();
             m_pAnimationComponent->SetAnimation(Util::GetRandomNumber(0, 100) < 50 ? "idle1" : "idle2");
-            Util::PlaySimpleSound(AQ_SOUND_TAUNT[Util::GetRandomNumber(0, 2)]);
+            // (0x4900c0: no new word over the last one)
+            if (m_TauntMs >= 4000)
+            {
+                m_TauntMs = 0;
+                Util::PlaySimpleSound(AQ_SOUND_TAUNT[Util::GetRandomNumber(0, 2)]);
+            }
             break;
         case Act_HighPunch:
             FaceClaw();
@@ -347,7 +352,14 @@ void AquatisAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
     {
         return;
     }
-    if (m_Act == Act_Idle || m_Act == Act_Scared)
+    if (m_Act == Act_Idle)
+    {
+        // 0x405310: idle1 / idle2 over - LS_IDLE anew, with its second of waiting
+        // (idle2 is shorter than that: he never strikes out of it)
+        SetAct(Act_Idle);
+        return;
+    }
+    if (m_Act == Act_Scared)
     {
         return; // timed in VUpdate
     }
@@ -366,6 +378,7 @@ void AquatisAIStateComponent::VUpdate(uint32 msDiff)
     }
 
     m_ActTime += msDiff;
+    m_TauntMs = std::min(m_TauntMs + (int)msDiff, 100000);
     if (m_bFrenzy && m_Act != Act_StalactiteHit)
     {
         m_FrenzyLeft -= msDiff;
@@ -383,15 +396,12 @@ void AquatisAIStateComponent::VUpdate(uint32 msDiff)
 
     if (m_Act == Act_Idle && m_ActTime >= 1000)
     {
-        // 0x405310: Claw on his level - a punch, high or low
+        // 0x405310: Claw in his zones 2-4 (200 px to either side, 40 up / down) - a punch, high or low
         Actor* pClaw = AqClaw();
-        if (pClaw && fabs(pClaw->GetPositionComponent()->GetY() - GetPosition().y) <= 500)
+        if (pClaw && fabs(pClaw->GetPositionComponent()->GetX() - GetPosition().x) < 200 &&
+            fabs(pClaw->GetPositionComponent()->GetY() - GetPosition().y) < 40)
         {
             Punch(Util::GetRandomNumber(0, 1) == 0);
-        }
-        else
-        {
-            SetAct(Act_Idle);
         }
     }
     else if (m_Act == Act_Scared && m_ActTime >= 4000 && m_QuakeLeft <= 0)

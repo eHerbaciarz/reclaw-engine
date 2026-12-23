@@ -693,7 +693,7 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
         delete pImage;
         return NULL;
     }
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     {
         char t[96];
         snprintf(t, sizeof(t), "pcx: %dx%d, %d bit", pSurface->w, pSurface->h, pSurface->format ? pSurface->format->BitsPerPixel : 0);

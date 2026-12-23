@@ -102,6 +102,7 @@ struct b2FixtureDef
 class b2Fixture
 {
 public:
+    unsigned int m_createdSeq = 0;   // order of creation (lists go by it, not by addresses)
     b2Shape::Type GetType() const { return m_shape->GetType(); }
     b2Shape* GetShape() { return m_shape; }
     const b2Shape* GetShape() const { return m_shape; }
@@ -149,6 +150,7 @@ private:
 class b2Body
 {
 public:
+    unsigned int m_createdSeq = 0;   // (as in b2Fixture)
     b2Fixture* CreateFixture(const b2FixtureDef* def);
     b2Fixture* CreateFixture(const b2Shape* shape, float32 density);
     void DestroyFixture(b2Fixture* fixture);

@@ -16,6 +16,7 @@ double g_LogicMsCarry = 0.0;
 #include "../Audio/Audio.h"
 #include "../UserInterface/Lang.h"
 #include "../Platform/Platform.h"
+#include "../Platform/VideoMode.h"
 #include "../UserInterface/SecondScreen.h"
 #include <fstream>
 
@@ -391,7 +392,7 @@ bool BaseGameApp::Initialize(int argc, char **argv) {
   // Menu and UI assets load first, level assets load on-demand
   LOG("Loading critical assets (menu/UI)...");
   ShowStartupProgress(m_pRenderer, 40);
-#if !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(__PSL1GHT__) && !defined(RECLAW_LOWMEM)
   // (PS3, PS2, Dreamcast: the menu's pictures and sounds load when used - all
   // of them up front took ~57 MB on the PS3; the PS2 stopped here)
   STARTUP_TRACE("preload " "/STATES/MENU/*");
@@ -406,7 +407,7 @@ bool BaseGameApp::Initialize(int argc, char **argv) {
 
   // Load custom assets
   ShowStartupProgress(m_pRenderer, 92);
-#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_LOWMEM)
   // (3DS, PS3, PS2: not all 12 MB of ASSETS.ZIP up front - too little memory)
   STARTUP_TRACE("preload " "*");
   m_pResourceMgr->VPreload("*", NULL, CUSTOM_RESOURCE);
@@ -428,7 +429,7 @@ bool BaseGameApp::Initialize(int argc, char **argv) {
     LOG_WARNING("Invalid gameLogicFps value, using default 60 FPS");
     m_fixedTimestep = 1.0 / 60.0;
   }
-#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_LOWMEM)
   // 3DS, PS3, PS2: the game logic (physics, actors) runs 30 times a second - half the
   // work for the same game speed; logic_hz=60 in port_settings.txt for 60.
   {
@@ -624,8 +625,10 @@ void BaseGameApp::StepLoop() {
     // sound) must not pile up a dozen steps that make the next frames slow
     // too (seen on the PS Vita: 15 steps, 3 fps). The game runs a little
     // slower for that moment instead.
-    if (m_accumulator > 3 * m_fixedTimestep) {
-      m_accumulator = 3 * m_fixedTimestep;
+    // (PS2 / Dreamcast at 50 Hz or half frame rate: 4)
+    const int maxSteps = VideoMode::MaxStepsPerFrame(m_pRenderer);
+    if (m_accumulator > maxSteps * m_fixedTimestep) {
+      m_accumulator = maxSteps * m_fixedTimestep;
     }
 
 // Handle all input events
@@ -768,8 +771,9 @@ void BaseGameApp::StepLoop() {
         InputRecorder::Tick();            // <RecordInput>: the player's keys for the tester
         Autoplay::Tick(fixedDeltaMs);     // scripted test runs (desktop, RECLAW_AUTOPLAY)
         WATCH_PHASE("event queue");
-        IEventMgr::Get()->VUpdate(
-            20); // Allow event queue to process for up to 20 ms
+        // Allow event queue to process for up to 20 ms (a scripted test run: to
+        // the end, else a busy computer moved events to the next step)
+        IEventMgr::Get()->VUpdate(Autoplay::Active() ? (unsigned long)IEventMgr::kINFINITE : 20ul);
 #ifdef OPENCLAW_STARTUP_TRACE
         g_PerfEventTicks += SDL_GetPerformanceCounter() - perfEv0;
 #endif
@@ -787,6 +791,11 @@ void BaseGameApp::StepLoop() {
         const int stepState = (int)m_pGame->GetGameState();
 #endif
         WATCH_PHASE("game logic");
+        // Tester ("steprand"): the camera, which enemies and pickups look at, moves
+        // with every logic step, not only with the frames drawn
+        if (Autoplay::StepSeed())
+          if (HumanView* pView = GetHumanView())
+            if (pView->GetCamera() && pView->GetScene()) pView->GetCamera()->SetViewPosition(pView->GetScene().get());
         m_pGame->VOnUpdate(fixedDeltaMs);
 #ifdef OPENCLAW_STARTUP_TRACE
         {
@@ -813,6 +822,13 @@ void BaseGameApp::StepLoop() {
       // previous/current positions by this alpha, so motion stays smooth even when
       // the display refreshes faster than the fixed logic rate.
       m_alpha = m_accumulator / m_fixedTimestep;
+      if (Autoplay::Exploring()) {
+        // Route search: nothing is drawn, only the view follows Claw as drawing
+        // would move it (traps shoot and projectiles vanish by what it shows)
+        if (HumanView *pView = GetHumanView())
+          if (pView->GetCamera()) pView->GetCamera()->SetViewPosition(nullptr);
+        return;
+      }
 #ifdef OPENCLAW_STARTUP_TRACE
       Uint64 perfT1 = SDL_GetPerformanceCounter();
 #endif
@@ -827,6 +843,7 @@ void BaseGameApp::StepLoop() {
         PidResourceLoader::Refilter(&DrawRefilterProgress);
       }
       WATCH_PHASE("drawing");
+      if (!Autoplay::NoDraw())
       for (auto &pGameView : m_pGame->m_GameViews) {
         // PROFILE_CPU("ONLY RENDER");
         pGameView->VOnRender(fixedDeltaMs);
@@ -1308,11 +1325,18 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
 #elif defined(__PSL1GHT__)
     // PS3: ~200 MB for everything (150 MB of cache left no room for the music)
     m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 40u);
-#elif defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#elif defined(RECLAW_LOWMEM)
     // PS2: 32 MB of memory for everything. 2 MB: what the cache counts is
     // now what it holds (sounds, XML; pictures' bytes are freed) - level 1
     // ran out of memory a minute in with 4 MB of it
-    m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 2u);
+#if defined(RECLAW_WII)
+    const unsigned maxCacheMb = 12;   // 24 + 64 MB
+#elif defined(RECLAW_PSP)
+    const unsigned maxCacheMb = 6;    // PSP-2000 and later: 64 MB
+#else
+    const unsigned maxCacheMb = 2;
+#endif
+    m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, maxCacheMb);
 #endif
     ParseValueFromXmlElem(&m_GameOptions.tempDir,
                           assetsElem->FirstChildElement("TempDir"));
@@ -1886,8 +1910,8 @@ void BaseGameApp::SetViewZoom(int percent) {
 // Without vsync a fast PC drew 1000+ frames a second for nothing: wait out
 // the rest of the frame (<MaxFps>, default 60; 0 = no cap). Desktop only.
 static void LimitFrameRate(const GameOptions& options) {
-#if !defined(__EMSCRIPTEN__) && !defined(__SWITCH__) && !defined(__vita__) && !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(_EE) && !defined(__WIIU__) && !defined(_arch_dreamcast) && !defined(__ORBIS__) && !defined(__ANDROID__)
-  if (options.useVerticalSync || options.maxFps <= 0) return;
+#if !defined(__EMSCRIPTEN__) && !defined(__SWITCH__) && !defined(__vita__) && !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(_EE) && !defined(RECLAW_LOWMEM) && !defined(__WIIU__) && !defined(_arch_dreamcast) && !defined(__ORBIS__) && !defined(__ANDROID__)
+  if (options.useVerticalSync || options.maxFps <= 0 || Autoplay::Fast()) return;
   static Uint64 s_Next = 0;
   const Uint64 freq = SDL_GetPerformanceFrequency();
   const Uint64 frame = freq / (Uint64)options.maxFps;
@@ -1906,6 +1930,7 @@ static void LimitFrameRate(const GameOptions& options) {
 
 void BaseGameApp::PresentFrame(bool present) {
   if (present) LimitFrameRate(m_GameOptions);
+  if (present) VideoMode::PaceFrame();   // PS2, Dreamcast: half frame rate
 #if defined(RECLAW_GPU)
   // GPU drawing (3DS, PS3): the game's frame is the screen itself
   if (m_pRenderTarget && m_pRenderTarget == ReclawGpu_GameFrame()) {
@@ -2028,6 +2053,8 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
               std::string(SDL_GetError()));
     return false;
   }
+
+  VideoMode::BeforeWindow();   // PS2, Dreamcast: 50 / 60 Hz / 480p
 
   STARTUP_TRACE("SDL_CreateWindow");
   Uint32 windowFlags = SDL_WINDOW_SHOWN;
@@ -2529,12 +2556,12 @@ bool BaseGameApp::SwitchGameData(const std::string& rezPath) {
   Subtitles::LanguageChanged();
   RaceUi::FreeTextCache();
   SecondScreen::ReloadFonts();   // (3DS bottom screen, Wii U GamePad)
-#if !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(__PSL1GHT__) && !defined(RECLAW_LOWMEM)
   m_pResourceMgr->VPreload("/STATES/MENU/*", NULL, ORIGINAL_RESOURCE);
 #endif
   m_pResourceMgr->VPreload("/GAME/FONTS/*", NULL, ORIGINAL_RESOURCE);
   m_pResourceMgr->VPreload("/GAME/IMAGES/MENU/*", NULL, ORIGINAL_RESOURCE);
-#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_LOWMEM)
   m_pResourceMgr->VPreload("*", NULL, CUSTOM_RESOURCE);
 #endif
   LOG_WARNING("Game data switched in " + ToStr((int)(SDL_GetTicks() - t0)) + " ms (language " + Lang::Code() + ")");
@@ -2611,7 +2638,7 @@ bool BaseGameApp::ReadActorXmlPrototypes(GameOptions &gameOptions) {
     } else {
       // LOG(protoFile + ": " + protoName);
       ActorPrototype actorProto = StringToEnum_ActorPrototype(protoName);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
       // (the XML of all ~190 prototypes would take several MB: the cache
       // counts only the file sizes, not the parsed XML, so it is emptied
       // every few files)
@@ -2644,7 +2671,7 @@ bool BaseGameApp::ReadActorXmlPrototypes(GameOptions &gameOptions) {
     }
   }
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
   m_pResourceMgr->VFlush(CUSTOM_RESOURCE);
   STARTUP_TRACE("  prototypes: " + std::to_string(m_ActorXmlPrototypeFiles.size()) + " files, " + MemStats::Report());
 #endif

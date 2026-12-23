@@ -109,6 +109,8 @@ b2Body::b2Body(const b2BodyDef* bd, b2World* world)
     m_fixedRotation = bd->fixedRotation;
     m_bullet = bd->bullet;
     m_userData = bd->userData;
+    static unsigned int s_createdSeq = 0;
+    m_createdSeq = ++s_createdSeq;
     if (m_type == b2_dynamicBody) { m_mass = 1.0f; m_invMass = 1.0f; }
     else { m_mass = 0.0f; m_invMass = 0.0f; }
     m_I = 0.0f;
@@ -131,6 +133,8 @@ b2Fixture* b2Body::CreateFixture(const b2FixtureDef* def)
 {
     b2Assert(m_world->IsLocked() == false);
     b2Fixture* f = new b2Fixture();
+    static unsigned int s_createdSeq = 0;
+    f->m_createdSeq = ++s_createdSeq;
     f->m_userData = def->userData;
     f->m_friction = def->friction;
     f->m_restitution = def->restitution;
@@ -575,7 +579,7 @@ void b2World::ForCandidates(const b2AABB& aabb, F&& f) const
             m_movingMaxWidth = std::max(m_movingMaxWidth, fat.upperBound.x - fat.lowerBound.x);
         }
         std::sort(m_movingBoxes.begin(), m_movingBoxes.end(), [](const MovingBox& p, const MovingBox& q) {
-            return p.lx != q.lx ? p.lx < q.lx : p.fixture < q.fixture;
+            return p.lx != q.lx ? p.lx < q.lx : p.fixture->m_createdSeq < q.fixture->m_createdSeq;
         });
     }
     const uint32 stamp = ++m_queryStamp;

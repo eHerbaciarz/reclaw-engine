@@ -68,6 +68,7 @@ private:
     int m_IdleTime;
     Act m_Act;
     int m_ActTime;
+    int m_TauntMs = 100000;
     bool m_bFrenzy;
     int m_FrenzyLeft;
     bool m_bNextHigh;

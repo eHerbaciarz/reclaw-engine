@@ -58,6 +58,12 @@ public:
     //void OnStateCanFinish();
     bool EnterBestState(bool canForceEnter);
 
+    // Pause between blows (<AttackPause>), shared by his standing and low blows
+    void SetAttackPause(int ms) { m_AttackPauseMs = ms; }
+    int GetAttackPause() const { return m_AttackPauseMs; }
+    void OnAttackStarted() { m_SinceAttackMs = 0; }
+    int GetTimeSinceAttack() const { return m_SinceAttackMs; }
+
     const SoundList& GetTakeDamageSounds() const { return m_TakeDamageSounds; }
     const SoundList& GetMeleeAttackSounds() const { return m_MeleeAttackSounds; }
     const SoundList& GetRangedAttackSounds() const { return m_RangedAttackSounds; }
@@ -93,6 +99,8 @@ private:
     int m_CorpseKickCooldown = 0;
     bool m_bCorpseGone = false;
     bool m_bPhased = false;
+    int m_AttackPauseMs = 0;
+    int m_SinceAttackMs = 1000000;
 
     enum LiftState { Lift_None, Lift_Carried, Lift_Thrown };
     void UpdateLift(uint32 msDiff);

@@ -216,7 +216,7 @@ bool SDL2MixerSystem::Initialize()
     // as the synth is ready.
     // stb_vorbis allocates its decode scratch buffers with alloca(); the
     // default pthread stack on the Switch is far too small for that.
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // PS2, Dreamcast: no music - the 8 MB soundfont (and decoding it) does
     // not fit next to the game in 32 / 16 MB.
     LOG("Music (soundfont) not loaded on this console");
@@ -910,7 +910,7 @@ void SDL2MixerSystem::RenderMidi(Uint8 *stream, int len)
 // lists what is there. The files come from the player's own CLAW.REZ and
 // stay on his disc (nothing of the game in the repository).
 //=====================================================================================================================
-#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST) && !defined(__SWITCH__) && !defined(__vita__) && \
+#if !defined(RECLAW_LOWMEM) && !defined(__SWITCH__) && !defined(__vita__) && \
     !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__WIIU__) && !defined(__ORBIS__) && !defined(__ANDROID__)
 #include <libwap.h>
 #include <cstdio>

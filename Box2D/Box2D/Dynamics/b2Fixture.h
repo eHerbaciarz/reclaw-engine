@@ -107,6 +107,10 @@ struct b2FixtureProxy
 class b2Fixture
 {
 public:
+	/// ReClaw: the order of creation. Lists of bodies / fixtures go by it, not by the address in
+	/// memory (that gave the same keys another game in another build or on another machine).
+	unsigned int m_createdSeq;
+
 	/// Get the type of the child shape. You can use this to down cast to the concrete shape.
 	/// @return the shape type.
 	b2Shape::Type GetType() const;

@@ -46,7 +46,9 @@
 		<SpinAnimName>spin</SpinAnimName>
 		<ActiveFrameIdx>9</ActiveFrameIdx>
         <DeactivateFrameIdx>0</DeactivateFrameIdx>
-        <TimeOff>500</TimeOff>
+        <!-- CLAW.EXE 0x4640a0, 0x4a2010 -->
+        <TimeOn>1500</TimeOn>
+        <TimeOff>1500</TimeOff>
 		<StartDelay>0</StartDelay>
 	</SawBladeComponent>
 	<DamageAuraComponent>
@@ -54,19 +56,19 @@
 		<IsGroupPulse>false</IsGroupPulse>
 		<ApplyAuraOnEnter>true</ApplyAuraOnEnter>
 		<RemoveActorAfterPulse>false</RemoveActorAfterPulse>
-		<PulseInterval>1000</PulseInterval>
+		<PulseInterval>850</PulseInterval>
 		<ActorFixture>
 			<FixtureType>DamageAura</FixtureType>
 			<CollisionShape>Rectangle</CollisionShape>
 			<IsSensor>true</IsSensor>
-			<Size width="70" height="40" />
-			<Offset x="0" y="-5" />
+			<Size width="67" height="27" />
+			<Offset x="0" y="3" />
 			<CollisionFlag>262144</CollisionFlag>
 			<CollisionMask>1048578</CollisionMask>
 			<Friction>0.000000</Friction>
 			<Density>0.000000</Density>
 			<Restitution>0.000000</Restitution>
 		</ActorFixture>
-		<Damage>5</Damage>
+		<Damage>10</Damage>
 	</DamageAuraComponent>
 </Actor>

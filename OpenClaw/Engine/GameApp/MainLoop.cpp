@@ -176,7 +176,7 @@ static void ShowFatalErrorScreen(const std::vector<std::string>& lines,
 extern "C" void ReclawBootMark(const char* step);
 #endif
 
-#if !defined(__EMSCRIPTEN__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST) && !defined(__SWITCH__) && !defined(__vita__) && \
+#if !defined(__EMSCRIPTEN__) && !defined(RECLAW_LOWMEM) && !defined(__SWITCH__) && !defined(__vita__) && \
     !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__WIIU__) && !defined(__ORBIS__) && !defined(__ANDROID__)
 int ReclawRenderMusic(const std::string& outDir, const std::string& rezPath, const std::string& soundFontPath, int rate);
 #define RECLAW_CAN_RENDER_MUSIC 1

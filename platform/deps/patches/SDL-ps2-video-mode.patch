@@ -1,0 +1,122 @@
+diff --git a/src/render/ps2/SDL_render_ps2.c b/src/render/ps2/SDL_render_ps2.c
+--- a/src/render/ps2/SDL_render_ps2.c
++++ b/src/render/ps2/SDL_render_ps2.c
+@@ -54,9 +54,13 @@
+ 
+ static int vsync_sema_id = 0;
+ 
++/* ReClaw: vertical blanks since the renderer was made (50 / 60 a second) */
++static volatile Uint32 ps2_vblank_count = 0;
++
+ /* PRIVATE METHODS */
+ static int vsync_handler(int reason)
+ {
++    ps2_vblank_count++;
+     iSignalSema(vsync_sema_id);
+ 
+     ExitHandler();
+@@ -798,6 +802,90 @@
+     return 0;
+ }
+ 
++/* ReClaw: the TV picture. All of them show the same 640x448 frame (the same
++   video memory), centred: PAL has black bars above and below it. */
++#define RECLAW_PS2_VIDEO_AUTO 0 /* by the console's region */
++#define RECLAW_PS2_VIDEO_PAL  1 /* 576i, 50 Hz */
++#define RECLAW_PS2_VIDEO_NTSC 2 /* 480i, 60 Hz */
++#define RECLAW_PS2_VIDEO_480P 3 /* progressive, 60 Hz (component cable) */
++
++static void PS2_ApplyVideoMode(GSGLOBAL *gsGlobal, int mode)
++{
++    gsGlobal->Interlace = GS_INTERLACED;
++    gsGlobal->Field = GS_FIELD;
++    switch (mode) {
++    case RECLAW_PS2_VIDEO_PAL:
++        gsGlobal->Mode = GS_MODE_PAL;
++        break;
++    case RECLAW_PS2_VIDEO_480P:
++        gsGlobal->Mode = GS_MODE_DTV_480P;
++        gsGlobal->Interlace = GS_NONINTERLACED;
++        gsGlobal->Field = GS_FRAME;
++        break;
++    case RECLAW_PS2_VIDEO_AUTO:
++        gsGlobal->Mode = gsKit_check_rom();
++        break;
++    default:
++        gsGlobal->Mode = GS_MODE_NTSC;
++        break;
++    }
++    gsGlobal->Width = 640;
++    gsGlobal->Height = 448;
++}
++
++Uint32 SDL_PS2_GetVblankCount(void)
++{
++    return ps2_vblank_count;
++}
++
++/* 1: the picture shown is PAL, 50 Hz (also chosen by the console's region) */
++int SDL_PS2_IsPal(SDL_Renderer *renderer)
++{
++    if (!renderer || !renderer->driverdata || renderer->DestroyRenderer != PS2_DestroyRenderer) {
++        return 0;
++    }
++    return ((PS2_RenderData *)renderer->driverdata)->gsGlobal->Mode == GS_MODE_PAL;
++}
++
++/* Changes the TV picture while the game runs. gsKit_init_screen starts video
++   memory again from nothing: the texture manager too, so that every texture
++   is sent again when it is next drawn (their pixels stay in main memory). */
++int SDL_PS2_SetVideoMode(SDL_Renderer *renderer, int mode)
++{
++    PS2_RenderData *data;
++    GSGLOBAL *gsGlobal;
++
++    if (!renderer || !renderer->driverdata || renderer->DestroyRenderer != PS2_DestroyRenderer) {
++        return SDL_InvalidParamError("renderer");
++    }
++    data = (PS2_RenderData *)renderer->driverdata;
++    gsGlobal = data->gsGlobal;
++
++    /* What is queued still uses the old textures' places: drawn first */
++    SDL_RenderFlush(renderer);
++    gsKit_queue_exec(gsGlobal);
++    gsKit_finish();
++    PS2_FreeDeferred();
++    gsKit_vsync_wait();
++
++    PS2_ApplyVideoMode(gsGlobal, mode);
++    gsGlobal->ActiveBuffer = 1;
++    gsKit_set_primalpha(gsGlobal, GS_SETREG_ALPHA(0, 1, 0, 1, 0), 0);
++    gsKit_set_clamp(gsGlobal, GS_CMODE_REPEAT);
++    gsKit_vram_clear(gsGlobal);
++    gsKit_init_screen(gsGlobal);
++    gsKit_TexManager_init(gsGlobal);
++
++    /* gsKit_init_screen masks the GS interrupts again */
++    DIntr();
++    GsPutIMR(GsGetIMR() & ~0x0800);
++    EIntr();
++
++    gsKit_mode_switch(gsGlobal, GS_ONESHOT);
++    gsKit_clear(gsGlobal, GS_BLACK);
++    return 0;
++}
++
+ static int PS2_CreateRenderer(SDL_Renderer *renderer, SDL_Window *window, Uint32 flags)
+ {
+     PS2_RenderData *data;
+@@ -819,8 +907,11 @@
+ 
+     gsGlobal = gsKit_init_global_custom(RENDER_QUEUE_OS_POOLSIZE, RENDER_QUEUE_PER_POOLSIZE);
+ 
+-    gsGlobal->Mode = GS_MODE_NTSC;
+-    gsGlobal->Height = 448;
++    /* ReClaw: "RECLAW_PS2_VIDEO_MODE" (the game's setting), see PS2_ApplyVideoMode */
++    {
++        const char *mode_hint = SDL_GetHint("RECLAW_PS2_VIDEO_MODE");
++        PS2_ApplyVideoMode(gsGlobal, mode_hint ? SDL_atoi(mode_hint) : RECLAW_PS2_VIDEO_NTSC);
++    }
+ 
+     gsGlobal->PSM = GS_PSM_CT24;
+     gsGlobal->PSMZ = GS_PSMZ_16S;

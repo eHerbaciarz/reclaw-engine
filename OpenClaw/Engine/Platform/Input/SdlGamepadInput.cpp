@@ -106,7 +106,7 @@ namespace
         // Nintendo consoles report their buttons by the printed labels.
         // PlayStation consoles (Vita, PS3) are positional like Xbox pads:
         // cross = bottom = A (confirm / jump), circle = right = B (back / fire).
-#if defined(__SWITCH__) || defined(__3DS__) || defined(__WIIU__)
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__WIIU__) || defined(RECLAW_WII)
         (void)pController;
         return true;
 #elif SDL_VERSION_ATLEAST(2, 0, 12)
@@ -134,7 +134,8 @@ namespace
     // pad (a = bottom "B", b = right "A", x = left "Y", y = top "X").
     bool UsesButtonLabels(SDL_GameController *pController, bool nintendo)
     {
-#if defined(__SWITCH__)
+#if defined(__SWITCH__) || defined(RECLAW_WII)
+        // (Wii: SDL's mappings are by position too - Classic Controller a = "B")
         (void)pController; (void)nintendo;
         return false;
 #elif defined(__3DS__) || defined(__WIIU__)

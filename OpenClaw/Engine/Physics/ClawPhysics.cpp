@@ -30,7 +30,7 @@ extern void ReclawDispatchGroundContact(bool begin, b2Fixture* pGround, b2Body* 
 extern int g_ReclawPhysicsStep;
 
 #include <cstdlib>
-#if (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)) && !defined(RECLAW_NO_BOX2D)
+#if defined(RECLAW_LOWMEM) && !defined(RECLAW_NO_BOX2D)
 namespace
 {
     // (static initialisation: before anything else has split the heap)
@@ -227,7 +227,7 @@ bool ClawPhysics::VInitialize()
     if (engine != "tiles5") LOG_WARNING("Physics: built without Box2D - <PhysicsEngine>" + engine + " -> tiles5");
     engine = "tiles5";
 #endif
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     if ((engine == "tiles" || engine == "tiles2" || engine == "tiles3" || engine == "tiles4" || engine == "tiles5") && b2_treeStaticBuffer)
     {
         // Tiles physics: ~1000 fixtures at most, not 8000 - the 576 KB
@@ -792,9 +792,9 @@ void ClawPhysics::ProcessPendingChanges()
             DetachSensors(pBody);
             m_Lite.erase(pBody);
             m_Ctrl.erase(pBody);
+            m_BodyToActorMap.erase(pBody);     // (before it is gone: the map looks into the bodies)
             m_pWorld->DestroyBody(pBody);
             m_ActorToBodyMap.erase(actorId);
-            m_BodyToActorMap.erase(pBody);
             m_TileContacts.erase(actorId);
             for (auto iter = m_ActorIdAndBodyList.begin(); iter != m_ActorIdAndBodyList.end(); iter++)
             {
@@ -2428,6 +2428,40 @@ bool ClawPhysics::VTryStandOnLadderTop(uint32_t actorId, float ladderTopY)
     return true;
 }
 
+void ClawPhysics::VDumpMap(const char* file)
+{
+#if defined(__linux__) && !defined(__ANDROID__)
+    // "tile TYPE l t r b" (TileWorld::Type), "body TYPE l t r b NAME" (FixtureType), "lift ..."
+    FILE* f = fopen(file, "w");
+    if (!f) return;
+    m_TileWorld.Query(-1000.0f, -1000.0f, 1e6f, 1e6f, [&](const TileWorld::Rect& r) {
+        fprintf(f, "tile %d %.1f %.1f %.1f %.1f\n", (int)r.type, r.l, r.t, r.r, r.b);
+    });
+    for (b2Body* b = m_pWorld->GetBodyList(); b; b = b->GetNext())
+    {
+        Actor* a = static_cast<Actor*>(b->GetUserData());
+        for (b2Fixture* x = b->GetFixtureList(); x; x = x->GetNext())
+        {
+            const PxBox q = FixtureBox(x, b->GetTransform());
+            fprintf(f, "body %d %.1f %.1f %.1f %.1f %s\n", (int)reinterpret_cast<intptr_t>(x->GetUserData()),
+                    q.l, q.t, q.r, q.b, a ? a->GetName().c_str() : "-");
+        }
+        // "lift x y left right up down": how far it goes from where it is now
+        if (auto k = a ? MakeStrongPtr(a->GetComponent<KinematicComponent>()) : nullptr)
+        {
+            const Point at = a->GetPositionComponent()->GetPosition(), v = k->GetSpeed();
+            const Point lo = k->GetMinPosition(), hi = k->GetMaxPosition();
+            const bool x = fabs(v.x) > 0.01, y = fabs(v.y) > 0.01;
+            fprintf(f, "lift %.1f %.1f %.1f %.1f %.1f %.1f\n", at.x, at.y, x ? lo.x - at.x : 0.0, x ? hi.x - at.x : 0.0,
+                    y ? lo.y - at.y : 0.0, y ? hi.y - at.y : 0.0);
+        }
+    }
+    fclose(f);
+#else
+    (void)file;
+#endif
+}
+
 void ClawPhysics::RefreshLiteLists()
 {
     m_LiteCats = m_LiteCatsAll = m_LiteMasks = m_LiteMasksAll = 0;
@@ -2446,7 +2480,7 @@ void ClawPhysics::RefreshLiteLists()
     m_LitePeerWidth = 0.0f;
     for (std::vector<LitePeer>& v : m_LiteBits)
     {
-        std::sort(v.begin(), v.end(), [](const LitePeer& a, const LitePeer& b) { return a.l != b.l ? a.l < b.l : a.pBody < b.pBody; });
+        std::sort(v.begin(), v.end(), [](const LitePeer& a, const LitePeer& b) { return a.l != b.l ? a.l < b.l : CreatedBefore(a.pBody, b.pBody); });
         for (const LitePeer& p : v) m_LitePeerWidth = std::max(m_LitePeerWidth, p.r - p.l);
     }
 }
@@ -2838,6 +2872,15 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         pLite->platformId = 0;
         if (pCtrl)
         {
+            // His 40 px box is what a solid tile stops, but the foot sensor is ~3 px
+            // narrower a side: with only the box's edge on a solid top he hung there,
+            // neither falling nor on the ground (level 2, x 11084..11086). What holds
+            // his box is ground too.
+            m_TileWorld.Query(nb.l, nb.b - kTouch, nb.r, nb.b + gap + kTouch, [&](const TileWorld::Rect& rc) {
+                if (!(rc.category & pLite->mask) || rc.type == TileWorld::Ground || rc.type == TileWorld::Death) return;
+                if (rc.l >= nb.r - eps || rc.r <= nb.l + eps) return;            // (beside it: a wall)
+                if (fabs(rc.t - gap - nb.b) <= kTouch) now |= TileContact_Foot;
+            });
             // tiles4, Claw: every platform he stands on (Box2D: its contact with
             // his lowest fixture), and the ladder top he climbs through
             std::vector<b2Fixture*>& ground = m_GroundScratch;
@@ -3113,7 +3156,7 @@ void ClawPhysics::UpdateSensors()
                 }
                 const float reach = kSensorSkin + radius;
                 if (dx * dx + dy * dy >= reach * reach) return;
-                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, f, (int)reinterpret_cast<intptr_t>(f->GetUserData()) });
+                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, f->m_createdSeq, (int)reinterpret_cast<intptr_t>(f->GetUserData()) });
             });
         }
         if (m_UseLite3 && !m_Lite.empty())
@@ -3134,7 +3177,7 @@ void ClawPhysics::UpdateSensors()
                 const float dy = std::max(0.0f, std::max(t - (lb.b - kSensorSkin), (lb.t + kSensorSkin) - b));
                 const float reach = 2 * kSensorSkin;
                 if (dx * dx + dy * dy >= reach * reach) return;
-                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, pBody, (int)L.type });
+                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, pBody->m_createdSeq | 0x80000000u, (int)L.type });
             });
         }
     }
@@ -3319,9 +3362,9 @@ void ClawPhysics::UpdateAttachedSensors()
             if (!(s.mask & filter.categoryBits) || !(filter.maskBits & s.category)) continue;
             if (!CoresTouch(sc, FixtureCore(f, pOther->GetTransform()))) continue;
             Actor* pOtherActor = static_cast<Actor*>(pOther->GetUserData());
-            m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, f, 0,
+            m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, f->m_createdSeq, 0,
                                                       (int)reinterpret_cast<intptr_t>(f->GetUserData()),
-                                                      pOther->GetType() == b2_staticBody });
+                                                      pOther->GetType() == b2_staticBody, f });
         }
 
         if (m_UseLite3 && (s.mask & m_LiteCats) && (s.category & m_LiteMasks))
@@ -3340,7 +3383,7 @@ void ClawPhysics::UpdateAttachedSensors()
                 oc.radius = kSensorSkin;
                 if (!CoresTouch(sc, oc)) continue;
                 Actor* pOtherActor = static_cast<Actor*>(pOther->GetUserData());
-                m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, pOther, 2, (int)L.type, false });
+                m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, pOther->m_createdSeq, 2, (int)L.type, false });
             }
         }
         if (m_UseLite3)
@@ -3368,7 +3411,7 @@ void ClawPhysics::UpdateAttachedSensors()
                         oc.l = ox + o.l; oc.r = ox + o.r; oc.t = oy + o.t; oc.b = oy + o.b; oc.radius = kSensorSkin;
                     }
                     if (!CoresTouch(sc, oc)) continue;
-                    m_AttachedPairsNew.push_back(AttachedPair{ i, o.ownerId, (const void*)(uintptr_t)(j + 1), 3, (int)o.type, false });
+                    m_AttachedPairsNew.push_back(AttachedPair{ i, o.ownerId, (uint32_t)(j + 1), 3, (int)o.type, false });
                 }
             }
         }
@@ -3385,7 +3428,7 @@ void ClawPhysics::UpdateAttachedSensors()
                 oc.l = rc.l + kSensorSkin; oc.t = rc.t + kSensorSkin; oc.r = rc.r - kSensorSkin; oc.b = rc.b - kSensorSkin;
                 oc.radius = kSensorSkin;
                 if (!CoresTouch(sc, oc)) return;
-                m_AttachedPairsNew.push_back(AttachedPair{ i, sa.id, (const void*)(uintptr_t)(rc.id + 1), 1, sf.type, true });
+                m_AttachedPairsNew.push_back(AttachedPair{ i, sa.id, (uint32_t)(rc.id + 1), 1, sf.type, true });
             });
         }
     }
@@ -3426,7 +3469,7 @@ void ClawPhysics::UpdateAttachedSensors()
         if (s.part && p.kind == 0)
         {
             // tiles4: Claw's fixtures - the listener's foot, ladder and death branches
-            b2Fixture* pFixture = const_cast<b2Fixture*>(static_cast<const b2Fixture*>(p.pOther));
+            b2Fixture* pFixture = p.pFixture;
             if (shared_ptr<PhysicsComponent> pPhysics = pOwner->GetPhysicsComponent())
             {
                 if (sensorType == FixtureType_FootSensor && (p.otherType == FixtureType_Solid || p.otherType == FixtureType_Death))
@@ -3593,3 +3636,32 @@ void ClawPhysics::UpdateControllerGround(b2Body* pBody, ControllerLite& c, const
         ReclawDispatchGroundContact(true, f, pBody, &c.top, &c.moving);
     }
 }
+
+#ifdef RECLAW_ROUTE_SEARCH
+void ClawPhysics::DumpForRouteSearch(FILE* f)
+{
+    m_TileWorld.Prepare();
+    m_TileWorld.Query(-1e7f, -1e7f, 1e7f, 1e7f, [&](const TileWorld::Rect& r) {
+        fprintf(f, "tile %d %.1f %.1f %.1f %.1f\n", (int)r.type, r.l, r.t, r.r, r.b);
+    });
+    for (const SensorFix& s : m_SensorFixes)
+    {
+        const SensorActor& a = m_SensorActors[s.actor];
+        fprintf(f, "sensor %d %u %.1f %.1f %.1f %.1f %d\n", (int)s.type, a.id, a.x + s.l, a.y + s.t, a.x + s.r, a.y + s.b, (int)a.active);
+    }
+    for (b2Body* b = m_pWorld->GetBodyList(); b; b = b->GetNext())
+    {
+        if (b->GetType() == b2_dynamicBody) continue;
+        Actor* pActor = static_cast<Actor*>(b->GetUserData());
+        for (b2Fixture* x = b->GetFixtureList(); x; x = x->GetNext())
+        {
+            b2AABB bb;
+            x->GetShape()->ComputeAABB(&bb, b->GetTransform(), 0);
+            fprintf(f, "body %d %u %.1f %.1f %.1f %.1f %d %s\n", (int)reinterpret_cast<intptr_t>(x->GetUserData()),
+                    pActor ? (unsigned)pActor->GetGUID() : 0u, MetersToPixels(bb.lowerBound.x), MetersToPixels(bb.lowerBound.y),
+                    MetersToPixels(bb.upperBound.x), MetersToPixels(bb.upperBound.y), (int)b->GetType(),
+                    pActor ? pActor->GetName().c_str() : "-");
+        }
+    }
+}
+#endif
