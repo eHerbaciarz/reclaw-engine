@@ -18,8 +18,9 @@ CLAW.REZ in the game folder, numpy and scipy, and gcc for a small helper.
 import argparse, heapq, json, os, random, signal, socket, struct, subprocess, sys, tempfile, time, zlib
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEYS = [(1, "Left"), (2, "Right"), (4, "Up"), (8, "Down"), (16, "Space"), (32, "Left Ctrl")]
-L, R, UP, DOWN, JUMP, HIT = (k for k, _ in KEYS)
+KEYS = [(1, "Left"), (2, "Right"), (4, "Up"), (8, "Down"), (16, "Space"), (32, "Left Ctrl"),
+        (64, "Left Alt"), (128, "Left Shift")]
+L, R, UP, DOWN, JUMP, HIT, THROW, AMMO = (k for k, _ in KEYS)
 FIRST = 51            # step of the first move ("explore" runs at 50)
 CELL = 8              # px of the collision map
 ROPE = 15             # ClawState_HoldingRope
@@ -327,10 +328,12 @@ def one_waypoint(g, grid, first, rope, goal, a):
 
 
 # ---- a boss ----------------------------------------------------------------
-def boss_moves(n):
+def boss_moves(n, throws):
     r, pick = random.random(), random.choice
     t = R if n.bx > n.x else L              # towards the boss
     o = L + R - t
+    if random.random() < throws:            # the longer the key is held, the farther it flies
+        return [(t, 2), (t if random.random() < .3 else 0, 1), (THROW, pick((3, 8, 14, 20, 28, 36, 45, 60))), (0, pick((10, 40, 90)))]
     if r < .20: return [(t, pick((4, 8, 16, 30, 50)))]
     if r < .50: return ([(t, pick((2, 5, 10, 20)))] if random.random() < .5 else []) + [(HIT, 5), (0, pick((8, 14, 20)))] * pick((1, 1, 2, 3))
     if r < .62: return [(t | JUMP, pick((6, 14, 24))), (t, pick((2, 8, 14))), (t | HIT, 5), (t, pick((5, 15, 25)))]
@@ -343,27 +346,34 @@ def boss_moves(n):
 
 
 def boss(a):
-    g = Game(a.game, a.exe, a.level, json.load(open(a.start))["moves"], a.actor)
+    had = json.load(open(a.start))["moves"]
+    if a.throws:                            # pistol -> magic -> dynamite
+        had += [[0, 5], [AMMO, 4], [0, 6], [AMMO, 4], [0, 6]]
+    g = Game(a.game, a.exe, a.level, had, a.actor)
     try:
         best = g.root
         if best.boss_hp < 0:
             sys.exit("no %s in the level" % a.actor)
         cell = lambda n: (n.boss_hp, n.step // 60, int(n.x // 80))
-        rank = lambda n: n.boss_hp * 40 + n.step / 12 + abs(abs(n.x - n.bx) - 60) / 12 + abs(n.y - n.by) / 12 + n.tries * 4
-        live, seen, t0 = [best], {cell(best)}, time.time()
+        rank = lambda n: n.boss_hp * 40 + n.step / a.hurry + abs(abs(n.x - n.bx) - a.reach) / 12 + abs(n.y - n.by) / 12 + n.tries * 4
+        live, seen, t0, told = [best], {cell(best): 1}, time.time(), 0
         while best.boss_hp > 0 and time.time() - t0 < a.time:
             while len(g.flying) < a.jobs:
                 n = random.choice(heapq.nsmallest(12, live, key=rank) if random.random() < .85 else live)
-                if not g.play(n, boss_moves(n)):
+                if not g.play(n, boss_moves(n, a.throws)):
                     live.remove(n)
             s = g.result()
             if s is None:
                 continue
             s.boss_hp = max(0, s.boss_hp)   # (gone: dead)
-            if cell(s) in seen:
+            if time.time() - told > 30:
+                told = time.time()
+                print("%4ds runs %d live %d dead %d, last at step %d x %.0f, boss %.0f" %
+                      (told - t0, g.runs, len(live), g.deaths, s.step, s.x, s.bx), flush=True)
+            if seen.get(cell(s), 0) >= 3 and s.boss_hp >= best.boss_hp:
                 g.drop(s)
                 continue
-            seen.add(cell(s))
+            seen[cell(s)] = seen.get(cell(s), 0) + 1
             live.append(s)
             if s.boss_hp < best.boss_hp:
                 best = s
@@ -407,6 +417,9 @@ def main():
                    "as new in another part of it")
     w.add_argument("--more", type=float, default=6, help="seconds to look for other ways to a waypoint once there")
     b.add_argument("actor"); b.add_argument("start"); b.add_argument("out")
+    b.add_argument("--throws", type=float, default=0, help="how often to throw dynamite (Aquatis: 0.4)")
+    b.add_argument("--reach", type=int, default=60, help="px from the boss to keep to (Aquatis: 250)")
+    b.add_argument("--hurry", type=float, default=12, help="steps that weigh as much as 1 px (more: waits for longer)")
     o.add_argument("start"); o.add_argument("out"); o.add_argument("title"); o.add_argument("notes", nargs="*")
     for p in (w, b):
         p.add_argument("--game", default="/tmp/rt")

@@ -20,7 +20,7 @@ namespace Explore
     double s_LastX = 0, s_LastY = 0;
 
     const struct { unsigned bit; const char *name; } kKeys[] = {
-        { 1, "Left" }, { 2, "Right" }, { 4, "Up" }, { 8, "Down" }, { 16, "Space" }, { 32, "Left Ctrl" }, { 64, "Left Alt" } };
+        { 1, "Left" }, { 2, "Right" }, { 4, "Up" }, { 8, "Down" }, { 16, "Space" }, { 32, "Left Ctrl" }, { 64, "Left Alt" }, { 128, "Left Shift" } };
 
     sockaddr_un Addr(const std::string &name, socklen_t &len)
     {
