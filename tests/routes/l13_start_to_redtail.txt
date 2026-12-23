@@ -1,6 +1,6 @@
 # Level 13 from the spawn to Red Tail and the gem (level over). noBox / tiles5, 145 px jump.
 # Assisted run: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.
-# RECLAW_NO_SOUNDS=1 RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
+# RECLAW_NO_SAVES=1 RECLAW_NO_SOUNDS=1 RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
 # The keys were found by a search (branches of the running game), so some moves look odd.
 wait 2000
 level 13

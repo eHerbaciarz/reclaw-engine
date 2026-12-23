@@ -135,6 +135,9 @@ namespace Explore
                 if ((s_Held & k.bit) && !(m.keys & k.bit)) Key(KeyFrom(k.name), false);
             for (const auto &k : kKeys)
                 if (!(s_Held & k.bit) && (m.keys & k.bit)) Key(KeyFrom(k.name), true);
+            // (not keys: Omar's rings need the swords of fire and ice)
+            if ((m.keys & 256) && !(s_Held & 256)) CommandHandler::HandleCommand("firesword", (void*)g_pApp->GetHumanView()->GetConsole().get());
+            if ((m.keys & 512) && !(s_Held & 512)) CommandHandler::HandleCommand("frostsword", (void*)g_pApp->GetHumanView()->GetConsole().get());
             s_Held = m.keys;
             s_Left = m.steps;
         }

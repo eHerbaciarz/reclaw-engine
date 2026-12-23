@@ -1,6 +1,6 @@
-# Level 14 from the spawn to Omar's door (no fight yet). noBox / tiles5, 145 px jump.
+# Level 14 from the spawn to Omar and the gem (level over). noBox / tiles5, 145 px jump.
 # Assisted run: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.
-# RECLAW_NO_SOUNDS=1 RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
+# RECLAW_NO_SAVES=1 RECLAW_NO_SOUNDS=1 RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
 # The keys were found by a search (branches of the running game), so some moves look odd.
 wait 2000
 level 14
@@ -1494,4 +1494,240 @@ waitplay
 @28133 down Space
 @28151 up Space
 @28185 up Right
-@28575 quit
+@28275 down Right
+
+# The boss door.
+@28315 up Right
+@28500 cmd invulnerable
+
+# Omar's rings: the swords of fire and ice come from the console (as in tests/bossfight/l14.txt), not from the side rooms.
+@29275 down Left
+@29285 up Left
+@29285 down Right
+@29288 down Space
+@29294 up Space
+@29308 down Left Ctrl
+@29313 up Left Ctrl
+@29338 up Right
+@29338 cmd frostsword
+@29340 down Right
+@29340 down Space
+@29346 up Space
+@29354 down Left Ctrl
+@29359 up Left Ctrl
+@29374 up Right
+@29374 down Left
+@29374 down Space
+@29394 up Space
+@29419 up Left
+@29419 down Right
+@29422 up Right
+@29422 cmd firesword
+@29424 down Left Ctrl
+@29429 up Left Ctrl
+@29443 down Left Ctrl
+@29448 up Left Ctrl
+@29462 down Left
+@29482 up Left
+@29482 down Left Ctrl
+@29487 up Left Ctrl
+@29495 down Left
+@29515 up Left
+@29515 down Left Ctrl
+@29520 up Left Ctrl
+@29540 down Left Ctrl
+@29545 up Left Ctrl
+@29565 down Left Ctrl
+@29570 up Left Ctrl
+@29590 cmd frostsword
+@29592 down Left Ctrl
+@29597 up Left Ctrl
+@29611 down Left Ctrl
+@29616 up Left Ctrl
+@29630 down Left Ctrl
+@29635 up Left Ctrl
+@29649 down Right
+@29649 down Space
+@29663 up Space
+@29677 down Left Ctrl
+@29682 up Left Ctrl
+@29737 up Right
+@29737 down Left Ctrl
+@29742 up Left Ctrl
+@29762 down Left Ctrl
+@29767 up Left Ctrl
+@29787 cmd firesword
+@29799 cmd frostsword
+@29831 down Left
+@29831 down Space
+@29845 up Space
+@29853 down Left Ctrl
+@29858 up Left Ctrl
+@29883 up Left
+@29883 cmd frostsword
+@29885 down Left
+@29885 down Space
+@29891 up Space
+@29893 down Left Ctrl
+@29898 up Left Ctrl
+@29913 up Left
+@29913 cmd firesword
+@29915 down Right
+@29915 down Space
+@29935 up Space
+@29940 up Right
+@29940 down Left
+@29943 up Left
+@29943 down Left Ctrl
+@29948 up Left Ctrl
+@29968 down Space
+
+# The lift up, the second half with the plain sword.
+@29992 down Right
+@30000 cmd invulnerable
+@30003 up Space
+@30025 up Right
+@30025 down Left
+@30026 down Space
+@30030 up Space
+@30036 up Left
+@30036 down Right
+@30066 up Right
+@30066 down Left
+@30067 down Space
+@30077 up Space
+@30084 up Left
+@30184 down Left
+@30210 up Left
+@30210 down Up
+@30210 down Space
+@30226 up Space
+@30255 up Up
+@30255 down Left
+@30267 up Left
+@30267 down Right
+@30267 down Space
+@30291 up Space
+@30291 down Up
+@30321 up Right
+@30370 up Up
+@30429 down Right
+@30430 down Space
+@30456 up Space
+@30470 up Right
+@30482 down Right
+@30483 down Space
+@30491 up Space
+@30491 down Up
+@30512 up Right
+@30556 up Up
+@30556 down Left
+@30577 down Space
+@30595 up Space
+@30630 up Left
+@30630 down Right
+@30631 up Right
+@30631 down Up
+@30631 down Space
+@30647 up Space
+@30690 up Up
+@30690 down Left
+@30691 up Left
+@30691 down Up
+@30691 down Space
+@30715 up Space
+@30771 up Up
+@30771 down Space
+@30795 down Left
+@30800 up Space
+@30830 up Left
+@30918 down Space
+@30928 down Left
+@30935 up Space
+@30952 up Left
+@30952 down Space
+@30962 down Left
+@30971 up Space
+@30977 up Left
+@30977 down Right
+@30997 up Right
+@30998 down Right
+@31052 down Space
+@31066 up Space
+@31080 down Left Ctrl
+@31085 up Left Ctrl
+@31090 up Right
+@31090 down Space
+@31098 up Space
+@31098 down Left Ctrl
+@31103 up Left Ctrl
+@31123 down Left
+@31124 down Space
+@31148 up Space
+@31184 down Space
+@31200 up Space
+@31255 up Left
+@31255 down Left Ctrl
+@31260 up Left Ctrl
+@31280 down Left
+@31280 down Space
+@31304 up Space
+@31312 down Left Ctrl
+@31317 up Left Ctrl
+@31342 up Left
+@31342 down Left Ctrl
+@31347 up Left Ctrl
+@31355 down Right
+@31386 down Space
+@31410 up Space
+@31415 down Space
+@31421 up Space
+@31429 down Left Ctrl
+@31434 up Left Ctrl
+@31440 down Space
+@31464 up Space
+@31499 down Space
+@31500 cmd invulnerable
+@31523 up Space
+@31537 down Left Ctrl
+@31542 up Left Ctrl
+@31549 up Right
+@31549 down Left Ctrl
+@31554 up Left Ctrl
+@31562 down Left
+@31562 down Space
+@31582 up Space
+@31607 up Left
+@31607 down Right
+@31610 up Right
+@31610 down Left
+@31610 down Space
+@31624 up Space
+@31632 down Left Ctrl
+@31637 up Left Ctrl
+@31643 down Space
+@31667 up Space
+@31710 down Space
+@31734 up Space
+@31748 down Left Ctrl
+@31753 up Left Ctrl
+@31758 down Space
+@31764 up Space
+@31772 down Left Ctrl
+@31777 up Left Ctrl
+@31792 up Left
+
+# Past the geyser to the gem.
+@32393 down Left
+@32423 up Left
+@32423 down Right
+@32424 down Space
+@32428 up Space
+@32458 down Space
+@32476 up Space
+@32519 up Right
+@32520 down Right
+@32522 down Space
+@32546 up Space
+@32566 up Right
+@32916 quit
