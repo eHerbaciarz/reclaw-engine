@@ -15,6 +15,13 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Rząd beczek wybucha jak w CLAW.EXE: każda ma własny zapłon od trafienia (ok. 0,13 s), więc trafiony w środku idzie w obie strony naraz (czekały na siebie w kolejce); w starej i nowej fizyce tak samo. Zastępuje „Beczki detonują falami” | 550ee3c2 |
+| [ ] | [wspólne] Wybuch beczki jak w CLAW.EXE: Claw traci 20 (było 50), wrogowie 40 (podwójnie, jak ich zdrowie); wybuch sięga wyżej, ale krócej na boki | 550ee3c2 |
+| [ ] | [wspólne] Rzucona beczka wybucha dopiero na podłodze: od ściany spada, obok wroga przelatuje i trafia go wybuch; upuszczona (Claw trafiony, wchodzi na drabinę) spada i wybucha, zamiast leżeć | 550ee3c2 |
+| [ ] | [wspólne] Rzucony wróg jak w CLAW.EXE: odbija się dwa razy, leży pół sekundy i traci 8 zdrowia; na poziomie 1 oficerowie i żołnierze giną, dalej wstają i giną przy drugim rzucie; po drodze rani innych wrogów (20) i leci dalej; upuszczony rusza po sekundzie | 550ee3c2 |
+| [ ] | [wspólne] Rzut zaczyna się znad głowy Clawa, a nie 35 px przed nim – krótki rzut spada ok. 50 px bliżej | 550ee3c2 |
+| [ ] | [skrypty] Przejście poziomu 4 (l04) dostrojone: inny losowy cios w walce z Katherine; testy fizyki 34 i 35 (rząd beczek, rzut oficerem). W grze bez zmian | 550ee3c2 |
+| [ ] | [wspólne] Zdrowie oficerów i żołnierzy z CLAW.EXE (×2): poziom 1 – 6 (było 10), poziom 2 – 14 (było 20); miecz i pistolet zabijają tyloma trafieniami co wcześniej | 550ee3c2 |
 | [ ] | [wspólne] Mercat (poziomy 11 i 12) rusza się i atakuje jak w CLAW.EXE: 1–2 s namysłu, potem zawsze trójząb, gdy widzi Clawa, także z bliska; cios tylko zza przeszkody, chodzenie i cztery postawy bez Clawa w pobliżu; trójząb leci 400 px/s (było 525); pociski z pistoletu blokuje w 25 % na 11 i 50 % na 12 (było 15 %) | — (oczekuje na commit) |
 | [ ] | [wspólne] Wróg trafiony w trakcie odskoku ląduje na podłodze, zamiast zawisnąć kilkanaście pikseli nad nią; syrena trafiona w trakcie namysłu zaczyna go od nowa | — (oczekuje na commit) |
 | [ ] | [skrypty] Przejście poziomu 11 dostrojone do nowego Mercata, `l09_start_to_map` do pułapek z CLAW.EXE (ma też plik `.path`). W grze bez zmian | — (oczekuje na commit) |
@@ -38,7 +45,6 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Stosy skrzynek mają zawartość i wysokość z CLAW.EXE: jedna skrzynka na każdy wpisany skarb (50 z 222 stosów było innych, np. poziomy 6, 8, 9, 13) | 687f1c7b |
 | [ ] | [wspólne] Tryb „Pojedynek VS”: split screen, pistolety, ruchoma szczelina w murze nad lawą i kolcami, zwycięstwo do 3 rund; pozycja Multiplayer dostępna w menu | — (oczekuje na commit) |
 | [ ] | [wspólne] Lokalny tryb bitwy: dwa Klawy na jednej planszy w split screenie, obrażenia PvP i respawn do utraty żyć | — (oczekuje na commit) |
-| [ ] | [wspólne] Beczki detonują falami zgodnie z czasem zapłonu zamiast wybuchać wszystkie w tym samym kroku fizyki | — (oczekuje na commit) |
 | [ ] | Ruch, drabiny, śmierć i otwarcie poziomu jak w oryginale; własne poziomy | 4c21e6f |
 | [ ] | Kocimiętka i drabina jak w oryginale | d0b512f |
 | [ ] | Noszenie i rzucanie beczek; beczka obraca się nad głową i kręci w locie | db08b6c, ce0b6b0 |

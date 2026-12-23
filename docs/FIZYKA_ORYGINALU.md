@@ -53,7 +53,7 @@ Kapitan miał okrągłe stopy (koło Box2D) i ześlizgiwał się z każdej kraw�
 środek minął jej brzeg. Teraz płaska podeszwa ze ściętymi rogami – stoi, dopóki
 stopy są na ziemi.
 
-## Noszenie i rzut (wdrożone dla beczek)
+## Noszenie i rzut (wdrożone)
 
 - Podniesienie: obiekt z flagą „do podniesienia”, przed kapitanem (±20 px),
   do 64 px, stopy na podobnej wysokości (±20 px), kapitan na ziemi (0x41fa90).
@@ -64,13 +64,27 @@ stopy są na ziemi.
   (vtable +0x9c) i leci (+0xa0, 0x441130): poziomo 200 + 3·siła px/s,
   w górę 600 + 2·siła px/s, grawitacja obiektów 2000 px/s² (0x4082e0).
   Krótki rzut ok. 120–150 px, pełny ok. 400–450 px.
-- Przeciwnicy też dają się podnosić: prawie wszyscy ludzie i zwierzęta
-  (żołnierze, oficerowie, rabusie, strażnicy, piraci, syreny, tygrysy, a nawet
-  Katherine i Wolvington mają animacje LIFTED/THROWN). Każdy przeciwnik ma tę
-  cechę od urodzenia (0x434dd0), podnieść go można, gdy nie atakuje, nie skacze,
-  nie jest martwy ani już rzucony (0x44e880). Rzucony leci jak beczka
-  (0x44f650 → 0x441130), po wylądowaniu wraca do zwykłego zachowania
-  (`LS_HOME`, 0x44f1e0). **W ReClaw jeszcze nie ma.**
+- Rzut i upuszczenie zaczynają się tam, gdzie Claw trzyma obiekt: 10 px za jego
+  środkiem (w zamachu 14 px za i 5 niżej, 0x441970), nie przed nim.
+- Upuszczenie (vtable +0xb0): Claw trafiony (0x41e8a2), wchodzi na drabinę itd.
+  Beczka (0x471810) spada i wybucha na podłodze, wróg (0x441a20) spada i po 1 s
+  wraca do zwykłego zachowania.
+- Beczka rzucona wybucha tylko, gdy stanie na podłodze (0x4717d0). Nie ma
+  prostokąta ataku, więc wrogów w locie nie dotyka (odczytane z kodu, do
+  potwierdzenia w grze).
+- Wybuch beczki (0x440f90, 0x471680): animacja EXPLODE 13 × 60 ms, cios przy
+  trzeciej klatce, czyli 120 ms po trafieniu. Zasięg to prostokąt tej klatki
+  (−41..50, −39..68), obrażenia 20, trafiona beczka zapala się od razu i każda
+  liczy swój czas. Rząd na poziomie 1 (x 3774–4007, co 44–49 px): sięga tylko
+  do sąsiedniej.
+- Przeciwnicy też dają się podnosić (cecha od urodzenia, 0x434dd0), gdy nie
+  atakują, nie skaczą, nie są martwi ani rzuceni (0x44e880). Rzucony leci jak
+  beczka (0x44f650 → 0x441130) i rani swoimi obrażeniami wrogów po drodze. Na
+  podłodze (0x44f390) odbija się dwa razy z 1/3 prędkości (0x440e50), staje na
+  0,5 s, traci 4 zdrowia (0x4051b0) i ginie albo wstaje; przez 1,5 s nie da się
+  go znów podnieść. Bez podłogi przez 2 s znika, łup zostaje (0x44f670).
+- Zdrowie oficera i żołnierza: 3 na poziomie 1, dalej 7 (0x464ef7, 0x48e273).
+  W ReClaw wszyscy wrogowie i miecz mają ×2, więc 6 / 14, rzut 8, beczka 40.
 
 ## Kameleony i tygrysy (wdrożone)
 
