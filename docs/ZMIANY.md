@@ -256,6 +256,14 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Opcje → Grafika: suwak „Widoczność dotyku” (0–100 % co 10, obok przycisk-próbka); przy 0 % przyciski niewidoczne, ale działają | a0e3b492 |
 | [ ] | [PC] + / − na pełnym ekranie zmienia widok od razu (skala nie trafiała do obrazu pełnego ekranu) | a0e3b492 |
 
+## Widok, wygładzanie i sterowanie na konsolach
+
+| Status | Zmiana | Commity |
+|---|---|---|
+| [ ] | [wspólne] Widok (oddalanie planszy: 100, 90, 80, 70 %, Opcje → Grafika w menu pauzy) działa też na Switchu, Vicie, Wii U, PS4, PSP, Steam Decku, PortMasterze i PS Classic; na Switchu i Vicie kod był, ale według kodu się nie włączał (gra rysowała do obrazu 854×480) – do sprawdzenia w reclaw.log: linie „Rendering at” i „View zoom”. Obraz rysowany w 720 liniach (Vita 544, Steam Deck 800) zamiast 480, żeby po oddaleniu nie ginęły szczegóły; widok normalny pokazuje tyle samo planszy co dotąd. Wii U i PS4: opcja wygładzania. Steam Deck, PortMaster, PS Classic: wygładzanie domyślnie włączone, bez opcji Pełny ekran i Rozdzielczość. PSP: oddalony widok pokazuje do 388 linii (było 272) i wygładza się sam | 11f4ebaa |
+| [ ] | [PS2/DC] [Wii] Bez opcji Proporcje – obraz jest już 4:3 (na PS2 dodawała czarne pasy) | f3af7c09 |
+| [ ] | [PS2/DC] [Wii] PS2: w menu ✕ / ○ zamiast A / B i plansza „Sterowanie” z przyciskami PlayStation; własne plansze dla Dreamcasta i Wii (Wiilot poziomo). Dreamcast: spust L zmienia broń, spust R pokazuje mapę (nie było do tego przycisków); Wii: − zmienia broń | fd99682d |
+
 ## PS2 i Dreamcast [PS2/DC]
 
 Zmiany za `#if` dla PS2/Dreamcast – na pozostałych platformach kod działa jak wcześniej.
