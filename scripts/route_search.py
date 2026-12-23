@@ -229,9 +229,11 @@ class Game:
 
 
 # ---- walking to waypoints --------------------------------------------------
-def walk_moves(n, waits):
+def walk_moves(n, waits, hops=False):
     r, pick, num = random.random(), random.choice, random.randint
     d = pick((L, R))
+    if hops and n.ground and random.random() < .6:      # short jumps from peg to peg
+        return [(d, num(1, 4)), (d | JUMP, num(6, 18)), (d, num(2, 24)), (0, num(1, 5))]
     if n.state == ROPE:                     # wait for the swing, then off it
         t = num(1, 130)
         if random.random() < .3:
@@ -284,8 +286,8 @@ def one_waypoint(g, grid, first, rope, goal, a):
     """From the states "first" to the goal: up to 12 that got there (at different moments, for pegs and lifts) and the first / best."""
     far = Distance(grid, goal, (first[0].x, first[0].y))
     cell = lambda n: (int(n.x // 32), int(n.y // 32), n.climb, 1 if n.ground else 2 if n.state == ROPE else 0,
-                      n.step % a.phase // 32 if a.phase else 0)
-    rank = lambda n: n.h + n.tries * 60
+                      n.step % a.phase // (12 if a.speed else 32) if a.phase else 0)
+    rank = lambda n: n.h + n.tries * 60 + (n.step - first[0].step) * a.speed
     for n in first:
         n.h, n.tries = far(n.x, n.y), 0
     live, seen, best, t0, told = list(first), set(map(cell, first)), min(first, key=rank), time.time(), 0
@@ -294,7 +296,7 @@ def one_waypoint(g, grid, first, rope, goal, a):
         while len(g.flying) < a.jobs and live:
             n = random.choice(heapq.nsmallest(25, live, key=rank)) if random.random() < .75 else \
                 min(random.sample(live, min(len(live), 60)), key=lambda n: n.tries * 3 + n.h / 4000)
-            if not g.play(n, walk_moves(n, a.waits)):
+            if not g.play(n, walk_moves(n, a.waits, a.speed > 0)):
                 live.remove(n)
         s = g.result()
         if s is None:
@@ -395,7 +397,7 @@ def write(a):
     notes = sorted((int(n.split(":", 1)[0]), n.split(":", 1)[1]) for n in a.notes)
     out = ["# " + a.title,
            "# Assisted run: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.",
-           "# RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5",
+           "# RECLAW_NO_SOUNDS=1 RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5",
            "# The keys were found by a search (branches of the running game), so some moves look odd.",
            head(a.level) + "@50 log 50"]
     for step, line in ls:
@@ -416,6 +418,7 @@ def main():
     w.add_argument("--waits", type=float, default=.2, help="how often to wait first (toggling pegs, lifts: 0.3)")
     w.add_argument("--phase", type=int, default=0, help="period (steps) of pegs that come and go (192): the same place counts "
                    "as new in another part of it")
+    w.add_argument("--speed", type=float, default=0, help="px that a step of time costs (1: where pegs must be passed quickly)")
     w.add_argument("--more", type=float, default=6, help="seconds to look for other ways to a waypoint once there")
     b.add_argument("actor"); b.add_argument("start"); b.add_argument("out")
     b.add_argument("--throws", type=float, default=0, help="how often to throw dynamite (Aquatis: 0.4)")
