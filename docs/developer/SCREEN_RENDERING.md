@@ -43,6 +43,7 @@ This document maps the various game screens to their rendering code locations. S
 - **Rendering Code:** `OpenClaw/Engine/GameApp/BaseGameLogic.cpp`
   - `RenderLoadingScreen()` function (line ~190)
 - **Background Image:** `/LEVEL{N}/SCREENS/LOADING.PCX` (per-level from CLAW.REZ)
+- **Texts:** painted into the picture; with Font: Shaded / ReClaw written by `UserInterface/LoadingTexts.cpp` over `/GAME/SCREENS/LOADING_PLATE.PCX` + `LOADING_LEVEL{N}.PCX` (made by `scripts/make_loading_plates.py`)
 - **Progress Bar:** Rendered programmatically (red bar on black background)
 - **Widescreen Support:** Yes - centers 4:3 content with black letterboxing
 

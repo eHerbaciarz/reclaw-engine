@@ -2740,6 +2740,7 @@ namespace MenuFont
             { "DISPLAY/007_WIDESCREEN_ON.PNG", "Panorama: tak", "Widescreen: On" },
             { "DISPLAY/009_WIDESCREEN_OFF.PNG", "Panorama: nie", "Widescreen: Off" },
             { "INGAMEMENU/MAIN/001_RETURN.PID", "Powrót do gry", "Return to Game" },
+            { "INGAMEMENU/MAIN/003_CLAWICIDE.PID", "Koniec życia", "End Life" },
             { "INGAMEMENU/MAIN/005_OPTIONS.PID", "Opcje", "Options" },
             { "INGAMEMENU/MAIN/007_HELP.PID", "Pomoc", "Help" },
             { "INGAMEMENU/MAIN/009_ENDGAME.PID", "Zakończ grę", "End Game" },
@@ -2891,6 +2892,23 @@ namespace MenuFont
         return out;
     }
 
+    int Current() { return IsReclaw() ? 2 : IsShaded() ? 1 : 0; }
+
+    std::shared_ptr<Image> InFont(const std::string& utf8, int look, int percent)
+    {
+        if (utf8.empty()) return nullptr;
+        if (IsReclaw()) return Render(utf8, look, std::max(8, 30 * percent / 100));
+        if (!GameFont::Covers(utf8)) return nullptr;
+        const GameFont::Look looks[] = { GameFont::Look::Normal, GameFont::Look::Active, GameFont::Look::Disabled };
+        GameFont::Pixels px;
+        if (!GameFont::RenderPixels(utf8, looks[look >= 0 && look <= 2 ? look : 0], -1, px)) return nullptr;
+        if (percent > 100) px = GameFont::Resize(px, px.w * percent / 100, px.h * percent / 100);
+        else if (percent != 100) px = GameFont::Scale(px, percent);
+        if (IsShaded())
+            px = percent < 100 ? GameFont::WithShadow(px, 2, 2, 200) : GameFont::WithShadow(px, 3, 3, 210);
+        return GameFont::ToImage(px);
+    }
+
     std::shared_ptr<Image> Render(const std::string& utf8, int look, int sizePx)
     {
         if (!g_pApp || !g_pApp->GetRenderer()) return nullptr;
@@ -2900,8 +2918,24 @@ namespace MenuFont
         double s = g_pApp->GetWindowSize().y / 480.0;
         if (s < 0.5) s = 0.5;
         if (s > 2.5) s = 2.5;
+        GameFont::Pixels px;
+        if (!RenderPixels(utf8, look, sizePx, s, px)) return nullptr;
+
+        SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(px.px.data(), px.w, px.h, 32, px.w * 4, SDL_PIXELFORMAT_ABGR8888);
+        if (!surface) return nullptr;
+        SDL_Texture* texture = SDL_CreateTextureFromSurface(g_pApp->GetRenderer(), surface);
+        SDL_FreeSurface(surface);
+        if (!texture) return nullptr;
+        SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
+        std::shared_ptr<Image> image(new Image(texture));
+        image->SetLogicalSize((int)(px.w / s + 0.5), (int)(px.h / s + 0.5));
+        return image;
+    }
+
+    bool RenderPixels(const std::string& utf8, int look, int sizePx, double s, GameFont::Pixels& px)
+    {
         TTF_Font* pFont = FontOfSize(std::max(8, (int)(sizePx * s + 0.5)));
-        if (!pFont) return nullptr;
+        if (!pFont) return false;
 
         // Lines
         std::vector<std::string> lines;
@@ -2927,7 +2961,7 @@ namespace MenuFont
         if (textW == 0)
         {
             for (SDL_Surface* p : surfaces) if (p) SDL_FreeSurface(p);
-            return nullptr;
+            return false;
         }
 
         const int pad = std::max(2, (int)(3 * s + 0.5));   // room for the glow and the shadow
@@ -2964,7 +2998,6 @@ namespace MenuFont
             default: top = { 255, 226, 130 }; bottom = { 196, 120, 30 }; break;  // normal gold
         }
 
-        GameFont::Pixels px;
         px.w = W; px.h = H;
         px.px.assign(W * H, 0);
         auto blend = [&](int i, float r, float g, float b, float a)
@@ -3034,14 +3067,6 @@ namespace MenuFont
             }
         }
 
-        SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(px.px.data(), W, H, 32, W * 4, SDL_PIXELFORMAT_ABGR8888);
-        if (!surface) return nullptr;
-        SDL_Texture* texture = SDL_CreateTextureFromSurface(g_pApp->GetRenderer(), surface);
-        SDL_FreeSurface(surface);
-        if (!texture) return nullptr;
-        SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
-        std::shared_ptr<Image> image(new Image(texture));
-        image->SetLogicalSize((int)(W / s + 0.5), (int)(H / s + 0.5));
-        return image;
+        return true;
     }
 }

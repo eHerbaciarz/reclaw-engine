@@ -440,6 +440,7 @@ public:
   // the size from config.xml. RunResolutionMenu: the list - applied at once (the view
   // of the level stays: the scale grows with the height) and saved for the next start.
   static std::string Resolution();
+  void RunShaderMenu();
   void RunResolutionMenu();
   // The game draws at w x h from now on (window or fullscreen picture), the view of the
   // level kept; false when it could not (e.g. no render target). Console: resolution WxH

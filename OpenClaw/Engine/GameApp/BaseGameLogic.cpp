@@ -1,4 +1,5 @@
 #include "../Util/MemStats.h"
+#include "../UserInterface/LoadingTexts.h"
 #include "../Util/Watchdog.h"
 #include "../Platform/Platform.h"
 #include "../PortFeatures.h"
@@ -489,7 +490,13 @@ void RenderLoadingScreen(shared_ptr<Image> pBackground, SDL_Rect& renderRect, Po
     SDL_Rect backgroundSrc = { 0, 0, bgWidth, bgHeight };
     SDL_RenderCopy(pRenderer, pBackground->GetTexture(), &backgroundSrc, &backgroundDst);
 
-    if (isWidescreenBackground && s_pLoadingScreenOverlay)
+    if (LoadingTexts::IsActive())
+    {
+        // Font: Shaded / ReClaw - the parchment without the painted texts,
+        // the level's characters and the texts in that font
+        LoadingTexts::Render(pRenderer, contentOffsetX, uniformScale);
+    }
+    else if (isWidescreenBackground && s_pLoadingScreenOverlay)
     {
         // The side edges fade into the widescreen artwork instead of ending
         // in a hard seam: the outer columns are drawn one by one with rising
@@ -720,7 +727,10 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     // Background loading image
     std::string backgroundPath = "/LEVEL" + ToStr(m_pCurrentLevel->m_LeveNumber) + "/SCREENS/LOADING.PCX";
     shared_ptr<Image> pBackgroundImage;
+    const bool ownTexts = LoadingTexts::Begin((int)m_pCurrentLevel->GetLevelNumber());
 #if defined(RECLAW_LOWMEM)
+    if (ownTexts) pBackgroundImage = LoadingTexts::Plate();   // (memory: not a second picture)
+    else
     // The level's own 4:3 loading screen from CLAW.REZ (sharp; localized):
     // the screen is 4:3, and the widened one from ASSETS is wider than the
     // GPU allows - it was made half size (blurred) through a ~3 MB copy.
@@ -733,7 +743,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 #if defined(RECLAW_LOWMEM)
     s_pLoadingScreenOverlay.reset();   // (memory: the widened background is enough)
 #else
-    s_pLoadingScreenOverlay = LoadOriginalLoadingScreen(backgroundPath);
+    s_pLoadingScreenOverlay = ownTexts ? nullptr : LoadOriginalLoadingScreen(backgroundPath);
 #endif
 
     FadeLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress, 0.0f, 1.0f, 750, false);
@@ -1196,6 +1206,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress);
     LoadStep("rest");
     FadeLoadingScreen(pBackgroundImage, backgroundRect, scale, loadingProgress, 1.0f, 0.0f, 270, true);
+    LoadingTexts::End();
     LoadStep("fade-out");
     LOG_WARNING("Level " + ToStr(m_pCurrentLevel->GetLevelNumber()) + " loaded in " + ToStr((int)(SDL_GetTicks() - loadStartMs)) +
                 " ms (" + loadSteps + ")");
