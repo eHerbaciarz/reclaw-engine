@@ -532,6 +532,13 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
         // Options > Graphics > TV picture (PS2, Dreamcast)
         pEventData.reset(new EventData_Menu_Open_Language("videomode"));
     }
+    else if (eventType == "OpenChoice")
+    {
+        // <Setting>font / view / difficulty</Setting>: the list of its values
+        std::string setting;
+        ParseValueFromXmlElem(&setting, pElem->FirstChildElement("Setting"));
+        pEventData.reset(new EventData_Menu_Open_Language("choice:" + setting));
+    }
     else if (eventType == "OpenShaders")
     {
         // Options > Graphics > Shaders: the list (through the Language delegate)

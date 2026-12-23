@@ -2105,6 +2105,84 @@ void HumanView::BossModesDelegate(IEventDataPtr pEventData)
     StartModeLevel(level);
 }
 
+// Options > Graphics > Font, View and Options > Difficulty: the list of the
+// values. The menu has one item per value (the one of the current is shown).
+void HumanView::OpenChoice(const std::string& setting)
+{
+    struct Value { int value; std::string name; };
+    std::vector<Value> values;
+    std::string title, prefix, note;
+    auto add = [&](int value, const char* text) { values.push_back({ value, MenuFont::ValueName(text) }); };
+    if (setting == "font")
+    {
+        title = Lang::Tr("Font", "Font");
+        prefix = "FONT_";
+        add(0, Lang::Tr("FONT: KLASYCZNY", "FONT: CLASSIC"));
+        add(1, Lang::Tr("FONT: CIENIOWANY", "FONT: SHADED"));
+        add(2, Lang::Tr("FONT: RECLAW", "FONT: RECLAW"));
+    }
+    else if (setting == "view")
+    {
+        title = Lang::Tr("Widok", "View");
+        prefix = "VIEW_ZOOM_";
+        for (int zoom : BaseGameApp::ViewZooms())
+        {
+            switch (zoom)
+            {
+                case 140: add(zoom, Lang::Tr("WIDOK: NAJBLIŻSZY", "VIEW: CLOSEST")); break;
+                case 120: add(zoom, Lang::Tr("WIDOK: BLISKI", "VIEW: CLOSE")); break;
+                case 100: add(zoom, Lang::Tr("WIDOK: NORMALNY", "VIEW: NORMAL")); break;
+                case 90: add(zoom, Lang::Tr("WIDOK: SZEROKI", "VIEW: WIDE")); break;
+                case 80: add(zoom, Lang::Tr("WIDOK: SZERSZY", "VIEW: WIDER")); break;
+                case 70: add(zoom, Lang::Tr("WIDOK: NAJSZERSZY", "VIEW: WIDEST")); break;
+            }
+        }
+    }
+    else if (setting == "difficulty")
+    {
+        title = Lang::Tr("Poziom trudności", "Difficulty");
+        prefix = "DIFFICULTY_";
+        note = Lang::Tr("Każdy poziom trudności ma osobne zapisy.", "Each difficulty has its own saved games.");
+        add(Difficulty::SuperEasy, Lang::Tr("POZIOM TRUDNOŚCI: SUPER ŁATWY", "DIFFICULTY: SUPER EASY"));
+        add(Difficulty::Easy, Lang::Tr("POZIOM TRUDNOŚCI: ŁATWY", "DIFFICULTY: EASY"));
+        add(Difficulty::Normal, Lang::Tr("POZIOM TRUDNOŚCI: NORMALNY", "DIFFICULTY: NORMAL"));
+        add(Difficulty::Hard, Lang::Tr("POZIOM TRUDNOŚCI: TRUDNY", "DIFFICULTY: HARD"));
+    }
+    if (values.empty()) return;
+
+    for (;;)
+    {
+        const int now = setting == "font" ? MenuFont::Current() : setting == "view" ? BaseGameApp::ViewZoom() : Difficulty::Get();
+        RaceUi::ListScreen s;
+        s.title = title;
+        for (size_t i = 0; i < values.size(); ++i)
+        {
+            const bool on = values[i].value == now;
+            s.items.push_back(on ? "> " + values[i].name + " <" : values[i].name);
+            if (on) s.selected = (int)i;
+        }
+        if (!note.empty()) s.footer.push_back(note);
+        s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
+        const int choice = RaceUi::Run(g_pApp->GetRenderer(), s);
+        if (choice < 0 || choice >= (int)values.size()) break;
+        const int value = values[choice].value;
+        if (value != now)
+        {
+            IEventDataPtr pEvent;
+            if (setting == "font") pEvent.reset(new EventData_Menu_Set_Menu_Font(value == 2, value == 1));
+            else if (setting == "view") pEvent.reset(new EventData_Menu_Set_View_Zoom(value));
+            else pEvent.reset(new EventData_Menu_Set_Difficulty(value));
+            IEventMgr::Get()->VTriggerEvent(pEvent);
+        }
+        if (setting != "font") break;   // (font: the list stays, written in the new one)
+    }
+    if (shared_ptr<ScreenElementMenu> pMenu = GetActiveMenu())
+    {
+        pMenu->RefreshActivePageVisibility();
+        pMenu->FocusVisibleItem(prefix);
+    }
+}
+
 // Options > Language.
 void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
 {
@@ -2113,6 +2191,11 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
     if (pEvent->GetCode() == "videomode")
     {
         VideoMode::RunMenu(g_pApp->GetRenderer());
+        return;
+    }
+    if (pEvent->GetCode().compare(0, 7, "choice:") == 0)
+    {
+        OpenChoice(pEvent->GetCode().substr(7));
         return;
     }
     if (pEvent->GetCode() == "shaders")

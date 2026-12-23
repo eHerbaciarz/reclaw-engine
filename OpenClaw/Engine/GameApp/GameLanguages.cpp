@@ -366,21 +366,7 @@ namespace GameLanguages
         for (const auto& t : kTexts)
         {
             if (code != t[0]) continue;
-            const std::string text = Lang::Tr(t[1], t[2]);
-            const size_t cut = text.rfind(": ");
-            const std::string interfaceCode = Lang::Code();
-            std::string name = MenuFont::Prettify(cut == std::string::npos ? text : text.substr(cut + 2),
-                                                  interfaceCode != "en" && interfaceCode != "de");
-            // ("Idioma: polaco", "Язык: русский" - on its own with a capital)
-            if (!name.empty() && name[0] >= 'a' && name[0] <= 'z') name[0] -= 32;
-            else if (name.size() > 1 && (unsigned char)name[0] == 0xD0 && (unsigned char)name[1] >= 0xB0)
-                name[1] = (char)((unsigned char)name[1] - 0x20);
-            else if (name.size() > 1 && (unsigned char)name[0] == 0xD1 && (unsigned char)name[1] <= 0x8F)
-            {
-                name[0] = (char)0xD0;
-                name[1] = (char)((unsigned char)name[1] + 0x20);
-            }
-            return name;
+            return MenuFont::ValueName(Lang::Tr(t[1], t[2]));
         }
         return DisplayName(code);
     }

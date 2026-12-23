@@ -423,6 +423,7 @@ public:
   // 3DS (GPU drawing): how much of the level is seen, in percent of the
   // normal zoom (100, 90, 80, 70; port_settings.txt view_zoom=). Saved.
   static int ViewZoom();
+  static std::vector<int> ViewZooms();   // the steps, from the closest view
   // The zoom one step closer / farther (the same one at the end of the range).
   // Android: also 120 and 140 %, closer than the original's view.
   static int NextViewZoom(bool closer);

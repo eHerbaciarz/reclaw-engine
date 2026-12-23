@@ -1911,6 +1911,12 @@ static const int kViewZooms[] = { 70, 80, 90, 100, 120, 140 };
 static const int kViewZooms[] = { 70, 80, 90, 100 };
 #endif
 
+std::vector<int> BaseGameApp::ViewZooms() {
+  std::vector<int> all(std::begin(kViewZooms), std::end(kViewZooms));
+  std::reverse(all.begin(), all.end());
+  return all;
+}
+
 int BaseGameApp::ViewZoom() {
   // the step nearest to the saved value
   const int z = PortSettings::GetInt("view_zoom", 100);

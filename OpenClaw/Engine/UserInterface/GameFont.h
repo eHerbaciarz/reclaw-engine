@@ -107,6 +107,8 @@ namespace MenuFont
     // sentence case; English: Title Case). The font's small letters are
     // small capitals.
     std::string Prettify(const std::string& upperUtf8, bool polish);
+    // The value of a switch for a list: "WIDOK: SZEROKI" -> "Szeroki"
+    std::string ValueName(const std::string& itemText);
     // look: 0 normal (gold), 1 selected (bright, glowing), 2 greyed out.
     // sizePx: letter size on the 640x480 menu. Lines are separated by '|'.
     std::shared_ptr<Image> Render(const std::string& utf8, int look, int sizePx);
