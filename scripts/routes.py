@@ -45,6 +45,7 @@ def game_env(script, extra=None):
     env = dict(os.environ, SDL_VIDEODRIVER="offscreen", SDL_AUDIODRIVER="dummy", LP_NUM_THREADS="0",
                RECLAW_AUTOPLAY=os.path.abspath(script), RECLAW_FAST="1", RECLAW_PHYSICS="tiles5",
                RECLAW_WINDOW="320x180@0.25",
+               RECLAW_NO_SAVES="1",         # (nor the score, lives and dynamite of an earlier run)
                RECLAW_NO_SOUNDS="1")      # (the speeches' lengths time the boss fights; not every CLAW.REZ has them)
     env["LD_LIBRARY_PATH"] = "lib:" + env.get("LD_LIBRARY_PATH", "")
     env.update(extra or {})

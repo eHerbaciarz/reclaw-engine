@@ -553,6 +553,11 @@ bool Autoplay::Exploring()
 }
 unsigned Autoplay::StepSeed() { return s_StepRand ? s_StepSeed : 0; }
 
+uint32_t Autoplay::ClockMs()
+{
+    return Active() ? (uint32_t)s_TimeMs : SDL_GetTicks();
+}
+
 bool Autoplay::Fast()
 {
     static int s_Fast = -1;
@@ -685,6 +690,7 @@ unsigned AutoplayStepNow()
 #else
 bool Autoplay::Active() { return false; }
 bool Autoplay::Fast() { return false; }
+uint32_t Autoplay::ClockMs() { return SDL_GetTicks(); }
 bool Autoplay::Exploring() { return false; }
 bool Autoplay::NoDraw() { return false; }
 unsigned Autoplay::StepSeed() { return 0; }

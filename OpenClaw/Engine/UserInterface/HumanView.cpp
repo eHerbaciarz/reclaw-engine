@@ -6,6 +6,7 @@
 #include <map>
 #include "../Util/StartupTrace.h"
 #include "HumanView.h"
+#include "../Util/Autoplay.h"
 #include "../Video/Native/MoviePlayer.h"
 #include "CustomLevels.h"
 #include "../GameApp/BaseGameApp.h"
@@ -222,7 +223,8 @@ void HumanView::VOnRender(uint32 msDiff)
     //PROFILE_CPU("HumanView Render");
 
     m_CurrentTick = SDL_GetTicks();
-    if (m_CurrentTick == m_LastDraw)
+    // (test runs draw every time: the camera, which traps go by, moves while drawing)
+    if (m_CurrentTick == m_LastDraw && !Autoplay::Active())
     {
         return;
     }
@@ -2548,7 +2550,7 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     // The reveal advances by at most 33 ms per frame, so the slow first frames
     // of a level (pictures and sounds still loading) do not make it jump.
     static uint32 s_LastTick = 0, s_Elapsed = 0;
-    const uint32 now = SDL_GetTicks();
+    const uint32 now = Autoplay::ClockMs();
     if (m_bLevelRevealPending)
     {
         // CLAW.EXE unrolls a level that is already at rest. Here Claw's first
@@ -2912,7 +2914,7 @@ static Uint32 g_EffectShownAt = 0;   // when the last effect frame was on the sc
 
 static bool EffectShownJustNow()
 {
-    return g_EffectShownAt != 0 && SDL_GetTicks() - g_EffectShownAt < 8;
+    return g_EffectShownAt != 0 && Autoplay::ClockMs() - g_EffectShownAt < 8;
 }
 
 static void FillBlack(SDL_Renderer* pRenderer, const SDL_Rect& r)
@@ -3140,7 +3142,7 @@ void DeathFadeInOutProcess::VRender(uint32 msDiff)
 
     if (area.w > 0) SDL_RenderSetViewport(pRenderer, NULL);
     Util::RenderForcePresent(pRenderer);
-    g_EffectShownAt = SDL_GetTicks();
+    g_EffectShownAt = Autoplay::ClockMs();
 }
 
 //=================================================================================================
@@ -3435,5 +3437,5 @@ void TeleportFadeInOutProcess::VRender(uint32 msDiff)
 
     if (area.w > 0) SDL_RenderSetViewport(pRenderer, NULL);
     Util::RenderForcePresent(pRenderer);
-    g_EffectShownAt = SDL_GetTicks();
+    g_EffectShownAt = Autoplay::ClockMs();
 }

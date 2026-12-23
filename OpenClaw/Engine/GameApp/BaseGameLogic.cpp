@@ -112,6 +112,7 @@ BaseGameLogic::~BaseGameLogic()
 // here, writes keep their order.
 static void WriteSavesFile(TiXmlDocument& doc, const std::string& path)
 {
+    if (getenv("RECLAW_NO_SAVES")) return;
 #if defined(__3DS__)
     TiXmlPrinter printer;
     doc.Accept(&printer);
@@ -198,6 +199,14 @@ bool BaseGameLogic::ReloadSaves()
         return m_pGameSaveMgr->Initialize(nullptr);
     }
     STARTUP_TRACE(std::string("saves: difficulty ") + Difficulty::Name(Difficulty::Get()));
+
+    // Test runs (scripts/routes.py): a new game every time, nothing read or written.
+    // The score, lives and dynamite of an earlier run would change the next one.
+    if (getenv("RECLAW_NO_SAVES"))
+    {
+        m_pGameSaveMgr->ResetToNewGame();
+        return true;
+    }
 
     // Native platform: load from XML file
     std::string savesFilePath = g_pApp->GetGameConfig()->userDirectory + Difficulty::SavesFile(g_pApp->GetGameConfig()->savesFile);
