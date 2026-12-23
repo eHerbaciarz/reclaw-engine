@@ -228,6 +228,10 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | **Tylko claw-experimental:** Rozdzielczość znowu widoczna (menu główne i pauzy) i zapisana działa przy starcie; na claw-main i claw-main-test ten commit jest cofnięty (tam dalej ukryta) | 2293327c |
 | [ ] | PC: widok normalny (Przybliżenie 100%) pokazuje 480 wierszy planszy jak oryginał na 640x480 – w oknie 1281x720 skala 1,5 (było 1: 720 wierszy, plansza bardzo oddalona); HUD odpowiednio większy; `<Scale>` w config.xml liczy się od tego; RECLAW_WINDOW bez zmian | ab4b2dd3 |
 | [ ] | [wspólne] Prawy analog działa jak mysz: rusza kursorem-szablą w menu i na ekranach-listach, wciśnięcie (R3) = lewy przycisk myszy; wszystkie platformy z prawym analogiem i przeglądarka. New 3DS: C-stick (nie da się go wcisnąć), PS Vita: brak R3 – wskazaną pozycję zatwierdza zwykły przycisk (A / ✕) | a1b7763b |
+| [ ] | [wspólne] Ekran wczytywania w wybranym foncie: Cieniowany i ReClaw – „Poziom N”, nazwa poziomu i „Wczytywanie…” pisane przez grę (w języku interfejsu) na pergaminie bez napisów; Klasyczny – obrazek z gry bez zmian. Obrazki bez napisów: `scripts/make_loading_plates.py` | 20496c79 |
+| [ ] | [wspólne] Opcje → Grafika → Shadery (menu główne i pauza): lista „Bez efektów / Efekt CRT” zamiast przełącznika TAK/NIE; z `filters_test=1` także filtry pikseli | 20496c79 |
+| [ ] | [wspólne] Opcje → Język: Język interfejsu i Język filmów otwierają listę języków (było przeskakiwanie po kolei) | 20496c79 |
+| [ ] | [wspólne] Jednolity font wszędzie: Sterowanie i Twórcy (były zawsze literami gry z cieniem; teraz zmieniają się z fontem, w Klasycznym bez cienia), dopiski pod listami, krótkie komunikaty, „Pokonaj <boss>”, czas i liczniki, Wczytaj poziom (tytuł i Powrót), „Koniec życia” w pauzie poza polskim | 20496c79 |
 
 ## Windows / macOS [PC]
 
