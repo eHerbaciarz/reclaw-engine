@@ -41,6 +41,7 @@
 #include "../Actor/Components/AuraComponents/AuraComponent.h"
 #include "../Actor/Components/FollowableComponent.h"
 #include "../Actor/Components/GlitterComponent.h"
+#include "../Actor/Components/BouncingGoodieComponent.h"
 #include "../Actor/Components/PredefinedMoveComponent.h"
 #include "../Actor/Components/AreaDamageComponent.h"
 #include "../Actor/Components/PowderKegComponent.h"
@@ -94,7 +95,12 @@ void ControllableComponent::VSerializeState(StateArchive& ar)
 
 void ClawControllableComponent::VSerializeState(StateArchive& ar)
 {
+    // (a bear's hug is not kept: a loaded game has him free)
+    const bool frozen = m_bFrozen;
+    if (ar.IsSaving() && m_bGrabbed) m_bFrozen = false;
     ControllableComponent::VSerializeState(ar);
+    if (ar.IsSaving()) m_bFrozen = frozen;
+    else m_bGrabbed = false;
 
     ar(m_bIsInBossFight);
     ar(m_TakeDamageTimeLeftMs);
@@ -390,6 +396,13 @@ void FollowableComponent::VSerializeState(StateArchive& ar)
 void GlitterComponent::VSerializeState(StateArchive& ar)
 {
     ar(m_Active);
+}
+
+void BouncingGoodieComponent::VSerializeState(StateArchive& ar)
+{
+    ar(m_LastSpeedX);
+    ar(m_LastSpeedY);
+    ar(m_LandingCount);
 }
 
 void PredefinedMoveComponent::VSerializeState(StateArchive& ar)

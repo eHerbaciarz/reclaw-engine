@@ -109,6 +109,8 @@ void EnemyAIComponent::VPostPostInit()
 
 void EnemyAIComponent::VUpdate(uint32 msDiff)
 {
+    m_AttackPauseMs = std::max(0, m_AttackPauseMs - (int)msDiff);
+    m_SinceAttackMs = std::min(1000000, m_SinceAttackMs + (int)msDiff);
     if (m_LiftState != Lift_None && !m_bDead)
     {
         UpdateLift(msDiff);

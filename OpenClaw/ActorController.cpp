@@ -265,8 +265,17 @@ void ActorController::OnUpdate(uint32 msDiff)
     }
 }
 
+static void CountInputPress(uint32_t actorId)
+{
+    StrongActorPtr pActor = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(actorId));
+    auto pClaw = pActor ? MakeStrongPtr(pActor->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)) : nullptr;
+    if (pClaw) pClaw->CountInputPress();
+}
+
 bool ActorController::VOnKeyDown(SDL_Keycode key)
 {
+    if (m_pControlledObject) CountInputPress(m_pControlledObject->VGetProperties()->GetActorId());
+
     // Save states on the keyboard: F5 save, F8 load, hold F6 to rewind.
     if (key == SDLK_F5) { SaveStateManager::Get()->RequestSave(); return true; }
     if (key == SDLK_F8) { SaveStateManager::Get()->RequestLoad(); return true; }
@@ -584,6 +593,8 @@ bool ActorController::OnPress(int id, const Touch_PressEvent &evt, bool start) {
 
 bool ActorController::VOnGamepadButtonDown(GamepadButton button, float value)
 {
+    if (m_pControlledObject) CountInputPress(m_pControlledObject->VGetProperties()->GetActorId());
+
     switch (button)
     {
         case GamepadButton::A:  // Jump

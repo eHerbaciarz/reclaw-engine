@@ -7,4 +7,16 @@
         <AnimationPath>/LEVEL12/ANIS/SIREN/*.ANI</AnimationPath>
         <PauseOnStart>false</PauseOnStart>
     </AnimationComponent>
+    <!-- CLAW.EXE 0x48d380: only on level 12 she jumps back at Claw's blow, up to three times -->
+    <LeapAIStateComponent>
+        <StatePriority>30</StatePriority>
+        <Mode>Back</Mode>
+        <Animation>jump</Animation>
+        <MinDistance>100</MinDistance>
+        <MaxDistance>100</MaxDistance>
+        <ClawMaxRange>100</ClawMaxRange>
+        <Chance>90</Chance>
+        <ChanceStep>30</ChanceStep>
+        <CooldownMs>500</CooldownMs>
+    </LeapAIStateComponent>
 </Actor>

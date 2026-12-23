@@ -15,6 +15,12 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Oficerowie i żołnierze chodzą już 800 px w bok i 600 px w pionie od Clawa, jak w CLAW.EXE (było 600 i 400) – pierwszy oficer na poziomie 1 nie stoi zamrożony, aż Claw wejdzie po drabinie | — (oczekuje na commit) |
+| [ ] | [wspólne] Niedźwiedzie (poziomy 7, 8, 13) łapią Clawa jak w CLAW.EXE: uścisk do 3 s, 1 zdrowia co 0,1 s, dziesięć naciśnięć dowolnych przycisków uwalnia | — (oczekuje na commit) |
+| [ ] | [wspólne] Strażnicy miejscy, piraci Red Taila, Hak i niedźwiedzie podejmują decyzje z CLAW.EXE: krok w tył, krok naprzód, podchodzenie do Clawa, odskok przed jego ciosem (strażnicy, piraci, Mercaty i syreny z poziomu 12), przerwy między ciosami; zasięg ciosów z CLAW.EXE | — (oczekuje na commit) |
+| [ ] | [wspólne] Tempo ataków jak w CLAW.EXE: Mercat czeka 1–2 s między atakami (bił prawie trzy razy za często), kameleon po ciosie znika, krab pustelnik chowa się w muszli, rzezimieszek czasem rzuca nożem z bliska, złodziej i PegLeg strzelają rzadziej, PegLeg odsuwa się przewrotem od Clawa, zamiast turlać się tam i z powrotem | — (oczekuje na commit) |
+| [ ] | [wspólne] Skarby ze skrzynek, posągów i wrogów lecą jak w CLAW.EXE: wyższy łuk (grawitacja 800 px/s²), pojedyncze skrzynki wyrzucają prosto w górę, stosy i wrogowie w losową stronę, kilka skarbów wachlarzem; cztery lądowania z dźwiękiem odbicia, każde z o połowę mniejszą prędkością | — (oczekuje na commit) |
+| [ ] | [wspólne] Stosy skrzynek mają zawartość i wysokość z CLAW.EXE: jedna skrzynka na każdy wpisany skarb (50 z 222 stosów było innych, np. poziomy 6, 8, 9, 13) | — (oczekuje na commit) |
 | [ ] | [wspólne] Tryb „Pojedynek VS”: split screen, pistolety, ruchoma szczelina w murze nad lawą i kolcami, zwycięstwo do 3 rund; pozycja Multiplayer dostępna w menu | — (oczekuje na commit) |
 | [ ] | [wspólne] Lokalny tryb bitwy: dwa Klawy na jednej planszy w split screenie, obrażenia PvP i respawn do utraty żyć | — (oczekuje na commit) |
 | [ ] | [wspólne] Beczki detonują falami zgodnie z czasem zapłonu zamiast wybuchać wszystkie w tym samym kroku fizyki | — (oczekuje na commit) |

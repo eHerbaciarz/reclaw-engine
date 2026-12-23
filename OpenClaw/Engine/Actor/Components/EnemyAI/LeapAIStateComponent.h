@@ -53,6 +53,15 @@ private:
     // Katherine (0x456060): rolled when Claw starts a blow facing her
     bool m_OnClawAttack = false;
     bool m_ClawWasAttacking = false;
+    // Mode "Back" (LS_JUMPBACK 0x44fe20 of Mercat 0x462a40 and the level 12 siren 0x48d380):
+    // <MinDistance> px back from where it stands at Claw's blow; the chance falls after each try
+    void UpdateJumpBack(int msDiff);
+    int m_ChanceStep = 0;
+    // LS_HOME after a jump or a hit: this long before the next attack (0x462b40)
+    int m_RestMinMs = 0, m_RestMaxMs = 0;
+    bool m_bWasHurt = false;
+    void Rest();
+    SoundList m_SpeechSounds;
 
     int m_CheckMs;
     int m_CooldownLeftMs;
@@ -132,7 +141,7 @@ public:
 private:
     enum Act { Act_Home, Act_Advance, Act_FastAdvance, Act_MoveAhead, Act_MoveBack, Act_Strike, Act_Pause,
                Act_Idle, Act_Jump, Act_JumpBack, Act_Pacing, Act_Fire,
-               Act_Run, Act_Magic };
+               Act_Run, Act_Magic, Act_StartHug, Act_Hug };
 
     int Zone(double& dx);
     int RawZone(double& dx);   // -2: Claw in none of the rectangles
@@ -150,7 +159,8 @@ private:
     // his range: the patrol component's, or (officers) the level's MinX / MaxX as CLAW.EXE
     int GetLeftPatrolBorder();
     int GetRightPatrolBorder();
-    bool OnScreen();
+    bool Awake();      // CLAW.EXE moves him
+    bool OnScreen();   // near enough to be shot at
 
     // <HomeMode>Officer</HomeMode>: the common enemy of CLAW.EXE as the officers use it -
     // LS_HOME (0x465510) strikes whenever Claw is in a zone, else LS_PACING (0x4505a0 /
@@ -169,6 +179,30 @@ private:
     // farther - the base LS_HOME
     bool m_Katherine = false;
     void KatherineHome(int zone, double dx);
+    // The other enemies on the common class, each with its own LS_HOME:
+    // <HomeMode>Guard</HomeMode> (0x49b060), Pirate (0x485fd0), Hook (0x4368d0), Bear (0x40abe0).
+    // Pacing and LS_IDLE as the officers'.
+    enum CommonMode { Common_None, Common_Guard, Common_Pirate, Common_Hook, Common_Bear };
+    CommonMode m_Common = Common_None;
+    void CommonHome(int zone, double dx);
+    void Wait();                          // stays in LS_HOME, decided again the next frame
+    void CommonStrike(double dx, int cooldownMs, bool closeOne = false);
+    bool StrikeReady() const { return m_SinceStrikeMs >= m_StrikeCooldownMs; }
+    void UpdateGuardIdle();
+    // LS_JUMPBACK at Claw's blow (0x485d90, 0x49ae30, 0x48d380): chance in %, 30 less after each
+    int m_DodgeChance = 0, m_DodgeCooldownMs = 0;
+    SoundList m_DodgeSpeech;
+    int m_Idle2DelayMs = -1;
+    int m_SinceStrikeMs = 1000000, m_StrikeCooldownMs = 0;
+    int m_NearLevel = -1;                 // half height of zone 4 (-1: as the others)
+    double m_StrikeTimeScale = 1.0;
+    // the bear's hug: LS_STARTHUG, then LS_HUG up to 3 s, 1 health every 100 ms, until 10 button presses
+    bool StartHug();
+    void UpdateHug(int msDiff);
+    void EndHug();
+    std::string m_HugStartAnim = "strike2", m_HugAnim = "strike3", m_HugStartSound, m_HugSound;
+    int m_HugMs = 0, m_HugDamageMs = 0, m_SinceHugMs = 1000000;
+    bool m_bHugging = false;
     bool m_TickNow = false;
     // <HomeMode>Wolvington</HomeMode> (docs/ORYGINAL_BOSSOWIE.md; class 0x4a3830, LS_HOME
     // 0x4a44d0). On CLAW.EXE's 100 ms tick, r = rand % 1000:

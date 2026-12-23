@@ -247,6 +247,7 @@ enum DamageType
     DamageType_GabrielCannonBall,
     DamageType_Trident,
     DamageType_SirenProjectile,
+    DamageType_BearHug,         // LS_HUG: 1 at a time, Claw is held
     DamageType_Max
 };
 

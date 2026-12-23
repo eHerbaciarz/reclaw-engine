@@ -818,7 +818,7 @@ namespace ActorTemplates
         return pFollowableComponentElem;
     }
 
-    TiXmlElement* CreateLootComponent(const std::vector<PickupType>& loot, int lootSoundChance = 0)
+    TiXmlElement* CreateLootComponent(const std::vector<PickupType>& loot, int lootSoundChance = 0, const std::string& throwStyle = "")
     {
         TiXmlElement* pLootComponent = new TiXmlElement("LootComponent");
         
@@ -833,6 +833,10 @@ namespace ActorTemplates
         }
 
         XML_ADD_TEXT_ELEMENT("LootSoundChance", ToStr(lootSoundChance).c_str(), pLootComponent);
+        if (!throwStyle.empty())
+        {
+            XML_ADD_TEXT_ELEMENT("ThrowStyle", throwStyle.c_str(), pLootComponent);
+        }
 
         return pLootComponent;
     }
@@ -1227,13 +1231,13 @@ namespace ActorTemplates
         
         bodyDef.fixtureType = FixtureType_Pickup;
         bodyDef.position = position;
-        bodyDef.gravityScale = 0.8f;
+        bodyDef.gravityScale = 800.0f / (9.8f * 75.0f);     // CLAW.EXE 0x40f9b0: 800 px/s^2
         bodyDef.setInitialSpeed = true;
         bodyDef.initialSpeed = Point(speedX, speedY);
         bodyDef.collisionFlag = CollisionFlag_Pickup;
         bodyDef.collisionMask = (CollisionFlag_Death | CollisionFlag_Ground | CollisionFlag_Solid);
         bodyDef.density = 10.0f;
-        bodyDef.friction = 0.18f;
+        bodyDef.friction = 0.0f;        // (keeps its sideways speed until the last landing)
         bodyDef.restitution = 0.5f;
 
         ActorFixtureDef fixtureDef;
@@ -1260,6 +1264,7 @@ namespace ActorTemplates
             pActorElem->LinkEndChild(CreateDestroyableComponent(destroyableDef));
 
             pActorElem->LinkEndChild(CreateHealthComponent(1, 1));
+            pActorElem->LinkEndChild(new TiXmlElement("BouncingGoodieComponent"));
         }
 
         return pActorElem;
@@ -1520,7 +1525,7 @@ namespace ActorTemplates
         return pActor;
     }
 
-    TiXmlElement* CreateXmlData_CrateActor(const std::string& imageSet, const Point& position, const std::vector<PickupType>& loot, uint32 health, int32 zCoord)
+    TiXmlElement* CreateXmlData_CrateActor(const std::string& imageSet, const Point& position, const std::vector<PickupType>& loot, uint32 health, int32 zCoord, bool isStacked)
     {
         TiXmlElement* pActor = new TiXmlElement("Actor");
         pActor->SetAttribute("Type", imageSet.c_str());
@@ -1549,7 +1554,7 @@ namespace ActorTemplates
             0.0f)); // Restitution - makes object bounce
 
         pActor->LinkEndChild(CreateCycleAnimationComponent(75, true));
-        pActor->LinkEndChild(CreateLootComponent(loot, 33));
+        pActor->LinkEndChild(CreateLootComponent(loot, 33, isStacked ? "" : "Crate"));
         pActor->LinkEndChild(CreateDestroyableComponent(true, "DEFAULT", { SOUND_GAME_CRATE_BREAK1, SOUND_GAME_CRATE_BREAK2 }));
         pActor->LinkEndChild(CreateHealthComponent(health, health));
 

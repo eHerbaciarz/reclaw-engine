@@ -48,6 +48,78 @@ dochodzi do tych wartości przy każdym odświeżaniu od 30 do 144 Hz. Przy 60 H
 lądowanie po 716 ms. ReClaw od 22.12: 145 px (wcześniej 134 z pomiaru pod Wine; skąd wzięło się 134,
 nie wiadomo – do szczytu brakuje tam ostatnich 3 klatek).
 
+## Skarby ze skrzynek (`BouncingGoodie` 0x40ebb0)
+
+Grawitacja 800 px/s² (0x40f9b0). Prędkość początkowa w px/s, w górę:
+
+| Skąd | W bok | W górę | Kod |
+|---|---|---|---|
+| `FrontCrate`, `BehindCrate` (tylko pole `powerup`) | 0 | 300, start 24 px nad środkiem | 0x473370, 0x4751a0 |
+| `FrontStatue`, `BehindStatue` | wachlarz co 25, od −25·n/2 | losowo 200–500, start 24 px wyżej | 0x40faa0 |
+| stosy (`Crate`) i wrogowie, 1 skarb | losowo od −200 do 200 | losowo 200–500 | 0x42fc10 |
+| stosy i wrogowie, kilka skarbów | wachlarz co 25, od −25·n/2 | losowo 200–500 | 0x42fc10 |
+
+Lądowanie: prędkość pionowa × −0,5 (najwyżej 500), pozioma bez zmian, dźwięk `PUBOUNCE1`; po czwartym
+lądowaniu koniec lotu (0x40f620, 0x40f760). Ściana: pozioma × −0,5, sufit: pionowa odwrócona (0x4df490).
+Skarb można zebrać dopiero po 125 ms (0x40f550) – w ReClaw od razu.
+
+Uproszczenie w ReClaw: przy wrogach z kilkoma skarbami oryginał liczy miejsce w wachlarzu także dla
+pustych pól, więc skarb z pola `powerup` leci dalej w prawo; ReClaw rozkłada je równo.
+
+Stos (`FrontStackedCrates`, `BackStackedCrates`, 0x490b20): po jednej skrzynce na `powerup` i każde
+niezerowe pole `userRect1`, `userRect2` (left, top, right, bottom), od dołu. `height` nie jest używane.
+
+## Które obiekty się ruszają (0x42c680, 0x4d5cf0)
+
+Gra porusza obiektami w prostokącie wokół środka widoku: zwykłe 2,5 × widok 640×480 (800 px w bok, 600 w
+pionie), windy i podobne 4 ×, checkpointy 1,3 ×. Pod Wine pierwszy oficer z poziomu 1 (1092,4280) stoi
+4 s od startu poziomu, potem chodzi 982–1280, choć Claw jest jeszcze na dole.
+
+## Zwykli przeciwnicy: LS_HOME każdego z nich
+
+Strefy (0x43f480), Claw od przeciwnika: 4 najbliżej, 3, 2 do 200 px (niedźwiedź 150), 0 do 500, ±40 px w pionie.
+Marsz 60 px/s, bieg 120 (pirat 240, niedźwiedź 300), krok 150 px/s: w tył o 75–125 px (0x4407a0), naprzód na
+40–80 px od Clawa (0x440a70). Krok, który nie mieści się w jego zakresie, przepada. W ReClaw:
+`RauxMovesAIStateComponent`, `<HomeMode>` Guard, Pirate, Hook, Bear.
+
+| Przeciwnik | Kod | Strefa 4 | Strefa 3 | Strefa 2 | Dalej |
+|---|---|---|---|---|---|
+| Strażnik 1 i 2 | 0x49b060 | do 100 px: pół na pół cios albo krok w tył, bez miejsca – cios 99/421, inaczej pauza 0,3–0,6 s | do 110 px: cios 99/121, krok naprzód 20/121 | marsz | bieg |
+| Pirat Red Taila | 0x485fd0 | do 60 px: pół na pół cios albo krok w tył | do 100 px: cios 99/121, inaczej krok naprzód | marsz, czasem cios (potem 2 s przerwy) | bieg |
+| Hak | 0x4368d0 | STRIKE2 co 1 s | jak 4 | STRIKE1 co 1 s albo marsz | bieg |
+| Niedźwiedź | 0x40abe0 | do 50 px: uścisk, najwcześniej 1 s po poprzednim | do 100 px: cios 99/421, inaczej pauza | marsz | bieg |
+
+Strażnicy w bezczynności (0x49b2c0, 0x49b360) nie zwracają uwagi na Clawa: IDLE1, do 2 s bez ruchu, IDLE2,
+potem chodzenie. Piraci Gabriela (0x4851d0) widzą Clawa z każdej odległości.
+
+Uścisk (0x40ad50–0x40af50): 350 ms chwytu, potem do 3 s, −1 zdrowia co 100 ms, Claw 30 px przed
+niedźwiedziem. Dziesięć naciśnięć dowolnego przycisku uwalnia. Klatki niedźwiedzia 302/303/304, Clawa 450/451/452.
+
+Ciosy na 10 s, Claw stoi obok, CLAW.EXE pod Wine i ReClaw w tym samym miejscu:
+
+| Przeciwnik | CLAW.EXE | ReClaw wcześniej | ReClaw teraz |
+|---|---|---|---|
+| Kameleon (0x422e60) | 7 | 40 | 8–12 |
+| Strażnik 1 / 2 | 7 / 6 | 18 / 24 | 8–9 / 9 |
+| Hak | 10 | 19 | 10 |
+| Pirat Red Taila | 11 | 19 | 11–23, zależnie od miejsca na krok w tył |
+| Krab pustelnik (0x44c850) | 6 | 31 | 7 |
+| Rzezimieszek (0x439e60) | 15 pchnięć + 5 noży | 19 pchnięć | 13–15 + 4–5 |
+| Złodziej | 7 | 9 | 8 |
+| PegLeg | 8 | 13 | 8 |
+
+Tygrys i syrena miały podobne tempo już wcześniej. Mercat (0x462b40, 0x462ba0) po każdym
+ataku, trafieniu i odskoku czeka 1–2 s: 6 ataków na 10 s, ReClaw wcześniej 17, teraz 6–7.
+
+Odskok przed ciosem Clawa (LS_JUMPBACK 0x44fe20: 100 px w tył, ok. 0,31 s): piraci Red Taila (0x485d90) i strażnicy
+(0x49ae30; strażnik 1 dopiero od poziomu 6), Claw w strefie 3 lub 4, nie w trakcie ciosu. Szansa 90 %, po każdym
+odskoku o 30 mniej, co najmniej 0,5 s przerwy. Pod Wine pirat odskoczył z 99 na 194 px. Tak samo mają Mercat
+(0x462a40, pod Wine z 62 na 156 px w 333 ms) i syrena, ale ona tylko na poziomie 12 (0x48d380, tylko z kodu – nie
+zmierzone). Próba przepada także wtedy, gdy przeciwnik jest w trakcie własnego ciosu. Granice to MinX / MaxX z poziomu.
+
+PegLeg (0x46b7e0, 0x46bec0, 0x46c2d0): Claw bliżej niż 200 px – przewrót od niego, dalej – do niego, 150 px,
+250 px/s; bez miejsca strzela. Po trafieniu 2 s bez przewrotów (0x46c830).
+
 ## Adresy wszystkich logik obiektów
 
 - `AmbientPosSound` 0x402e30, `AmbientSound` 0x402cd0, `AmmoPowerup` 0x472cb0, `AmuletGemLogic` 0x40d7c0, `AniCycle` 0x494e60, `AniCycleNormal` 0x494e60

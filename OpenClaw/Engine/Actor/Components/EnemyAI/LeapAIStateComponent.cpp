@@ -54,6 +54,13 @@ bool LeapAIStateComponent::VDelegateInit(TiXmlElement* pData)
     ParseValueFromXmlElem(&m_ContactDamage, pData->FirstChildElement("ContactDamage"));
     ParseValueFromXmlElem(&m_NeedClawOnGround, pData->FirstChildElement("ClawOnGround"));
     ParseValueFromXmlElem(&m_TargetOnFloor, pData->FirstChildElement("TargetOnFloor"));
+    ParseValueFromXmlElem(&m_RestMinMs, pData->FirstChildElement("RestMinMs"));
+    ParseValueFromXmlElem(&m_RestMaxMs, pData->FirstChildElement("RestMaxMs"));
+    ParseValueFromXmlElem(&m_ChanceStep, pData->FirstChildElement("ChanceStep"));
+    for (TiXmlElement* p = pData->FirstChildElement("SpeechSound"); p; p = p->NextSiblingElement("SpeechSound"))
+    {
+        if (p->GetText()) m_SpeechSounds.push_back(p->GetText());
+    }
     if (m_MaxDistance < m_MinDistance) m_MaxDistance = m_MinDistance;
     return true;
 }
@@ -89,12 +96,16 @@ bool LeapAIStateComponent::FindTarget(double& outX)
         }
         x = claw.x + side * d;
     }
+    else if (m_Mode == "Back")
+    {
+        x = me.x - side * d;
+    }
     else
     {
         // "Away": d px from Claw, on the boss's side
         x = claw.x - side * d;
     }
-    if (m_TargetOnFloor)
+    if (m_TargetOnFloor || m_Mode == "Back")
     {
         // CLAW.EXE (Katherine, 0x456550): any spot with floor under it (tile 0x421ad0) -
         // not her patrol path, which ReClaw keeps 35 px off the walls
@@ -106,14 +117,21 @@ bool LeapAIStateComponent::FindTarget(double& outX)
         }
     }
     // stays on the boss's own floor (its patrol path)
-    else if (auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name)))
+    auto pPatrol = m_TargetOnFloor ? nullptr : MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name));
+    if (pPatrol)
     {
-        const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
+        int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
+        if (m_Mode == "Back" && pPatrol->GetPresetLeftBorder() > 0 && pPatrol->GetPresetLeftBorder() < pPatrol->GetPresetRightBorder())
+        {
+            // 0x44fe20 goes by the level's own MinX / MaxX (the patrol path is 10 px shorter at each end)
+            l = pPatrol->GetPresetLeftBorder();
+            r = pPatrol->GetPresetRightBorder();
+        }
         if (l < r && (x < l || x > r))
         {
             // a shorter flip that still keeps the minimum distance
             const double clamped = std::max((double)l, std::min((double)r, x));
-            if (m_Mode == "Over" || fabs(clamped - claw.x) < m_MinDistance)
+            if (m_Mode != "Away" || fabs(clamped - claw.x) < m_MinDistance)
             {
                 return false;
             }
@@ -136,11 +154,60 @@ bool LeapAIStateComponent::VCanEnter()
     return m_IsActive || (m_bWantLeap && !m_pEnemyAIComponent->IsDead());
 }
 
+void LeapAIStateComponent::Rest()
+{
+    if (m_RestMaxMs > 0)
+    {
+        m_pEnemyAIComponent->SetAttackPause(Util::GetRandomNumber(m_RestMinMs, m_RestMaxMs));
+    }
+}
+
+void LeapAIStateComponent::UpdateJumpBack(int msDiff)
+{
+    BaseEnemyAIStateComponent* pCurrent = m_pEnemyAIComponent->GetCurrentState();
+    const bool hurt = pCurrent && pCurrent->VGetStateType() == EnemyAIState_TakingDamage;
+    if (hurt && !m_bWasHurt) Rest();
+    m_bWasHurt = hurt;
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    auto pCtrl = pClaw ? MakeStrongPtr(pClaw->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)) : nullptr;
+    if (!pCurrent || !pCtrl || m_Chance <= 0 || m_CooldownLeftMs > 0 || m_pEnemyAIComponent->IsDead() || !pCtrl->IsMeleeAttacking())
+    {
+        return;
+    }
+    const Point me = m_pPositionComponent->GetPosition();
+    const Point claw = pClaw->GetPositionComponent()->GetPosition();
+    if (fabs(claw.x - me.x) > m_ClawMaxRange || fabs(claw.y - me.y) > 40 ||
+        (pCtrl->GetFacing() == Direction_Right) != (me.x > claw.x) || rand() % 100 >= m_Chance)
+    {
+        return;
+    }
+
+    // CLAW.EXE uses the try up in the middle of its own blow too, only without the jump
+    m_Chance -= m_ChanceStep;
+    m_CooldownLeftMs = 500;
+    if (!m_SpeechSounds.empty()) m_pEnemyAIComponent->TryPlaySpeechSound(100, m_SpeechSounds);
+    auto pAttack = dynamic_cast<BaseAttackAIStateComponent*>(pCurrent);
+    const bool free = pAttack ? pAttack->IsBeforeAttack() : pCurrent->VGetStateType() == EnemyAIState_Patrolling;
+    double x;
+    if (free && FindTarget(x))
+    {
+        m_PlannedX = x;
+        m_bWantLeap = true;
+        m_pEnemyAIComponent->EnterBestState(true);
+        m_bWantLeap = false;
+    }
+}
+
 void LeapAIStateComponent::VUpdate(uint32 msDiff)
 {
     if (!m_IsActive)
     {
         m_CooldownLeftMs = std::max(0, m_CooldownLeftMs - (int)msDiff);
+        if (m_Mode == "Back")
+        {
+            UpdateJumpBack((int)msDiff);
+            return;
+        }
         BaseEnemyAIStateComponent* pCurrent = m_pEnemyAIComponent->GetCurrentState();
         if (!pCurrent || m_CooldownLeftMs > 0 || m_pEnemyAIComponent->IsDead() ||
             (pCurrent->VGetStateType() != EnemyAIState_Patrolling &&
@@ -208,6 +275,7 @@ void LeapAIStateComponent::VUpdate(uint32 msDiff)
     {
         pPhysics->VSetPosition(m_pOwner->GetGUID(), Point(m_TargetX, m_Start.y));
         m_CooldownLeftMs = m_CooldownMs;
+        Rest();
         m_IsActive = false;      // let the best state take over again
         m_pEnemyAIComponent->EnterBestState(true);
     }
@@ -502,7 +570,19 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
         pElem->Attribute("width", &m_CloseAttackSize.x);
         pElem->Attribute("height", &m_CloseAttackSize.y);
     }
-    m_Officer = homeMode == "Officer" || m_Soldier;
+    m_Common = homeMode == "Guard" ? Common_Guard : homeMode == "Pirate" ? Common_Pirate :
+               homeMode == "Hook" ? Common_Hook : homeMode == "Bear" ? Common_Bear : Common_None;
+    ParseValueFromXmlElem(&m_NearLevel, pData->FirstChildElement("NearLevelRange"));
+    ParseValueFromXmlElem(&m_StrikeTimeScale, pData->FirstChildElement("StrikeTimeScale"));
+    ParseValueFromXmlElem(&m_HugStartSound, pData->FirstChildElement("HugStartSound"));
+    for (TiXmlElement* p = pData->FirstChildElement("DodgeSpeechSound"); p; p = p->NextSiblingElement("DodgeSpeechSound"))
+    {
+        if (p->GetText()) m_DodgeSpeech.push_back(p->GetText());
+    }
+    ParseValueFromXmlElem(&m_DodgeChance, pData->FirstChildElement("DodgeChance"));
+    ParseValueFromXmlElem(&m_JumpBackAnim, pData->FirstChildElement("JumpBackAnimation"));
+    ParseValueFromXmlElem(&m_HugSound, pData->FirstChildElement("HugSound"));
+    m_Officer = homeMode == "Officer" || m_Soldier || m_Common != Common_None;
     ParseValueFromXmlElem(&m_FireAnim, pData->FirstChildElement("FireAnimation"));
     ParseValueFromXmlElem(&m_FireImageSet, pData->FirstChildElement("FireImageSet"));
     ParseValueFromXmlElem(&m_FireFrame, pData->FirstChildElement("FireFrame"));
@@ -563,9 +643,18 @@ int RauxMovesAIStateComponent::GetRightPatrolBorder()
     return pPatrol->GetRightPatrolBorder();
 }
 
-// CLAW.EXE moves only the objects around the screen: an officer off it stands still
-// (measured: one 665-790 px from Claw stood in LS_IDLE and set off once Claw was 347 px
-// away; another one 534 px away still paced - about 600 px each way)
+// CLAW.EXE (0x42c680, 0x4d5cf0) moves the objects in a rectangle 2.5 times its 640x480
+// view, 800 px to each side and 600 up and down. The first officer of level 1 paces from
+// the start of the level, before Claw climbs the ladder to him.
+bool RauxMovesAIStateComponent::Awake()
+{
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    if (!pClaw) return false;
+    const Point me = m_pPositionComponent->GetPosition();
+    const Point claw = pClaw->GetPositionComponent()->GetPosition();
+    return fabs(me.x - claw.x) <= 800.0 && fabs(me.y - claw.y) <= 600.0;
+}
+
 bool RauxMovesAIStateComponent::OnScreen()
 {
     StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
@@ -727,8 +816,39 @@ void RauxMovesAIStateComponent::StartOfficerIdle(bool speech)
     m_Act = Act_Idle;
     m_IdleMs = 0;
     m_IdleAnimMs = 0;
+    m_Idle2DelayMs = -1;
     m_pAnimationComponent->SetFrameTimeScale(1.0f);
     if (!m_IdleAnims.empty()) m_pAnimationComponent->SetAnimation(m_IdleAnims.front());
+}
+
+// The town guards' LS_IDLE (0x49b2c0) and LS_IDLE2 (0x49b360): IDLE1 once, up to 2 s still,
+// IDLE2 once, then pacing. They do not look for Claw meanwhile (measured: 3 s with Claw at one's side).
+void RauxMovesAIStateComponent::UpdateGuardIdle()
+{
+    auto length = [this]() -> int
+    {
+        auto pAnim = m_pAnimationComponent->GetCurrentAnimation();
+        int ms = 0;
+        if (pAnim) for (const AnimationFrame& frame : pAnim->GetAnimFrames()) ms += (int)frame.duration;
+        return ms;
+    };
+    if (m_Idle2DelayMs < 0)
+    {
+        if (m_IdleMs < length()) return;
+        m_IdleMs = 0;
+        m_Idle2DelayMs = rand() % 2001;
+        std::string idle2 = "idle2";
+        if (m_pAnimationComponent->HasAnimation(idle2)) m_pAnimationComponent->SetAnimation(idle2);
+        m_pAnimationComponent->ResetAnimation();
+        m_pAnimationComponent->PauseAnimation();
+        return;
+    }
+    if (m_IdleMs < m_Idle2DelayMs) return;
+    m_pAnimationComponent->ResumeAnimation();
+    if (m_IdleMs >= m_Idle2DelayMs + length())
+    {
+        StartPacing();
+    }
 }
 
 // Claw's zone as CLAW.EXE's 0x43f480 marks it for Raux: 4 nearer than m_Near, 3 nearer
@@ -762,7 +882,7 @@ int RauxMovesAIStateComponent::RawZone(double& dx)
         const int left = (int)std::max(me.x - halfW, lo), right = (int)std::min(me.x + halfW, hi);
         return cx >= left && cx < right && cy >= my - halfH && cy < my + halfH;
     };
-    if (inRect(m_Near, m_Level)) return 4;
+    if (inRect(m_Near, m_NearLevel >= 0 ? m_NearLevel : m_Level)) return 4;
     if (inRect(m_Mid, m_Level)) return 3;
     if (inRect(m_Far, m_Level)) return 2;
     if (inRect(m_Zone1Range >= 0 ? m_Zone1Range : m_Far, m_Zone1Level)) return 1;
@@ -805,6 +925,11 @@ void RauxMovesAIStateComponent::Home()
         WolvingtonHome(zone, dx);
         return;
     }
+    if (m_Common != Common_None)
+    {
+        CommonHome(zone, dx);
+        return;
+    }
     if (m_Officer)
     {
         OfficerHome(zone, dx);
@@ -844,6 +969,181 @@ void RauxMovesAIStateComponent::Home()
             break;
     }
     BaseHome(zone);
+}
+
+void RauxMovesAIStateComponent::Wait()
+{
+    if (m_Act != Act_Home)
+    {
+        m_Act = Act_Home;
+        m_pAnimationComponent->SetFrameTimeScale(1.0f);
+        m_pAnimationComponent->SetAnimation(m_PauseAnim);
+    }
+}
+
+void RauxMovesAIStateComponent::CommonStrike(double dx, int cooldownMs, bool closeOne)
+{
+    m_SinceStrikeMs = 0;
+    m_StrikeCooldownMs = cooldownMs;
+    m_CloseStrike = closeOne;
+    Start(Act_Strike, dx);
+    m_CloseStrike = false;
+}
+
+void RauxMovesAIStateComponent::CommonHome(int zone, double dx)
+{
+    if (zone < 0)
+    {
+        Start(Act_Pause, dx);
+        return;
+    }
+    if (zone >= 5)
+    {
+        m_Spoke = false;
+        StartPacing();
+        return;
+    }
+    Face(dx);
+    // a word when he first sees Claw
+    if (!m_Spoke && !m_StrikeSpeech.empty() && CanShoot())
+    {
+        m_Spoke = true;
+        m_pEnemyAIComponent->TryPlaySpeechSound(m_StrikeSpeechChance, m_StrikeSpeech);
+    }
+
+    const int r = rand() % 121;
+    switch (m_Common)
+    {
+        case Common_Guard:
+            if (zone == 3)
+            {
+                if (r < m_StrikeChance) { CommonStrike(dx, 0); return; }
+                if (r < m_StrikeChance + 20 && Start(Act_MoveAhead, dx)) return;
+            }
+            else if (zone == 4)
+            {
+                if (rand() % 100 >= 50) { CommonStrike(dx, 0); return; }
+                if (Start(Act_MoveBack, dx)) return;
+            }
+            BaseHome(zone);
+            return;
+
+        case Common_Pirate:
+            if (zone == 0) { Start(Act_FastAdvance, dx); return; }
+            if (zone <= 2)
+            {
+                if (StrikeReady() && r < 60) CommonStrike(dx, 2000);
+                else Start(Act_Advance, dx);
+                return;
+            }
+            if (zone == 3)
+            {
+                if (r < m_StrikeChance && StrikeReady()) { CommonStrike(dx, 250); return; }
+                if (r < m_StrikeChance + 30 && Start(Act_MoveAhead, dx)) return;
+            }
+            else
+            {
+                if (rand() % 100 < 50) { if (Start(Act_MoveBack, dx)) return; }
+                else if (StrikeReady()) { CommonStrike(dx, 250); return; }
+            }
+            Wait();
+            return;
+
+        case Common_Hook:
+            if (zone == 0) { Start(Act_FastAdvance, dx); return; }
+            if (zone <= 2)
+            {
+                if (StrikeReady() && r < 60) CommonStrike(dx, 1000);
+                else Start(zone == 1 ? Act_FastAdvance : Act_Advance, dx);
+                return;
+            }
+            if (StrikeReady() && (zone == 4 || r < m_StrikeChance)) { CommonStrike(dx, 1000, true); return; }
+            Wait();
+            return;
+
+        default:
+            if (zone == 4 && m_SinceHugMs >= 1000 && StartHug()) return;
+            BaseHome(zone);
+            return;
+    }
+}
+
+// 0x40ad50: he grabs Claw
+bool RauxMovesAIStateComponent::StartHug()
+{
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    auto pCtrl = pClaw ? MakeStrongPtr(pClaw->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)) : nullptr;
+    if (!pCtrl || !pCtrl->Grab())
+    {
+        return false;
+    }
+    m_bHugging = true;
+    m_Act = Act_StartHug;
+    m_HugMs = 0;
+    m_HugDamageMs = 0;
+    m_pAnimationComponent->SetFrameTimeScale(1.0f);
+    m_pAnimationComponent->SetAnimation(m_HugStartAnim);
+    m_pAnimationComponent->ResetAnimation();
+    if (!m_HugStartSound.empty()) Util::PlaySimpleSound(m_HugStartSound);
+    return true;
+}
+
+// LS_STARTHUG (0x40ade0), LS_HUG (0x40af50)
+void RauxMovesAIStateComponent::UpdateHug(int msDiff)
+{
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    auto pCtrl = pClaw ? MakeStrongPtr(pClaw->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)) : nullptr;
+    if (!pCtrl || !pCtrl->IsGrabbed() || pCtrl->IsDying())
+    {
+        EndHug();
+        Home();
+        return;
+    }
+
+    m_HugMs += msDiff;
+    if (m_Act == Act_StartHug)
+    {
+        if (m_HugMs < 350) return;
+        m_Act = Act_Hug;
+        m_HugMs = 0;
+        m_pAnimationComponent->SetAnimation(m_HugAnim);
+        m_pAnimationComponent->ResetAnimation();
+        // 0x40ade0: Claw stands 30 px in front of him, facing him
+        const bool right = m_pRenderComponent->IsMirrored();
+        const Point me = m_pPositionComponent->GetPosition();
+        pCtrl->StartHugged(Point(me.x + (right ? 30 : -30), me.y), right);
+        if (!m_HugSound.empty()) Util::PlaySimpleSound(m_HugSound);
+        return;
+    }
+
+    m_HugDamageMs += msDiff;
+    if (m_HugDamageMs >= 100)
+    {
+        m_HugDamageMs -= 100;
+        if (auto pHealth = MakeStrongPtr(pClaw->GetComponent<HealthComponent>(HealthComponent::g_Name)))
+        {
+            // (released first: a held Claw could not die)
+            if (pHealth->GetHealth() <= 1) pCtrl->Release();
+            pHealth->AddHealth(-1, DamageType_BearHug, pClaw->GetPositionComponent()->GetPosition(), m_pOwner->GetGUID());
+        }
+    }
+    if (m_HugMs >= 3000 || pCtrl->GetInputPresses() >= 10)
+    {
+        EndHug();
+        Home();
+    }
+}
+
+void RauxMovesAIStateComponent::EndHug()
+{
+    if (!m_bHugging) return;
+    m_bHugging = false;
+    m_SinceHugMs = 0;
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    if (auto pCtrl = pClaw ? MakeStrongPtr(pClaw->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)) : nullptr)
+    {
+        pCtrl->Release();
+    }
 }
 
 // LS_HOME of the common enemy class (0x44f210)
@@ -933,11 +1233,13 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
                 m_CurAttackOffset = m_CloseAttackOffset;
                 m_CurAttackSize = m_CloseAttackSize;
             }
+            m_pAnimationComponent->SetFrameTimeScale((float)m_StrikeTimeScale);
             m_pAnimationComponent->SetAnimation(m_CurStrikeAnim);
             m_pAnimationComponent->ResetAnimation();
             break;
         }
         case Act_Idle:
+            if (m_Common != Common_None) { StartOfficerIdle(false); break; }
             m_TimeLeft = m_IdleMinMs;
             m_pAnimationComponent->SetAnimation(m_IdleAnim);
             m_pAnimationComponent->ResetAnimation();
@@ -1026,7 +1328,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         }
         return;
     }
-    if (m_Officer && !OnScreen())
+    if (m_Officer && !Awake())
     {
         g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
         m_IdleMs += (int)msDiff;
@@ -1037,6 +1339,8 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     const Point vel = pPhysics->VGetVelocity(guid);
     m_TimeLeft -= (int)msDiff;
     m_SinceFireMs = std::min(m_SinceFireMs + (int)msDiff, 1000000);
+    m_SinceStrikeMs = std::min(m_SinceStrikeMs + (int)msDiff, 1000000);
+    m_SinceHugMs = std::min(m_SinceHugMs + (int)msDiff, 1000000);
     double dx;
     {
         const int raw = RawZone(dx);
@@ -1049,6 +1353,13 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     const bool tick = m_TickMs >= 100;
     if (tick) m_TickMs = 0;
     m_TickNow = tick;
+
+    if (m_Act == Act_StartHug || m_Act == Act_Hug)
+    {
+        pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+        UpdateHug((int)msDiff);
+        return;
+    }
 
     // flying: LS_JUMP / LS_JUMPBACK
     if (m_Act == Act_Jump || m_Act == Act_JumpBack)
@@ -1100,11 +1411,32 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         }
     }
 
+    m_DodgeCooldownMs = std::max(0, m_DodgeCooldownMs - (int)msDiff);
+    if (m_DodgeChance > 0)
+    {
+        ClawBlowStarts();
+        if (m_ClawWasAttacking && (zone == 3 || zone == 4) && m_DodgeCooldownMs <= 0 &&
+            m_Act != Act_Idle && rand() % 100 < m_DodgeChance)
+        {
+            // (CLAW.EXE uses the try up in the middle of his own blow too, only without the jump)
+            m_DodgeChance -= 30;
+            m_DodgeCooldownMs = 500;
+            if (!m_DodgeSpeech.empty()) m_pEnemyAIComponent->TryPlaySpeechSound(100, m_DodgeSpeech);
+            if (m_Act != Act_Strike && m_Act != Act_Fire)
+            {
+                pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+                Start(Act_JumpBack, dx);
+                return;
+            }
+        }
+    }
+
     if (m_Officer && m_Act == Act_Idle)
     {
         // LS_IDLE of the officers (0x4656c0)
         pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
         m_IdleMs += (int)msDiff;
+        if (m_Common == Common_Guard) { UpdateGuardIdle(); return; }
         m_IdleAnimMs += (int)msDiff;
         if (m_IdleAnimMs >= 1000 && !m_IdleAnims.empty())
         {
@@ -1118,7 +1450,8 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             if (m_IdleMs >= 4000 && tick && rand() % 100 < 5) StartPacing();
             return;
         }
-        if (zone >= 0 && zone <= 4) { Home(); return; }
+        // (the others go after Claw: at the end of their range they stand a while before trying again)
+        if (zone >= (m_Common != Common_None && m_IdleMs < 1000 ? 3 : 0) && zone <= 4) { Home(); return; }
         if (m_IdleMs >= 4000 && rand() % 100 < 20) StartPacing();
         return;
     }
@@ -1185,6 +1518,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             // go back to LS_HOME at 150 px
             Face(dx);
             m_Dir = dx < 0 ? -1.0 : 1.0;
+            if (zone == 5 && m_Common != Common_None) { Home(); return; }
             if (zone == 5) { pPhysics->VSetLinearSpeed(guid, Point(0, vel.y)); Start(Act_Idle, dx); return; }
             if (zone >= 3) stop = true;
             else if (m_Act == Act_Advance && zone == 0) { Start(Act_FastAdvance, dx); return; }
@@ -1271,7 +1605,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     if (m_HitDone && pAnim->IsAtLastAnimFrame()) m_LastFrameMs += (int)msDiff;
     else m_LastFrameMs = 0;
     const bool ended = (m_HitDone && frame < m_LastFrame) || m_TimeLeft <= 0 ||
-        (m_HitDone && pAnim->IsAtLastAnimFrame() && m_LastFrameMs >= (int)pAnim->GetCurrentAnimationFrame()->duration);
+        (m_HitDone && pAnim->IsAtLastAnimFrame() && m_LastFrameMs >= (int)(pAnim->GetCurrentAnimationFrame()->duration * m_StrikeTimeScale));
     m_LastFrame = frame;
     if (ended)
     {
@@ -1320,6 +1654,7 @@ void RauxMovesAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextSt
         g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
         m_pAnimationComponent->SetFrameTimeScale(1.0f);
     }
+    EndHug();
     m_IsActive = false;
 }
 

@@ -48,7 +48,7 @@
     </PatrolEnemyAIStateComponent>
     <MeleeAttackAIStateComponent>
         <StatePriority>20</StatePriority>
-        <AttackDelay>150</AttackDelay>
+        <AttackDelay>50</AttackDelay>
         <Attacks>
             <AttackAction>
                 <Animation>strike1</Animation>
@@ -76,6 +76,11 @@
             <AttackSpeechSound>/LEVEL3/SOUNDS/CUTTHROAT/00350012.WAV</AttackSpeechSound>
             <AttackSpeechSoundPlayChance>30</AttackSpeechSoundPlayChance>
         </AttackSpeech>
+        <!-- CLAW.EXE 0x439e60: 99 times of 121 the stab, else the thrown knife -->
+        <AttackPause>
+            <OtherAttackChance>22</OtherAttackChance>
+            <Animation>idle</Animation>
+        </AttackPause>
     </MeleeAttackAIStateComponent>
     <RangedAttackAIStateComponent>
         <StatePriority>10</StatePriority>

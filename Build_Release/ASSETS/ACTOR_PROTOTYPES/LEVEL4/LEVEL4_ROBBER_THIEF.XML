@@ -75,6 +75,12 @@
             <AttackSpeechSound>/LEVEL4/SOUNDS/ROBBERTHIEF/00340010.WAV</AttackSpeechSound>
             <AttackSpeechSoundPlayChance>20</AttackSpeechSoundPlayChance>
         </AttackSpeech>
+        <!-- CLAW.EXE: an arrow every 1.4 s (measured) -->
+        <AttackPause>
+            <Animation>idle</Animation>
+            <MinInterval>1300</MinInterval>
+            <MaxInterval>1600</MaxInterval>
+        </AttackPause>
     </RangedAttackAIStateComponent>
     <DuckRangedAttackAIStateComponent>
         <StatePriority>5</StatePriority>
@@ -101,5 +107,11 @@
                 </AgroSensorFixture>
             </AttackAction>
         </Attacks>
+        <!-- CLAW.EXE: an arrow every 1.4 s (measured) -->
+        <AttackPause>
+            <Animation>idle</Animation>
+            <MinInterval>1300</MinInterval>
+            <MaxInterval>1600</MaxInterval>
+        </AttackPause>
     </DuckRangedAttackAIStateComponent>
 </Actor>
