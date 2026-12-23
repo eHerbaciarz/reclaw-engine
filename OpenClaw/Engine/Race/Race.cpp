@@ -898,7 +898,7 @@ namespace Race
                 shared_ptr<LifeComponent> pLives = MakeStrongPtr(p->GetComponent<LifeComponent>(LifeComponent::g_Name));
                 if (pLives)
                 {
-                    RaceUi::DrawText(r, std::string(Lang::Tr("Жизни ", "Lives ")) + std::to_string(std::max(0, pLives->GetLives())),
+                    RaceUi::DrawText(r, std::string(Lang::Tr("Życia ", "Lives ")) + std::to_string(std::max(0, pLives->GetLives())),
                         14, w - 8, 22, 1, kWhite);
                 }
             }

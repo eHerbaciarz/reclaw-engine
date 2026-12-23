@@ -97,6 +97,14 @@ void ClawGameLogic::PlayerActorAssignmentDelegate(IEventDataPtr pEventData)
     {
         return;
     }
+    // The event comes from VPostInit, before the new actor is in the actor map
+    // (pAttached is empty then): in a split-screen game the view already has
+    // its Captain, so anyone else attaching is player 2.
+    const uint32 firstPlayer = Race::GetPlayerActor(0);
+    if (Race::IsSplit() && firstPlayer != 0 && pCastEventData->GetActorId() != firstPlayer)
+    {
+        return;
+    }
 
     for (const shared_ptr<IGameView>& pView : m_GameViews)
     {

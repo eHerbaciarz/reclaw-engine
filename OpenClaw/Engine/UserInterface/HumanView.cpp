@@ -2387,11 +2387,12 @@ bool HumanView::IsRectInAnyView(const SDL_Rect& rect)
 SDL_Rect HumanView::ClassicArea()
 {
     SDL_Rect r = { 0, 0, 0, 0 };
-    if (!m_pCamera) return r;
+    // (split screen: each camera keeps the width of its half - this also runs under the pause menu)
+    if (!m_pCamera || m_pCamera2) return r;
     const Point window = g_pApp->GetWindowSize();
     const Point scale = g_pApp->GetScale();
     int wantW = (int)window.x;
-    if (BaseGameApp::AspectClassic() && !m_pCamera2 && window.y > 0)
+    if (BaseGameApp::AspectClassic() && window.y > 0)
     {
         const int w43 = (int)(window.y * 4 / 3) & ~1;
         if (w43 + 8 < window.x) wantW = w43;
