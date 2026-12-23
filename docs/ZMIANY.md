@@ -245,6 +245,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Opcje → Grafika → Shadery (menu główne i pauza): lista „Bez efektów / Efekt CRT” zamiast przełącznika TAK/NIE; z `filters_test=1` także filtry pikseli | 20496c79 |
 | [ ] | [wspólne] Opcje → Język: Język interfejsu i Język filmów otwierają listę języków (było przeskakiwanie po kolei) | 20496c79 |
 | [ ] | [wspólne] Jednolity font wszędzie: Sterowanie i Twórcy (były zawsze literami gry z cieniem; teraz zmieniają się z fontem, w Klasycznym bez cienia), dopiski pod listami, krótkie komunikaty, „Pokonaj <boss>”, czas i liczniki, Wczytaj poziom (tytuł i Powrót), „Koniec życia” w pauzie poza polskim | 20496c79 |
+| [ ] | [wspólne] Opcje → Grafika → Font i (w pauzie) Widok otwierają listy zamiast przeskakiwać po kolei; lista fontów zostaje otwarta i od razu pokazuje się w wybranym. Ukryty na razie Poziom trudności też ma listę (dalej ukryty) | 7d070eb1 |
 
 ## Windows / macOS [PC]
 
