@@ -163,7 +163,7 @@ z nagraniem), `quit`.
 
 ## Przejścia całych poziomów i ich naprawianie (`scripts/routes.py`)
 
-`tests/routes/*.txt` – poziomy 2–8 od startu do końca (na 2, 4, 6, 8 z bossem
+`tests/routes/*.txt` – poziomy 2–9 od startu do końca (na 2, 4, 6, 8 z bossem
 i klejnotem). To naciśnięcia w stałych krokach, więc każda zmiana ruchu Clawa
 je psuje. Obok leży plik `.path`: gdzie był Claw, gdy przejście ostatnio działało.
 
