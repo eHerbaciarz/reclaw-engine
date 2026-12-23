@@ -247,6 +247,7 @@ class Node:
 
 class Fixer:
     phase = 0
+    root = None
 
     START = 60
 
@@ -258,6 +259,18 @@ class Fixer:
         self.base = self.first + ["@20 cmd godhits", "@40 cmd invulnerable", "@50 log 50"]
         self.boss = route.boss_step()
         self.end = self.boss or route.path[-1][0]
+
+    def write_keep(self, n):
+        o = self.base + n.script() + ["# at %d %d %.0f %.0f %d %d %s" % (n.step, n.at, n.x, n.y, n.st, n.inv, ",".join(sorted(n.keys)))]
+        open(self.keep, "w").write("\n".join(o) + "\n")
+
+    def go_on(self, name):
+        """Start where "keep" of an earlier try ended."""
+        ls = open(name).read().strip().split("\n")
+        self.base = [l for l in ls if l[0] != "#"]
+        a = ls[-1].split(None, 8)[2:]
+        self.root = Node("root", None, [], int(a[0]), frozenset(k for k in (a[6].split(",") if len(a) > 6 else []) if k),
+                         float(a[2]), float(a[3]), int(a[4]), int(a[5]), int(a[1]), 0)
 
     # -- along the path ---------------------------------------------------------------
 
@@ -404,7 +417,7 @@ class Fixer:
                 self.say("   %3.0f s: step %d of %d, %d tries" % (said - t0, best.at, self.end, tries))
         self.say("   stuck at step %d of %d (x %.0f, y %.0f)" % (best.at, self.end, best.x, best.y))
         if self.keep:
-            open(self.keep, "w").write("\n".join(self.base + best.script() + ["# at step %d: x %.0f, y %.0f" % (best.step, best.x, best.y)]) + "\n")
+            self.write_keep(best)
         return None
 
     # -- the boss -----------------------------------------------------------------------
@@ -437,6 +450,12 @@ class Fixer:
         hp0 = hp = int(cur.boss[5])
         if boss == "Gabriel":
             cur = self.gabriel(snap, cur)
+            return self.gem(snap, cur) if cur else None
+        if boss == "Aquatis":
+            cur = self.aquatis(snap, cur)
+            return self.gem(snap, cur) if cur else None
+        if boss == "Marrow":
+            cur = self.crowd(snap, cur, self.swords, 60, 12)
             return self.gem(snap, cur) if cur else None
         dull = 0
         while hp > 0:
@@ -529,6 +548,159 @@ class Fixer:
         cur.boss = b
         return cur
 
+    DYNAMITE = 37250            # where it lies in Aquatis' cave (it comes back after 4 s)
+
+    def aquatis(self, snap, cur):
+        """The sword does nothing to him either: dynamite at the crack in the wall behind him, an earthquake, and an
+        icicle falls on his head (20 of 100). Claw first picks up some more dynamite, then many ways are followed
+        at once: the good place to throw from is behind him, in the hole with the crack."""
+        rng, t0 = self.rng, time.time()
+        # under the dynamite to a few px (else he jumps past it), then a jump each time it is back
+        for _ in range(8):
+            if abs(self.DYNAMITE - cur.x) < 8:
+                break
+            s, side = cur.step + 1, "Right" if self.DYNAMITE > cur.x else "Left"
+            end = s + max(1, int(abs(self.DYNAMITE - cur.x) / 3.6))
+            lines = ["@%d down %s" % (s, side), "@%d up %s" % (end, side)]
+            name, ok, log = snap.many(cur.name, [(lines, end + 10)])[0]
+            ss = samples(log)
+            if not ok or not ss:
+                return None
+            old, cur = cur, Node(name, cur, lines, end + 10, frozenset(), ss[-1].x, ss[-1].y, 1, cur.inv, 0, 0)
+            snap.drop(old.name)
+        s = cur.step + 1
+        end = s + 5 * 270
+        o = [(s, "cmd invulnerable")] + [(s + 2 + i * 270, "tap Space 330") for i in range(5)]
+        o += [(end, "tap Left Shift 60"), (end + 12, "tap Left Shift 60")]      # pistol -> magic -> dynamite
+        lines = ["@%d %s" % q for q in o]
+        name, ok, log = snap.many(cur.name, [(lines, end + 24)])[0]
+        ss, b = samples(log), self.seen(log, "Aquatis")
+        if not ok or not ss or not b:
+            self.say("   no dynamite")
+            return None
+        first = Node(name, cur, lines, end + 24, frozenset(), ss[-1].x, ss[-1].y, 1, s, 0, 0)
+        first.boss = b
+
+        def moves(n):
+            t, o = n.step + 1, []
+            inv = n.inv
+            if t - inv > INVULNERABLE_EVERY:
+                o.append((t, "cmd invulnerable"))
+                inv = t
+            to = "Right" if float(n.boss[2]) > n.x else "Left"
+            back = "Left" if to == "Right" else "Right"
+            a = rng.random()
+            if a < 0.45:
+                ms = rng.choice([50, 130, 230, 330, 470, 600, 750, 1000])
+                o += [(t, "down " + to), (t + 2, "up " + to), (t + 3, "tap Left Alt %d" % ms)]
+                return o, t + 4 + ms * 60 // 1000 + rng.choice([10, 40, 90]), inv
+            if a < 0.60:
+                w = rng.choice([4, 8, 16, 30, 50])
+                return o + [(t, "down " + to), (t + w, "up " + to)], t + w + 1, inv
+            if a < 0.82:
+                w, d = rng.choice([25, 40, 60]), to if rng.random() < 0.8 else back
+                return o + [(t, "down " + d), (t + 1, "tap Space %d" % rng.choice([130, 270, 400])), (t + w, "up " + d)], t + w + 1, inv
+            if a < 0.88:
+                w = rng.choice([10, 30])
+                return o + [(t, "down " + back), (t + w, "up " + back)], t + w + 1, inv
+            return o, t + rng.choice([10, 30, 60, 100]), inv
+
+        return self.crowd(snap, first, moves, 250, 60)
+
+    def swords(self, n):
+        """A few keys of a fight with the sword: closer, blows, jumps, a step back, a wait."""
+        rng, t, o, inv = self.rng, n.step + 1, [], n.inv
+        if t - inv > INVULNERABLE_EVERY:
+            o.append((t, "cmd invulnerable"))
+            inv = t
+        to = "Right" if float(n.boss[2]) > n.x else "Left"
+        back = "Left" if to == "Right" else "Right"
+        a = rng.random()
+        if a < 0.2:
+            w = rng.choice([4, 8, 16, 30, 50])
+            return o + [(t, "down " + to), (t + w, "up " + to)], t + w + 1, inv
+        if a < 0.55:
+            w, k, gap = rng.choice([0, 2, 5, 10, 20]), rng.choice([1, 1, 2, 3]), rng.choice([14, 20, 25])
+            if w:
+                o += [(t, "down " + to), (t + w, "up " + to)]
+            return o + [(t + w + i * gap, "tap Left Ctrl 80") for i in range(k)], t + w + k * gap, inv
+        if a < 0.8:
+            w, hit = rng.choice([14, 24, 36, 50]), rng.random() < 0.6
+            o += [(t, "down " + to), (t + 1, "tap Space %d" % rng.choice([110, 250, 400]))]
+            if hit:
+                o.append((t + rng.randint(4, w - 1), "tap Left Ctrl 80"))
+            return sorted(o + [(t + w, "up " + to)], key=lambda q: q[0]), t + w + rng.choice([1, 12]), inv
+        if a < 0.84:
+            return o + [(t, "down Down"), (t + 8, "tap Left Ctrl 80"), (t + 24, "up Down")], t + 25, inv
+        if a < 0.92:
+            w = rng.choice([10, 30])
+            return o + [(t, "down " + back), (t + w, "up " + back)], t + w + 1, inv
+        return o, t + rng.choice([10, 30, 60, 100]), inv
+
+    def crowd(self, snap, first, moves, reach, hurry):
+        """A fight followed along many ways at once; on from those with the boss weaker and Claw "reach" px from him."""
+        rng, foe = self.rng, BOSSES[self.r.level]
+
+        weight = 40 if foe == "Aquatis" else 20
+
+        def rank(n):
+            return int(n.boss[5]) * weight + n.step / hurry + abs(abs(n.x - float(n.boss[2])) - reach) / 12 + abs(n.y - float(n.boss[3])) / 12 + n.visits * 4
+
+        alive, cells, running, best, hp = [first], {}, {}, first, int(first.boss[5])
+        since = time.time()
+        while hp > 0:
+            if time.time() - since > self.budget:
+                self.say("   %s still has %d" % (foe, hp))
+                if self.keep:
+                    self.write_keep(best)
+                return None
+            while len(running) < 2:
+                n = rng.choice(sorted(alive, key=rank)[:12]) if rng.random() < 0.85 else rng.choice(alive)
+                o, end, inv = moves(n)
+                lines = ["@%d %s" % q for q in o]
+                n.visits += 1
+                n.busy += 1
+                running[snap.start(n.name, lines, end)] = (n, lines, end, inv)
+            what, name = snap.answer()
+            if what == "timeout":
+                self.say("   the game does not answer")
+                return None
+            if name not in running:
+                continue
+            p, lines, end, inv = running.pop(name)
+            p.busy -= 1
+            log = snap.log(name)
+            ss, b = samples(log), self.seen(log, foe)
+            if what != "ready" or not ss or any(q.hp <= 0 or "death" in q.anim for q in ss):
+                snap.drop(name)
+                continue
+            q, b = ss[-1], b or p.boss
+            n = Node(name, p, lines, end, frozenset(), q.x, q.y, q.st, inv, 0, 0)
+            n.boss = b
+            cell = (int(b[5]), end // 60, int(q.x // 80))
+            if cells.get(cell, 0) >= 3 and int(b[5]) >= hp:
+                snap.drop(name)
+                continue
+            cells[cell] = cells.get(cell, 0) + 1
+            alive.append(n)
+            if int(b[5]) < hp:
+                hp, best, since = int(b[5]), n, time.time()
+                self.say("   %s has %d, step %d, x %.0f" % (foe, hp, end, q.x))
+            if len(alive) > 150:
+                for z in sorted((z for z in alive if not z.busy and z is not best), key=rank)[-40:]:
+                    alive.remove(z)
+                    snap.drop(z.name)
+        while running:                          # (their answers would mix with the gem's)
+            what, name = snap.answer()
+            if what == "timeout":
+                break
+            if running.pop(name, None):
+                snap.drop(name)
+        for z in alive:
+            if z is not best:
+                snap.drop(z.name)
+        return best
+
     def blows(self, n):
         rng, s = self.rng, n.step + 1
         side = "Right" if float(n.boss[2]) > n.x else "Left"
@@ -613,8 +785,8 @@ class Fixer:
         return None
 
     def run(self):
-        root = Node("root", None, [], self.START, frozenset(), self.r.path[0][1], self.r.path[0][2], 1, 40, self.START, 0)
-        snap = Snapshots(self.game, self.base, self.START)
+        root = self.root or Node("root", None, [], self.START, frozenset(), self.r.path[0][1], self.r.path[0][2], 1, 40, self.START, 0)
+        snap = Snapshots(self.game, self.base, root.step)
         try:
             got = self.walk(snap, root)
             if not got:
@@ -622,6 +794,8 @@ class Fixer:
             n, finished = got
             if not finished:
                 self.say("   at the boss, step %d" % n.step)
+                if self.keep:
+                    self.write_keep(n)
                 n = self.fight(snap, n)
                 if not n and self.keep and getattr(self, "last", None):
                     open(self.keep, "w").write("\n".join(self.base + self.last.script()) + "\n")
@@ -1069,7 +1243,7 @@ def main():
     ap.add_argument("only", nargs="*", help="routes whose name has one of these (default: all); find: the level's number")
     ap.add_argument("--name", default="", help="find: name of the new route (l07_NAME.txt)")
     ap.add_argument("--via", action="append", default=[], metavar="X,Y", help="find: a place to pass on the way")
-    ap.add_argument("--go-on", default="", metavar="FILE", help="find: start with the keys of this file (from --keep)")
+    ap.add_argument("--go-on", default="", metavar="FILE", help="start with the keys of this file (from --keep)")
     ap.add_argument("--at", type=int, default=0, help="find: ... up to this step")
     a = ap.parse_args()
     bad = 0
@@ -1100,6 +1274,8 @@ def main():
         t0 = time.time()
         fixer = Fixer(a.game, r, a.budget, a.seed, say, a.keep)
         fixer.phase = a.phase
+        if a.go_on:
+            fixer.go_on(a.go_on)
         got = fixer.run()
         if not got:
             bad += 1

@@ -152,6 +152,14 @@ private:
     std::map<uint32_t, uint8_t> m_TileContacts;   // actor -> TileContact_* bits
     void ResolveTiles();
     void ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2& startPosition);
+#if defined(RECLAW_NO_BOX2D)
+    // all that decides what happens to a standing body, 0: a moving platform is near (nothing is kept then)
+    uint64_t RestInput(b2Body* pBody, const LiteShape& L, const b2Vec2& start, const b2Vec2& end, const b2Vec2& speed, uint32_t platform) const;
+    int m_RestSlot = 0;
+    uint64_t m_RestHits = 0, m_RestMisses = 0;
+    int m_RestCheck = 0;           // RECLAW_REST: 0 off, 2 both ways and compare (tester)
+    int m_RestWrong = 0;
+#endif
     void UpdateTileContacts(uint32_t actorId, b2Body* pBody, uint8_t now);
 
     // Tiles physics, stage 2: static actors made only of sensor boxes
@@ -224,6 +232,18 @@ private:
     // body for its motion but no fixtures - no broad-phase, no contacts. Their
     // box is kept here and ResolveTiles stops it at tiles and at the
     // platforms (elevators, pegs, ladder tops) and carries it on them.
+    // What ResolveTileBody did last step for a body that stayed where it was:
+    // with the same position, speed and shape, and nothing changed around it, it
+    // would do exactly the same again (docs/FIZYKA_KAFELKI.md, stage 2h). Builds without Box2D only.
+    struct RestMemo
+    {
+        uint64_t in;                    // hash of its position, speed, shape and the bodies without fixtures around it
+        b2Vec2 outSpeed;                // (it ends where it was)
+        uint32_t version = 0;           // b2World::GetFixtureVersion() then (0: nothing kept)
+        uint32_t platformAfter;
+        uint8_t contacts;
+        bool blocked;                   // (position and speed were set)
+    };
     struct LiteShape
     {
         float l, t, r, b;          // box relative to the body (px)
@@ -233,6 +253,9 @@ private:
         uint8_t type;              // fixture type of its solid fixture (tiles3: Crate, PowderKeg, Projectile)
         float restitution, friction;
         bool parts;                // tiles4: box made from its attached parts (Claw), they meet the rest
+#if defined(RECLAW_NO_BOX2D)
+        RestMemo rest[2];          // (steps of 16 and 17 ms take turns: one for each)
+#endif
     };
     bool m_UseLite = false;
     // Stage 2d (<PhysicsEngine>tiles3, experimental): projectiles, crates,

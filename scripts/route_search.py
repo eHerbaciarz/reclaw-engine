@@ -164,7 +164,8 @@ class Game:
         self.out = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
         env = dict(os.environ, SDL_VIDEODRIVER="offscreen", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software",
                    SDL_FRAMEBUFFER_ACCELERATION="0", LP_NUM_THREADS="0",       # no driver threads: they are not forked
-                   RECLAW_FAST="1", RECLAW_WINDOW="320x180@0.25", RECLAW_PHYSICS="tiles5", RECLAW_AUTOPLAY=script,
+                   RECLAW_FAST="1", RECLAW_NO_SOUNDS="1", RECLAW_WINDOW="320x180@0.25", RECLAW_PHYSICS="tiles5",
+                   RECLAW_AUTOPLAY=script,
                    RECLAW_EXPLORE=self.key, RECLAW_EXPLORE_WATCH=boss, LD_PRELOAD=shim)
         self.proc = subprocess.Popen([os.path.abspath(os.path.join(folder, exe))], cwd=folder, env=env,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)

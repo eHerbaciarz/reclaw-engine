@@ -65,6 +65,19 @@ bool b2Fixture::RayCast(b2RayCastOutput* output, const b2RayCastInput& input, in
     return m_shape->RayCast(output, input, m_body->GetTransform(), childIndex);
 }
 
+void b2Fixture::SetSensor(bool sensor)
+{
+    if (m_isSensor == sensor) return;
+    m_isSensor = sensor;
+    ++m_body->m_world->m_fixtureVersion;
+}
+
+void b2Fixture::SetFilterData(const b2Filter& filter)
+{
+    m_filter = filter;
+    ++m_body->m_world->m_fixtureVersion;
+}
+
 const b2AABB& b2Fixture::GetAABB(int32) const
 {
     return m_aabb;
@@ -179,6 +192,12 @@ void b2Body::DestroyFixture(b2Fixture* fixture)
     ResetMassData();
 }
 
+void b2Body::SetUserData(void* data)
+{
+    m_userData = data;
+    if (m_fixtureList) ++m_world->m_fixtureVersion;
+}
+
 void b2Body::SynchronizeFixtures()
 {
     for (b2Fixture* f = m_fixtureList; f; f = f->m_next)
@@ -268,6 +287,7 @@ void b2Body::SetMassData(const b2MassData* massData)
 
 void b2Body::ResetMassData()
 {
+    if (m_fixtureList) ++m_world->m_fixtureVersion;     // (called after a shape is changed in place, too)
     m_mass = 0.0f;
     m_invMass = 0.0f;
     m_I = 0.0f;
@@ -338,7 +358,7 @@ void b2Body::SetType(b2BodyType type)
     SetAwake(true);
     m_force.SetZero();
     m_torque = 0.0f;
-    m_world->IndexDirty();
+    if (m_fixtureList) m_world->IndexDirty();
 }
 
 void b2Body::SetAwake(bool flag)
@@ -367,7 +387,8 @@ void b2Body::SetActive(bool flag)
     if (flag == m_active) return;
     m_active = flag;
     if (flag) SynchronizeFixtures();
-    m_world->IndexDirty();
+    // (enemies and crates far from the view are switched on and off all the time: no fixtures)
+    if (m_fixtureList) m_world->IndexDirty();
 }
 
 //=====================================================================================================================
@@ -563,25 +584,41 @@ void b2World::BuildIndex() const
     m_gridStart[n] = (uint32)m_gridItems.size();
 }
 
+void b2World::BuildMovingBoxes() const
+{
+    if (!m_movingDirty) return;
+    m_movingDirty = false;
+    m_movingBoxes.clear();
+    m_movingMaxWidth = 0.0f;
+    for (b2Fixture* fx : m_moving)
+    {
+        const b2AABB fat = Fat(fx->m_aabb);
+        m_movingBoxes.push_back(MovingBox{ fat.lowerBound.x, fat.lowerBound.y, fat.upperBound.x, fat.upperBound.y, fx });
+        m_movingMaxWidth = std::max(m_movingMaxWidth, fat.upperBound.x - fat.lowerBound.x);
+    }
+    std::sort(m_movingBoxes.begin(), m_movingBoxes.end(), [](const MovingBox& p, const MovingBox& q) {
+        return p.lx != q.lx ? p.lx < q.lx : p.fixture->m_createdSeq < q.fixture->m_createdSeq;
+    });
+}
+
+bool b2World::AnyMovingIn(const b2AABB& aabb) const
+{
+    BuildMovingBoxes();
+    auto it = std::lower_bound(m_movingBoxes.begin(), m_movingBoxes.end(), aabb.lowerBound.x - m_movingMaxWidth,
+                               [](const MovingBox& p, float32 v) { return p.lx < v; });
+    for (; it != m_movingBoxes.end() && it->lx <= aabb.upperBound.x; ++it)
+    {
+        if (it->ux < aabb.lowerBound.x || it->uy < aabb.lowerBound.y || it->ly > aabb.upperBound.y) continue;
+        if (it->fixture->m_body->m_active) return true;
+    }
+    return false;
+}
+
 template<typename F>
 void b2World::ForCandidates(const b2AABB& aabb, F&& f) const
 {
     if (m_indexDirty) BuildIndex();
-    if (m_movingDirty)
-    {
-        m_movingDirty = false;
-        m_movingBoxes.clear();
-        m_movingMaxWidth = 0.0f;
-        for (b2Fixture* fx : m_moving)
-        {
-            const b2AABB fat = Fat(fx->m_aabb);
-            m_movingBoxes.push_back(MovingBox{ fat.lowerBound.x, fat.lowerBound.y, fat.upperBound.x, fat.upperBound.y, fx });
-            m_movingMaxWidth = std::max(m_movingMaxWidth, fat.upperBound.x - fat.lowerBound.x);
-        }
-        std::sort(m_movingBoxes.begin(), m_movingBoxes.end(), [](const MovingBox& p, const MovingBox& q) {
-            return p.lx != q.lx ? p.lx < q.lx : p.fixture->m_createdSeq < q.fixture->m_createdSeq;
-        });
-    }
+    BuildMovingBoxes();
     const uint32 stamp = ++m_queryStamp;
     // (a callback may change the world: collect first)
     m_candidates.clear();
