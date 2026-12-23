@@ -454,6 +454,9 @@ class Fixer:
         if boss == "Aquatis":
             cur = self.aquatis(snap, cur)
             return self.gem(snap, cur) if cur else None
+        if boss == "Marrow":
+            cur = self.crowd(snap, cur, self.swords, 60, 12)
+            return self.gem(snap, cur) if cur else None
         dull = 0
         while hp > 0:
             if time.time() - t0 > self.budget:
@@ -602,14 +605,52 @@ class Fixer:
                 return o + [(t, "down " + back), (t + w, "up " + back)], t + w + 1, inv
             return o, t + rng.choice([10, 30, 60, 100]), inv
 
-        def rank(n):
-            return int(n.boss[5]) * 40 + n.step / 60 + abs(abs(n.x - float(n.boss[2])) - 250) / 12 + n.visits * 4
+        return self.crowd(snap, first, moves, 250, 60)
 
-        alive, cells, running, best, hp = [first], {}, {}, first, int(b[5])
+    def swords(self, n):
+        """A few keys of a fight with the sword: closer, blows, jumps, a step back, a wait."""
+        rng, t, o, inv = self.rng, n.step + 1, [], n.inv
+        if t - inv > INVULNERABLE_EVERY:
+            o.append((t, "cmd invulnerable"))
+            inv = t
+        to = "Right" if float(n.boss[2]) > n.x else "Left"
+        back = "Left" if to == "Right" else "Right"
+        a = rng.random()
+        if a < 0.2:
+            w = rng.choice([4, 8, 16, 30, 50])
+            return o + [(t, "down " + to), (t + w, "up " + to)], t + w + 1, inv
+        if a < 0.55:
+            w, k, gap = rng.choice([0, 2, 5, 10, 20]), rng.choice([1, 1, 2, 3]), rng.choice([14, 20, 25])
+            if w:
+                o += [(t, "down " + to), (t + w, "up " + to)]
+            return o + [(t + w + i * gap, "tap Left Ctrl 80") for i in range(k)], t + w + k * gap, inv
+        if a < 0.8:
+            w, hit = rng.choice([14, 24, 36, 50]), rng.random() < 0.6
+            o += [(t, "down " + to), (t + 1, "tap Space %d" % rng.choice([110, 250, 400]))]
+            if hit:
+                o.append((t + rng.randint(4, w - 1), "tap Left Ctrl 80"))
+            return sorted(o + [(t + w, "up " + to)], key=lambda q: q[0]), t + w + rng.choice([1, 12]), inv
+        if a < 0.84:
+            return o + [(t, "down Down"), (t + 8, "tap Left Ctrl 80"), (t + 24, "up Down")], t + 25, inv
+        if a < 0.92:
+            w = rng.choice([10, 30])
+            return o + [(t, "down " + back), (t + w, "up " + back)], t + w + 1, inv
+        return o, t + rng.choice([10, 30, 60, 100]), inv
+
+    def crowd(self, snap, first, moves, reach, hurry):
+        """A fight followed along many ways at once; on from those with the boss weaker and Claw "reach" px from him."""
+        rng, foe = self.rng, BOSSES[self.r.level]
+
+        weight = 40 if foe == "Aquatis" else 20
+
+        def rank(n):
+            return int(n.boss[5]) * weight + n.step / hurry + abs(abs(n.x - float(n.boss[2])) - reach) / 12 + abs(n.y - float(n.boss[3])) / 12 + n.visits * 4
+
+        alive, cells, running, best, hp = [first], {}, {}, first, int(first.boss[5])
         since = time.time()
         while hp > 0:
             if time.time() - since > self.budget:
-                self.say("   Aquatis still has %d" % hp)
+                self.say("   %s still has %d" % (foe, hp))
                 if self.keep:
                     self.write_keep(best)
                 return None
@@ -629,7 +670,7 @@ class Fixer:
             p, lines, end, inv = running.pop(name)
             p.busy -= 1
             log = snap.log(name)
-            ss, b = samples(log), self.seen(log, "Aquatis")
+            ss, b = samples(log), self.seen(log, foe)
             if what != "ready" or not ss or any(q.hp <= 0 or "death" in q.anim for q in ss):
                 snap.drop(name)
                 continue
@@ -644,7 +685,7 @@ class Fixer:
             alive.append(n)
             if int(b[5]) < hp:
                 hp, best, since = int(b[5]), n, time.time()
-                self.say("   Aquatis has %d, step %d, x %.0f" % (hp, end, q.x))
+                self.say("   %s has %d, step %d, x %.0f" % (foe, hp, end, q.x))
             if len(alive) > 150:
                 for z in sorted((z for z in alive if not z.busy and z is not best), key=rank)[-40:]:
                     alive.remove(z)
