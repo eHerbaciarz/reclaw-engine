@@ -34,6 +34,7 @@ BOSSES = {2: "LaRaux", 4: "Katherine", 6: "Wolvington", 8: "Gabriel", 10: "Marro
 DONE = "states/booty"        # the score screen's sounds: the level is finished
 CLIMB, ROPE = 5, 15          # ClawState
 INVULNERABLE_EVERY = 800     # steps
+SWORD_STEPS = 1750           # a magic sword lasts 30 s
 CANNON_UP = "rise"           # (the animation of Gabriel's cannon while it aims at him)
 
 
@@ -248,6 +249,7 @@ class Node:
 
 class Fixer:
     phase = 0
+    armed = False
     root = None
 
     START = 60
@@ -455,6 +457,9 @@ class Fixer:
         if boss == "Aquatis":
             cur = self.aquatis(snap, cur)
             return self.gem(snap, cur) if cur else None
+        if boss == "Omar":
+            cur = self.omar(snap, cur)
+            return self.gem(snap, cur) if cur else None
         if boss == "Marrow":
             cur = self.crowd(snap, cur, self.swords, 60, 12)
             return self.gem(snap, cur) if cur else None
@@ -607,6 +612,92 @@ class Fixer:
             return o, t + rng.choice([10, 30, 60, 100]), inv
 
         return self.crowd(snap, first, moves, 250, 60)
+
+    def omar(self, snap, cur):
+        """Behind the ring of fire only the ice sword hurts him, behind the one of ice the fire sword: four times,
+        a new sword from its side of the cave for each. Then he flies up to the ledge over the lift: four blows."""
+        guide = Finder(self.game, self.r.level, [], min(self.budget, 120), self.rng.random(), self.say)
+        guide.look()
+        swords = [next((q[1], q[2]) for q in guide.map.objects if w in q[0] and q[1] > 39000) for w in ("ICESWORD", "FIRESWORD")]
+
+        def settle(long):
+            """Let go of the keys, wait till he has flown to his other place."""
+            nonlocal cur
+            for _ in range(8):
+                s, inv = cur.step + 1, cur.inv
+                stop = ["@%d %s" % (s, l.split(None, 1)[1]) for l in self.change(s, cur.keys, frozenset())]
+                if s - inv > INVULNERABLE_EVERY - long and not guide.armed:
+                    stop.append("@%d cmd invulnerable" % s)
+                    inv = s
+                # still, or out of the way of the hands of lava
+                ways = [[]] + [["down " + k, "up " + k, w] for w in (15, 30, 50) for k in ("Left", "Right")] + [["jump"]]
+                tries = []
+                for w in ways:
+                    o = ["@%d tap Space 300" % (s + 2)] if w == ["jump"] else ["@%d %s" % (s + 1, w[0]), "@%d %s" % (s + 1 + min(w[2], long - 5), w[1])] if w else []
+                    tries.append((stop + o, s + long))
+                found = None
+                for (lines, end), (name, ok, log) in zip(tries, snap.many(cur.name, tries)):
+                    b, ss = self.seen(log, "Omar"), samples(log)
+                    if found or not ok or not b or not ss or any(q.hp <= 0 or "death" in q.anim for q in ss) or ss[-1].air:
+                        snap.drop(name)
+                        continue
+                    q = ss[-1]
+                    found = Node(name, cur, lines, end, frozenset(), q.x, q.y, q.st, inv, 0, 0)
+                    found.air, found.boss = q.air, b
+                    there = re.findall(r"Omar#\d+ pos=([-\d.]+),([-\d.]+)", log)
+                if not found:
+                    self.say("   Omar or Claw is gone, step %d (x %.0f, y %.0f)" % (cur.step, cur.x, cur.y))
+                    self.last = cur
+                    return False
+                snap.drop(cur.name)
+                cur = found
+                if len(there) > 3 and there[-1] == there[-4]:
+                    return True
+            return True
+
+        def rests(log):
+            ss = samples(log)[-4:]
+            return len(ss) == 4 and not any(q.air for q in ss) and max(q.y for q in ss) - min(q.y for q in ss) < 0.5
+
+        if not settle(60):
+            return None
+        for blow in range(8):
+            ring = blow < 4
+            for again in range(3):
+                if ring:
+                    x, y = swords[blow % 2]
+                    guide.strike = guide.armed = False
+                    got = guide.seek(snap, cur, (x, y), False,
+                                     lambda log: any(abs(q.x - x) < 32 and abs(q.y - y) < 60 for q in samples(log)) and rests(log))
+                    if not got:
+                        return None
+                    boss, cur, guide.armed = cur.boss, got[0], True    # (no waiting: the pegs there come and go)
+                    cur.boss = boss
+                    self.say("   the %s sword, step %d" % (("ice", "fire")[blow % 2], cur.step))
+                hp, guide.strike = cur.boss[5], True
+
+                def struck(log):
+                    b = self.seen(log, "Omar")
+                    return bool(b) and b[5] != hp and rests(log)      # (over the lava: when he has landed)
+
+                got = guide.seek(snap, cur, (float(cur.boss[2]), float(cur.boss[3])), False, struck)
+                if got:
+                    break
+            if not got:
+                return None
+            cur, guide.armed = got[0], False
+            if blow == 7:
+                self.say("   Omar falls, step %d" % cur.step)
+                s = cur.step + 1                             # (no key held on the way to the gem)
+                lines = ["@%d %s" % (s, l.split(None, 1)[1]) for l in self.change(s, cur.keys, frozenset())]
+                name, ok, log = snap.many(cur.name, [(lines, s + 20)])[0]
+                ss = samples(log)
+                if not ok or not ss:
+                    return None
+                return Node(name, cur, lines, s + 20, frozenset(), ss[-1].x, ss[-1].y, ss[-1].st, cur.inv, 0, 0)
+            if not settle(60):
+                return None
+            self.say("   blow %d: Omar has %s at %s,%s, step %d" % ((blow + 1,) + (cur.boss[5], cur.boss[2], cur.boss[3], cur.step)))
 
     def swords(self, n):
         """A few keys of a fight with the sword: closer, blows, jumps, a step back, a wait."""
@@ -832,7 +923,7 @@ def with_notes(route, lines, end, marks):
 CELL = 32
 FEET = 64                    # px from Claw's middle down to his soles
 JUMP, SPRING, BLOWER = 150, 320, 520     # px up
-SPRINGS = {9: 450, 12: 450}           # (some levels' springs throw higher)
+SPRINGS = {9: 450, 12: 450, 13: 450}           # (some levels' springs throw higher)
 
 
 def fall_steps(h):
@@ -891,11 +982,11 @@ class Map:
                         self.moving.update(over)
         for name, x, y in objects:
             cx, cy = int(x // CELL), int(y // CELL)
-            if "GroundBlower" in name or "Spring" in name:
+            if any(w in name for w in ("GroundBlower", "Spring", "WaterRock")):
                 for i in (-1, 0, 1):
                     for r in range(-1, 5):
                         if (cx + i, cy + r) in self.stand:
-                            self.throw[(cx + i, cy + r)] = BLOWER if "Blower" in name else SPRINGS.get(level, SPRING)
+                            self.throw[(cx + i, cy + r)] = BLOWER if "Blower" in name or "WaterRock" in name else SPRINGS.get(level, SPRING)
             elif "BaseRope" in name:
                 for i in range(-5, 6):
                     self.hold[(cx + i, cy + 5 - abs(i) // 3)] = "rope"
@@ -1071,9 +1162,19 @@ class Finder(Fixer):
                     new = new - {"Up", "Down"}
             elif jump and when < long:
                 o.append((s + when, "tap Space %d" % jump))
+        lift = (int(n.x // CELL), int((n.y + FEET) // CELL)) in self.map.moving
+        if n.st not in (ROPE, CLIMB) and not n.air and rng.random() < (0.25 if lift else 0.12):
+            # to a lift or a peg that is there for a moment only, and at once on (back, mostly)
+            to, on = rng.choice([("Right", "Left"), ("Left", "Right"), ("Right", "Left"), ("Left", "Right"), ("Right", "Right"), ("Left", "Left")])
+            w = rng.choice([0, 0, 5, 10, 16])
+            j = w + rng.randint(22, 48)
+            o = [(s, l.split(None, 1)[1]) for l in self.change(s, n.keys, frozenset([to]))]
+            o += [(s + w + 1, "tap Space 400")]
+            o += [(s + j, l.split(None, 1)[1]) for l in self.change(s + j, frozenset([to]), frozenset([on]))] + [(s + j + 1, "tap Space 400")]
+            end, new = n.step + j + rng.choice([30, 45, 60]), frozenset([on])
         if self.strike and rng.random() < 0.6 and end - s > 8:
             o.append((rng.randint(s + 4, end - 1), "tap Left Ctrl 80"))
-        if s - inv > INVULNERABLE_EVERY:
+        if s - inv > INVULNERABLE_EVERY and not self.armed:   # (it would take the magic sword away)
             inv = s
             o.insert(0, (s, "cmd invulnerable"))
         o.sort(key=lambda q: q[0])
@@ -1093,7 +1194,7 @@ class Finder(Fixer):
                 free = [n for n in alive if n.busy < 2]
                 if self.rng.random() < 0.35:
                     free = self.rng.sample(free, min(len(free), 12))
-                n = min(free, key=lambda n: n.d + 18 * n.visits + self.rng.random() * 60)
+                n = min(free, key=lambda n: n.d + 18 * n.visits + self.rng.random() * 60 + (n.step - root.step if self.armed else 0))
                 k = self.keys_from(n)
                 n.visits += 1
                 n.busy += 1
@@ -1137,7 +1238,7 @@ class Finder(Fixer):
             else:
                 cell = (int(q.x // 40), int(q.y // 40), q.st == CLIMB, (end // 25) % 12 if n.d < best.d + 900 and not q.air else 0)
             old = cells.get(cell)
-            if n.d > 1e8 or (old and old.step <= end):
+            if n.d > 1e8 or (old and old.step <= end) or (self.armed and end > root.step + SWORD_STEPS):
                 snap.drop(name)
                 continue
             if old and old in alive and not old.busy:
@@ -1152,7 +1253,7 @@ class Finder(Fixer):
                 if self.keep:
                     open(self.keep, "w").write("\n".join(self.base + n.script()) + "\n")
             if len(alive) > 90:
-                for z in sorted((z for z in alive if not z.busy), key=lambda z: -(z.d + 18 * z.visits))[:20]:
+                for z in sorted((z for z in alive if not z.busy and z is not root), key=lambda z: -(z.d + 18 * z.visits))[:20]:
                     alive.remove(z)
                     snap.drop(z.name)
                     for c in [c for c, v in cells.items() if v is z]:
@@ -1163,6 +1264,15 @@ class Finder(Fixer):
                 if os.environ.get("ROUTES_DEBUG"):
                     for z in sorted(alive, key=lambda z: z.d)[:12]:
                         self.say("       %.0f at %.0f,%.0f state %d air %d visits %d %s" % (z.d, z.x, z.y, z.st, z.air, z.visits, "+".join(sorted(z.keys))))
+        while running:                                       # (their answers would mix with the next search's)
+            what, name = snap.answer()
+            if what == "timeout":
+                break
+            if running.pop(name, None):
+                snap.drop(name)
+        for z in alive:
+            if z is not root and z is not best:
+                snap.drop(z.name)
         self.say("   stuck %.0f px before %.0f,%.0f, at %.0f,%.0f, step %d" % ((best.d,) + tuple(goal) + (best.x, best.y, best.step)))
         return None
 
