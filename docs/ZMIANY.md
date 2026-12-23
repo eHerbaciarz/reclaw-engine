@@ -263,7 +263,7 @@ więc warto je sprawdzić także na PC/Switchu.
 
 | Status | Zmiana | Commity |
 |---|---|---|
-| [ ] | [PS2/DC] Opcje → Grafika → Obraz TV: PAL 50 Hz, NTSC 60 Hz, na PS2 też 480p i „Automatycznie” (region konsoli; dotąd zawsze NTSC), zmiana od razu, z powrotem po 10 s bez potwierdzenia; „Płynność”: pełna albo połowa klatek (25/30), szybkość gry bez zmian | — (oczekuje na commit) |
+| [ ] | [PS2/DC] Opcje → Grafika → Obraz TV: PAL 50 Hz, NTSC 60 Hz, na PS2 też 480p i „Automatycznie” (region konsoli; dotąd zawsze NTSC), zmiana od razu, z powrotem po 10 s bez potwierdzenia; „Płynność”: pełna albo połowa klatek (25/30), szybkość gry bez zmian | 14bc3425 |
 | [ ] | Bez soundfontu, prototypy aktorów czytane przy pierwszym użyciu, ścieżki host: | 4ce5732, 47228ee, 40043aa |
 | [ ] | std::min/max na int (Omar, Gabriel) – kompilacja PS2 **(wspólny kod, bez zmiany działania)** | 219d79e, 3668144 |
 | [ ] | Pliki menu wczytywane przy użyciu, nieobsłużone wyjątki w logu | 6859a9a |
