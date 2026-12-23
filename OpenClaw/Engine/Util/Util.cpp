@@ -419,6 +419,9 @@ namespace Util
                 const char* e = getenv("RECLAW_SEED");
                 return (unsigned)(777u + (e ? (unsigned long)atol(e) * 7919u : 0u));
             }());
+            static unsigned s_Step = 0;
+            const unsigned step = Autoplay::StepSeed();
+            if (step && step != s_Step) { s_Step = step; s_Test.seed(step); }
             return uni(s_Test);
         }
         static std::random_device rd;

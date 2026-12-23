@@ -20,6 +20,10 @@ class PhysicsDebugDrawer;
 class ClawPhysics : public IGamePhysics
 {
 public:
+#ifdef RECLAW_ROUTE_SEARCH
+    void DumpForRouteSearch(FILE* f);   // tiles, ladders, platforms, sensors (Util/RouteSearch.cpp)
+    b2Body* BodyForRouteSearch(uint32 actorId) { return FindBox2DBody(actorId); }
+#endif
     ClawPhysics();
     virtual ~ClawPhysics();
 

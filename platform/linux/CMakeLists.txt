@@ -25,6 +25,11 @@ find_package(Threads REQUIRED)
 
 openclaw_add_game(openclaw)
 target_link_libraries(openclaw PRIVATE PkgConfig::SDL2LIBS Threads::Threads)
+# Tester only: scripts/routes/find_route.py plays the running game in branches (fork)
+option(RECLAW_ROUTE_SEARCH "Route search server for scripts/routes" OFF)
+if (RECLAW_ROUTE_SEARCH)
+    target_compile_definitions(openclaw PRIVATE RECLAW_ROUTE_SEARCH=1)
+endif()
 # The engine includes <SDL2/SDL.h>: the parents of pkg-config's .../include/SDL2
 # (on macOS /opt/homebrew/include is not searched by default, and the old
 # SDL 2.0.4 headers in ThirdParty/ would be picked up instead).

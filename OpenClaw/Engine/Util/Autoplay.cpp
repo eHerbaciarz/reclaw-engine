@@ -20,6 +20,8 @@
 //   shot NAME             save the next frame as NAME.bmp
 //   custom FILE           start custom/FILE (.WWD)
 //   damage NAME N         damage the actor nearest to Claw whose name has NAME
+//   steprand              the random numbers of a step depend on its number only, so drawing,
+//                         sounds and the machine's speed do not change what the enemies do
 //   quit                  end the game
 //   explore               Linux: stop here as a snapshot for scripts/route_search.py
 //   pad down|up BUTTON [V] gamepad button (A, B, X, Y, LeftBumper, Start, DPadLeft ...)
@@ -31,6 +33,8 @@
 //   fork NAME             (Linux, scripts/routes.py) wait here as a snapshot of the running game:
 //                         copies of it play scripts sent to $RECLAW_FORKDIR/NAME.in
 //   phase X               the logic steps' carried ms fraction (16/17 ms pattern; waitplay sets 0)
+//   treasure [all]        treasure picked up / seen so far, by kind; the missed ones with positions (all: every one)
+// RECLAW_FAST=2: the same as 1 without drawing the level (quickest).
 // RECLAW_FAST=1: three logic steps per frame without waiting (quicker tests).
 //
 //   push down|up KEY      a key through SDL's event queue, as if pressed (tests InputRecorder)
@@ -66,6 +70,9 @@
 #include "../Actor/Components/ControllableComponent.h"
 #include "../Actor/Components/ControllerComponents/HealthComponent.h"
 #include "../Actor/Components/ControllerComponents/ScoreComponent.h"
+#include "../Actor/Components/PickupComponents/PickupComponent.h"
+#include "RouteSearch.h"
+#include <map>
 #include "../Platform/Events/AppEvent.h"
 #include "InputRecorder.h"
 #if defined(__linux__) && defined(__x86_64__)      // (AutoplayExplore.inc)
@@ -107,6 +114,8 @@ namespace
     int64_t s_TimeMs = 0;
     uint32_t s_LogEvery = 0, s_LogAcc = 0;
     std::string s_Shot;
+    bool s_StepRand = false;         // "steprand"
+    unsigned s_StepCalls = 0, s_StepSeed = 0;
     struct PendingUp { SDL_Keycode key; int64_t at; };
     std::vector<PendingUp> s_Ups;
     uint32_t s_Tick = 0;             // logic steps
@@ -269,6 +278,43 @@ namespace
         }
     }
 #endif
+    // Treasure: every one the level has (also from crates and enemies, once it
+    // is out), looked over each step - a picked one is gone soon after.
+    struct Treasure { std::string name; double x, y; bool picked, loot; uint32_t step; };
+    std::map<uint32_t, Treasure> s_Treasure;
+    bool s_TreasureOn = false;
+    void TrackTreasure()
+    {
+        if (!s_TreasureOn || !g_pApp || !g_pApp->GetGameLogic()) return;
+        const bool first = s_Treasure.empty();
+        for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())
+        {
+            const StrongActorPtr &a = kv.second;
+            if (!a || a->GetName().find("TREASURE") == std::string::npos || !a->GetPositionComponent()) continue;
+            auto it = s_Treasure.find(a->GetGUID());
+            if (it != s_Treasure.end() && it->second.picked) continue;
+            auto t = MakeStrongPtr(a->GetComponent<TreasurePickupComponent>(TreasurePickupComponent::g_Name));
+            if (!t) continue;
+            const Point p = a->GetPositionComponent()->GetPosition();
+            if (it == s_Treasure.end()) it = s_Treasure.insert({ a->GetGUID(), Treasure{ a->GetName(), p.x, p.y, false, !first, 0 } }).first;
+            it->second.x = p.x; it->second.y = p.y;
+            if (t->IsPickedUp()) { it->second.picked = true; it->second.step = s_Tick - s_Origin; }
+        }
+        // (a picked one can be off the screen and gone before the next look)
+        const auto &all = g_pApp->GetGameLogic()->GetActorMap();
+        for (auto &kv : s_Treasure)
+            if (!kv.second.picked && !all.count(kv.first)) { kv.second.picked = true; kv.second.step = s_Tick - s_Origin; }
+    }
+    void LogTreasure(bool all)
+    {
+        int n[2] = { 0, 0 }, got[2] = { 0, 0 };
+        for (const auto &kv : s_Treasure) { const Treasure &t = kv.second; ++n[t.loot]; got[t.loot] += t.picked; }
+        for (const auto &kv : s_Treasure)
+            if (all || !kv.second.picked)
+                fprintf(stderr, "[autoplay] treasure %s %s#%u pos=%.0f,%.0f%s\n", kv.second.picked ? "picked" : "missed",
+                        kv.second.name.c_str(), (unsigned)kv.first, kv.second.x, kv.second.y, kv.second.loot ? " loot" : "");
+        fprintf(stderr, "[autoplay] treasure summary: %d of %d placed in the level, %d of %d from crates and enemies\n", got[0], n[0], got[1], n[1]);
+    }
 
     void Run1(const std::string &line)
     {
@@ -361,6 +407,11 @@ namespace
                 CommandHandler::HandleCommand(rest.c_str(), (void*)g_pApp->GetHumanView()->GetConsole().get());
         }
         else if (!strcmp(cmd, "shot")) s_Shot = rest;
+        else if (!strcmp(cmd, "steprand")) s_StepRand = true;
+        else if (!strcmp(cmd, "treasure")) LogTreasure(rest == "all");
+#ifdef RECLAW_ROUTE_SEARCH
+        else if (!strcmp(cmd, "serve")) RouteSearch::Serve(rest.c_str(), s_Tick - s_Origin);
+#endif
         else if (!strcmp(cmd, "damage"))
         {
             // damage NAME N [TYPE]: damage the nearest actor whose name has NAME (from Claw)
@@ -487,6 +538,7 @@ void Autoplay::Srand(unsigned long seed)
         // RECLAW_SEED=n: another, still repeatable, run (statistics over several fights)
         const char* e = getenv("RECLAW_SEED");
         seed = 12345u + (e ? (unsigned long)atol(e) * 7919u : 0u) + 2654435761u * (++s_Calls);
+        if (s_StepRand) seed = 12345u + 2654435761u * (s_Tick - s_Origin) + 40503u * (++s_StepCalls);
     }
     srand((unsigned)seed);
 }
@@ -499,12 +551,20 @@ bool Autoplay::Exploring()
     return false;
 #endif
 }
+unsigned Autoplay::StepSeed() { return s_StepRand ? s_StepSeed : 0; }
 
 bool Autoplay::Fast()
 {
     static int s_Fast = -1;
     if (s_Fast < 0) { const char* e = getenv("RECLAW_FAST"); s_Fast = (e && *e && *e != '0') ? 1 : 0; }
     return s_Fast > 0 && Active();
+}
+
+bool Autoplay::NoDraw()
+{
+    static int s_No = -1;
+    if (s_No < 0) { const char* e = getenv("RECLAW_FAST"); s_No = (e && *e == '2') ? 1 : 0; }
+    return s_No > 0 && s_HaveOrigin && s_Shot.empty() && Active();
 }
 
 #ifdef _WIN32
@@ -548,6 +608,11 @@ void Autoplay::Tick(uint32_t ms)
     if (!Active()) return;
     s_TimeMs += ms;
     ++s_Tick;
+    if (s_StepRand && s_HaveOrigin) { s_StepCalls = 0; s_StepSeed = 12345u + 2654435761u * (s_Tick - s_Origin); srand(s_StepSeed); }
+#ifdef RECLAW_ROUTE_SEARCH
+    if (RouteSearch::Tick()) return;
+#endif
+    if (s_Tick % 5 == 0) TrackTreasure();
     if (s_WaitPlay)
     {
         // as InputRecorder starts a recording: level running, Claw in it
@@ -555,6 +620,8 @@ void Autoplay::Tick(uint32_t ms)
         s_WaitPlay = false;
         s_HaveOrigin = true;
         s_Origin = s_Tick;
+        for (const std::string &c : s_Lines) s_TreasureOn = s_TreasureOn || c.find("treasure") != std::string::npos || c.find("serve") != std::string::npos;
+        TrackTreasure();
         g_LogicMsCarry = 0.0;     // same steps every run (a recording sets its own: "@0 phase")
         fprintf(stderr, "[autoplay] t=%lld playing (step 0)\n", (long long)s_TimeMs);
     }
@@ -619,6 +686,8 @@ unsigned AutoplayStepNow()
 bool Autoplay::Active() { return false; }
 bool Autoplay::Fast() { return false; }
 bool Autoplay::Exploring() { return false; }
+bool Autoplay::NoDraw() { return false; }
+unsigned Autoplay::StepSeed() { return 0; }
 void Autoplay::Srand(unsigned long seed) { srand((unsigned)seed); }
 void Autoplay::Tick(uint32_t) {}
 void Autoplay::AfterRender(SDL_Renderer *) {}

@@ -788,6 +788,11 @@ void BaseGameApp::StepLoop() {
         const int stepState = (int)m_pGame->GetGameState();
 #endif
         WATCH_PHASE("game logic");
+        // Tester ("steprand"): the camera, which enemies and pickups look at, moves
+        // with every logic step, not only with the frames drawn
+        if (Autoplay::StepSeed())
+          if (HumanView* pView = GetHumanView())
+            if (pView->GetCamera() && pView->GetScene()) pView->GetCamera()->SetViewPosition(pView->GetScene().get());
         m_pGame->VOnUpdate(fixedDeltaMs);
 #ifdef OPENCLAW_STARTUP_TRACE
         {
@@ -835,6 +840,7 @@ void BaseGameApp::StepLoop() {
         PidResourceLoader::Refilter(&DrawRefilterProgress);
       }
       WATCH_PHASE("drawing");
+      if (!Autoplay::NoDraw())
       for (auto &pGameView : m_pGame->m_GameViews) {
         // PROFILE_CPU("ONLY RENDER");
         pGameView->VOnRender(fixedDeltaMs);

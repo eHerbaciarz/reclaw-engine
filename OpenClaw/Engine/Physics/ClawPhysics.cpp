@@ -3636,3 +3636,32 @@ void ClawPhysics::UpdateControllerGround(b2Body* pBody, ControllerLite& c, const
         ReclawDispatchGroundContact(true, f, pBody, &c.top, &c.moving);
     }
 }
+
+#ifdef RECLAW_ROUTE_SEARCH
+void ClawPhysics::DumpForRouteSearch(FILE* f)
+{
+    m_TileWorld.Prepare();
+    m_TileWorld.Query(-1e7f, -1e7f, 1e7f, 1e7f, [&](const TileWorld::Rect& r) {
+        fprintf(f, "tile %d %.1f %.1f %.1f %.1f\n", (int)r.type, r.l, r.t, r.r, r.b);
+    });
+    for (const SensorFix& s : m_SensorFixes)
+    {
+        const SensorActor& a = m_SensorActors[s.actor];
+        fprintf(f, "sensor %d %u %.1f %.1f %.1f %.1f %d\n", (int)s.type, a.id, a.x + s.l, a.y + s.t, a.x + s.r, a.y + s.b, (int)a.active);
+    }
+    for (b2Body* b = m_pWorld->GetBodyList(); b; b = b->GetNext())
+    {
+        if (b->GetType() == b2_dynamicBody) continue;
+        Actor* pActor = static_cast<Actor*>(b->GetUserData());
+        for (b2Fixture* x = b->GetFixtureList(); x; x = x->GetNext())
+        {
+            b2AABB bb;
+            x->GetShape()->ComputeAABB(&bb, b->GetTransform(), 0);
+            fprintf(f, "body %d %u %.1f %.1f %.1f %.1f %d %s\n", (int)reinterpret_cast<intptr_t>(x->GetUserData()),
+                    pActor ? (unsigned)pActor->GetGUID() : 0u, MetersToPixels(bb.lowerBound.x), MetersToPixels(bb.lowerBound.y),
+                    MetersToPixels(bb.upperBound.x), MetersToPixels(bb.upperBound.y), (int)b->GetType(),
+                    pActor ? pActor->GetName().c_str() : "-");
+        }
+    }
+}
+#endif
