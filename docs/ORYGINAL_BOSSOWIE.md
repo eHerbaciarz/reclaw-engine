@@ -312,6 +312,28 @@ Mapa stanów 0x44e1f0, przygotowanie klatki 0x44e880.
 - LS_JUMPBACK (0x44fe20): 100 px od Clawa, tylko gdy jest tam podłoga i nie ma ściany.
 - Trafienie (0x44ecb0): 300 ms nietykalności, odrzut 200 px/s malejący o 25 co klatkę.
 
+## Gabriel, Marrow, Aquatis, Red Tail, Omar – porównanie (23.12, z dekompilacji i pod Wine)
+
+Ten sam układ po obu stronach: Claw na stagerze albo postawiony obok bossa, 60 s, GOD.
+
+| Boss | CLAW.EXE | ReClaw przed | ReClaw teraz |
+|---|---|---|---|
+| Gabriel (0x445740) | strzał armaty 0,65 s po rozkazie, bomby tak samo; rozkaz do pirata 0,22 s | 0,1 s; 0,13 s; 0,6 s | 0,62 s; 0,62 s; 0,22 s |
+| pirat Gabriela (0x4866e0, 0x486720) | 43373,5038, bieg 480 px/s do 43207, skok 207 px w górę, ląduje 42901,5211 po 1,08 s | pojawia się na dole | ta sama droga, skok 1,07 s |
+| Marrow, Claw 560 px dalej (0x45bb90) | chodzi 40995–41136 po 120 px/s, postoje 1–4 s | strzał co 1,53 s | chodzi 40996–41136; strzela od 600 px (ekran szerszy niż 640) |
+| Marrow, Claw przy nim, 18 s (0x45b6b0) | 7 strzałów, 15 ciosów, 8 kroków | – | 9 strzałów, 12 animacji ciosu (powtórki pod rząd liczone raz), 5 kroków |
+| Aquatis (0x405310) | cios po 1 s postoju, gdy Claw do 200 px w bok i 40 w pionie; co ok. 1,4 s, z drugim postojem (0,94 s) dłużej | co 1,35 s z każdej odległości | co ok. 1,4 s, tylko do 200 px |
+| Red Tail (0x482ef0) | strefy: 4 – do 100 px, 3 – 200, 2 – 300, 1 – 600, 0 – 2000, 5 – poza nimi | numery o jeden za wysokie | jak w oryginale; skok w dół 0,45 s, w górę 0,95 s |
+| Omar (0x466c10, 0x466dd0) | 43 s z Clawem na jego poziomie: ani jednego strzału; na półce 5 % co 100 ms | strzelał i bił od razu | stoi za pierścieniem, na półce strzela |
+
+- **Marrow**: r = rand % 121; Claw 100–300 px dalej: < 100 nóż, < 120 krok naprzód; do 100 px: 40 % krok w tył, inaczej nóż.
+  Gdy go widzi (50 px w pionie, na ekranie) i minęło 1–4 s od ostatniego strzału – pistolet (0x45bf90). Przed ciosem Clawa,
+  na takcie 100 ms: 20 % odskok, 40 % podskok (0x45b490). Papuga niesie go na drugą półkę – zakres chodzenia liczy się tam od nowa.
+- **Omar**: [0xe1c] = 1, dopóki ma pierścień. Wtedy strzelanie (0x466dd0) jest wyłączone, a trafienia przyjmuje 0x466800 (tylko
+  właściwy miecz). Bez pierścienia ciosy przyjmuje 0x466750, a pociski kończą się blokiem. Lot na drugie miejsce wyłącza dotyk.
+  Magiczny miecz w ReClaw nie ma ostrza, więc jego płomień z odległości do 120 px liczy się jak cios.
+- Drugiej fazy Omara nie dało się nagrać w oryginale (skrypt nie daje mieczy) – jest tylko z kodu.
+
 ## Do zrobienia
 
 - Klasa bazowa przeciwnika z CLAW.EXE (stany jako wskaźniki na metody w `[obj+4]`,

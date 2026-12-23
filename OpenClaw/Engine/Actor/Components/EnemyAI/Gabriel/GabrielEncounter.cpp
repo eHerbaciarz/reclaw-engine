@@ -15,6 +15,7 @@
 
 #include "../../../../Events/EventMgr.h"
 #include "../../../../Events/Events.h"
+#include "../LeapAIStateComponent.h"
 
 const char* GabrielAIStateComponent::g_Name = "GabrielAIStateComponent";
 const char* GabrielCannonButtonComponent::g_Name = "GabrielCannonButtonComponent";
@@ -159,6 +160,7 @@ void GabrielAIStateComponent::SetAct(Act act)
 {
     m_Act = act;
     m_bStruck = false;
+    m_StrikeDelay = 0;
     switch (act)
     {
         case Act_Idle:
@@ -170,6 +172,8 @@ void GabrielAIStateComponent::SetAct(Act act)
             // 0x4458e0: LS_MULTIBOMBATTACK (strike7)
             static const char* kSounds[3] = { "00400002.WAV", "00400028.WAV", "00400029.WAV" };
             GbSound(kSounds, 3);
+            // he stands on his order for half a second (0x530)
+            m_StrikeDelay = 500;
             m_pAnimationComponent->SetAnimation(m_ThrowBombAnim);
             break;
         }
@@ -186,6 +190,7 @@ void GabrielAIStateComponent::SetAct(Act act)
             // 0x445c50: LS_CANNONATTACK (strike7): his order to the cannon
             static const char* kSounds[2] = { "00400014.WAV", "00400015.WAV" };
             GbSound(kSounds, 2);
+            m_StrikeDelay = 500;
             m_pAnimationComponent->SetAnimation(m_FireCannonAnim);
             break;
         }
@@ -203,6 +208,8 @@ void GabrielAIStateComponent::SetAct(Act act)
             break;
     }
     m_pAnimationComponent->ResetAnimation();
+    if (m_StrikeDelay > 0) m_pAnimationComponent->PauseAnimation();
+    else m_pAnimationComponent->ResumeAnimation();
 }
 
 void GabrielAIStateComponent::Decide()
@@ -315,15 +322,33 @@ void GabrielAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
             break;
         case Act_Thug:
         {
-            // 0x445b60: the pirate leaps down to the deck
-            static const Point pirateSpawnPos(42666, 5150);
-            StrongActorPtr pPirate = ActorTemplates::CreateActor(ActorPrototype_Level8_GabrielPirate, pirateSpawnPos);
-            if (pPirate) m_Pirates.push_back(pPirate);
+            // 0x445b60: the pirate comes out 150 px behind him, runs past and leaps down to the
+            // deck (0x486720)
+            const Point me = m_pPositionComponent->GetPosition();
+            StrongActorPtr pPirate = ActorTemplates::CreateActor(ActorPrototype_Level8_GabrielPirate, Point(me.x + 150, me.y - 30));
+            if (pPirate)
+            {
+                m_Pirates.push_back(pPirate);
+                if (auto pMoves = MakeStrongPtr(pPirate->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+                {
+                    pMoves->StartArrival(43207.0);
+                }
+            }
             SetAct(Act_Idle);
             break;
         }
         case Act_CannonHit:
-            break; // timed in VUpdate
+            // 0x445f80: half a second and the rest of his cry, then -20 (five hits) and bombs
+            if (m_CannonHitDelay <= 0)
+            {
+                HealthComponent* pHealth = m_pOwner->GetRawComponent<HealthComponent>();
+                pHealth->SetCurrentHealth(std::max<int>(0, (int)pHealth->GetCurrentHealth() - 20));
+                if (pHealth->GetCurrentHealth() > 0 && m_IsActive)
+                {
+                    SetAct(Act_Bombs);
+                }
+            }
+            break;
         default:
             SetAct(Act_Idle);
             break;
@@ -341,16 +366,11 @@ void GabrielAIStateComponent::VUpdate(uint32 msDiff)
     if (m_Act == Act_CannonHit && m_CannonHitDelay > 0)
     {
         m_CannonHitDelay -= msDiff;
-        if (m_CannonHitDelay <= 0)
-        {
-            // 0x445f80: -20 (five hits), then he answers with bombs
-            HealthComponent* pHealth = m_pOwner->GetRawComponent<HealthComponent>();
-            pHealth->SetCurrentHealth(std::max<int>(0, (int)pHealth->GetCurrentHealth() - 20));
-            if (pHealth->GetCurrentHealth() > 0 && m_IsActive)
-            {
-                SetAct(Act_Bombs);
-            }
-        }
+        if (m_CannonHitDelay <= 0) m_pAnimationComponent->ResetAnimation();
+    }
+    if (m_StrikeDelay > 0 && (m_StrikeDelay -= (int)msDiff) <= 0)
+    {
+        m_pAnimationComponent->ResumeAnimation();
     }
 }
 

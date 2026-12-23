@@ -494,6 +494,8 @@ bool RauxMovesAIStateComponent::VCanEnter()
     return m_Enabled && !m_pEnemyAIComponent->IsDead();
 }
 
+namespace { const double kRauxGravity = 2000.0; }
+
 bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
 {
     ParseValueFromXmlElem(&m_Near, pData->FirstChildElement("NearRange"));
@@ -533,6 +535,12 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
     m_Soldier = homeMode == "Soldier";
     m_Katherine = homeMode == "Katherine";
     m_Wolvington = homeMode == "Wolvington";
+    m_Marrow = homeMode == "Marrow";
+    std::string fireProto;
+    if (ParseValueFromXmlElem(&fireProto, pData->FirstChildElement("FirePrototype")))
+    {
+        m_FireProto = StringToEnum_ActorPrototype(fireProto);
+    }
     // CLAW.EXE: before Claw has been in any of her zones she has no last zone - she stands
     // (measured: no step while Claw falls onto the stager, the first whip as he lands)
     if (m_Katherine || m_Wolvington) m_LastZone = -1;
@@ -625,6 +633,7 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
 
 int RauxMovesAIStateComponent::GetLeftPatrolBorder()
 {
+    if (m_Marrow) return m_LedgeLeft;
     auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name));
     if (!pPatrol) return 0;
     if (m_Officer && pPatrol->GetPresetLeftBorder() > 0 && pPatrol->GetPresetLeftBorder() < pPatrol->GetPresetRightBorder() &&
@@ -635,6 +644,7 @@ int RauxMovesAIStateComponent::GetLeftPatrolBorder()
 
 int RauxMovesAIStateComponent::GetRightPatrolBorder()
 {
+    if (m_Marrow) return m_LedgeRight;
     auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name));
     if (!pPatrol) return 0;
     if (m_Officer && pPatrol->GetPresetLeftBorder() > 0 && pPatrol->GetPresetLeftBorder() < pPatrol->GetPresetRightBorder() &&
@@ -746,6 +756,63 @@ bool RauxMovesAIStateComponent::CanShoot()
     return !pPhysics->VRayCast(Point(me.x, me.y - 20), Point(claw.x, me.y - 20), CollisionFlag_Solid).foundIntersection;
 }
 
+// The parrot carries him from ledge to ledge: his range is the one he stands on
+void RauxMovesAIStateComponent::MarrowLedge()
+{
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    const SDL_Rect box = pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
+    const Point me = m_pPositionComponent->GetPosition();
+    const double feet = box.y + box.h;
+    if (box.h <= 0 || (m_LedgeLeft < m_LedgeRight && me.x > m_LedgeLeft - 40 && me.x < m_LedgeRight + 40)) return;
+    auto reach = [&](double dir)
+    {
+        double d = 0.0;
+        while (d < 400.0)
+        {
+            const double x = me.x + dir * (d + 2.0);
+            if (!pPhysics->VRayCast(Point(x, feet - 6), Point(x, feet + 14), CollisionFlag_Solid | CollisionFlag_Ground).foundIntersection ||
+                pPhysics->VRayCast(Point(me.x, me.y), Point(x, me.y), CollisionFlag_Solid).foundIntersection) break;
+            d += 2.0;
+        }
+        return d;
+    };
+    const double left = reach(-1.0), right = reach(1.0);
+    if (left + right < 40.0) return;      // (still in the air)
+    m_LedgeLeft = (int)(me.x - left) + 15;   // (CLAW.EXE: 40995..41136 on the right one)
+    m_LedgeRight = (int)(me.x + right) - 15;
+    if (getenv("RECLAW_DBG_PATROL")) fprintf(stderr, "[ledge] Marrow %.0f: %d..%d\n", me.x, m_LedgeLeft, m_LedgeRight);
+}
+
+void RauxMovesAIStateComponent::MarrowHome(int zone, double dx)
+{
+    if (zone < 0) { Start(Act_Pause, dx); return; }
+    Face(dx);
+    const bool canShoot = CanShoot();
+    if (canShoot && m_SinceFireMs >= m_FireCooldownMs)
+    {
+        m_FireCooldownMs = 1000 * (1 + rand() % 4);
+        Start(Act_Fire, dx);
+        return;
+    }
+    if (zone == 2 || zone == 3)
+    {
+        const int r = rand() % 121;
+        if (r < m_StrikeChance) { Start(Act_Strike, dx); return; }
+        if (r < m_StrikeChance + 20 && Start(Act_MoveAhead, dx)) return;
+    }
+    else if (zone == 4)
+    {
+        if (Start(rand() % 100 < 40 ? Act_MoveBack : Act_Strike, dx)) return;
+    }
+    if (canShoot || zone > 4)
+    {
+        if (canShoot) Wait();
+        else StartPacing();
+        return;
+    }
+    BaseHome(zone);
+}
+
 // LS_HOME of the soldiers (0x48e740)
 void RauxMovesAIStateComponent::SoldierHome(int zone, double dx)
 {
@@ -818,7 +885,7 @@ void RauxMovesAIStateComponent::StartOfficerIdle(bool speech)
     m_IdleAnimMs = 0;
     m_Idle2DelayMs = -1;
     m_pAnimationComponent->SetFrameTimeScale(1.0f);
-    if (!m_IdleAnims.empty()) m_pAnimationComponent->SetAnimation(m_IdleAnims.front());
+    if (!m_IdleAnims.empty()) m_pAnimationComponent->SetAnimation(m_Marrow ? m_IdleAnims[rand() % m_IdleAnims.size()] : m_IdleAnims.front());
 }
 
 // The town guards' LS_IDLE (0x49b2c0) and LS_IDLE2 (0x49b360): IDLE1 once, up to 2 s still,
@@ -923,6 +990,11 @@ void RauxMovesAIStateComponent::Home()
     if (m_Wolvington)
     {
         WolvingtonHome(zone, dx);
+        return;
+    }
+    if (m_Marrow)
+    {
+        MarrowHome(zone, dx);
         return;
     }
     if (m_Common != Common_None)
@@ -1193,7 +1265,10 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
             if (RauxMovesAIStateComponent* pPatrol = this)
             {
                 const int l = pPatrol->GetLeftPatrolBorder(), r = pPatrol->GetRightPatrolBorder();
-                if (l < r && (m_TargetX < l || m_TargetX > r)) fits = false;
+                // (Marrow's range is endless there, only the floor counts, but he stops where it ends)
+                const int over = m_Marrow ? 15 : 0;
+                if (l < r && (m_TargetX < l - over || m_TargetX > r + over)) fits = false;
+                else if (m_Marrow && l < r) m_TargetX = std::min(std::max(m_TargetX, (double)l), (double)r);
             }
             if (!fits)
             {
@@ -1239,7 +1314,7 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
             break;
         }
         case Act_Idle:
-            if (m_Common != Common_None) { StartOfficerIdle(false); break; }
+            if (m_Common != Common_None || m_Marrow) { StartOfficerIdle(false); break; }
             m_TimeLeft = m_IdleMinMs;
             m_pAnimationComponent->SetAnimation(m_IdleAnim);
             m_pAnimationComponent->ResetAnimation();
@@ -1257,7 +1332,6 @@ bool RauxMovesAIStateComponent::Start(Act act, double dx)
     return true;
 }
 
-namespace { const double kRauxGravity = 2000.0; }
 
 // LS_JUMP (0x4406c0): straight up at 600 px/s; LS_JUMPBACK (0x44fe20): 100 px away from
 // Claw, the lowest jump that gets there - if there is floor there and no wall
@@ -1316,8 +1390,67 @@ bool RauxMovesAIStateComponent::ClawBlowStarts()
     return starts;
 }
 
+// Measured beside CLAW.EXE: 43373,5038 -> 43207 at 480 px/s, up 207 px and down to
+// 42901,5211 1.07 s later (0x486720 aims the lowest jump at a point 142 px on, 205 px up)
+void RauxMovesAIStateComponent::UpdateArrival(int msDiff)
+{
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    const uint32 guid = m_pOwner->GetGUID();
+    const double dt = msDiff / 1000.0;
+    if (m_Arrival == Arrival_Run)
+    {
+        const Point me = m_pPositionComponent->GetPosition();
+        if (me.x > m_ArrivalJumpX)
+        {
+            m_pRenderComponent->SetMirrored(false);
+            m_pAnimationComponent->SetAnimation(m_AdvanceAnim);
+            pPhysics->VSetPosition(guid, Point(me.x - 480.0 * dt, me.y));
+            pPhysics->VSetLinearSpeed(guid, Point(0, 0));
+            return;
+        }
+        m_Arrival = Arrival_Jump;
+        m_FlightStart = me;
+        m_FlightTime = 0.0;
+        m_Vx = -285.0;
+        m_Vy = -910.0;
+        m_pAnimationComponent->SetAnimation(m_JumpAnim);
+        m_pAnimationComponent->ResetAnimation();
+    }
+    const double before = m_FlightTime;
+    m_FlightTime += dt;
+    auto at = [this](double t) { return Point(m_FlightStart.x + m_Vx * t, m_FlightStart.y + m_Vy * t + 0.5 * kRauxGravity * t * t); };
+    Point pos = at(m_FlightTime);
+    bool landed = m_FlightTime > 3.0;
+    if (pos.y > m_FlightStart.y + 60.0)
+    {
+        const SDL_Rect box = pPhysics->VGetAABB(guid, true);
+        const double feet = box.h > 0 ? box.y + box.h - m_pPositionComponent->GetY() : 50.0;
+        const Point prev = at(before);
+        const RaycastResult ground = pPhysics->VRayCast(Point(pos.x, prev.y + feet - 4), Point(pos.x, pos.y + feet + 2),
+            CollisionFlag_Solid | CollisionFlag_Ground);
+        if (ground.foundIntersection)
+        {
+            pos.y = prev.y - 4 + ground.closestPixelDistance;
+            landed = true;
+        }
+    }
+    pPhysics->VSetPosition(guid, pos);
+    pPhysics->VSetLinearSpeed(guid, Point(0, 0));
+    if (landed)
+    {
+        m_Arrival = Arrival_None;
+        if (m_IsActive) Home();
+        else m_pEnemyAIComponent->EnterBestState(true);
+    }
+}
+
 void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
 {
+    if (m_Arrival != Arrival_None && !m_pEnemyAIComponent->IsDead())
+    {
+        UpdateArrival((int)msDiff);
+        return;
+    }
     if (!m_IsActive)
     {
         // (officers: the old patrol state must not keep him - take over again)
@@ -1334,6 +1467,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         m_IdleMs += (int)msDiff;
         return;
     }
+    if (m_Marrow) MarrowLedge();
     shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
     const uint32 guid = m_pOwner->GetGUID();
     const Point vel = pPhysics->VGetVelocity(guid);
@@ -1397,6 +1531,17 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             if (pLeap->Request(true)) return;
         }
     }
+    // 0x45b490 (Marrow): < 200 LS_JUMPBACK, < 600 LS_JUMP, not in the middle of a blow
+    if (m_Marrow && ClawBlowStarts() && (zone == 3 || zone == 4) && tick && m_Act != Act_Strike)
+    {
+        const int r = rand() % 1000;
+        if (r < 600)
+        {
+            pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+            Start(r < 200 ? Act_JumpBack : Act_Jump, dx);
+            return;
+        }
+    }
     if (IsRaux() && ClawBlowStarts() && (zone == 3 || zone == 4) && tick)
     {
         const int r = rand() % 1000;
@@ -1429,6 +1574,16 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
                 return;
             }
         }
+    }
+
+    if (m_Marrow && m_Act == Act_Idle)
+    {
+        // 0x45bb90
+        pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
+        m_IdleMs += (int)msDiff;
+        if (CanShoot()) Home();
+        else if (m_IdleMs >= 1000 && tick && rand() % 100 < 5) StartPacing();
+        return;
     }
 
     if (m_Officer && m_Act == Act_Idle)
@@ -1470,7 +1625,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         if (std::fabs(x - m_PaceLastX) < 0.25) m_PaceStuckMs += msDiff; else m_PaceStuckMs = 0;
         m_PaceLastX = x;
         const bool atEnd = (l < r && ((m_Dir < 0 && x <= l) || (m_Dir > 0 && x >= r)));
-        if (atEnd || m_PaceStuckMs >= 150 || !PacingFloorAhead())
+        if (atEnd || m_PaceStuckMs >= 150 || (!m_Marrow && !PacingFloorAhead()))
         {
             pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
             m_PaceStuckMs = 0;
@@ -1478,7 +1633,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             m_Dir = -m_Dir;
             m_pRenderComponent->SetMirrored(m_Dir > 0);
         }
-        if ((zone >= 0 && zone <= 4) || (m_Soldier && CanShoot()))
+        if (m_Marrow ? CanShoot() : ((zone >= 0 && zone <= 4) || (m_Soldier && CanShoot())))
         {
             pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
             Home();
@@ -1585,9 +1740,12 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         if (m_Act == Act_Fire)
         {
             // LS_FIRING (0x48ec70): a musket ball at 500 px/s from (65, -38) in front of him
-            ActorTemplates::CreateProjectile(m_FireImageSet, m_FireDamage, DamageType_Bullet,
+            const Point muzzle(me.x + side * m_FireOffset.x, me.y + (m_FireLow ? m_DuckFireOffsetY : m_FireOffset.y));
+            if (m_FireProto != ActorPrototype_None)
+                ActorTemplates::CreateActor_Projectile(m_FireProto, muzzle, facingRight ? Direction_Right : Direction_Left, guid);
+            else ActorTemplates::CreateProjectile(m_FireImageSet, m_FireDamage, DamageType_Bullet,
                 facingRight ? Direction_Right : Direction_Left,
-                Point(me.x + side * m_FireOffset.x, me.y + (m_FireLow ? m_DuckFireOffsetY : m_FireOffset.y)),
+                muzzle,
                 CollisionFlag_EnemyAIProjectile,
                 (CollisionFlag_Controller | CollisionFlag_Solid | CollisionFlag_InvisibleController), guid, m_FireSpeed);
             Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetRangedAttackSounds());

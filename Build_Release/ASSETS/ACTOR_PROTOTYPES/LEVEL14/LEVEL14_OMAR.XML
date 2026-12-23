@@ -42,62 +42,10 @@
             <Animation>idle</Animation>
         </WalkAction>
     </PatrolEnemyAIStateComponent>
-    <MeleeAttackAIStateComponent>
-        <StatePriority>20</StatePriority>
-        <AttackDelay>500</AttackDelay>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike2</Animation>
-                <AttackAnimFrameIdx>2</AttackAnimFrameIdx>
-                <AttackType>0</AttackType>
-                <AttackFxImageSet>NONE</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-50" y="0" />
-                <AttackAreaSize width="110" height="60" />
-                <!-- CLAW.EXE (0x4659e0): Omar's damage is 30 -->
-                <Damage>30</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIMeleeSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="200" height="60" />
-                    <Offset x="0" y="0" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-    </MeleeAttackAIStateComponent>
-    <RangedAttackAIStateComponent>
-        <StatePriority>10</StatePriority>
-        <AttackDelay>1800</AttackDelay>
-        <Attacks>
-            <AttackAction>
-                <!-- the energy ball: Claw can only dodge it -->
-                <Animation>strike3</Animation>
-                <AttackAnimFrameIdx>3</AttackAnimFrameIdx>
-                <ProjectilePrototype>ActorPrototype_Level14_OmarProjectile</ProjectilePrototype>
-                <!-- CLAW.EXE: 65 px in front, 20 up, 300 px/s straight ahead -->
-                <AttackSpawnPositionOffset x="-65" y="-20" />
-                <AttackAreaSize width="0" height="0" />
-                <Damage>15</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIRangedSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="1400" height="160" />
-                    <Offset x="0" y="-40" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0.000000</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-    </RangedAttackAIStateComponent>
+    <!-- his moves: OmarAIStateComponent. CLAW.EXE (0x4659e0): touching him costs 30 -->
+    <DamageAuraComponent>
+        <Damage>30</Damage>
+    </DamageAuraComponent>
     <OmarAIStateComponent>
         <StatePriority>100</StatePriority>
         <BossDialogAnimation>home</BossDialogAnimation>
@@ -110,7 +58,8 @@
         <ShieldBallSpacing>33</ShieldBallSpacing>
         <ShieldRadius>75</ShieldRadius>
         <ShieldSpeed>250</ShieldSpeed>
-        <ShieldDamage>10</ShieldDamage>
+        <!-- measured: 1 point on every touch -->
+        <ShieldDamage>1</ShieldDamage>
         <!-- ring phase: his start spot and this one, by the lava -->
         <WarpPositions>
             <Position x="41400" y="2485" />

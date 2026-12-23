@@ -125,6 +125,7 @@ private:
     bool m_bStruck = false;
     bool m_bAllowDamage = false;
     int m_CannonHitDelay = 0;
+    int m_StrikeDelay = 0;
     int m_BlockCooldown = 0;
     std::vector<std::weak_ptr<Actor>> m_Pirates;
 };

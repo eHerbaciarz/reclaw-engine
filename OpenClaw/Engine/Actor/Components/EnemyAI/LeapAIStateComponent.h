@@ -138,6 +138,11 @@ public:
     // the boss fight (or the intro part he fights in) on / off
     void SetEnabled(bool enabled) { m_Enabled = enabled; }
 
+    // Gabriel's pirate (0x4866e0 / 0x486720): runs left at 480 px/s until jumpX, then jumps
+    // down to the deck; his own LS_HOME starts when he lands
+    void StartArrival(double jumpX) { m_Arrival = Arrival_Run; m_ArrivalJumpX = jumpX; }
+    bool IsArriving() const { return m_Arrival != Arrival_None; }
+
 private:
     enum Act { Act_Home, Act_Advance, Act_FastAdvance, Act_MoveAhead, Act_MoveBack, Act_Strike, Act_Pause,
                Act_Idle, Act_Jump, Act_JumpBack, Act_Pacing, Act_Fire,
@@ -146,13 +151,27 @@ private:
     int Zone(double& dx);
     int RawZone(double& dx);   // -2: Claw in none of the rectangles
     bool ClawBlowStarts();
-    bool IsRaux() const { return !m_Officer && !m_Katherine && !m_Wolvington; }
+    bool IsRaux() const { return !m_Officer && !m_Katherine && !m_Wolvington && !m_Marrow; }
     void StartFlight(Act act, double dx);
     void Home();
     void BaseHome(int zone);
     bool Start(Act act, double dx);   // false: a step that does not fit his range (CLAW.EXE: stays in LS_HOME)
     void Face(double dx);
     void OfficerHome(int zone, double dx);
+    enum Arrival { Arrival_None, Arrival_Run, Arrival_Jump };
+    Arrival m_Arrival = Arrival_None;
+    double m_ArrivalJumpX = 0.0;
+    void UpdateArrival(int msDiff);
+    // <HomeMode>Marrow</HomeMode> (0x45b6b0), r = rand % 121 / 100: Claw 100-300 px away -
+    // the knife under 100, under 120 a step ahead; within 100 px - 40 % a step back, else the
+    // knife. In sight (0x4ce620, 50 px up / down, on the screen) he fires instead when the
+    // pistol is ready again, 1-4 s after the last shot (0x45bf90). Out of sight LS_IDLE, from
+    // 1 s on 5 % a tick to pacing (0x45bb90); both end only when he can see Claw.
+    bool m_Marrow = false;
+    void MarrowHome(int zone, double dx);
+    void MarrowLedge();                   // the ledge he stands on, now
+    int m_LedgeLeft = 0, m_LedgeRight = 0;
+    ActorPrototype m_FireProto = ActorPrototype_None;
     void StartPacing();
     void StartOfficerIdle(bool speech = true);
     bool ClawDucking();

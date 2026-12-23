@@ -15,6 +15,11 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Red Tail (poziom 13) sam podchodzi i walczy z bliska jak w CLAW.EXE: strefy odległości były przesunięte o jedną, więc przy Clawie w kółko ruszał i stawał, zamiast kopać i robić wślizgi; skoki w dół i w górę trwają tyle co w oryginale | — (oczekuje na commit) |
+| [ ] | [wspólne] Marrow (poziom 10) chodzi po swojej półce i sam wybiera ruchy jak w CLAW.EXE: nóż z bliska, kroki w przód i w tył, uskoki przed ciosem, strzał co 1–4 s i tylko, gdy widzi Clawa (strzelał co 1,5 s bez przerwy) | — (oczekuje na commit) |
+| [ ] | [wspólne] Aquatis (poziom 12) bije tylko z 200 px (bił powietrze z drugiego końca areny) | — (oczekuje na commit) |
+| [ ] | [wspólne] Gabriel (poziom 8): rozkaz do armaty i bomby pół sekundy później, jak w CLAW.EXE; piraci wybiegają zza niego i zeskakują na pokład, zamiast pojawiać się na dole; trafienie z jego armaty zabiera zdrowie po całym okrzyku | — (oczekuje na commit) |
+| [ ] | [wspólne] Omar (poziom 14) jak w CLAW.EXE: za pierścieniem tylko stoi, strzela dopiero na górnej półce (średnio co 3 s), nie bije wręcz, dotknięcie go zabiera 30, pierścienia 1 (było 10); na półce rani go tylko cios z bliska, strzały i czary blokuje | — (oczekuje na commit) |
 | [ ] | [wspólne] Oficerowie i żołnierze chodzą już 800 px w bok i 600 px w pionie od Clawa, jak w CLAW.EXE (było 600 i 400) – pierwszy oficer na poziomie 1 nie stoi zamrożony, aż Claw wejdzie po drabinie | — (oczekuje na commit) |
 | [ ] | [wspólne] Strzałki i kule ognia ze ścian (poziomy 9, 10, 13, 14) jak w CLAW.EXE: każda ma swoją szybkość i przerwę zapisaną w poziomie (było wszędzie to samo), kule ognia zabierają 5 (było 10) | — (oczekuje na commit) |
 | [ ] | [wspólne] Kolce i piły chodzą według zegara z CLAW.EXE; piła zabiera 10 (było 5), ma dłuższy cykl i rani tylko, gdy się kręci | — (oczekuje na commit) |

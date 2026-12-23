@@ -267,7 +267,7 @@ void FallAIStateComponent::VUpdate(uint32 msDiff)
     // I need to constantly check if this unit is in air to be able to force
     // state transition as soon as it is in air
 
-    if (m_bAlreadyFell)
+    if (m_bAlreadyFell || IsArriving())
     {
         return;
     }
@@ -290,8 +290,16 @@ void FallAIStateComponent::VUpdate(uint32 msDiff)
     }
 }
 
+// Gabriel's pirate on his way to the deck: RauxMovesAIStateComponent moves him
+bool FallAIStateComponent::IsArriving()
+{
+    auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name));
+    return pMoves && pMoves->IsArriving();
+}
+
 bool FallAIStateComponent::VCanEnter()
 {
+    if (IsArriving()) return false;
     bool bInAir = fabs(m_pPhysicsComponent->GetVelocity().y) > DBL_EPSILON;
 
     return bInAir;

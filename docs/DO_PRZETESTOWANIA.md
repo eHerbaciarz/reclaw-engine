@@ -26,6 +26,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 
 | Funkcja | Co sprawdzić | Stan |
 |---|---|---|
+| Pięciu bossów (23.12) | poziomy 8, 10, 12, 13, 14: Red Tail podchodzi i kopie; Marrow chodzi, nóż z bliska, strzał co 1–4 s, po przeniesieniu przez papugę chodzi po drugiej półce; Aquatis bije tylko z bliska; piraci Gabriela zeskakują z góry; Omar strzela dopiero na górnej półce i tam trzeba go trafić z bliska | |
 | Pułapki (23.12) | poziom 2: armaty na wieżach i szczury; 3, 4, 12, 13, 14 kolce; 9 piły, czaszki i strzałki; 10 i 13 strzałki (niektóre strzelają co kilka sekund – tak ma być); 14 kule ognia, gejzery, paszcze i ręka: czy da się przejść i czy rytm jest jak w oryginale; 8: armata Gabriela; zapis stanu przy kolcach i piłach | tester: Box2D i bez Box2D, porównane z CLAW.EXE pod Wine |
 | Ruchy przeciwników i oficer przy drabinie (22.12) | poziom 1: oficer po wejściu pierwszą drabiną; poziomy 3–4 rzezimieszek i złodziej; 5–6 strażnicy (kroki, można ich zaskoczyć w bezczynności); 7, 8, 13 piraci i niedźwiedzie (uścisk i wyrywanie się, także na padzie); 7 krab; 9 Hak i PegLeg; 11–12 Mercaty (tempo, odskok); 12 syreny (odskok); 13–14 kameleony; poziom 8: piraci w walce z Gabrielem | tester: Box2D i tiles5, porównane z CLAW.EXE pod Wine |
 | Skarby ze skrzynek (22.12) | poziom 1: skrzynki i stosy obok oryginału – wysokość łuku, kierunek, odbicia, dźwięk; poziom 5: posągi (wachlarz); stosy na poziomach 6, 8, 9, 13 – liczba skrzynek i zawartość | tester: Box2D i tiles5, poziomy 1, 5 i 8 |

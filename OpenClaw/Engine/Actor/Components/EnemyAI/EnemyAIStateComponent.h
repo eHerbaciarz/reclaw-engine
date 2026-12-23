@@ -198,6 +198,7 @@ public:
     virtual EnemyAIState VGetStateType() const override { return EnemyAIState_Falling; }
 
 private:
+    bool IsArriving();
     std::string m_FallAnimation;
     bool m_bAlreadyFell;
 };
