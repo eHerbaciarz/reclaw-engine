@@ -11,8 +11,8 @@ Pojedynczo, także na Windows: zmienne `RECLAW_AUTOPLAY=<plik>`, `RECLAW_FAST=1`
 `RECLAW_WINDOW=320x180@0.25`, `RECLAW_PHYSICS=tiles5`. Bez `RECLAW_FAST=1` trasy się rozjeżdżają:
 liczba kroków gry przed odsłonięciem poziomu zależy od liczby klatek, więc windy są w innym miejscu.
 
-Stan z 23.12.2026: trasy nagrane na 4c38ecfc. Po zmianach wrogów i pułapek (687f1c7b, c2aebd99) przechodzi
-poziom 2 (354 skarby), a 3–6 rozjeżdżają się i czekają na nowe nagranie.
+Stan z 23.12.2026: wszystkie pięć tras przechodzi na cf9ed409. Każda zmiana fizyki, wrogów albo pułapek może je
+rozjechać; wtedy trzeba je nagrać od nowa.
 
 ## Nagranie od nowa (po zmianie fizyki)
 
