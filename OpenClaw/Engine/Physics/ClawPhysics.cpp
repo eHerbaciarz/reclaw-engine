@@ -30,6 +30,7 @@ extern void ReclawDispatchGroundContact(bool begin, b2Fixture* pGround, b2Body* 
 extern int g_ReclawPhysicsStep;
 
 #include <cstdlib>
+#include <cstring>
 #if defined(RECLAW_LOWMEM) && !defined(RECLAW_NO_BOX2D)
 namespace
 {
@@ -207,6 +208,10 @@ ClawPhysics::ClawPhysics()
 ClawPhysics::~ClawPhysics()
 {
     LOG("Destroying current ClawPhysics");
+#if defined(RECLAW_NO_BOX2D) && !defined(__EMSCRIPTEN__) && !defined(_EE)
+    if (getenv("RECLAW_REST"))
+        fprintf(stderr, "[rest] kept %llu looked up %llu wrong %d\n", (unsigned long long)m_RestHits, (unsigned long long)m_RestMisses, m_RestWrong);
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -272,6 +277,15 @@ bool ClawPhysics::VInitialize()
     m_UseLite3 = m_UseLite && (engine == "tiles3" || engine == "tiles4" || engine == "tiles5");
     m_UseLite4 = m_UseLite && (engine == "tiles4" || engine == "tiles5");
     m_UseLite5 = m_UseLite && engine == "tiles5";
+#if defined(RECLAW_NO_BOX2D)
+    m_RestCheck = 1;
+#if !defined(__EMSCRIPTEN__) && !defined(_EE)
+    // (tester: 0 without it, 2 both ways and compared)
+    if (const char* env = getenv("RECLAW_REST")) m_RestCheck = atoi(env);
+#endif
+    m_RestHits = m_RestMisses = 0;
+    m_RestWrong = 0;
+#endif
     m_Ctrl.clear();
     m_Lite.clear();
     m_Converted.clear();
@@ -598,6 +612,9 @@ void ClawPhysics::VOnUpdate(const uint32 msDiff)
 
     phase(3);
     m_StepSec = msDiff / 1000.0f;
+#if defined(RECLAW_NO_BOX2D)
+    m_RestSlot = (int)(msDiff & 1);
+#endif
     if (m_UseTiles)
     {
         ResolveTiles();
@@ -2533,6 +2550,43 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         if (it != m_Lite.end()) pLite = &it->second;
     }
     b2Vec2 start = startPosition;
+#if defined(RECLAW_NO_BOX2D)
+    // A body that stood still last step and finds everything as it was then: the
+    // same result, without looking for what it stands on again. Gravity pulls it
+    // down every step before the floor stops it, so standing bodies never sleep.
+    const bool canRest = m_RestCheck != 0 && m_UseLite5 && pLite && !pLite->parts && !pBody->GetFixtureList() &&
+                         !std::binary_search(m_ConvBodies.begin(), m_ConvBodies.end(), pBody);
+    const b2Vec2 restEnd = pBody->GetPosition(), restSpeed = pBody->GetLinearVelocity();
+    const uint32_t restPlatform = pLite ? pLite->platformId : 0;
+    bool restBlocked = false, restExpected = false;
+    auto same = [](const b2Vec2& a, const b2Vec2& b) { return a.x == b.x && a.y == b.y; };
+    if (canRest)
+    {
+        const RestMemo& m = pLite->rest[m_RestSlot];
+        if (m.version == m_pWorld->GetFixtureVersion())
+        {
+            b2Body* pPlatform = restPlatform ? FindBox2DBody(restPlatform) : NULL;
+            if ((!pPlatform || same(pPlatform->GetPosition(), pLite->platformStart)) &&
+                RestInput(pBody, *pLite, startPosition, restEnd, restSpeed, restPlatform) == m.in)
+            {
+                ++m_RestHits;
+                if (m_RestCheck != 2)
+                {
+                    if (m.blocked)
+                    {
+                        pBody->SetTransform(startPosition, pBody->GetAngle());
+                        pBody->SetLinearVelocity(m.outSpeed);
+                    }
+                    pLite->platformId = m.platformAfter;
+                    UpdateTileContacts(actorId, pBody, m.contacts);
+                    return;
+                }
+                restExpected = true;
+            }
+        }
+        if (!restExpected) ++m_RestMisses;
+    }
+#endif
     ControllerLite* pCtrl = NULL;
     if (pLite && pLite->parts)
     {
@@ -2594,8 +2648,12 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
     // fixtures meets - its filter against theirs, as Box2D would
     std::vector<PlatRect>& plats = m_PlatScratch;
     plats.clear();
+    PxBox platsArea{ 0.0f, 0.0f, 0.0f, 0.0f };      // (the area plats was last filled for)
+    bool platsFilled = false;
     auto findPlatforms = [&](float l, float t, float r, float b) {
         plats.clear();
+        platsArea = PxBox{ l, t, r, b };
+        platsFilled = true;
         if (!pLite) return;
         struct Q : b2QueryCallback
         {
@@ -2761,6 +2819,9 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         const bool blockedY = fabs(my - dy) > 1e-4f;
         if (blockedX || blockedY)
         {
+#if defined(RECLAW_NO_BOX2D)
+            restBlocked = true;
+#endif
             // resting: exactly where it was (no drift, VSyncVisibleScene
             // sees no movement)
             if (fabs(mx) < 0.02f) mx = 0.0f;
@@ -2919,11 +2980,21 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         }
         else if (pBody->GetLinearVelocity().y > -2.0f)
         {
-            findPlatforms(nb.l - 1, nb.b - kOneWayCatch, nb.r + 1, nb.b + kTouch + 1);
+            auto stoodOn = [&](const PlatRect& rc) {
+                return rc.l < nb.r - eps && rc.r > nb.l + eps && nb.b >= rc.t - gap - kTouch && nb.b <= rc.t + kOneWayCatch;
+            };
+            // The platforms found for its move are used again when that area
+            // holds this one (nothing but this body has moved since). With two or
+            // more under it the order decides which one carries it: looked up anew.
+            const PxBox need{ nb.l - 1, nb.b - kOneWayCatch, nb.r + 1, nb.b + kTouch + 1 };
+            if (!platsFilled || need.l < platsArea.l || need.t < platsArea.t || need.r > platsArea.r || need.b > platsArea.b ||
+                std::count_if(plats.begin(), plats.end(), stoodOn) > 1)
+            {
+                findPlatforms(need.l, need.t, need.r, need.b);
+            }
             for (const PlatRect& rc : plats)
             {
-                if (rc.l >= nb.r - eps || rc.r <= nb.l + eps) continue;
-                if (nb.b >= rc.t - gap - kTouch && nb.b <= rc.t + kOneWayCatch)
+                if (stoodOn(rc))
                 {
                     now |= TileContact_Platform;
                     pLite->platformId = rc.actorId;
@@ -2946,8 +3017,84 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         });
     }
 
+#if defined(RECLAW_NO_BOX2D)
+    if (canRest)
+    {
+        RestMemo& m = pLite->rest[m_RestSlot];
+        const b2Vec2 p = pBody->GetPosition(), v = pBody->GetLinearVelocity();
+        if (restExpected && (!same(p, startPosition) || !same(v, m.outSpeed) || m.blocked != restBlocked ||
+                             m.contacts != now || m.platformAfter != pLite->platformId))
+        {
+            // (tester, RECLAW_REST=2)
+            Actor* pActor = static_cast<Actor*>(pBody->GetUserData());
+            if (++m_RestWrong <= 20)
+                LOG_ERROR("Rest memo wrong: " + (pActor ? pActor->GetName() : std::string("?")) + " step " + ToStr(g_ReclawPhysicsStep) +
+                          " contacts " + ToStr((int)m.contacts) + " / " + ToStr((int)now));
+        }
+        m.version = 0;
+        // (only what stayed exactly where it was, not carried by a platform)
+        if (same(p, startPosition) && same(start, startPosition))
+        {
+            m.in = RestInput(pBody, *pLite, startPosition, restEnd, restSpeed, restPlatform);
+            if (m.in)
+            {
+                m.version = m_pWorld->GetFixtureVersion();
+                m.outSpeed = v; m.blocked = restBlocked;
+                m.platformAfter = pLite->platformId;
+                m.contacts = now;
+            }
+        }
+    }
+#endif
     UpdateTileContacts(actorId, pBody, now);
 }
+
+#if defined(RECLAW_NO_BOX2D)
+uint64_t ClawPhysics::RestInput(b2Body* pBody, const LiteShape& L, const b2Vec2& start, const b2Vec2& end, const b2Vec2& speed, uint32_t platform) const
+{
+    // all that ResolveTileBody looks at for a body that ends where it started, and a bit more
+    const float margin = 4.0f;
+    const float l = std::min(start.x, end.x) * METERS_TO_PIXELS + L.l - margin, r = std::max(start.x, end.x) * METERS_TO_PIXELS + L.r + margin;
+    const float t = std::min(start.y, end.y) * METERS_TO_PIXELS + L.t - margin, b = std::max(start.y, end.y) * METERS_TO_PIXELS + L.b + margin;
+    b2AABB area;
+    area.lowerBound = PixelsToMeters(b2Vec2(l, t));
+    area.upperBound = PixelsToMeters(b2Vec2(r, b));
+    if (m_pWorld->AnyMovingIn(area)) return 0;
+
+    uint64_t h = 1469598103934665603ull;
+    auto add = [&h](uint32_t v) { h = (h ^ v) * 1099511628211ull; h ^= h >> 32; };
+    auto addf = [&add](float f) { uint32_t v; memcpy(&v, &f, 4); add(v); };
+    addf(start.x); addf(start.y); addf(end.x); addf(end.y); addf(speed.x); addf(speed.y); add(platform);
+    addf(L.l); addf(L.t); addf(L.r); addf(L.b);
+    add(L.category); add(L.mask); add(L.type); addf(L.restitution); addf(L.friction);
+    add((uint32_t)m_TileWorld.Count());
+    if ((L.mask & m_LiteCatsAll) && (L.category & m_LiteMasksAll))
+    {
+        // the bodies without fixtures it meets, as in findPlatforms
+        const uint32 meet = L.mask & m_LiteCatsAll;
+        const float kSlack = 64.0f;
+        for (uint32 bits = meet; bits; bits &= bits - 1)
+        {
+            const std::vector<LitePeer>& bucket = m_LiteBits[LowBit(bits)];
+            auto it = std::lower_bound(bucket.begin(), bucket.end(), l - m_LitePeerWidth - kSlack,
+                                       [](const LitePeer& p, float v) { return p.l < v; });
+            for (; it != bucket.end() && it->l <= r + kSlack; ++it)
+            {
+                const LiteShape& O = *it->pLite;
+                if (LowBit(O.category & meet) != LowBit(bits)) continue;
+                if (it->pBody == pBody || !it->pBody->IsActive()) continue;
+                if (!(O.category & L.mask) || !(O.mask & L.category)) continue;
+                const b2Vec2 op = it->pBody->GetPosition();
+                if (op.x * METERS_TO_PIXELS + O.r < l || op.x * METERS_TO_PIXELS + O.l > r ||
+                    op.y * METERS_TO_PIXELS + O.b < t || op.y * METERS_TO_PIXELS + O.t > b) continue;
+                add(it->pBody->m_createdSeq); addf(op.x); addf(op.y);
+                addf(O.l); addf(O.t); addf(O.r); addf(O.b); add(O.type);
+            }
+        }
+    }
+    return h ? h : 1;
+}
+#endif
 
 void ClawPhysics::UpdateTileContacts(uint32_t actorId, b2Body* pBody, uint8_t now)
 {
@@ -3370,10 +3517,20 @@ void ClawPhysics::UpdateAttachedSensors()
         if (m_UseLite3 && (s.mask & m_LiteCats) && (s.category & m_LiteMasks))
         {
             // bodies without fixtures (crates, kegs, enemies, treasure): their box
-            for (const auto& lp : m_Lite)
+            // - through RefreshLiteLists' lists by left edge, made just before this
+            // (each body once: under its lowest bit the sensor meets)
+            const uint32 meet = s.mask & m_LiteCats;
+            const float kSlack = 4.0f;      // (more than both skins)
+            for (uint32 bits = meet; bits; bits &= bits - 1)
             {
-                b2Body* pOther = lp.first;
-                const LiteShape& L = lp.second;
+            const std::vector<LitePeer>& bucket = m_LiteBits[LowBit(bits)];
+            auto peer = std::lower_bound(bucket.begin(), bucket.end(), sc.l - m_LitePeerWidth - kSlack,
+                                         [](const LitePeer& p, float v) { return p.l < v; });
+            for (; peer != bucket.end() && peer->l <= sc.r + kSlack; ++peer)
+            {
+                b2Body* pOther = peer->pBody;
+                const LiteShape& L = *peer->pLite;
+                if (LowBit(L.category & meet) != LowBit(bits)) continue;
                 if (pOther == s.pBody || !pOther->IsActive() || L.parts) continue;   // (Claw: his parts meet it)
                 if (!(s.mask & L.category) || !(L.mask & s.category)) continue;
                 const b2Vec2 op = pOther->GetPosition();
@@ -3384,6 +3541,7 @@ void ClawPhysics::UpdateAttachedSensors()
                 if (!CoresTouch(sc, oc)) continue;
                 Actor* pOtherActor = static_cast<Actor*>(pOther->GetUserData());
                 m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, pOther->m_createdSeq, 2, (int)L.type, false });
+            }
             }
         }
         if (m_UseLite3)

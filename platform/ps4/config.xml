@@ -1,6 +1,6 @@
 <Configuration>
   <Display>
-    <!-- PS4: files in /data/reclaw/ (FTP / USB); the game renders 854x480, scaled to the TV -->
+    <!-- PS4: files in /data/reclaw/ (FTP / USB); the game renders 1280x720 (480 rows of the level at the normal view), scaled to the TV -->
     <Size width="1920" height="1080" />
     <Scale>2.25</Scale>
     <UseVerticalSync>true</UseVerticalSync>

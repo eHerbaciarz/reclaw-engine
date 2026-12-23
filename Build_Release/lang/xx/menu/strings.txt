@@ -44,12 +44,15 @@ all the bosses in a row. =
 "Practice: " =
 " - attempt " =
 "Parry & Thrust " =
-Defeated! =
 " - grab the gem!" =
 You lost! =
 Try again! =
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
+Shaders =
+No effects =
+CRT effect =
+CRT: scanlines and darker corners, like an old TV. =
 Resolution =
 Default =
 Changes at once; the view of the level stays the same. =
@@ -63,6 +66,10 @@ The game starts in the chosen language next time. =
 The current language stays. =
 The language changes when you restart the game. =
 Could not write config.xml! =
+Interface language =
+Subtitle language =
+Movie language =
+Game language =
 
 # OpenClaw/Engine/Platform/VideoMode.cpp
 Automatic =
@@ -84,11 +91,16 @@ Player 1 =
 Player 2 =
 The opponent left the race. =
 Lost connection to the opponent. =
+First to three rounds wins =
+Fight until the last life =
 Race over =
 You win! =
 You lose! =
 " wins!" =
+" wins the round" =
+Shoot when the gap crosses the gold line =
 "Health " =
+"Lives " =
 Waiting for the opponent... =
 Go! =
 
@@ -113,10 +125,15 @@ Join a race =
 Back =
 Two consoles on the same Wi-Fi. =
 The opponent is shown as a ghost. =
-Race =
-Split screen (one console) =
+Multiplayer =
+VS duel (split screen) =
+Local battle (split screen) =
+Split-screen race =
 Network (two consoles) =
-First to reach the end of the level wins. =
+Player 1: fire on controller 1. Player 2: fire on controller 2. =
+Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. =
+Duel: first to 3 rounds wins. Time shots through the moving gap. =
+Battle: fight on the level and respawn while you have lives. =
 
 # OpenClaw/Engine/Race/RaceUi.cpp
 " - continue" =
@@ -135,7 +152,6 @@ Cheats =
 "Infinite ammo: " =
 "Unlimited jump: " =
 Unlock special mode =
-"Experimental modes: " =
 Bosses unlocked =
 
 # OpenClaw/Engine/UserInterface/ControlsScreen.cpp
@@ -158,6 +174,7 @@ SELECT AND BACK IN MENUS =
 CONTROLS =
 
 # OpenClaw/Engine/UserInterface/CreditsScreen.cpp
+ReClaw – Credits =
 RECLAW – CREDITS =
 
 # OpenClaw/Engine/UserInterface/CustomLevels.cpp
@@ -167,7 +184,6 @@ No custom levels (.WWD files) in the folder: =
 # OpenClaw/Engine/UserInterface/GameFont.cpp
 Main Menu =
 Single Player =
-Multiplayer =
 Replay Movies =
 Options =
 Credits =
@@ -215,7 +231,6 @@ Pirate's Cove =
 The Cliffs =
 The Caverns =
 Undersea Caves =
-Tiger Island =
 The Temple =
 Start of the Level =
 Save Point 1 =
@@ -238,6 +253,7 @@ Fullscreen: Off =
 Widescreen: On =
 Widescreen: Off =
 Return to Game =
+End Life =
 End Game =
 
 # OpenClaw/Engine/UserInterface/HumanView.cpp
@@ -250,7 +266,14 @@ Another language: put its CLAW.REZ (and CLAW.FEC with the movies) =
 " (en = English, de = German...)" =
 Then this option switches the language at once, menus too. =
 Only the menu texts in another language: Interface language (below). =
-Game language =
+
+# OpenClaw/Engine/UserInterface/LoadingTexts.cpp
+Loading... =
+
+# OpenClaw/Engine/UserInterface/SecondScreen.cpp
+Battle =
+Duel =
+Race =
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS =
@@ -277,8 +300,7 @@ SMOOTHING: ON =
 SMOOTHING: OFF =
 ASPECT: WIDESCREEN =
 ASPECT: CLASSIC =
-CRT EFFECT: ON =
-CRT EFFECT: OFF =
+SHADERS =
 FPS COUNTER: ON =
 FPS COUNTER: OFF =
 FRONT PLANE: ON =
@@ -328,7 +350,6 @@ INTERFACE LANGUAGE: SPANISH =
 INTERFACE LANGUAGE: ITALIAN =
 INTERFACE LANGUAGE: PORTUGUESE =
 INTERFACE LANGUAGE: RUSSIAN =
-INTERFACE LANGUAGE: RUSSIAN BOOTLEG =
 INTERFACE LANGUAGE: JAPANESE =
 SUBTITLE LANGUAGE: AS THE GAME =
 SUBTITLE LANGUAGE: POLISH =

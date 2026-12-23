@@ -33,9 +33,15 @@ struct GameOptions {
   void SetDefaults() {
     windowWidth = 1280;
     windowHeight = 780;
-#if defined(__SWITCH__) || defined(__vita__) || defined(__WIIU__) || defined(__PS4__)
-    renderWidth = 854;  // same 480-line widescreen view as the web build
-    renderHeight = 480;
+#if defined(__vita__)
+    // The game's own picture; at the normal view it shows 480 rows of the
+    // level (InitializeDisplay). More rows than those 480 so that the zoomed
+    // out view (70 %: 686 rows of the level) keeps its details.
+    renderWidth = 960;
+    renderHeight = 544;
+#elif defined(__SWITCH__) || defined(__WIIU__) || defined(__PS4__)
+    renderWidth = 1280;
+    renderHeight = 720;
 #else
     renderWidth = 0;
     renderHeight = 0;
@@ -434,11 +440,13 @@ public:
   // the size from config.xml. RunResolutionMenu: the list - applied at once (the view
   // of the level stays: the scale grows with the height) and saved for the next start.
   static std::string Resolution();
+  void RunShaderMenu();
   void RunResolutionMenu();
   // The game draws at w x h from now on (window or fullscreen picture), the view of the
   // level kept; false when it could not (e.g. no render target). Console: resolution WxH
   bool ApplyResolutionNow(int w, int h);
   static void SetFrontPlane(bool on);
+  static bool AspectSupported();   // (not on the 4:3 consoles)
   static bool AspectClassic();
   static void SetAspectClassic(bool classic);
   // Options > Graphics: pixel filter of the level's pictures (experimental;

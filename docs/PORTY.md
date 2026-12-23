@@ -69,6 +69,16 @@ beczki. Różni się tylko menu:
   przycisków: Opcje → Grafika (`touch_opacity=` w port_settings.txt, 0–100,
   50 = zwykły wygląd, 0 = niewidoczne, ale działają).
 
+- **PlayStation 2**: jak PlayStation, ✕ zatwierdza, ○ wraca.
+- **Dreamcast**: A zatwierdza, B wraca; spust L zmienia broń, spust R pokazuje mapę
+  (pad nie ma przycisków L1 / R1 ani Select).
+- **Wii**: przycisk − zmienia broń, HOME pokazuje mapę. Plansza „Sterowanie” pokazuje
+  Wiilota trzymanego poziomo (1 skok, 2 strzał, A miecz, B podnoszenie).
+
+**Widok** (Opcje → Grafika w menu pauzy: 100, 90, 80, 70 %) działa na wszystkich
+platformach oprócz PS2, Dreamcasta i Wii; **wygładzanie** na wszystkich oprócz tych trzech
+i PSP (tam oddalony widok wygładza się sam).
+
 Plansza „Sterowanie” w Opcjach pokazuje układ właściwy dla platformy.
 
 ## Drugi ekran (3DS, Wii U)
@@ -82,9 +92,12 @@ Ekran odświeża się tylko po zmianie stanu (3DS rysuje programowo).
 
 | Platforma | Obraz gry |
 |---|---|
-| Switch, Vita, Wii U, PS3, PS4 | 854×480 skalowane do ekranu |
+| Switch, Wii U, PS4 | 1280×720, przy widoku normalnym 480 linii planszy (PS4: skalowane do 1080p) |
+| Vita | 960×544, przy widoku normalnym 480 linii planszy |
+| PS3 | rozmiar telewizora (720p / 1080p), 480–540 linii planszy |
+| Steam Deck | 1280×800, przy widoku normalnym 480 linii planszy |
 | 3DS | 400×240 (górny ekran 1:1; `<Scale>` w config.xml zmienia przybliżenie) |
-| PSP | 480×272 (poziom 1:1) |
+| PSP | 480×272 (poziom 1:1; oddalony do 388 linii planszy) |
 | Wii | 640×480 |
 | PS Classic | 480 linii, szerokość wg ekranu, skalowane |
 | Android | 720 linii (480 linii planszy przy widoku normalnym), szerokość wg proporcji ekranu |

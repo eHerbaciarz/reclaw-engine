@@ -44,12 +44,15 @@ all the bosses in a row. = all the bosses in a row.
 "Practice: " = "Practice: "
 " - attempt " = " - attempt "
 "Parry & Thrust " = "Parry & Thrust "
-Defeated! = Defeated!
 " - grab the gem!" = " - grab the gem!"
 You lost! = You lost!
 Try again! = Try again!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
+Shaders = Shaders
+No effects = No effects
+CRT effect = CRT effect
+CRT: scanlines and darker corners, like an old TV. = CRT: scanlines and darker corners, like an old TV.
 Resolution = Resolution
 Default = Default
 Changes at once; the view of the level stays the same. = Changes at once; the view of the level stays the same.
@@ -63,6 +66,10 @@ The game starts in the chosen language next time. = The game starts in the chose
 The current language stays. = The current language stays.
 The language changes when you restart the game. = The language changes when you restart the game.
 Could not write config.xml! = Could not write config.xml!
+Interface language = Interface language
+Subtitle language = Subtitle language
+Movie language = Movie language
+Game language = Game language
 
 # OpenClaw/Engine/Platform/VideoMode.cpp
 Automatic = Automatic
@@ -84,11 +91,16 @@ Player 1 = Player 1
 Player 2 = Player 2
 The opponent left the race. = The opponent left the race.
 Lost connection to the opponent. = Lost connection to the opponent.
+First to three rounds wins = First to three rounds wins
+Fight until the last life = Fight until the last life
 Race over = Race over
 You win! = You win!
 You lose! = You lose!
 " wins!" = " wins!"
+" wins the round" = " wins the round"
+Shoot when the gap crosses the gold line = Shoot when the gap crosses the gold line
 "Health " = "Health "
+"Lives " = "Lives "
 Waiting for the opponent... = Waiting for the opponent...
 Go! = Go!
 
@@ -113,21 +125,15 @@ Join a race = Join a race
 Back = Back
 Two consoles on the same Wi-Fi. = Two consoles on the same Wi-Fi.
 The opponent is shown as a ghost. = The opponent is shown as a ghost.
-Race = Race
-Split screen (one console) = Split screen (one console)
-Network (two consoles) = Network (two consoles)
-First to reach the end of the level wins. = First to reach the end of the level wins.
+Multiplayer = Multiplayer
 VS duel (split screen) = VS duel (split screen)
+Local battle (split screen) = Local battle (split screen)
 Split-screen race = Split-screen race
-Duel: first to 3 rounds wins. Time shots through the moving gap. = Duel: first to 3 rounds wins. Time shots through the moving gap.
-Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. = Player 1: Left Alt, mouse or controller 1. Player 2: controller 2.
+Network (two consoles) = Network (two consoles)
 Player 1: fire on controller 1. Player 2: fire on controller 2. = Player 1: fire on controller 1. Player 2: fire on controller 2.
-
-# OpenClaw/Engine/Race/Race.cpp
-Duel = Duel
-First to three rounds wins = First to three rounds wins
-" wins the round" = " wins the round"
-Shoot when the gap crosses the gold line = Shoot when the gap crosses the gold line
+Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. = Player 1: Left Alt, mouse or controller 1. Player 2: controller 2.
+Duel: first to 3 rounds wins. Time shots through the moving gap. = Duel: first to 3 rounds wins. Time shots through the moving gap.
+Battle: fight on the level and respawn while you have lives. = Battle: fight on the level and respawn while you have lives.
 
 # OpenClaw/Engine/Race/RaceUi.cpp
 " - continue" = " - continue"
@@ -146,7 +152,6 @@ Cheats = Cheats
 "Infinite ammo: " = "Infinite ammo: "
 "Unlimited jump: " = "Unlimited jump: "
 Unlock special mode = Unlock special mode
-"Experimental modes: " = "Experimental modes: "
 Bosses unlocked = Bosses unlocked
 
 # OpenClaw/Engine/UserInterface/ControlsScreen.cpp
@@ -169,6 +174,7 @@ SELECT AND BACK IN MENUS = SELECT AND BACK IN MENUS
 CONTROLS = CONTROLS
 
 # OpenClaw/Engine/UserInterface/CreditsScreen.cpp
+ReClaw – Credits = ReClaw – Credits
 RECLAW – CREDITS = RECLAW – CREDITS
 
 # OpenClaw/Engine/UserInterface/CustomLevels.cpp
@@ -178,7 +184,6 @@ No custom levels (.WWD files) in the folder: = No custom levels (.WWD files) in 
 # OpenClaw/Engine/UserInterface/GameFont.cpp
 Main Menu = Main Menu
 Single Player = Single Player
-Multiplayer = Multiplayer
 Replay Movies = Replay Movies
 Options = Options
 Credits = Credits
@@ -226,7 +231,6 @@ Pirate's Cove = Pirate's Cove
 The Cliffs = The Cliffs
 The Caverns = The Caverns
 Undersea Caves = Undersea Caves
-Tiger Island = Tiger Island
 The Temple = The Temple
 Start of the Level = Start of the Level
 Save Point 1 = Save Point 1
@@ -249,6 +253,7 @@ Fullscreen: Off = Fullscreen: Off
 Widescreen: On = Widescreen: On
 Widescreen: Off = Widescreen: Off
 Return to Game = Return to Game
+End Life = End Life
 End Game = End Game
 
 # OpenClaw/Engine/UserInterface/HumanView.cpp
@@ -261,7 +266,14 @@ Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Another lang
 " (en = English, de = German...)" = " (en = English, de = German...)"
 Then this option switches the language at once, menus too. = Then this option switches the language at once, menus too.
 Only the menu texts in another language: Interface language (below). = Only the menu texts in another language: Interface language (below).
-Game language = Game language
+
+# OpenClaw/Engine/UserInterface/LoadingTexts.cpp
+Loading... = Loading...
+
+# OpenClaw/Engine/UserInterface/SecondScreen.cpp
+Battle = Battle
+Duel = Duel
+Race = Race
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = CHEATS
@@ -288,8 +300,7 @@ SMOOTHING: ON = SMOOTHING: ON
 SMOOTHING: OFF = SMOOTHING: OFF
 ASPECT: WIDESCREEN = ASPECT: WIDESCREEN
 ASPECT: CLASSIC = ASPECT: CLASSIC
-CRT EFFECT: ON = CRT EFFECT: ON
-CRT EFFECT: OFF = CRT EFFECT: OFF
+SHADERS = SHADERS
 FPS COUNTER: ON = FPS COUNTER: ON
 FPS COUNTER: OFF = FPS COUNTER: OFF
 FRONT PLANE: ON = FRONT PLANE: ON
@@ -339,7 +350,6 @@ INTERFACE LANGUAGE: SPANISH = INTERFACE LANGUAGE: SPANISH
 INTERFACE LANGUAGE: ITALIAN = INTERFACE LANGUAGE: ITALIAN
 INTERFACE LANGUAGE: PORTUGUESE = INTERFACE LANGUAGE: PORTUGUESE
 INTERFACE LANGUAGE: RUSSIAN = INTERFACE LANGUAGE: RUSSIAN
-INTERFACE LANGUAGE: RUSSIAN BOOTLEG = INTERFACE LANGUAGE: RUSSIAN BOOTLEG
 INTERFACE LANGUAGE: JAPANESE = INTERFACE LANGUAGE: JAPANESE
 SUBTITLE LANGUAGE: AS THE GAME = SUBTITLE LANGUAGE: AS THE GAME
 SUBTITLE LANGUAGE: POLISH = SUBTITLE LANGUAGE: POLISH

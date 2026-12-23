@@ -581,7 +581,7 @@ bool RauxMovesAIStateComponent::VDelegateInit(TiXmlElement* pData)
     m_Common = homeMode == "Guard" ? Common_Guard : homeMode == "Pirate" ? Common_Pirate :
                homeMode == "Hook" ? Common_Hook : homeMode == "Bear" ? Common_Bear :
                homeMode == "CutThroat" ? Common_CutThroat : homeMode == "Thief" ? Common_Thief :
-               homeMode == "Siren" ? Common_Siren : Common_None;
+               homeMode == "Siren" ? Common_Siren : homeMode == "Mercat" ? Common_Mercat : Common_None;
     ParseValueFromXmlElem(&m_SingSound, pData->FirstChildElement("SingSound"));
     ParseValueFromXmlElem(&m_NearLevel, pData->FirstChildElement("NearLevelRange"));
     ParseValueFromXmlElem(&m_StrikeTimeScale, pData->FirstChildElement("StrikeTimeScale"));
@@ -1133,6 +1133,34 @@ void RauxMovesAIStateComponent::SirenHome(int zone, double dx)
     m_pAnimationComponent->ResetAnimation();
 }
 
+// 1-2 s in LS_HOME, then Claw in sight - the trident, however near he is; out of sight -
+// a blow within 150 px, else after him
+void RauxMovesAIStateComponent::MercatHome(int zone, double dx)
+{
+    Face(dx);
+    if (!m_bWaited || zone < 0)
+    {
+        m_bWaited = true;
+        m_Act = Act_Pause;
+        m_TimeLeft = 1000 + rand() % 1001;
+        m_pAnimationComponent->SetFrameTimeScale(1.0f);
+        m_pAnimationComponent->SetAnimation(m_PauseAnim);
+        return;
+    }
+    m_bWaited = false;
+    if (zone > 4) m_DodgeChance = m_DodgeChanceFull;
+    else if (zone <= 2 && !m_StrikeSpeech.empty()) m_pEnemyAIComponent->TryPlaySpeechSound(m_StrikeSpeechChance, m_StrikeSpeech);
+    if (CanShoot())
+    {
+        // (his cooldown, 1 s on level 11 and 0.75 s on 12, is always over by now)
+        Start(Act_Fire, dx);
+        return;
+    }
+    if (zone > 4) StartPacing();
+    else if (zone >= 3) Start(Act_Strike, dx);
+    else BaseHome(zone);
+}
+
 void RauxMovesAIStateComponent::UpdateSinging(int msDiff)
 {
     if (!m_bSingOn)
@@ -1173,6 +1201,7 @@ void RauxMovesAIStateComponent::CommonHome(int zone, double dx)
     if (m_Common == Common_CutThroat) { CutThroatHome(zone, dx); return; }
     if (m_Common == Common_Thief) { ThiefHome(zone, dx); return; }
     if (m_Common == Common_Siren) { SirenHome(zone, dx); return; }
+    if (m_Common == Common_Mercat) { MercatHome(zone, dx); return; }
     if (zone < 0)
     {
         Start(Act_Pause, dx);
@@ -1716,15 +1745,18 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             if (m_IdleMs >= 4000 && tick && rand() % 100 < 5) StartPacing();
             return;
         }
-        if (SeesFirst() || m_Common == Common_Siren)
+        if (SeesFirst() || m_Common == Common_Siren || m_Common == Common_Mercat)
         {
             // 0x439d40, 0x450a70. (CLAW.EXE goes to LS_HOME and back every frame while Claw is
             // in a zone but out of sight; here they just stand)
             const bool home = SeesFirst() ? CanShoot() || (m_Common == Common_CutThroat && (zone == 3 || zone == 4)) : zone >= 0 && zone <= 4;
             if (home) { Home(); return; }
             if (zone > 4 && (m_Common == Common_CutThroat ? m_IdleMs >= 4000 && rand() % 100 < 20 :
+                             m_Common == Common_Mercat ? m_IdleMs >= 2000 && rand() % 100 < 20 :
                              m_IdleMs >= 2000 && rand() % 201 == 1))
             {
+                // 0x462de0: he says a word as he sets off, not as he stops
+                if (m_Common == Common_Mercat && !m_EdgeSpeech.empty()) m_pEnemyAIComponent->TryPlaySpeechSound(m_EdgeSpeechChance, m_EdgeSpeech);
                 m_DodgeChance = m_DodgeChanceFull;
                 StartPacing();
             }
@@ -1754,7 +1786,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         {
             pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
             m_PaceStuckMs = 0;
-            if (rand() % 100 < 50) { StartOfficerIdle(); return; }
+            if (rand() % 100 < 50) { StartOfficerIdle(m_Common != Common_Mercat); return; }
             m_Dir = -m_Dir;
             m_pRenderComponent->SetMirrored(m_Dir > 0);
         }
@@ -1849,7 +1881,9 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     }
     if (m_Act == Act_Pause)
     {
-        if (m_Common == Common_Siren) Face(dx);
+        if (m_Common == Common_Siren || m_Common == Common_Mercat) Face(dx);
+        // 0x44e880: Claw gone from all his zones and out of sight - LS_IDLE at once
+        if (m_Common == Common_Mercat && zone > 4 && !CanShoot()) { StartOfficerIdle(false); return; }
         if (m_TimeLeft <= 0) Home();
         return;
     }
@@ -1880,6 +1914,8 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
                 CollisionFlag_EnemyAIProjectile,
                 (CollisionFlag_Controller | CollisionFlag_Solid | CollisionFlag_InvisibleController), guid, m_FireSpeed);
             Util::PlayRandomSoundFromList(m_pEnemyAIComponent->GetRangedAttackSounds());
+            // 0x463400: back to LS_HOME as soon as the trident is off
+            if (m_Common == Common_Mercat) { Home(); return; }
         }
         else
         {
@@ -1942,8 +1978,16 @@ void RauxMovesAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextSt
     {
         g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
         m_pAnimationComponent->SetFrameTimeScale(1.0f);
+        if ((m_Act == Act_Jump || m_Act == Act_JumpBack) && !m_pEnemyAIComponent->IsDead())
+        {
+            // hit in the middle of a jump: down to the floor he left (he hung in the air)
+            g_pApp->GetGameLogic()->VGetGamePhysics()->VSetPosition(m_pOwner->GetGUID(),
+                Point(m_pPositionComponent->GetX(), m_FlightStart.y));
+            m_Act = Act_Home;
+        }
     }
     EndHug();
+    m_bWaited = false;       // hit while he waited: the wait starts anew
     m_IsActive = false;
 }
 

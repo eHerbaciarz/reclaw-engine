@@ -532,6 +532,11 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
         // Options > Graphics > TV picture (PS2, Dreamcast)
         pEventData.reset(new EventData_Menu_Open_Language("videomode"));
     }
+    else if (eventType == "OpenShaders")
+    {
+        // Options > Graphics > Shaders: the list (through the Language delegate)
+        pEventData.reset(new EventData_Menu_Open_Language("shaders"));
+    }
     else if (eventType == "OpenResolution")
     {
         // Options > Graphics > Resolution (PC): the list (through the Language delegate)
@@ -2243,6 +2248,24 @@ void ScreenElementMenuItem::RenderTouchOpacity()
 
 void ScreenElementMenuItem::RenderItem(uint32 msDiff)
 {
+    // Credits and controls: the whole screen written in the chosen font (the
+    // picture from ASSETS when it cannot be)
+    if (m_FontScreen != 0)
+    {
+        if (m_FontScreenMade != MenuFont::Current())
+        {
+            m_FontScreenMade = MenuFont::Current();
+            m_FontScreenImage = m_FontScreen == 1 ? CreditsScreen::Build() : ControlsScreen::Build();
+        }
+        if (m_FontScreenImage && m_FontScreenImage->GetTexture())
+        {
+            SDL_Rect r = { (int)(g_MenuOffset.x + m_Position.x * g_MenuScale.x), (int)(g_MenuOffset.y + m_Position.y * g_MenuScale.y),
+                           (int)(m_FontScreenImage->GetWidth() * g_MenuScale.x), (int)(m_FontScreenImage->GetHeight() * g_MenuScale.y) };
+            SDL_RenderCopy(m_pRenderer, m_FontScreenImage->GetTexture(), NULL, &r);
+            return;
+        }
+    }
+
     // Options > Graphics > Font: ReClaw
     if ((MenuFont::IsReclaw() || m_bTextFallback) && !m_ReclawText.empty())
     {
@@ -2561,7 +2584,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr == "GraphicsOptions" || conditionTypeStr == "AspectWide" || conditionTypeStr == "AspectClassic" ||
                  conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff" ||
-                 conditionTypeStr == "PcOnly" || conditionTypeStr == "VideoModes")
+                 conditionTypeStr == "PcOnly" || conditionTypeStr == "PcResolution" || conditionTypeStr == "Shaders" || conditionTypeStr == "VideoModes")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -2795,23 +2818,13 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     // <GameFontCredits />: the credits screen in the game's menu letters.
     if (pElem->FirstChildElement("GameFontCredits"))
     {
-        if (shared_ptr<Image> pImage = CreditsScreen::Build())
-        {
-            m_Images[MenuItemState_Disabled] = pImage;
-            m_Images[MenuItemState_Inactive] = pImage;
-            m_Images[MenuItemState_Active] = pImage;
-        }
+        m_FontScreen = 1;   // (made when drawn, again for another font)
     }
 
     // <GameFontControls />: the controls screen in the game's menu letters.
     if (pElem->FirstChildElement("GameFontControls"))
     {
-        if (shared_ptr<Image> pImage = ControlsScreen::Build())
-        {
-            m_Images[MenuItemState_Disabled] = pImage;
-            m_Images[MenuItemState_Inactive] = pImage;
-            m_Images[MenuItemState_Active] = pImage;
-        }
+        m_FontScreen = 2;
     }
 
     ITEM_STEP("credits/controls");
@@ -3186,14 +3199,16 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     {
         // Main menu > Quit: PC only, as in CLAW.EXE (the browser tab is
         // just closed, consoles go back with the system's own button)
-#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        // (Linux handhelds too: their launchers start the game as a program)
+#if defined(RECLAW_DESKTOP_FULLSCREEN) || defined(RECLAW_LINUX_HANDHELD)
         m_bVisible = true;
 #else
         m_bVisible = false;
 #endif
     }
-    else if (m_VisibilityConditionType == "PcOnly")
+    else if (m_VisibilityConditionType == "PcResolution")
     {
+        // Options > Graphics > Resolution: PC only
 #if defined(RECLAW_DESKTOP_FULLSCREEN)
         m_bVisible = true;
 #else
@@ -3223,6 +3238,12 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     {
         m_bVisible = CrtEffect::FpsCounterOn() == (m_VisibilityConditionType == "FpsOn");
     }
+    else if (m_VisibilityConditionType == "Shaders")
+    {
+#ifndef __EMSCRIPTEN__
+        m_bVisible = true;
+#endif
+    }
     else if (m_VisibilityConditionType == "CrtOn" || m_VisibilityConditionType == "CrtOff")
     {
 #ifndef __EMSCRIPTEN__
@@ -3238,7 +3259,7 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     else if (m_VisibilityConditionType == "AspectWide" || m_VisibilityConditionType == "AspectClassic")
     {
 #ifndef __EMSCRIPTEN__
-        m_bVisible = BaseGameApp::AspectClassic() == (m_VisibilityConditionType == "AspectClassic");
+        m_bVisible = BaseGameApp::AspectSupported() && BaseGameApp::AspectClassic() == (m_VisibilityConditionType == "AspectClassic");
 #endif
     }
     else if (m_VisibilityConditionType == "SmoothOn")

@@ -16,7 +16,7 @@ BASE = os.path.join(REPO, "platform", "switch", "config.xml")
 PLATFORMS = {
     #           bundle prefix  CLAW.REZ path                          window      scale  cache  mixer  freq
     "vita":    ("app0:/",     "ux0:data/reclaw/data/CLAW.REZ",       (960, 544),  "1",  "96",  "32", "22050",
-                "PS Vita: 960x544 screen; the game renders 854x480 and is scaled up"),
+                "PS Vita: 960x544 screen, drawn at its size; 480 rows of the level at the normal view"),
     "3ds":     ("romfs:/",    "sdmc:/3ds/reclaw/data/CLAW.REZ",      (400, 240),  "1",  "16",  "16", "22050",
                 "3DS: top screen 400x240 (the game view), bottom screen = status (SecondScreen)"),
     "wiiu":    ("fs:/vol/content/",    "fs:/vol/external01/wiiu/apps/reclaw/data/CLAW.REZ", (1280, 720), "1.5", "150", "64", "44100",
@@ -24,9 +24,9 @@ PLATFORMS = {
     "ps3":     ("",           "data/CLAW.REZ",                       (1280, 720), "1.5", "64", "64", "44100",
                 "PS3: files in /dev_hdd0/game/RCLW00001/USRDIR/"),
     "ps4":     ("/app0/",     "/data/reclaw/data/CLAW.REZ",          (1920, 1080), "2.25", "200", "64", "48000",
-                "PS4: files in /data/reclaw/ (FTP / USB); the game renders 854x480, scaled to the TV"),
+                "PS4: files in /data/reclaw/ (FTP / USB); the game renders 1280x720 (480 rows of the level at the normal view), scaled to the TV"),
     "handheld-linux/steamdeck": ("", "data/CLAW.REZ",               (1280, 800), "1",  "150", "64", "44100",
-                "Steam Deck: 1280x800 full screen; the game renders 768x480, scaled by 5/3"),
+                "Steam Deck: 1280x800 full screen, drawn at its size; 480 rows of the level at the normal view"),
     "handheld-linux/portmaster": ("", "data/CLAW.REZ",              (640, 480),  "1",  "96",  "32", "44100",
                 "PortMaster handhelds: full screen; the game renders 480 lines tall, as wide as the screen"),
     "android": ("",           "data/CLAW.REZ",                       (1280, 720), "1.5", "150", "64", "44100",

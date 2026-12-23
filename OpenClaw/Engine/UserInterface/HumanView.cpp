@@ -152,6 +152,11 @@ namespace BossTitle
             std::string up;
             for (char c : g_Lines[i]) up += (char)toupper((unsigned char)c);
             g_Images[i].reset();
+            if (MenuFont::IsReclaw())   // Options > Graphics > Font: ReClaw
+            {
+                g_Images[i] = MenuFont::InFont(g_Lines[i], 0, 125);
+                continue;
+            }
             GameFont::Pixels px;
             if (GameFont::Covers(up) && GameFont::RenderPixels(up, GameFont::Look::Normal, -1, px))
             {
@@ -2054,6 +2059,7 @@ void HumanView::SetMenuFontDelegate(IEventDataPtr pEventData)
     {
         MenuFont::SetReclaw(pCast->IsReclaw());
         MenuFont::SetShaded(pCast->IsShadow());
+        RaceUi::FreeTextCache();
     }
 }
 
@@ -2109,6 +2115,11 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
         VideoMode::RunMenu(g_pApp->GetRenderer());
         return;
     }
+    if (pEvent->GetCode() == "shaders")
+    {
+        g_pApp->RunShaderMenu();
+        return;
+    }
     if (pEvent->GetCode() == "resolution")
     {
         g_pApp->RunResolutionMenu();
@@ -2116,7 +2127,8 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
     }
     if (pEvent->GetCode().compare(0, 6, "cycle:") == 0)
     {
-        // A switch of the Language page: the next choice, the page shows it
+        // An item of the Language page: the list of its choices, the page
+        // shows the chosen one
         const std::string setting = pEvent->GetCode().substr(6);
         if (setting == "game" && !GameLanguages::CanChoose())
         {
@@ -2143,7 +2155,9 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
             return;
         }
         const std::string before = GameLanguages::Current();
-        GameLanguages::Cycle(setting);
+        const std::string picked = GameLanguages::Pick(setting);
+        if (picked.empty()) return;   // back, or the same one
+        GameLanguages::Set(setting, picked);
         const bool interfaceChanged = setting == "interface";
         if (interfaceChanged)
         {
@@ -2340,6 +2354,7 @@ void HumanView::RenderSplitScene(SDL_Renderer* pRenderer)
 void HumanView::ShowToast(const std::string& text)
 {
     m_ToastText = text;
+    m_pToastImage.reset();
     m_ToastShownAt = SDL_GetTicks();
     if (m_pToastTexture)
     {
@@ -2373,10 +2388,14 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
             SDL_DestroyTexture(m_pToastTexture);
             m_pToastTexture = nullptr;
         }
+        m_pToastImage.reset();
         return;
     }
 
-    if (!m_pToastTexture)
+    // In the menus' font (Options > Graphics > Font); below: for texts the
+    // game's letters do not have
+    if (!m_pToastTexture && !m_pToastImage) m_pToastImage = MenuFont::InFont(m_ToastText, 0, 75);
+    if (!m_pToastTexture && !m_pToastImage)
     {
         if (!TTF_WasInit() && TTF_Init() != 0) return;
         static TTF_Font* s_pFont = nullptr;
@@ -2411,9 +2430,18 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
     SDL_RenderSetScale(pRenderer, 1, 1);
     // fade out during the last 400 ms
     uint8_t alpha = elapsed > kToastMs - 400 ? (uint8_t)(255 * (kToastMs - elapsed) / 400) : 255;
-    SDL_SetTextureAlphaMod(m_pToastTexture, alpha);
-    SDL_Rect dst = { (w - m_ToastW) / 2, h / 8, m_ToastW, m_ToastH };
-    SDL_RenderCopy(pRenderer, m_pToastTexture, NULL, &dst);
+    SDL_Texture* pToast = m_pToastTexture;
+    int tw = m_ToastW, th = m_ToastH;
+    if (m_pToastImage)
+    {
+        pToast = m_pToastImage->GetTexture();   // (its size is for the 640x480 screen)
+        const double k = std::min(h / 480.0, w * 0.95 / std::max(1, m_pToastImage->GetWidth()));
+        tw = (int)(m_pToastImage->GetWidth() * k);
+        th = (int)(m_pToastImage->GetHeight() * k);
+    }
+    SDL_SetTextureAlphaMod(pToast, alpha);
+    SDL_Rect dst = { (w - tw) / 2, h / 8, tw, th };
+    SDL_RenderCopy(pRenderer, pToast, NULL, &dst);
     SDL_RenderSetScale(pRenderer, sx, sy);
 }
 
@@ -2522,8 +2550,8 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     SDL_RenderGetScale(pRenderer, &scaleX, &scaleY);
     SDL_RenderSetScale(pRenderer, 1.0f, 1.0f);
 
-    const Point gameScale = g_pApp->GetScale();
-    const int rollD = std::max(8, (int)(100 * gameScale.x + 0.5));
+    // (the game's scale, read before it was set to 1 above: GetScale() is 1 here)
+    const int rollD = std::max(8, (int)(100 * scaleX + 0.5));
     // the roll's left edge goes from 0 to w - rollD
     const int rollX = (int)((int64_t)(w - rollD) * elapsed / kRevealMs);
     SDL_Rect cover = { rollX + rollD, 0, w - rollX - rollD, h };
@@ -2705,8 +2733,8 @@ void HumanView::CaptureEffectFrame()
     SDL_Texture* previous = SDL_GetRenderTarget(pRenderer);
     float sx = 1.0f, sy = 1.0f;
     SDL_RenderGetScale(pRenderer, &sx, &sy);
-#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__vita__) && !defined(__SWITCH__) && !defined(RECLAW_DREAMCAST) && !defined(RECLAW_WII)
-    // PC with a render target (fullscreen=1): the picture is a copy of what
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_DREAMCAST) && !defined(RECLAW_WII)
+    // PC with a render target (fullscreen=1), Switch, Vita, Wii U...: the picture is a copy of what
     // the game drew into it last - the pixels on the screen. Drawing the
     // level again into the picture came out at scale 1 there (MK's Windows,
     // scale 1.195; the same on Linux with that config): the roll (and the
@@ -2729,10 +2757,11 @@ void HumanView::CaptureEffectFrame()
     }
 #endif
     if (SDL_SetRenderTarget(pRenderer, m_pEffectFrame) != 0) { DropEffectFrame(); return; }
-    // the same view as the screen's (a target starts at scale 1: on the PS3
-    // the level came out half-size in a corner, shrinking as it closed)
-    const Point scale = g_pApp->GetScale();
-    SDL_RenderSetScale(pRenderer, (float)scale.x, (float)scale.y);
+    // the same view as the screen's: the scale read before the target was
+    // changed. A new target starts at scale 1, and GetScale() asks SDL, so
+    // reading it here gave 1 and the level came out smaller, in the top left
+    // corner (Switch 0.67x, a PC window by its own scale).
+    SDL_RenderSetScale(pRenderer, sx, sy);
     SDL_RenderSetViewport(pRenderer, NULL);
     const bool wasRendering = m_bRendering, wasPostponed = m_bPostponeRenderPresent;
     m_bRendering = true;

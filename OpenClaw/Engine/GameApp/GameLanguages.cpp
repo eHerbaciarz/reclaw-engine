@@ -11,6 +11,7 @@
 #include "../Platform/Platform.h"
 #include "../Race/RaceUi.h"
 #include "../UserInterface/Lang.h"
+#include "../UserInterface/GameFont.h"
 #include "../UserInterface/Subtitles.h"
 #include "../Util/PortSettings.h"
 #include "../Video/Native/MoviePlayer.h"
@@ -344,14 +345,71 @@ namespace GameLanguages
         return c;
     }
 
-    void Cycle(const std::string& setting)
+    // "Rosyjski", "Russian"... in the language of the menus: the end of the
+    // Language page's own texts (translated in lang/<code>/menu/strings.txt),
+    // so the list is written in one font whatever the letters.
+    static std::string ChoiceName(const std::string& code)
     {
-        std::vector<std::string> all = Choices(setting);
-        if (all.empty()) return;
-        std::string cur = Choice(setting);
-        auto it = std::find(all.begin(), all.end(), cur);
-        std::string next = (it == all.end() || it + 1 == all.end()) ? all.front() : *(it + 1);
-        LOG("Language page: " + setting + " " + cur + " -> " + next);
+        static const char* kTexts[][3] = {
+            { "auto", "JĘZYK FILMÓW: JAK GRA", "MOVIE LANGUAGE: AS THE GAME" },
+            { "pl", "JĘZYK FILMÓW: POLSKI", "MOVIE LANGUAGE: POLISH" },
+            { "en", "JĘZYK FILMÓW: ANGIELSKI", "MOVIE LANGUAGE: ENGLISH" },
+            { "de", "JĘZYK FILMÓW: NIEMIECKI", "MOVIE LANGUAGE: GERMAN" },
+            { "fr", "JĘZYK FILMÓW: FRANCUSKI", "MOVIE LANGUAGE: FRENCH" },
+            { "es", "JĘZYK FILMÓW: HISZPAŃSKI", "MOVIE LANGUAGE: SPANISH" },
+            { "it", "JĘZYK FILMÓW: WŁOSKI", "MOVIE LANGUAGE: ITALIAN" },
+            { "pt", "JĘZYK FILMÓW: PORTUGALSKI", "MOVIE LANGUAGE: PORTUGUESE" },
+            { "ru", "JĘZYK FILMÓW: ROSYJSKI", "MOVIE LANGUAGE: RUSSIAN" },
+            { "ru-bootleg", "JĘZYK FILMÓW: ROSYJSKI BOOTLEG", "MOVIE LANGUAGE: RUSSIAN BOOTLEG" },
+            { "jp", "JĘZYK FILMÓW: JAPOŃSKI", "MOVIE LANGUAGE: JAPANESE" },
+        };
+        for (const auto& t : kTexts)
+        {
+            if (code != t[0]) continue;
+            const std::string text = Lang::Tr(t[1], t[2]);
+            const size_t cut = text.rfind(": ");
+            const std::string interfaceCode = Lang::Code();
+            std::string name = MenuFont::Prettify(cut == std::string::npos ? text : text.substr(cut + 2),
+                                                  interfaceCode != "en" && interfaceCode != "de");
+            // ("Idioma: polaco", "Язык: русский" - on its own with a capital)
+            if (!name.empty() && name[0] >= 'a' && name[0] <= 'z') name[0] -= 32;
+            else if (name.size() > 1 && (unsigned char)name[0] == 0xD0 && (unsigned char)name[1] >= 0xB0)
+                name[1] = (char)((unsigned char)name[1] - 0x20);
+            else if (name.size() > 1 && (unsigned char)name[0] == 0xD1 && (unsigned char)name[1] <= 0x8F)
+            {
+                name[0] = (char)0xD0;
+                name[1] = (char)((unsigned char)name[1] + 0x20);
+            }
+            return name;
+        }
+        return DisplayName(code);
+    }
+
+    std::string Pick(const std::string& setting)
+    {
+        const std::vector<std::string> all = Choices(setting);
+        if (!g_pApp || all.empty()) return "";
+        const std::string cur = Choice(setting);
+        RaceUi::ListScreen s;
+        s.title = setting == "interface" ? Lang::Tr("Język interfejsu", "Interface language")
+                : setting == "subtitles" ? Lang::Tr("Język napisów", "Subtitle language")
+                : setting == "movies" ? Lang::Tr("Język filmów", "Movie language")
+                : Lang::Tr("Język gry", "Game language");
+        for (size_t i = 0; i < all.size(); ++i)
+        {
+            const std::string name = ChoiceName(all[i]);
+            s.items.push_back(all[i] == cur ? "> " + name + " <" : name);
+            if (all[i] == cur) s.selected = (int)i;
+        }
+        s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
+        const int choice = RaceUi::Run(g_pApp->GetRenderer(), s);
+        if (choice < 0 || choice >= (int)all.size() || all[choice] == cur) return "";
+        return all[choice];
+    }
+
+    void Set(const std::string& setting, const std::string& next)
+    {
+        LOG("Language page: " + setting + " " + Choice(setting) + " -> " + next);
         if (setting == "game")
         {
             if (!SwitchNow(next)) Choose(next);   // (could not open it: on the next start)

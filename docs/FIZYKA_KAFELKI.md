@@ -29,7 +29,9 @@ Brak wpisu = `box2d`. Na PC tester może też wybrać fizykę zmienną
 | 2e | **Eksperymentalny, `<PhysicsEngine>tiles4</PhysicsEngine>`** (= `tiles3` + 2e): Claw bez fixture w Box2D. Jego fixture (głowa, podeszwa, tułów, czujnik stóp) to dołączone części – spotykają czujniki, pociski, drabiny i fixture śmierci jak w Box2D; platformy, na których stoi, idą przez gałąź „one-way ground” listenera (windy go wiozą i ruszają, kruszące się / przełączane kołki, trampoliny, taśmy, szczyty drabin; przechodzenie przez szczyt drabiny przy schodzeniu) | zrobione, do testu |
 | 2f, część 1 | **Eksperymentalny, `<PhysicsEngine>tiles5</PhysicsEngine>`** (= `tiles4` + 2f/1): żadne ruchome ciało nie ma już fixture (resztki – flagi checkpointów, końce lin, ruchome wyzwalacze, czujnik liny Clawa – to dołączone części); krok Box2D zastąpiony własnym całkowaniem każdego ciała osobno (grawitacja, siły, tłumienie, limit przesunięcia, usypianie) – bez solvera kontaktów, wysp i TOI | zrobione, do testu |
 | 2f, część 2 | **Build bez Box2D** (CMake `RECLAW_NO_BOX2D`, na PS2 włączony): nie budują się Dynamics Box2D (ciała, kontakty, solver, wyspy, stawy) ani drzewo kolizji / TOI. `OpenClaw/Engine/Physics/NoBox2D` ma ciała, fixture i świat z nazwami i zachowaniem Box2D dla tego, czego używa `tiles5` (masa, usypianie, ruch, pudełka fixture, wyszukiwanie po obszarze w siatce komórek, promienie przez kształty). Zostają z Box2D tylko Common/ i kształty (Collision/Shapes, b2Collision, b2Distance). Taki build zawsze działa w `tiles5` | zrobione, do testu (PS2) |
-| dalej | DC i pozostałe porty bez Box2D, gdy MK zatwierdzi `tiles5`; bossowie poziomów 3–14 w testerze | |
+| 2g | **Dreamcast bez Box2D** (jak PS2, PSP i Wii); Switch: `make NO_BOX2D=1` (domyślnie wyłączone); mniej szukania platform i ciał przy czujnikach | zrobione, do testu (DC buduje się w CI) |
+| 2h | **Stojące ciała (skrzynie, wrogowie) bez szukania podłoża co krok** (tylko build bez Box2D): wynik z poprzedniego kroku, dopóki pozycja, prędkość, kształt, platformy i ciała obok są takie same; przy windach zawsze pełne liczenie | zrobione, do testu |
+| dalej | Switch, Vita, 3DS, PS3, PC i reszta portów bez Box2D, gdy MK zatwierdzi `tiles5`; potem usunięcie starej ścieżki Box2D z kodu | |
 
 Drabiny i „łata” na szczycie drabiny zostają na razie w Box2D (jest ich mało).
 PC i pozostałe porty zostają na Box2D, dopóki MK nie zatwierdzi nowej fizyki.
@@ -140,6 +142,32 @@ kodu na PS2 i stos świata.
 Fixture w Box2D (z kształtem, proxy i węzłem drzewa) to szacunkowo ~250 B,
 więc na PS2 to ok. 0,5–0,8 MB mniej na poziom i o połowę mniejsze drzewo
 kolizji (mniej liczenia w każdym kroku).
+
+## Porównanie Box2D i buildu bez Box2D (23.12, PC, 34 testy)
+
+Pamięć fizyki: 4–6 razy mniej (poziom 1: 1775 → 340 KB, 2: 2351 → 378 KB, 9: 4409 → 914 KB).
+Czas kroku nie zawsze mniejszy (µs, pojedyncze przebiegi, ta sama maszyna):
+
+| Test | Box2D | bez Box2D przed 2g | bez Box2D po 2g |
+|---|---|---|---|
+| 03, poziom 2 | 111–117 | 260–280 | 246 |
+| 05, poziom 4 | 536–537 | 360–439 | 333 |
+| 18, Wolvington (6) | 398–444 | 845–964 | 834 |
+| 20, Marrow (10) | 353–376 | 585–606 | 541 |
+
+Najwięcej zabierało `ResolveTileBody` dla stojących ciał (16–41 % kroku, zależnie od poziomu):
+grawitacja co krok rusza ciało, zanim zatrzyma je podłoga, więc w buildzie bez Box2D prawie nic
+nie zasypia. Etap 2h pamięta dla nich wynik, osobno dla kroków 16 i 17 ms (64 B na ciało).
+Krok po 2h (osobna seria pomiarów, bez pamięci → z pamięcią): poziom 2 264 → 183–200 µs,
+poziom 4 325 → 252–281, Wolvington 826 → 587–631, Marrow 637 → 502–567.
+
+Sprawdzone: 34 testy i przegląd 14 poziomów, logi z pamięcią i bez niej identyczne. Tester:
+`RECLAW_REST=0` wyłącza pamięć, `RECLAW_REST=2` liczy obie wersje i zgłasza różnice
+(linia `[rest] kept … looked up … wrong 0`).
+
+Po 2g logi wszystkich 34 testów są identyczne jak przed 2g.
+Test 23 (Omar) różni się od Box2D, bo teleport wstawia Clawa w windę; zjazd windą
+w zwykłej grze (test 24) działa.
 
 ## Tester (u mnie, na Linuksie)
 
