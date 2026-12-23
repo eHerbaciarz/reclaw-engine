@@ -1,5 +1,5 @@
 diff --git a/src/render/psp/SDL_render_psp.c b/src/render/psp/SDL_render_psp.c
-index 2b85309..d8e31b2 100644
+index 2b85309..9809a09 100644
 --- a/src/render/psp/SDL_render_psp.c
 +++ b/src/render/psp/SDL_render_psp.c
 @@ -60,6 +60,7 @@ typedef struct PSP_TextureData
@@ -59,7 +59,13 @@ index 2b85309..d8e31b2 100644
      if (texture->access & SDL_TEXTUREACCESS_TARGET) {
          if (TextureSpillTargetsForSpace(renderer->driverdata, psp_texture->size) < 0) {
              SDL_free(psp_texture);
-@@ -566,7 +578,7 @@ static void TextureActivate(SDL_Texture *texture)
+@@ -562,11 +574,12 @@ static void TextureActivate(SDL_Texture *texture)
+         TextureSwizzle(psp_texture, NULL);
+     }
+ 
+-    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
++    /* ReClaw: smooth sampling must not take the tile's opposite edge */
++    sceGuTexWrap(GU_CLAMP, GU_CLAMP);
      sceGuTexMode(psp_texture->format, 0, 0, psp_texture->swizzled);
      sceGuTexFilter(scaleMode, scaleMode); /* GU_NEAREST good for tile-map */
      /* GU_LINEAR good for scaling */

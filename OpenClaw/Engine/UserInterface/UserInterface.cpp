@@ -2561,7 +2561,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr == "GraphicsOptions" || conditionTypeStr == "AspectWide" || conditionTypeStr == "AspectClassic" ||
                  conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff" ||
-                 conditionTypeStr == "PcOnly" || conditionTypeStr == "VideoModes")
+                 conditionTypeStr == "PcOnly" || conditionTypeStr == "PcResolution" || conditionTypeStr == "VideoModes")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -3186,14 +3186,16 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     {
         // Main menu > Quit: PC only, as in CLAW.EXE (the browser tab is
         // just closed, consoles go back with the system's own button)
-#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        // (Linux handhelds too: their launchers start the game as a program)
+#if defined(RECLAW_DESKTOP_FULLSCREEN) || defined(RECLAW_LINUX_HANDHELD)
         m_bVisible = true;
 #else
         m_bVisible = false;
 #endif
     }
-    else if (m_VisibilityConditionType == "PcOnly")
+    else if (m_VisibilityConditionType == "PcResolution")
     {
+        // Options > Graphics > Resolution: PC only
 #if defined(RECLAW_DESKTOP_FULLSCREEN)
         m_bVisible = true;
 #else
@@ -3238,7 +3240,7 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     else if (m_VisibilityConditionType == "AspectWide" || m_VisibilityConditionType == "AspectClassic")
     {
 #ifndef __EMSCRIPTEN__
-        m_bVisible = BaseGameApp::AspectClassic() == (m_VisibilityConditionType == "AspectClassic");
+        m_bVisible = BaseGameApp::AspectSupported() && BaseGameApp::AspectClassic() == (m_VisibilityConditionType == "AspectClassic");
 #endif
     }
     else if (m_VisibilityConditionType == "SmoothOn")

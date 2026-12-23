@@ -46,6 +46,10 @@ namespace
         // PortMaster handhelds: PortMaster's controller mapping follows the
         // printed labels (SDL A = the button marked A, on the right)
         { "handheld",    { "a", "b", "x", "y", "l1", "l2", "r2", "r1", "start", "select", "a", "b" } },
+        // Wii Remote held sideways (SDL's mapping; - changes the weapon, SdlGamepadInput)
+        { "wii",         { "1", "2", "a", "b", "minus", "minus", "minus", "minus", "plus", "home", "2", "1" } },
+        // Dreamcast: no shoulder or Select buttons; the triggers do both (SdlGamepadInput)
+        { "dreamcast",   { "a", "b", "x", "y", "l", "l", "r", "r", "start", "r", "a", "b" } },
         { "pc",          { "spacja", "alt", "ctrl", "z", "shift", "f5", "f8", "f6", "esc", "tab", "enter", "esc" } },
     };
 
@@ -87,7 +91,7 @@ namespace ControlsScreen
         const Style* style = &kStyles[0];
         for (const Style& s : kStyles) if (styleName == s.name) { style = &s; break; }
         const char* const* b = style->b;
-        const bool experimental = PortSettings::GetBool("experimental", false);
+        const bool experimental = Platform::SupportsSaveStates();   // (experimental=1, not on PS2, PSP, Wii...)
 
         struct Row { std::vector<std::string> keys; const char* text; };
         std::vector<Row> left = {
