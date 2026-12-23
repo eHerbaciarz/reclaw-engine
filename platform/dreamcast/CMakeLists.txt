@@ -19,6 +19,12 @@ if (NOT EXISTS "${RECLAW_DC_SDL}/CMakeLists.txt")
     message(FATAL_ERROR "RECLAW_DC_SDL must point to a checkout of https://github.com/GPF/SDL2 (dreamcastSDL2)")
 endif()
 
+# No Box2D on the Dreamcast, as on PS2, PSP and Wii: the tile physics (tiles5)
+# only, about 5 times less memory (PC) for a level's physics (docs/FIZYKA_KAFELKI.md).
+# -DRECLAW_NO_BOX2D=OFF builds it with Box2D.
+if (NOT DEFINED RECLAW_NO_BOX2D)
+    set(RECLAW_NO_BOX2D ON)
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/OpenClawGame.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/BundledSDL.cmake")
 

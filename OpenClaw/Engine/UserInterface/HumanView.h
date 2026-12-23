@@ -176,6 +176,7 @@ protected:
     std::string m_ToastText;
     uint32 m_ToastShownAt = 0;
     SDL_Texture* m_pToastTexture = nullptr;
+    shared_ptr<Image> m_pToastImage;    // (in the menus' font)
     int m_ToastW = 0, m_ToastH = 0;
     void ResetSaveProgressFromManageSavesDelegate(IEventDataPtr pEventData);
 

@@ -1,6 +1,6 @@
 <Configuration>
   <Display>
-    <!-- PS Vita: 960x544 screen; the game renders 854x480 and is scaled up -->
+    <!-- PS Vita: 960x544 screen, drawn at its size; 480 rows of the level at the normal view -->
     <Size width="960" height="544" />
     <Scale>1</Scale>
     <UseVerticalSync>true</UseVerticalSync>

@@ -49,6 +49,13 @@ ROMFS       := $(BUILD)/romfs
 SOURCE_ROOTS := OpenClaw libwap Box2D/Box2D ThirdParty/Tinyxml
 EXCLUDE_RE   := /WASM/|^OpenClaw/Engine/Graphics/[^/]+\.cpp$$|^OpenClaw/Engine/Graphics/(Generic|WebGL|WebGPU)/|/Audio/WebAudioAPI\.cpp$$|^libwap/Miniz\.cpp$$|/Tinyxml/xmltest\.cpp$$
 
+# make NO_BOX2D=1: without Box2D, the tile physics (tiles5) only - as
+# RECLAW_NO_BOX2D in platform/cmake/OpenClawGame.cmake. Run make clean when
+# changing it: the objects are in the same folder.
+ifeq ($(NO_BOX2D),1)
+EXCLUDE_RE   := $(EXCLUDE_RE)|^Box2D/Box2D/(Dynamics|Rope)/|^Box2D/Box2D/Collision/b2(BroadPhase|DynamicTree|TimeOfImpact|CollideCircle|CollideEdge|CollidePolygon)\.cpp$$
+endif
+
 SOURCES := $(shell cd $(REPO) && find $(SOURCE_ROOTS) -name '*.cpp' | LC_ALL=C sort | grep -v -E '$(EXCLUDE_RE)')
 C_SOURCES := ThirdParty/libsmacker/smacker.c
 OBJECTS := $(addprefix $(BUILD)/obj/,$(SOURCES:.cpp=.o)) $(addprefix $(BUILD)/obj/,$(C_SOURCES:.c=.o))
@@ -67,6 +74,11 @@ INCLUDES := -I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 -I$(LIBNX)/include 
             -I$(REPO)/ThirdParty/Tinyxml -idirafter $(REPO)/ThirdParty
 
 DEFINES  := -D__SWITCH__ -DOPENCLAW_NATIVE=1
+ifeq ($(NO_BOX2D),1)
+# (its Box2D/Box2D.h is found before Box2D's own)
+INCLUDES := -I$(REPO)/OpenClaw/Engine/Physics/NoBox2D $(INCLUDES)
+DEFINES  += -DRECLAW_NO_BOX2D=1
+endif
 # Timestamped trace lines in /switch/reclaw/save/reclaw.log (as on the other
 # consoles: where it stopped after a crash; TRACE=0 leaves them out)
 ifneq ($(TRACE),0)

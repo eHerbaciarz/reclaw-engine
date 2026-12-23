@@ -1084,73 +1084,17 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw: CRT effect over the level (scanlines, darker corners) -->
-            <Name>CRT_ON_BUTTON</Name>
-            <GameFontText en="CRT EFFECT: ON">EFEKT CRT: TAK</GameFontText>
+            <!-- ReClaw: CRT effect (and the pixel filters being tried out): the list -->
+            <Name>SHADERS_BUTTON</Name>
+            <GameFontText en="SHADERS">SHADERY</GameFontText>
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>
-                <ConditionType>CrtOn</ConditionType>
+                <ConditionType>Shaders</ConditionType>
             </VisibilityCondition>
             <Position x="320" y="255" align="center" />
             <GeneratedEvent>
-                <Type>SetCrt</Type>
-                <IsEnabled>false</IsEnabled>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>CRT_ON_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>CRT_ON_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>CRT_OFF_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>CRT_OFF_BUTTON</MenuItemName>
-                <State>Active</State>
-            </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
-            <!-- ReClaw: CRT effect over the level (scanlines, darker corners) -->
-            <Name>CRT_OFF_BUTTON</Name>
-            <GameFontText en="CRT EFFECT: OFF">EFEKT CRT: NIE</GameFontText>
-            <Type>Button</Type>
-            <State>Inactive</State>
-            <VisibilityCondition>
-                <ConditionType>CrtOff</ConditionType>
-            </VisibilityCondition>
-            <Position x="320" y="255" align="center" />
-            <GeneratedEvent>
-                <Type>SetCrt</Type>
-                <IsEnabled>true</IsEnabled>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>CRT_OFF_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>CRT_OFF_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>CRT_ON_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>CRT_ON_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenShaders</Type>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
@@ -1422,7 +1366,7 @@
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>
-                <ConditionType>PcOnly</ConditionType>
+                <ConditionType>PcResolution</ConditionType>
             </VisibilityCondition>
             <Position x="320" y="335" align="center" />
             <GeneratedEvent>

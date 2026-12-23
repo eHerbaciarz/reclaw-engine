@@ -7,4 +7,10 @@
         <AnimationPath>/LEVEL12/ANIS/MERCAT/*.ANI</AnimationPath>
         <PauseOnStart>false</PauseOnStart>
     </AnimationComponent>
+    <!-- 0x462f50: half of the shots here, a quarter on level 11 -->
+    <ParryEnemyAIStateComponent>
+        <ParryChances>
+            <ParryChance DamageType="DamageType_Bullet" Chance="50" />
+        </ParryChances>
+    </ParryEnemyAIStateComponent>
 </Actor>

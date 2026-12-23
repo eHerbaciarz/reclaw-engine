@@ -120,22 +120,28 @@ zmierzone). Próba przepada także wtedy, gdy przeciwnik jest w trakcie własneg
 PegLeg (0x46b7e0, 0x46bec0, 0x46c2d0): Claw bliżej niż 200 px – przewrót od niego, dalej – do niego, 150 px,
 250 px/s; bez miejsca strzela. Po trafieniu 2 s bez przewrotów (0x46c830).
 
-Rzezimieszek, złodziej i syrena – cały ruch (23.12). `<HomeMode>` CutThroat, Thief, Siren.
+Rzezimieszek, złodziej, syrena i Mercat – cały ruch (23.12). `<HomeMode>` CutThroat, Thief, Siren, Mercat.
 
 | Przeciwnik | Kod | Zasady |
 |---|---|---|
 | Rzezimieszek | 0x439e60, 0x43a020 | widzi Clawa (50 px w pionie, na ekranie) – nóż, co 1,5 s, na poziomie 3 co 2 s; do 75 px 99/121 pchnięcie; nie widzi – postój 4 s i więcej, potem chodzenie 120 px/s |
 | Złodziej | 0x488ef0, 0x489010 | widzi Clawa – strzała co 1,5 s; nie widzi – postój (od 2 s, 1/201 na klatkę), chodzenie |
 | Syrena | 0x48d460, 0x48d500, 0x48d7b0 | 1–2 s namysłu; do 200 px śpiew, do 300 px 25 %, do 500 px 50 % podejście, inaczej śpiew; śpiew: 4 nuty co 300 ms od klatki 202, 200 px/s, następny po 4 s |
+| Mercat | 0x462b40, 0x462ba0, 0x462de0, 0x463400 | 1–2 s namysłu; widzi Clawa (50 px w pionie, na ekranie) – trójząb z klatki 203, (−28, 0), 400 px/s, 20 obrażeń, i od razu znów namysł; nie widzi – do 150 px cios, do 300 px podejście 150 px/s, do 500 px bieg 300 px/s, dalej chodzenie 120 px/s; postój od 2 s, potem 20 % na klatkę |
+| Mercat, blok | 0x462f50 | pocisk z pistoletu: poziom 11 – 25/101, poziom 12 – 50/101 |
 
 | Zmierzone | CLAW.EXE | ReClaw wcześniej | ReClaw teraz |
 |---|---|---|---|
 | Rzezimieszek: nóż po rozpoczęciu rzutu, cały rzut | 0,57 s, 0,67 s | 0,88 s, 0,88 s | 0,53 s, 0,63 s |
 | Złodziej: strzała, odstęp strzałów | 0,68 s, 1,50 s | 0,85 s, 1,43 s | 0,65 s, 1,50 s |
 | Syrena: pierwsza nuta, cały śpiew | 0,20 s, 1,90 s | 0,77 s, jedna nuta co 1,8 s bez końca | 0,18 s, 1,88 s |
+| Mercat: trójząb po rozpoczęciu rzutu, odstęp rzutów | 0,18 s, 1,2–1,6 s | – | 0,15 s, 1,2–2,1 s |
 
 Gdy Claw jest w strefie, ale go nie widać, oryginał przeskakuje co klatkę między LS_HOME a LS_IDLE; w ReClaw stoją.
 Podchodzenia syreny nie udało się nagrać (Claw spadał z półki) – jest tylko z kodu.
+Tak samo podchodzenie i cios Mercata do niewidocznego Clawa oraz jego blok. Blok miecza (0x4630a0, zależny od rodzaju
+ciosu Clawa) nie jest rozpracowany – zostało 10 % jak dotąd. W dwóch nagraniach oryginału Mercat, który rzucił w Clawa
+stojącego ok. 20–45 px od niego, sam zginął od swojego rzutu; w ReClaw tego nie ma.
 
 ## Pułapki (zmierzone pod Wine, zgodne z kodem)
 

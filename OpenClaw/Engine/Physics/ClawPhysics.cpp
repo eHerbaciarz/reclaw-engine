@@ -2594,8 +2594,12 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
     // fixtures meets - its filter against theirs, as Box2D would
     std::vector<PlatRect>& plats = m_PlatScratch;
     plats.clear();
+    PxBox platsArea{ 0.0f, 0.0f, 0.0f, 0.0f };      // (the area plats was last filled for)
+    bool platsFilled = false;
     auto findPlatforms = [&](float l, float t, float r, float b) {
         plats.clear();
+        platsArea = PxBox{ l, t, r, b };
+        platsFilled = true;
         if (!pLite) return;
         struct Q : b2QueryCallback
         {
@@ -2919,11 +2923,21 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
         }
         else if (pBody->GetLinearVelocity().y > -2.0f)
         {
-            findPlatforms(nb.l - 1, nb.b - kOneWayCatch, nb.r + 1, nb.b + kTouch + 1);
+            auto stoodOn = [&](const PlatRect& rc) {
+                return rc.l < nb.r - eps && rc.r > nb.l + eps && nb.b >= rc.t - gap - kTouch && nb.b <= rc.t + kOneWayCatch;
+            };
+            // The platforms found for its move are used again when that area
+            // holds this one (nothing but this body has moved since). With two or
+            // more under it the order decides which one carries it: looked up anew.
+            const PxBox need{ nb.l - 1, nb.b - kOneWayCatch, nb.r + 1, nb.b + kTouch + 1 };
+            if (!platsFilled || need.l < platsArea.l || need.t < platsArea.t || need.r > platsArea.r || need.b > platsArea.b ||
+                std::count_if(plats.begin(), plats.end(), stoodOn) > 1)
+            {
+                findPlatforms(need.l, need.t, need.r, need.b);
+            }
             for (const PlatRect& rc : plats)
             {
-                if (rc.l >= nb.r - eps || rc.r <= nb.l + eps) continue;
-                if (nb.b >= rc.t - gap - kTouch && nb.b <= rc.t + kOneWayCatch)
+                if (stoodOn(rc))
                 {
                     now |= TileContact_Platform;
                     pLite->platformId = rc.actorId;
@@ -3370,10 +3384,20 @@ void ClawPhysics::UpdateAttachedSensors()
         if (m_UseLite3 && (s.mask & m_LiteCats) && (s.category & m_LiteMasks))
         {
             // bodies without fixtures (crates, kegs, enemies, treasure): their box
-            for (const auto& lp : m_Lite)
+            // - through RefreshLiteLists' lists by left edge, made just before this
+            // (each body once: under its lowest bit the sensor meets)
+            const uint32 meet = s.mask & m_LiteCats;
+            const float kSlack = 4.0f;      // (more than both skins)
+            for (uint32 bits = meet; bits; bits &= bits - 1)
             {
-                b2Body* pOther = lp.first;
-                const LiteShape& L = lp.second;
+            const std::vector<LitePeer>& bucket = m_LiteBits[LowBit(bits)];
+            auto peer = std::lower_bound(bucket.begin(), bucket.end(), sc.l - m_LitePeerWidth - kSlack,
+                                         [](const LitePeer& p, float v) { return p.l < v; });
+            for (; peer != bucket.end() && peer->l <= sc.r + kSlack; ++peer)
+            {
+                b2Body* pOther = peer->pBody;
+                const LiteShape& L = *peer->pLite;
+                if (LowBit(L.category & meet) != LowBit(bits)) continue;
                 if (pOther == s.pBody || !pOther->IsActive() || L.parts) continue;   // (Claw: his parts meet it)
                 if (!(s.mask & L.category) || !(L.mask & s.category)) continue;
                 const b2Vec2 op = pOther->GetPosition();
@@ -3384,6 +3408,7 @@ void ClawPhysics::UpdateAttachedSensors()
                 if (!CoresTouch(sc, oc)) continue;
                 Actor* pOtherActor = static_cast<Actor*>(pOther->GetUserData());
                 m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, pOther->m_createdSeq, 2, (int)L.type, false });
+            }
             }
         }
         if (m_UseLite3)

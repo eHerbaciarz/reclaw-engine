@@ -15,6 +15,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Mercat (poziomy 11 i 12) rusza się i atakuje jak w CLAW.EXE: 1–2 s namysłu, potem zawsze trójząb, gdy widzi Clawa, także z bliska; cios tylko zza przeszkody, chodzenie i cztery postawy bez Clawa w pobliżu; trójząb leci 400 px/s (było 525); pociski z pistoletu blokuje w 25 % na 11 i 50 % na 12 (było 15 %) | — (oczekuje na commit) |
+| [ ] | [wspólne] Wróg trafiony w trakcie odskoku ląduje na podłodze, zamiast zawisnąć kilkanaście pikseli nad nią; syrena trafiona w trakcie namysłu zaczyna go od nowa | — (oczekuje na commit) |
+| [ ] | [skrypty] Przejście poziomu 11 dostrojone do nowego Mercata, `l09_start_to_map` do pułapek z CLAW.EXE (ma też plik `.path`). W grze bez zmian | — (oczekuje na commit) |
 | [ ] | [wspólne] Syreny (poziomy 11 i 12) śpiewają jak w CLAW.EXE: cztery nuty co 0,3 s, potem co najmniej 4 s przerwy (śpiewały prawie bez przerwy); widzą Clawa z 500 px i czasem do niego podchodzą, po ziemi chodzą między śpiewami | — (oczekuje na commit) |
 | [ ] | [wspólne] Rzezimieszki (poziomy 3 i 4) jak w CLAW.EXE: chodzą 120 px/s z właściwą animacją, stoją z czterema animacjami, rzucają nożem, gdy tylko widzą Clawa, co 1,5 s (na poziomie 3 co 2 s), nóż leci 400 px/s (było 750) | — (oczekuje na commit) |
 | [ ] | [wspólne] Złodzieje (poziomy 3 i 4) jak w CLAW.EXE: strzała co 1,5 s, 400 px/s (było 750), w miejscu, gdy widzą Clawa, bez niego chodzą i stoją jak w oryginale | — (oczekuje na commit) |
@@ -43,6 +46,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Zamach przy rzucie beczki: przy przytrzymanym przycisku rzutu Claw odchyla się do tyłu (frame044), beczka idzie za rękami | 7d8a4ecd |
 | [ ] | Wczytywanie poziomu ~1,3 s krótsze (pasek rysowany najwyżej co 50 ms zamiast ~100 razy z czekaniem na odświeżenie ekranu); w reclaw.log czasy etapów „Level N loaded in …” | 80ac6e4f |
 | [ ] | Wałek: obraz na nim to kopia ekranu – przy pełnym ekranie nie jest już pomniejszony (też efekt śmierci / teleportu); w czasie wałka poziom stoi (pochodnie, przeciwnicy i Claw ruszają po odsłonięciu) | 8cbaf7d7 |
+| [ ] | [wspólne] Ekran tytułowy: mapa z logo leży na teksturze mapy (tło menu bez czaszki) zamiast na czarnym tle, z przezroczystymi postrzępionymi brzegami i cieniem; wałki rozwijają się na całą szerokość ekranu (16:9 i inne), nie tylko na 4:3, i bez czarnej przerwy przechodzą w menu. Wałek menu też na całą szerokość (po „Koniec gry” dalej z czerni). Bez PS2 / DC / PSP | 93e77439 |
+| [ ] | [wspólne] Wałek na początku etapu i kółko przy śmierci / teleporcie: poziom nie jest już pomniejszony w lewym górnym rogu, gdy gra rysuje w skali innej niż 1 bez własnego obrazu (Switch, Vita, okno na PC) – skala była czytana dopiero po przełączeniu na nową teksturę, a ta zaczyna od 1. Wałek ma też 100 px poziomu, a nie 100 px ekranu | 34b1d4b4 |
 | [ ] | Beczka: chód z nią 60 px/s (było 30); nie drga przy chodzeniu; obraca się z Clawem; przy zamachu Claw może się obrócić; po 3 s zamachu rzuca sam; odbija się od sufitu (wybucha na podłodze, ścianie, przeciwniku) | 7eae3520 |
 | [ ] | Plany tła i pierwszego planu w tym samym miejscu co w oryginale (paralaksa liczona od środka ekranu; pierwszy plan był 60 px niżej, tło przesunięte) | e43cd4ae |
 | [ ] | Skok nie rośnie już przy ścianie: Claw nie wskakuje na półkę na poziomie 1, na którą w oryginale się nie da (szczyt 145 px); w powietrzu przy ścianie bez animacji chodu | 0a660266 |
@@ -58,6 +63,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Nowa fizyka, etap 2e – eksperymentalny (`<PhysicsEngine>tiles4</PhysicsEngine>`): Claw bez fixture Box2D – platformy, windy, kołki, trampoliny, drabiny i ich szczyty liczone przez nową fizykę | 1059f8e2 |
 | [ ] | Nowa fizyka, etap 2f cz. 1 – eksperymentalny (`<PhysicsEngine>tiles5</PhysicsEngine>`): bez solvera Box2D – ruchome ciała bez fixture, ruch liczony własnym całkowaniem | bc2a65a3 |
 | [ ] | Nowa fizyka, etap 2f cz. 2: build bez Box2D (CMake `RECLAW_NO_BOX2D`, PS2 włączony – zawsze `tiles5`); kod PS2 o 44 KB mniejszy, pamięć fizyki ok. 45–55 % mniejsza | da846dad |
+| [ ] | [PS2/DC] Dreamcast bez Box2D (zawsze `tiles5`, jak PS2): ok. 5 razy mniej pamięci fizyki. Do sprawdzenia, czy się buduje i czy poziomy się wczytują | a5c63da5 |
+| [ ] | [wspólne] Fizyka bez Box2D (`tiles5`) szybsza o ok. 1–24 % na PC, zależnie od poziomu; zachowanie bez zmian (34 testy, te same logi). Switch: `make NO_BOX2D=1` buduje bez Box2D (domyślnie z Box2D) | ca1e8eaf, a5c63da5 |
 | [ ] | Szybsza fizyka kafelkowa (PC ok. 4–5×: poziom 1 2,1 → 0,45 ms/krok): ciała bez fixture szukane przez listy i siatki zamiast „każdy z każdym”; w linii `perf physics` czasy części kroku | 9847dcf6 |
 | [ ] | PS2/DC: muzyka wraca – wyrenderowana na PC z CLAW.REZ gracza (`RECLAW_RENDER_MUSIC=<folder>`, μ-law 22 kHz mono, ok. 125 MB) i strumieniowana z dysku z `music/`; MAPLOOP.WAV (mapa skarbów) też strumieniem zamiast 650 KB w pamięci | 64a8d7ce |
 | [ ] | Fizyka kafelkowa (tiles5 / build bez Box2D): winda jadąca w górę łapie Clawa (L14 Omar – wcześniej przelatywał); platformy jednokierunkowe i podłogi wypychają na wierzch ciało, które w nie „wpadło” jak w Box2D – skrzynie stoją na swoich miejscach zamiast spadać (L6, L7, L8, L10); wysokości postaci jak w Box2D (granice patroli) | 3d1abda3 |
@@ -227,6 +234,10 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | **Tylko claw-experimental:** Rozdzielczość znowu widoczna (menu główne i pauzy) i zapisana działa przy starcie; na claw-main i claw-main-test ten commit jest cofnięty (tam dalej ukryta) | 2293327c |
 | [ ] | PC: widok normalny (Przybliżenie 100%) pokazuje 480 wierszy planszy jak oryginał na 640x480 – w oknie 1281x720 skala 1,5 (było 1: 720 wierszy, plansza bardzo oddalona); HUD odpowiednio większy; `<Scale>` w config.xml liczy się od tego; RECLAW_WINDOW bez zmian | ab4b2dd3 |
 | [ ] | [wspólne] Prawy analog działa jak mysz: rusza kursorem-szablą w menu i na ekranach-listach, wciśnięcie (R3) = lewy przycisk myszy; wszystkie platformy z prawym analogiem i przeglądarka. New 3DS: C-stick (nie da się go wcisnąć), PS Vita: brak R3 – wskazaną pozycję zatwierdza zwykły przycisk (A / ✕) | a1b7763b |
+| [ ] | [wspólne] Ekran wczytywania w wybranym foncie: Cieniowany i ReClaw – „Poziom N”, nazwa poziomu i „Wczytywanie…” pisane przez grę (w języku interfejsu) na pergaminie bez napisów; Klasyczny – obrazek z gry bez zmian. Obrazki bez napisów: `scripts/make_loading_plates.py` | 20496c79 |
+| [ ] | [wspólne] Opcje → Grafika → Shadery (menu główne i pauza): lista „Bez efektów / Efekt CRT” zamiast przełącznika TAK/NIE; z `filters_test=1` także filtry pikseli | 20496c79 |
+| [ ] | [wspólne] Opcje → Język: Język interfejsu i Język filmów otwierają listę języków (było przeskakiwanie po kolei) | 20496c79 |
+| [ ] | [wspólne] Jednolity font wszędzie: Sterowanie i Twórcy (były zawsze literami gry z cieniem; teraz zmieniają się z fontem, w Klasycznym bez cienia), dopiski pod listami, krótkie komunikaty, „Pokonaj <boss>”, czas i liczniki, Wczytaj poziom (tytuł i Powrót), „Koniec życia” w pauzie poza polskim | 20496c79 |
 
 ## Windows / macOS [PC]
 
@@ -254,6 +265,14 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Ikony sterowania dotykowego: miecz = zbliżenie Clawa w pełnym pchnięciu szablą (klatka 27 z CLAW.REZ, wygładzona i z obrysem; wcześniej klatka, na której szabli prawie nie było widać); zmiana broni = broń w ręku (pistolet, magia, dynamit – wycięte z HUD) między dwiema strzałkami | a0e3b492, 94867e95, 014e7272 |
 | [ ] | Opcje → Grafika: suwak „Widoczność dotyku” (0–100 % co 10, obok przycisk-próbka); przy 0 % przyciski niewidoczne, ale działają | a0e3b492 |
 | [ ] | [PC] + / − na pełnym ekranie zmienia widok od razu (skala nie trafiała do obrazu pełnego ekranu) | a0e3b492 |
+
+## Widok, wygładzanie i sterowanie na konsolach
+
+| Status | Zmiana | Commity |
+|---|---|---|
+| [ ] | [wspólne] Widok (oddalanie planszy: 100, 90, 80, 70 %, Opcje → Grafika w menu pauzy) działa też na Switchu, Vicie, Wii U, PS4, PSP, Steam Decku, PortMasterze i PS Classic; na Switchu i Vicie kod był, ale według kodu się nie włączał (gra rysowała do obrazu 854×480) – do sprawdzenia w reclaw.log: linie „Rendering at” i „View zoom”. Obraz rysowany w 720 liniach (Vita 544, Steam Deck 800) zamiast 480, żeby po oddaleniu nie ginęły szczegóły; widok normalny pokazuje tyle samo planszy co dotąd. Wii U i PS4: opcja wygładzania. Steam Deck, PortMaster, PS Classic: wygładzanie domyślnie włączone, bez opcji Pełny ekran i Rozdzielczość. PSP: oddalony widok pokazuje do 388 linii (było 272) i wygładza się sam | 11f4ebaa |
+| [ ] | [PS2/DC] [Wii] Bez opcji Proporcje – obraz jest już 4:3 (na PS2 dodawała czarne pasy) | f3af7c09 |
+| [ ] | [PS2/DC] [Wii] PS2: w menu ✕ / ○ zamiast A / B i plansza „Sterowanie” z przyciskami PlayStation; własne plansze dla Dreamcasta i Wii (Wiilot poziomo). Dreamcast: spust L zmienia broń, spust R pokazuje mapę (nie było do tego przycisków); Wii: − zmienia broń | fd99682d |
 
 ## PS2 i Dreamcast [PS2/DC]
 
@@ -335,6 +354,7 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | Porównanie z oryginałem jednym kliknięciem | 40a1a3e, b8385d0, 2b2d66e, 71dea9f, 538658f |
 | [ ] | Gałąź claw-ps2 i test w PCSX2 | 70005d5, 61b1972, 9f445bf, 5515b9d |
 | [ ] | Skrypty: oryginał z builds\crazyhook-windows, ps-test → ps2-test | c6798a7 |
+| [ ] | [skrypty] Build 3DS na GitHubie nie pada, gdy serwer devkitPro odpowiada błędem 403: biblioteki z obrazu kontenera, a gdy ich brak – trzy próby pobrania (jak Wii U). W grze bez zmian | e38f8126 |
 | [ ] | Skrypty: paczka Windows szukana w buildach danej gałęzi (wcześniej starsze gałęzie ginęły za 50 najnowszymi paczkami); komunikat, gdy Windows się nie zbudował | f235370 |
 | [ ] | Nowy zestaw skryptów testowych (main / main-test / experimental, Switch / PS2 / Dreamcast) i gałęzie claw-main-test, claw-switch, claw-dreamcast | 3f5ab16, 328a568 |
 | [ ] | Porządek w folderze testów: na wierzchu tylko pliki .bat, a .ps1 i .py w podfolderze `skrypty\` (`builds\` i `logs\` bez zmian) | af9bda84 |
