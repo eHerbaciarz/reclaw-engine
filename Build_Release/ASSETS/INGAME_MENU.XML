@@ -1402,6 +1402,20 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            [note: ReClaw (PS2, Dreamcast): 50 / 60 Hz, 480p, full or half frame rate (list) ]
+            <Name>VIDEO_MODE_BUTTON</Name>
+            <GameFontText en="TV PICTURE">OBRAZ TV</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>VideoModes</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="335" align="center" />
+            <GeneratedEvent>
+                <Type>OpenVideoMode</Type>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
             [note: ReClaw (PC): the size the game draws at (list; at once, kept for the next start) ]
             <Name>PC_RESOLUTION_BUTTON</Name>
             <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>

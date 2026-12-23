@@ -16,6 +16,7 @@ double g_LogicMsCarry = 0.0;
 #include "../Audio/Audio.h"
 #include "../UserInterface/Lang.h"
 #include "../Platform/Platform.h"
+#include "../Platform/VideoMode.h"
 #include "../UserInterface/SecondScreen.h"
 #include <fstream>
 
@@ -624,8 +625,10 @@ void BaseGameApp::StepLoop() {
     // sound) must not pile up a dozen steps that make the next frames slow
     // too (seen on the PS Vita: 15 steps, 3 fps). The game runs a little
     // slower for that moment instead.
-    if (m_accumulator > 3 * m_fixedTimestep) {
-      m_accumulator = 3 * m_fixedTimestep;
+    // (PS2 / Dreamcast at 50 Hz or half frame rate: 4)
+    const int maxSteps = VideoMode::MaxStepsPerFrame(m_pRenderer);
+    if (m_accumulator > maxSteps * m_fixedTimestep) {
+      m_accumulator = maxSteps * m_fixedTimestep;
     }
 
 // Handle all input events
@@ -1927,6 +1930,7 @@ static void LimitFrameRate(const GameOptions& options) {
 
 void BaseGameApp::PresentFrame(bool present) {
   if (present) LimitFrameRate(m_GameOptions);
+  if (present) VideoMode::PaceFrame();   // PS2, Dreamcast: half frame rate
 #if defined(RECLAW_GPU)
   // GPU drawing (3DS, PS3): the game's frame is the screen itself
   if (m_pRenderTarget && m_pRenderTarget == ReclawGpu_GameFrame()) {
@@ -2049,6 +2053,8 @@ bool BaseGameApp::InitializeDisplay(GameOptions &gameOptions) {
               std::string(SDL_GetError()));
     return false;
   }
+
+  VideoMode::BeforeWindow();   // PS2, Dreamcast: 50 / 60 Hz / 480p
 
   STARTUP_TRACE("SDL_CreateWindow");
   Uint32 windowFlags = SDL_WINDOW_SHOWN;

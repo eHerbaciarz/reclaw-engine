@@ -1,3 +1,4 @@
+#include "../Platform/VideoMode.h"
 #include "../PortFeatures.h"
 #include "KeyScancode.h"
 #include "../GameApp/Difficulty.h"
@@ -525,6 +526,11 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
     else if (eventType == "OpenLanguage")
     {
         pEventData.reset(new EventData_Menu_Open_Language());
+    }
+    else if (eventType == "OpenVideoMode")
+    {
+        // Options > Graphics > TV picture (PS2, Dreamcast)
+        pEventData.reset(new EventData_Menu_Open_Language("videomode"));
     }
     else if (eventType == "OpenResolution")
     {
@@ -2555,7 +2561,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr == "GraphicsOptions" || conditionTypeStr == "AspectWide" || conditionTypeStr == "AspectClassic" ||
                  conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff" ||
-                 conditionTypeStr == "PcOnly")
+                 conditionTypeStr == "PcOnly" || conditionTypeStr == "VideoModes")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -3193,6 +3199,11 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
 #else
         m_bVisible = false;
 #endif
+    }
+    else if (m_VisibilityConditionType == "VideoModes")
+    {
+        // Options > Graphics > TV picture: PS2 and Dreamcast only
+        m_bVisible = VideoMode::Supported();
     }
     else if (m_VisibilityConditionType == "PcFullscreenOn" || m_VisibilityConditionType == "PcFullscreenOff")
     {

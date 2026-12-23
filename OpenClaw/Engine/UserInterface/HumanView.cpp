@@ -1,3 +1,4 @@
+#include "../Platform/VideoMode.h"
 #include "../PortFeatures.h"
 #include <new>
 #include "KeyScancode.h"
@@ -2103,6 +2104,11 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Open_Language> pEvent =
         static_pointer_cast<EventData_Menu_Open_Language>(pEventData);
+    if (pEvent->GetCode() == "videomode")
+    {
+        VideoMode::RunMenu(g_pApp->GetRenderer());
+        return;
+    }
     if (pEvent->GetCode() == "resolution")
     {
         g_pApp->RunResolutionMenu();
