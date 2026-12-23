@@ -48,6 +48,10 @@
 #define RECLAW_SDL_VIEW_ZOOM 1
 #define RECLAW_SMOOTH_WHEN_ZOOMED 1
 #endif
+// PS2, Dreamcast, Wii: a 4:3 picture already, no 4:3 / widescreen choice.
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST) || defined(RECLAW_WII)
+#define RECLAW_ONLY_43 1
+#endif
 // PC (Windows, Linux, macOS): smoothing (off by default - sharp pixels as in
 // the original) and the view zoom, also on the + / - keys like the original's
 // play area.

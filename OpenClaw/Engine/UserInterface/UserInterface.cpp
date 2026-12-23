@@ -3240,7 +3240,7 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     else if (m_VisibilityConditionType == "AspectWide" || m_VisibilityConditionType == "AspectClassic")
     {
 #ifndef __EMSCRIPTEN__
-        m_bVisible = BaseGameApp::AspectClassic() == (m_VisibilityConditionType == "AspectClassic");
+        m_bVisible = BaseGameApp::AspectSupported() && BaseGameApp::AspectClassic() == (m_VisibilityConditionType == "AspectClassic");
 #endif
     }
     else if (m_VisibilityConditionType == "SmoothOn")

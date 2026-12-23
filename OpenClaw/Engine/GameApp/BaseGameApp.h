@@ -445,6 +445,7 @@ public:
   // level kept; false when it could not (e.g. no render target). Console: resolution WxH
   bool ApplyResolutionNow(int w, int h);
   static void SetFrontPlane(bool on);
+  static bool AspectSupported();   // (not on the 4:3 consoles)
   static bool AspectClassic();
   static void SetAspectClassic(bool classic);
   // Options > Graphics: pixel filter of the level's pictures (experimental;

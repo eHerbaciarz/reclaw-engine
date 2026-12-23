@@ -1791,8 +1791,16 @@ void BaseGameApp::SetFrontPlane(bool on) {
   LOG_WARNING(std::string("Front plane ") + (on ? "on" : "off"));
 }
 
+bool BaseGameApp::AspectSupported() {
+#if defined(RECLAW_ONLY_43)
+  return false;
+#else
+  return true;
+#endif
+}
+
 bool BaseGameApp::AspectClassic() {
-  return PortSettings::GetInt("aspect_classic", 0) != 0;
+  return AspectSupported() && PortSettings::GetInt("aspect_classic", 0) != 0;
 }
 
 void BaseGameApp::SetAspectClassic(bool classic) {
