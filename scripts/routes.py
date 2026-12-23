@@ -831,7 +831,7 @@ def with_notes(route, lines, end, marks):
 CELL = 32
 FEET = 64                    # px from Claw's middle down to his soles
 JUMP, SPRING, BLOWER = 150, 320, 520     # px up
-SPRINGS = {9: 450}           # (some levels' springs throw higher)
+SPRINGS = {9: 450, 12: 450}           # (some levels' springs throw higher)
 
 
 def fall_steps(h):
@@ -869,7 +869,7 @@ class Map:
             elif kind == 4:
                 for y in range(int((b[1] - 30) // CELL), int(b[3] // CELL) + 1):
                     self.hold[(int((b[0] + b[2]) / 2 // CELL), y)] = "ladder"
-            elif kind in (1, 2, 3) and not any(w in name for w in ("Sound", "Vent", "Cannon")):
+            elif kind in (1, 2, 3) and not any(w in name for w in ("Sound", "Vent", "Cannon", "Spike")):
                 far = 6 if "Elevator" in name else 0         # (a lift goes to and fro)
                 way = next((w for w in lifts if far and abs(w[0] - (b[0] + b[2]) / 2) < 6 and abs(w[1] - (b[1] + b[3]) / 2) < 6), None)
                 if way:                                      # (seen on its way: that and no more)
@@ -890,7 +890,7 @@ class Map:
                         self.moving.update(over)
         for name, x, y in objects:
             cx, cy = int(x // CELL), int(y // CELL)
-            if "GroundBlower" in name or "SpringBoard" in name:
+            if "GroundBlower" in name or "Spring" in name:
                 for i in (-1, 0, 1):
                     for r in range(-1, 5):
                         if (cx + i, cy + r) in self.stand:
@@ -952,7 +952,9 @@ class Map:
                 if not sure and abs(i) * CELL - 40 > 2 * max(reach, 180):
                     continue
                 if (abs(i) > 1 or abs(down) > 8) and not self.free(x, x + i, y, to[1]):
-                    continue
+                    out = x + (1 if i > 0 else -1)           # (or from the very edge, out of an alcove)
+                    if abs(i) < 2 or down > 0 or (out, y) in self.floors or not self.free(out, x + i, y, to[1]):
+                        continue
                 walk = abs(i) <= 1 and abs(down) <= 34
                 cost = abs(i) * CELL + abs(down) * (0.5 if down > 0 else 1) + (0 if walk else 60)
                 self.join(place, to, cost if sure else 40 * cost)
@@ -1114,9 +1116,10 @@ class Finder(Fixer):
             q = ss[-1]
             n = Node(name, p, lines, end, keys, q.x, q.y, q.st, inv, 0, 0)
             n.air = q.air
-            if last and self.has_warp and self.room and abs(q.x - self.room[1]) + abs(q.y - self.room[2]) < 900:
-                return n, False
             where = [(p.x, p.y)] + [(a.x, a.y) for a in ss]
+            if last and self.has_warp and self.room and abs(q.x - self.room[1]) + abs(q.y - self.room[2]) < 900 and \
+                    any(math.hypot(a[0] - goal[0], a[1] - goal[1]) < 250 for a in where):
+                return n, False                          # (not a new life at a flag near by)
             if any(abs(a[0] - b[0]) + abs(a[1] - b[1]) > 250 for a, b in zip(where, where[1:])):
                 snap.drop(name)                          # (a warp or a new life)
                 continue
