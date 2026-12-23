@@ -792,9 +792,9 @@ void ClawPhysics::ProcessPendingChanges()
             DetachSensors(pBody);
             m_Lite.erase(pBody);
             m_Ctrl.erase(pBody);
+            m_BodyToActorMap.erase(pBody);     // (before it is gone: the map looks into the bodies)
             m_pWorld->DestroyBody(pBody);
             m_ActorToBodyMap.erase(actorId);
-            m_BodyToActorMap.erase(pBody);
             m_TileContacts.erase(actorId);
             for (auto iter = m_ActorIdAndBodyList.begin(); iter != m_ActorIdAndBodyList.end(); iter++)
             {
@@ -2480,7 +2480,7 @@ void ClawPhysics::RefreshLiteLists()
     m_LitePeerWidth = 0.0f;
     for (std::vector<LitePeer>& v : m_LiteBits)
     {
-        std::sort(v.begin(), v.end(), [](const LitePeer& a, const LitePeer& b) { return a.l != b.l ? a.l < b.l : a.pBody < b.pBody; });
+        std::sort(v.begin(), v.end(), [](const LitePeer& a, const LitePeer& b) { return a.l != b.l ? a.l < b.l : CreatedBefore(a.pBody, b.pBody); });
         for (const LitePeer& p : v) m_LitePeerWidth = std::max(m_LitePeerWidth, p.r - p.l);
     }
 }
@@ -3156,7 +3156,7 @@ void ClawPhysics::UpdateSensors()
                 }
                 const float reach = kSensorSkin + radius;
                 if (dx * dx + dy * dy >= reach * reach) return;
-                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, f, (int)reinterpret_cast<intptr_t>(f->GetUserData()) });
+                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, f->m_createdSeq, (int)reinterpret_cast<intptr_t>(f->GetUserData()) });
             });
         }
         if (m_UseLite3 && !m_Lite.empty())
@@ -3177,7 +3177,7 @@ void ClawPhysics::UpdateSensors()
                 const float dy = std::max(0.0f, std::max(t - (lb.b - kSensorSkin), (lb.t + kSensorSkin) - b));
                 const float reach = 2 * kSensorSkin;
                 if (dx * dx + dy * dy >= reach * reach) return;
-                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, pBody, (int)L.type });
+                m_SensorPairsNew.push_back(SensorPair{ rc.id, it.first, pBody->m_createdSeq | 0x80000000u, (int)L.type });
             });
         }
     }
@@ -3362,9 +3362,9 @@ void ClawPhysics::UpdateAttachedSensors()
             if (!(s.mask & filter.categoryBits) || !(filter.maskBits & s.category)) continue;
             if (!CoresTouch(sc, FixtureCore(f, pOther->GetTransform()))) continue;
             Actor* pOtherActor = static_cast<Actor*>(pOther->GetUserData());
-            m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, f, 0,
+            m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, f->m_createdSeq, 0,
                                                       (int)reinterpret_cast<intptr_t>(f->GetUserData()),
-                                                      pOther->GetType() == b2_staticBody });
+                                                      pOther->GetType() == b2_staticBody, f });
         }
 
         if (m_UseLite3 && (s.mask & m_LiteCats) && (s.category & m_LiteMasks))
@@ -3383,7 +3383,7 @@ void ClawPhysics::UpdateAttachedSensors()
                 oc.radius = kSensorSkin;
                 if (!CoresTouch(sc, oc)) continue;
                 Actor* pOtherActor = static_cast<Actor*>(pOther->GetUserData());
-                m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, pOther, 2, (int)L.type, false });
+                m_AttachedPairsNew.push_back(AttachedPair{ i, pOtherActor ? pOtherActor->GetGUID() : 0u, pOther->m_createdSeq, 2, (int)L.type, false });
             }
         }
         if (m_UseLite3)
@@ -3411,7 +3411,7 @@ void ClawPhysics::UpdateAttachedSensors()
                         oc.l = ox + o.l; oc.r = ox + o.r; oc.t = oy + o.t; oc.b = oy + o.b; oc.radius = kSensorSkin;
                     }
                     if (!CoresTouch(sc, oc)) continue;
-                    m_AttachedPairsNew.push_back(AttachedPair{ i, o.ownerId, (const void*)(uintptr_t)(j + 1), 3, (int)o.type, false });
+                    m_AttachedPairsNew.push_back(AttachedPair{ i, o.ownerId, (uint32_t)(j + 1), 3, (int)o.type, false });
                 }
             }
         }
@@ -3428,7 +3428,7 @@ void ClawPhysics::UpdateAttachedSensors()
                 oc.l = rc.l + kSensorSkin; oc.t = rc.t + kSensorSkin; oc.r = rc.r - kSensorSkin; oc.b = rc.b - kSensorSkin;
                 oc.radius = kSensorSkin;
                 if (!CoresTouch(sc, oc)) return;
-                m_AttachedPairsNew.push_back(AttachedPair{ i, sa.id, (const void*)(uintptr_t)(rc.id + 1), 1, sf.type, true });
+                m_AttachedPairsNew.push_back(AttachedPair{ i, sa.id, (uint32_t)(rc.id + 1), 1, sf.type, true });
             });
         }
     }
@@ -3469,7 +3469,7 @@ void ClawPhysics::UpdateAttachedSensors()
         if (s.part && p.kind == 0)
         {
             // tiles4: Claw's fixtures - the listener's foot, ladder and death branches
-            b2Fixture* pFixture = const_cast<b2Fixture*>(static_cast<const b2Fixture*>(p.pOther));
+            b2Fixture* pFixture = p.pFixture;
             if (shared_ptr<PhysicsComponent> pPhysics = pOwner->GetPhysicsComponent())
             {
                 if (sensorType == FixtureType_FootSensor && (p.otherType == FixtureType_Solid || p.otherType == FixtureType_Death))

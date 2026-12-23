@@ -12,7 +12,18 @@
 #include <iterator>
 
 typedef std::map<uint32, b2Body*> ActorIDToBox2DBodyMap;
-typedef std::map<b2Body*, uint32> Box2DBodyToActorIDMap;
+// Bodies and fixtures in the order they were made. By address (the default) the order - and with
+// it who acts first in a step and every random choice after that - was another one in every build.
+template <typename T> inline bool CreatedBefore(const T* a, const T* b)
+{
+    if (a == b || !a || !b) return a != b && !a;
+    return a->m_createdSeq < b->m_createdSeq;
+}
+struct CreationOrder
+{
+    bool operator()(const b2Body* a, const b2Body* b) const { return CreatedBefore(a, b); }
+};
+typedef std::map<b2Body*, uint32, CreationOrder> Box2DBodyToActorIDMap;
 typedef std::vector<std::pair<uint32, b2Body*>> ActorIdAndBodyList;
 
 class PhysicsContactListener;
@@ -151,10 +162,10 @@ private:
     struct SensorActor { uint32_t id; Actor* pActor; float x, y; bool active, removed; };
     struct SensorPair
     {
-        uint32_t fix; uint32_t otherId; const void* pFixture; int otherType;
+        uint32_t fix; uint32_t otherId; uint32_t other; int otherType;   // (other: the fixture / body, by its order of creation)
         bool operator<(const SensorPair& o) const
-        { return fix != o.fix ? fix < o.fix : (otherId != o.otherId ? otherId < o.otherId : pFixture < o.pFixture); }
-        bool operator==(const SensorPair& o) const { return fix == o.fix && otherId == o.otherId && pFixture == o.pFixture; }
+        { return fix != o.fix ? fix < o.fix : (otherId != o.otherId ? otherId < o.otherId : other < o.other); }
+        bool operator==(const SensorPair& o) const { return fix == o.fix && otherId == o.otherId && other == o.other; }
     };
     std::vector<SensorFix> m_SensorFixes;
     std::vector<SensorActor> m_SensorActors;
@@ -187,17 +198,18 @@ private:
     };
     struct AttachedPair
     {
-        uint32_t sensor; uint32_t otherId; const void* pOther; uint8_t kind;   // kind 0: Box2D fixture, 1: sensor actor box, 2: body without fixtures, 3: attached sensor
+        uint32_t sensor; uint32_t otherId; uint32_t other; uint8_t kind;   // kind 0: Box2D fixture, 1: sensor actor box, 2: body without fixtures, 3: attached sensor
         int otherType; bool otherStatic;
+        b2Fixture* pFixture;    // (kind 0: that fixture; not compared)
         bool operator<(const AttachedPair& o) const
         {
             if (sensor != o.sensor) return sensor < o.sensor;
             if (kind != o.kind) return kind < o.kind;
             if (otherId != o.otherId) return otherId < o.otherId;
-            return pOther < o.pOther;
+            return other < o.other;
         }
         bool operator==(const AttachedPair& o) const
-        { return sensor == o.sensor && kind == o.kind && otherId == o.otherId && pOther == o.pOther; }
+        { return sensor == o.sensor && kind == o.kind && otherId == o.otherId && other == o.other; }
     };
     bool m_UseAttached = false;
     std::vector<AttachedSensor> m_Attached;
@@ -229,7 +241,7 @@ private:
     // sensors; crates and kegs stand on each other, bounce and slide here.
     bool m_UseLite3 = false;
     std::vector<uint32_t> m_Converted;        // m_Attached indices made from a body's own fixtures
-    std::map<b2Body*, LiteShape> m_Lite;
+    std::map<b2Body*, LiteShape, CreationOrder> m_Lite;
     void TryMakeLite(b2Body* pBody);
     struct PlatRect { float l, t, r, b; bool oneWay; uint32_t actorId; b2Fixture* pFixture; uint8_t type; float dy; };   // (dy: px it moved down this step)
     float m_StepSec = 0.0f;                     // (this step's length, for the platforms' moves)
@@ -253,7 +265,7 @@ private:
     bool m_UseLite4 = false;
     bool m_CreatingBody = false;  // (VAddActorBody adding its fixture list)
     bool m_UseLite5 = false;      // stage 2f (tiles5): no moving body has fixtures, no Box2D solver
-    std::map<b2Body*, ControllerLite> m_Ctrl;
+    std::map<b2Body*, ControllerLite, CreationOrder> m_Ctrl;
     std::vector<b2Fixture*> m_GroundScratch;
     void UpdateControllerGround(b2Body* pBody, ControllerLite& c, const std::vector<b2Fixture*>& now);
     std::vector<PlatRect> m_PlatScratch;      // (reused every step: no allocations)

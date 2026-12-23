@@ -29,6 +29,8 @@
 
 b2Fixture::b2Fixture()
 {
+	static unsigned int s_createdSeq = 0;
+	m_createdSeq = ++s_createdSeq;
 	m_userData = NULL;
 	m_body = NULL;
 	m_next = NULL;
