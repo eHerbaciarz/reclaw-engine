@@ -15,8 +15,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
-| [ ] | [wspólne] Własne poziomy: Crabs Island nie wywala gry przy wczytywaniu (opisy kafli z liczbami spoza zakresu int); szukanie pliku w pustym folderze CLAW.REZ nie wywala gry (np. REZ bez dźwięków) | (ta łatka) |
-| [ ] | [wspólne] Własne poziomy: `Shake` (drżenie ekranu) na każdej planszy, nie tylko 12, także gdy strefa jest linią; dźwięk tylko na planszy 12, jak w CLAW.EXE. `Flare` bez ostrzeżenia w logu (sam obrazek) | (ta łatka) |
+| [ ] | [wspólne] Własne poziomy: Crabs Island nie wywala gry przy wczytywaniu (opisy kafli z liczbami spoza zakresu int); szukanie pliku w pustym folderze CLAW.REZ nie wywala gry (np. REZ bez dźwięków) | bbd6d3c |
+| [ ] | [wspólne] Własne poziomy: `Shake` (drżenie ekranu) na każdej planszy, nie tylko 12, także gdy strefa jest linią; dźwięk tylko na planszy 12, jak w CLAW.EXE. `Flare` bez ostrzeżenia w logu (sam obrazek) | bbd6d3c |
 | [ ] | [wspólne] Własne poziomy: brakujące obiekty jak w CLAW.EXE – `StopElevator` (winda stoi, dopóki stoi na niej Claw), `CrumblingPegNoRespawn` (półka nie wraca po śmierci), `OneTimeStartSteppingStone`, `BreakPlank` na każdym poziomie | 33394898 |
 | [ ] | [wspólne] Zamykanie gry nie wywala się już czasem na zwalnianiu obrazków | 15164339 |
 | [ ] | [skrypty] custom-levels-test.bat: automatyczny test wszystkich własnych poziomów z folderu CUSTOM (wczytanie, 15 s gry, meta), wyniki w logs\custom-levels\wyniki.csv | 15164339 |
