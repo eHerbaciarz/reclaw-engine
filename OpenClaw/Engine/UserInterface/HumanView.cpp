@@ -2522,8 +2522,8 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     SDL_RenderGetScale(pRenderer, &scaleX, &scaleY);
     SDL_RenderSetScale(pRenderer, 1.0f, 1.0f);
 
-    const Point gameScale = g_pApp->GetScale();
-    const int rollD = std::max(8, (int)(100 * gameScale.x + 0.5));
+    // (the game's scale, read before it was set to 1 above: GetScale() is 1 here)
+    const int rollD = std::max(8, (int)(100 * scaleX + 0.5));
     // the roll's left edge goes from 0 to w - rollD
     const int rollX = (int)((int64_t)(w - rollD) * elapsed / kRevealMs);
     SDL_Rect cover = { rollX + rollD, 0, w - rollX - rollD, h };
@@ -2729,10 +2729,11 @@ void HumanView::CaptureEffectFrame()
     }
 #endif
     if (SDL_SetRenderTarget(pRenderer, m_pEffectFrame) != 0) { DropEffectFrame(); return; }
-    // the same view as the screen's (a target starts at scale 1: on the PS3
-    // the level came out half-size in a corner, shrinking as it closed)
-    const Point scale = g_pApp->GetScale();
-    SDL_RenderSetScale(pRenderer, (float)scale.x, (float)scale.y);
+    // the same view as the screen's: the scale read before the target was
+    // changed. A new target starts at scale 1, and GetScale() asks SDL, so
+    // reading it here gave 1 and the level came out smaller, in the top left
+    // corner (Switch 0.67x, a PC window by its own scale).
+    SDL_RenderSetScale(pRenderer, sx, sy);
     SDL_RenderSetViewport(pRenderer, NULL);
     const bool wasRendering = m_bRendering, wasPostponed = m_bPostponeRenderPresent;
     m_bRendering = true;
