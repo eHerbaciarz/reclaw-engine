@@ -49,6 +49,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Stosy skrzynek mają zawartość i wysokość z CLAW.EXE: jedna skrzynka na każdy wpisany skarb (50 z 222 stosów było innych, np. poziomy 6, 8, 9, 13) | 687f1c7b |
 | [ ] | [wspólne] Tryb „Pojedynek VS”: split screen, pistolety, ruchoma szczelina w murze nad lawą i kolcami, zwycięstwo do 3 rund; pozycja Multiplayer dostępna w menu | — (oczekuje na commit) |
 | [ ] | [wspólne] Lokalny tryb bitwy: dwa Klawy na jednej planszy w split screenie, obrażenia PvP i respawn do utraty żyć | — (oczekuje na commit) |
+| [ ] | [wspólne] Podzielony ekran (pojedynek, bitwa, wyścig): pad 1 steruje graczem 1 i kamera 1 go śledzi, pad 2 i kamera 2 – gracza 2 (oba pady ruszały graczem 2, obie kamery pokazywały gracza 2) | 634fab40 |
+| [ ] | [wspólne] Podzielony ekran: po pauzie kamera gracza 1 nie ucieka w bok; w polskiej wersji bitwy „Życia” zamiast napisu cyrylicą | 634fab40 |
+| [ ] | [wspólne] Pad 1 odłączony i podłączony w trakcie gry wraca do gracza 1 (sterował graczem 2); bez PS3, gdzie pady są czytane osobno | 634fab40 |
 | [ ] | Ruch, drabiny, śmierć i otwarcie poziomu jak w oryginale; własne poziomy | 4c21e6f |
 | [ ] | Kocimiętka i drabina jak w oryginale | d0b512f |
 | [ ] | Noszenie i rzucanie beczek; beczka obraca się nad głową i kręci w locie | db08b6c, ce0b6b0 |
