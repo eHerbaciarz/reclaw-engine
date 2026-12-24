@@ -36,6 +36,7 @@
 #include "Components/AreaDamageComponent.h"
 #include "Components/GlitterComponent.h"
 #include "Components/BouncingGoodieComponent.h"
+#include "Components/StackedCrateComponent.h"
 #include "Components/CheckpointComponent.h"
 #include "Components/EnemyAI/EnemyAIComponent.h"
 #include "Components/EnemyAI/EnemyAIStateComponent.h"
@@ -104,6 +105,7 @@ ActorFactory::ActorFactory()
     _componentFactory.Register<ExplodeableComponent>(ExplodeableComponent::GetIdFromName(ExplodeableComponent::g_Name));
     _componentFactory.Register<AreaDamageComponent>(AreaDamageComponent::GetIdFromName(AreaDamageComponent::g_Name));
     _componentFactory.Register<BouncingGoodieComponent>(BouncingGoodieComponent::GetIdFromName(BouncingGoodieComponent::g_Name));
+    _componentFactory.Register<StackedCrateComponent>(StackedCrateComponent::GetIdFromName(StackedCrateComponent::g_Name));
     _componentFactory.Register<GlitterComponent>(GlitterComponent::GetIdFromName(GlitterComponent::g_Name));
     _componentFactory.Register<CheckpointComponent>(CheckpointComponent::GetIdFromName(CheckpointComponent::g_Name));
     _componentFactory.Register<EnemyAIComponent>(EnemyAIComponent::GetIdFromName(EnemyAIComponent::g_Name));

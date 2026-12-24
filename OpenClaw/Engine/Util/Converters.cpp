@@ -106,14 +106,15 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
                 if (items[crateIdx] == PickupType_Default) { loot.push_back(PickupType_Default); }
                 AddWwdLoot(loot, items[crateIdx]);
 
-                int positionOffset = -(crateIdx * 60);
+                int positionOffset = -(crateIdx * 40);
 
                 std::string crateImageSet = "/LEVEL" + ToStr(levelNumber) + "/IMAGES/CRATES/*";
                 root->LinkEndChild(ActorTemplates::CreateXmlData_CrateActor(
                     crateImageSet,
                     Point(wwdObject->x, wwdObject->y + positionOffset),
                     loot,
-                    5, wwdObject->z + crateIdx, true));
+                    5, wwdObject->z + crateIdx,
+                    wwdObject->id, crateIdx, wwdObject->y));
             }
         }
         else if (levelNumber == 3 && sound == "LEVEL_AMBIENT_ANVIL")

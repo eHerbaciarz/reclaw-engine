@@ -168,6 +168,7 @@ bool Actor::IsPausableWhenFar()
             "TriggerComponent", "SoundTriggerComponent", "CollisionComponent", "PickupComponent",
             "TreasurePickupComponent", "LifePickupComponent", "HealthPickupComponent", "AmmoPickupComponent",
             "PowerupPickupComponent", "CheckpointComponent", "GlitterComponent", "LootComponent", "BouncingGoodieComponent",
+            "StackedCrateComponent",
             "DestroyableComponent", "ConcreteComponent",
             "HealthComponent", "SingleAnimationComponent",   // statues, barrels, one-shot effects
         };
