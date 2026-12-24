@@ -21,12 +21,16 @@ public:
 
     virtual bool VOnApply(Actor* pActorWhoPickedThis);
 
+    // Everybody but Claw loses this much instead (0: the same)
+    void SetEnemyDamage(int32 damage) { m_EnemyDamage = damage; }
+
 protected:
     virtual bool VDelegateInit(TiXmlElement* data);
     virtual void VCreateInheritedXmlElements(TiXmlElement* pBaseElement);
 
 private:
     int32 m_Damage;
+    int32 m_EnemyDamage = 0;
     int32 m_Duration;
     Direction m_HitDirection;
     DamageType m_DamageType;

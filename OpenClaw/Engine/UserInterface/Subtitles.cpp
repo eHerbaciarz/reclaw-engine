@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "../GameApp/BaseGameApp.h"
+#include "../GameApp/BaseGameLogic.h"
 #include "../Platform/Platform.h"
 #include "../Resource/ResourceMgr.h"
 #include "../Resource/ResourceCache.h"
@@ -32,6 +33,19 @@ namespace
     // Free text (cheat message)
     std::string g_Text;
     uint32_t g_TextUntil = 0;
+
+    // The line at the top of the level (ShowGameMessage)
+    const uint32_t kGameMessageMs = 5000;       // CLAW.EXE 0x427271
+    std::string g_Message;
+    uint32_t g_MessageShownMs = 0, g_MessageTick = 0;
+    SDL_Texture* g_pMessageTexture = nullptr;
+    int g_MessageW = 0;
+
+    struct MessageLetter { uint16_t code; uint8_t advance; uint16_t rows[14]; };
+    const MessageLetter kMessageFont[] = {
+#include "MessageFont.inc"
+    };
+    const int kMessageRows = 14;
 
     // Running SRT track
     std::vector<Cue> g_Track;
@@ -212,6 +226,78 @@ namespace
         return g_TrackCache.emplace(name, cues).first->second;
     }
 
+    std::vector<const MessageLetter*> MessageLetters(const std::string& s)
+    {
+        std::vector<const MessageLetter*> out;
+        for (size_t i = 0; i < s.size();)
+        {
+            // (UTF-8; the font has nothing past two bytes)
+            const unsigned char c = (unsigned char)s[i];
+            uint32_t code = c;
+            size_t n = c < 0x80 ? 1 : (c >> 5) == 6 ? 2 : (c >> 4) == 14 ? 3 : 4;
+            if (n == 2 && i + 1 < s.size()) code = ((c & 0x1Fu) << 6) | ((unsigned char)s[i + 1] & 0x3Fu);
+            else if (n > 1) code = '?';
+            i += n;
+            for (const MessageLetter& l : kMessageFont)
+            {
+                if (l.code == code) { out.push_back(&l); break; }
+            }
+        }
+        return out;
+    }
+
+    void DropMessage()
+    {
+        if (g_pMessageTexture) SDL_DestroyTexture(g_pMessageTexture);
+        g_pMessageTexture = nullptr;
+    }
+
+    // r: at scale 1, the whole target as the viewport
+    void RenderGameMessage(SDL_Renderer* r, int w, int h)
+    {
+        if (g_Message.empty()) return;
+        const uint32_t now = SDL_GetTicks();
+        const uint32_t passed = std::min<uint32_t>(now - g_MessageTick, 100);
+        g_MessageTick = now;
+        // (paused, the circle at a death: neither shown nor counted)
+        if (!g_pApp || !g_pApp->GetGameLogic() || !g_pApp->GetGameLogic()->IsRunning()) return;
+        g_MessageShownMs += passed;
+        if (g_MessageShownMs >= kGameMessageMs)
+        {
+            g_Message.clear();
+            DropMessage();
+            return;
+        }
+        if (!g_pMessageTexture)
+        {
+            const std::vector<const MessageLetter*> letters = MessageLetters(g_Message);
+            g_MessageW = 16;
+            for (const MessageLetter* l : letters) g_MessageW += l->advance;
+            SDL_Surface* s = SDL_CreateRGBSurfaceWithFormat(0, g_MessageW, kMessageRows, 32, SDL_PIXELFORMAT_ARGB8888);
+            if (!s) { g_Message.clear(); return; }
+            SDL_FillRect(s, NULL, 0x00FFFFFFu);
+            int x0 = 0;
+            for (const MessageLetter* l : letters)
+            {
+                for (int y = 0; y < kMessageRows; ++y)
+                    for (int x = 0; x < 16; ++x)
+                        if ((l->rows[y] & (0x8000 >> x)) && x0 + x < g_MessageW)
+                            ((uint32_t*)((uint8_t*)s->pixels + y * s->pitch))[x0 + x] = 0xFFFFFFFFu;
+                x0 += l->advance;
+            }
+            g_pMessageTexture = SDL_CreateTextureFromSurface(r, s);
+            SDL_FreeSurface(s);
+            if (!g_pMessageTexture) { g_Message.clear(); return; }
+            SDL_SetTextureBlendMode(g_pMessageTexture, SDL_BLENDMODE_BLEND);
+            SDL_SetTextureScaleMode(g_pMessageTexture, SDL_ScaleModeNearest);
+        }
+        // In the middle, the capitals 112 of 480 lines from the top
+        const double k = h / 480.0;
+        const int tw = (int)(g_MessageW * k + 0.5), th = (int)(kMessageRows * k + 0.5);
+        const SDL_Rect dst = { (int)((w - (g_MessageW - 16) * k) / 2), (int)(110 * k + 0.5), tw, th };
+        SDL_RenderCopy(r, g_pMessageTexture, NULL, &dst);
+    }
+
     std::string CurrentText()
     {
         uint32_t now = SDL_GetTicks();
@@ -354,6 +440,14 @@ namespace Subtitles
         g_TextUntil = SDL_GetTicks() + ms;
     }
 
+    void ShowGameMessage(const std::string& text)
+    {
+        DropMessage();
+        g_Message = text;
+        g_MessageShownMs = 0;
+        g_MessageTick = SDL_GetTicks();
+    }
+
     bool StartTrack(const std::string& name)
     {
         if (!IsEnabled()) return false;
@@ -371,6 +465,13 @@ namespace Subtitles
         g_Track.clear();
     }
 
+    void SeekTrack(uint32_t ms)
+    {
+        if (g_Track.empty()) return;
+        g_TrackStart = SDL_GetTicks() - ms;
+        g_TrackRunning = true;
+    }
+
     void OnSoundPlayed(const std::string& soundPath)
     {
         if (!IsEnabled() || soundPath.empty()) return;
@@ -385,7 +486,7 @@ namespace Subtitles
     {
         if (!r) return;
         std::string text = CurrentText();
-        if (text.empty()) return;
+        if (text.empty() && g_Message.empty()) return;
 
         // Draw in target pixels, whatever scale / viewport the game set.
         float sx = 1.0f, sy = 1.0f;
@@ -399,7 +500,8 @@ namespace Subtitles
         if (SDL_Texture* target = SDL_GetRenderTarget(r)) SDL_QueryTexture(target, NULL, NULL, &w, &h);
         else SDL_GetRendererOutputSize(r, &w, &h);
 
-        if (w > 0 && h > 0 && EnsureFont(std::max(10, h / 20)))
+        if (w > 0 && h > 0) RenderGameMessage(r, w, h);
+        if (!text.empty() && w > 0 && h > 0 && EnsureFont(std::max(10, h / 20)))
         {
             if (SDL_Texture* tex = TextTexture(r, text, w * 9 / 10))
             {
@@ -418,5 +520,6 @@ namespace Subtitles
         g_pTexture = nullptr;
         g_pTextureRenderer = nullptr;
         g_DrawnText.clear();
+        DropMessage();
     }
 }

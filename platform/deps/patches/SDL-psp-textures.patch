@@ -1,0 +1,76 @@
+diff --git a/src/render/psp/SDL_render_psp.c b/src/render/psp/SDL_render_psp.c
+index 2b85309..9809a09 100644
+--- a/src/render/psp/SDL_render_psp.c
++++ b/src/render/psp/SDL_render_psp.c
+@@ -60,6 +60,7 @@ typedef struct PSP_TextureData
+     unsigned int height;        /**< Image height. */
+     unsigned int textureWidth;  /**< Texture width (power of two). */
+     unsigned int textureHeight; /**< Texture height (power of two). */
++    unsigned int bufferWidth;   /**< Texels per row in memory (ReClaw: not a power of two). */
+     unsigned int bits;          /**< Image bits per pixel. */
+     unsigned int format;        /**< Image format - one of ::pgePixelFormat. */
+     unsigned int pitch;
+@@ -285,7 +286,7 @@ static int TextureSwizzle(PSP_TextureData *psp_texture, void *dst)
+         return 1;
+     }
+ 
+-    bytewidth = psp_texture->textureWidth * (psp_texture->bits >> 3);
++    bytewidth = psp_texture->bufferWidth * (psp_texture->bits >> 3);
+     height = psp_texture->size / bytewidth;
+ 
+     rowblocks = (bytewidth >> 4);
+@@ -343,7 +344,7 @@ static int TextureUnswizzle(PSP_TextureData *psp_texture, void *dst)
+         return 1;
+     }
+ 
+-    bytewidth = psp_texture->textureWidth * (psp_texture->bits >> 3);
++    bytewidth = psp_texture->bufferWidth * (psp_texture->bits >> 3);
+     height = psp_texture->size / bytewidth;
+ 
+     widthblocks = bytewidth / 16;
+@@ -470,7 +471,7 @@ static int TextureBindAsTarget(PSP_RenderData *data, PSP_TextureData *psp_textur
+         }
+     }
+     LRUTargetBringFront(data, psp_texture);
+-    sceGuDrawBufferList(psp_texture->format, vrelptr(psp_texture->data), psp_texture->textureWidth);
++    sceGuDrawBufferList(psp_texture->format, vrelptr(psp_texture->data), psp_texture->bufferWidth);
+ 
+     // Stencil alpha dst hack
+     dstFormat = psp_texture->format;
+@@ -523,8 +524,19 @@ static int PSP_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+         return -1;
+     }
+ 
+-    psp_texture->pitch = psp_texture->textureWidth * SDL_BYTESPERPIXEL(texture->format);
+-    psp_texture->size = psp_texture->textureHeight * psp_texture->pitch;
++    if (texture->access & SDL_TEXTUREACCESS_TARGET) {
++        psp_texture->bufferWidth = psp_texture->textureWidth;
++        psp_texture->pitch = psp_texture->bufferWidth * SDL_BYTESPERPIXEL(texture->format);
++        psp_texture->size = psp_texture->textureHeight * psp_texture->pitch;
++    } else {
++        /* ReClaw: the GE wants powers of two for the texture's size only, not
++         * for its memory: rows of whole 16-byte blocks, whole blocks of 8 rows
++         * (swizzling). A 130x130 picture takes 36 KB instead of 128 KB. */
++        const unsigned int bpp = SDL_BYTESPERPIXEL(texture->format);
++        psp_texture->pitch = (texture->w * bpp + 15) & ~15u;
++        psp_texture->bufferWidth = psp_texture->pitch / bpp;
++        psp_texture->size = ((texture->h + 7) & ~7u) * psp_texture->pitch;
++    }
+     if (texture->access & SDL_TEXTUREACCESS_TARGET) {
+         if (TextureSpillTargetsForSpace(renderer->driverdata, psp_texture->size) < 0) {
+             SDL_free(psp_texture);
+@@ -562,11 +574,12 @@ static void TextureActivate(SDL_Texture *texture)
+         TextureSwizzle(psp_texture, NULL);
+     }
+ 
+-    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
++    /* ReClaw: smooth sampling must not take the tile's opposite edge */
++    sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+     sceGuTexMode(psp_texture->format, 0, 0, psp_texture->swizzled);
+     sceGuTexFilter(scaleMode, scaleMode); /* GU_NEAREST good for tile-map */
+     /* GU_LINEAR good for scaling */
+-    sceGuTexImage(0, psp_texture->textureWidth, psp_texture->textureHeight, psp_texture->textureWidth, psp_texture->data);
++    sceGuTexImage(0, psp_texture->textureWidth, psp_texture->textureHeight, psp_texture->bufferWidth, psp_texture->data);
+ }
+ 
+ static int PSP_LockTexture(SDL_Renderer *renderer, SDL_Texture *texture,

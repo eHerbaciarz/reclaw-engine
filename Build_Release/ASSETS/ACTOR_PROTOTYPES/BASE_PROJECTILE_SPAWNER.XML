@@ -31,6 +31,11 @@
         <ProjectilePrototype>NONE</ProjectilePrototype>
         <ProjectileDirection>NONE</ProjectileDirection>
         <ProjectileSpawnOffset x="0" y="0" />
+        <!-- as in CLAW.EXE: shoots at once, then rests this long (-1: Min / MaxSpawnDelay before each shot) -->
+        <RestAfterShot>-1</RestAfterShot>
+        <RearmDelay>0</RearmDelay>
+        <ProjectileSpeedPx x="0" y="0" />
+        <FireTimeScale>1.0</FireTimeScale>
     </ProjectileSpawnerComponent>
 	<PhysicsComponent>
         <BodyType>Static</BodyType>

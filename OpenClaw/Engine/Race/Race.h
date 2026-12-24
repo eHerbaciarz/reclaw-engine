@@ -1,19 +1,19 @@
 #pragma once
 
-// Race mode (main menu > Multiplayer): two Captains race through a level,
-// the first one to reach its end wins.
+// Local multiplayer and network race modes.
 //
 //   Split screen - both players on one console, the screen split into a left
 //                  (player 1, first controller) and right half (player 2,
 //                  second controller). Both Captains live in the same world:
 //                  treasure, crates and enemies are shared. They cannot hurt
 //                  each other.
+//   Battle       - both Claws fight on one level, with two extra lives each.
 //   Network      - two consoles (or emulators) on the same Wi-Fi / LAN. Each
 //                  runs its own copy of the level; the other player is shown
 //                  as a see-through "ghost" Captain.
 //
-// Lives are unlimited, a dead Captain comes back at his own last checkpoint,
-// save states are off and the level is not saved.
+// Split-screen and network races use unlimited lives and separate checkpoints.
+// Battle starts with two extra lives. Save states are off and the level is not saved.
 
 #include <cstdint>
 #include <string>
@@ -31,6 +31,8 @@ namespace Race
     {
         None,
         SplitScreen,
+        Duel,
+        Battle,
         Network,
     };
 
@@ -48,6 +50,8 @@ namespace Race
 
     bool IsActive();
     bool IsSplit();
+    bool IsDuel();
+    bool IsBattle();
     bool IsNetwork();
     const Setup& GetSetup();
 
@@ -55,6 +59,13 @@ namespace Race
     void OnLevelLoaded(BaseGameLogic* pLogic);
     // Every game logic step (countdown, network, timers).
     void Update(BaseGameLogic* pLogic, uint32_t msDiff);
+
+    // Called by Claw's pistol animation at the firing frame in the duel.
+    // The duel simulates these shots so the moving aperture can block them.
+    void OnPlayerFired(uint32_t actorId, const Point& position, bool left);
+
+    // Called after a battle player loses their final life.
+    bool OnBattlePlayerDied(uint32_t actorId, int remainingLives);
 
     // Captains taking part (actor GUIDs; 0 when absent). Index 0 = player 1.
     uint32_t GetPlayerActor(int index);

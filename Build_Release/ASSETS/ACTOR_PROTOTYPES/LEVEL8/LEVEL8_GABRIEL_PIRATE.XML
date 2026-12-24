@@ -19,6 +19,12 @@
             <Restitution>-1.#QNAN0</Restitution>
         </ChaseEnemySensorFixture>
     </PatrolEnemyAIStateComponent>
+    <!-- CLAW.EXE 0x4851d0: Gabriel's pirates see Claw from anywhere -->
+    <RauxMovesAIStateComponent>
+        <Zone0Range>10000</Zone0Range>
+        <Zone1Range>5000</Zone1Range>
+        <Zone1LevelRange>5000</Zone1LevelRange>
+    </RauxMovesAIStateComponent>
     <FallAIStateComponent>
         <StatePriority>100</StatePriority>
         <FallAnimation>home</FallAnimation>

@@ -224,6 +224,7 @@ struct CrumblingPegDef
     {
         crumbleDelay = 0;
         crumbleFrameIdx = 0;
+        noRespawn = false;
     }
 
     TiXmlElement* ToXml()
@@ -249,10 +250,12 @@ struct CrumblingPegDef
         cond_assert(strict, ParseValueFromXmlElem(&crumbleDelay, pElem->FirstChildElement("CrumbleDelay")));
         cond_assert(strict, ParseValueFromXmlElem(&crumbleFrameIdx, pElem->FirstChildElement("CrumbleFrameIdx")));
         cond_assert(strict, ParseValueFromXmlElem(&crumbleSound, pElem->FirstChildElement("CrumbleSound")));
+        ParseValueFromXmlElem(&noRespawn, pElem->FirstChildElement("NoRespawn"));   // (optional)
     }
 
     int crumbleDelay;
     int crumbleFrameIdx;
+    bool noRespawn;             // CrumblingPegNoRespawn: gone for good, also after Claw dies
     std::string crumbleSound;
 };
 
@@ -352,6 +355,12 @@ struct ProjectileSpawnerDef
         projectileDirection = StringToEnum_Direction(directionStr);
 
         cond_assert(strict, ParseValueFromXmlElem(&projectileSpawnOffset, pElem->FirstChildElement("ProjectileSpawnOffset"), "x", "y"));
+
+        // (optional)
+        ParseValueFromXmlElem(&restAfterShot, pElem->FirstChildElement("RestAfterShot"));
+        ParseValueFromXmlElem(&rearmDelay, pElem->FirstChildElement("RearmDelay"));
+        ParseValueFromXmlElem(&projectileSpeed, pElem->FirstChildElement("ProjectileSpeedPx"), "x", "y");
+        ParseValueFromXmlElem(&fireTimeScale, pElem->FirstChildElement("FireTimeScale"));
     }
 
     std::string idleAnim;
@@ -367,6 +376,12 @@ struct ProjectileSpawnerDef
     ActorPrototype projectileProto;
     Direction projectileDirection;
     Point projectileSpawnOffset;
+    // As CLAW.EXE's: shoots at once, then waits this long after the shot's animation (-1: the
+    // Min / MaxSpawnDelay before each shot)
+    int restAfterShot = -1;
+    int rearmDelay = 0;             // before the first shot at a Claw who has just come
+    Point projectileSpeed;          // px/s (0, 0: the projectile's own)
+    double fireTimeScale = 1.0;
 };
 
 struct LocalAmbientSoundDef

@@ -361,7 +361,10 @@ public:
     SDL_Rect GetMenuItemRect();
 
     // Volume-slider support (SOUND_KNOB / MUSIC_KNOB).
-    bool IsSlider() const { return m_Type == MenuItemType_Slider; }
+    bool IsSlider() const { return m_Type == MenuItemType_Slider || IsTouchOpacity(); }
+    // Options > Graphics: visibility of the on-screen controls (Android) - a
+    // button like the others (a row of the page) with a slider beside its text.
+    bool IsTouchOpacity() const { return m_Name == "TOUCH_OPACITY_BUTTON"; }
     // Clickable/draggable track area (wider than the knob sprite itself).
     SDL_Rect GetSliderTrackRect();
     // Map a pointer X (in menu-space) to a 0-100 volume and fire an absolute
@@ -381,6 +384,8 @@ public:
     void SetLayoutY(double y) { GetLayoutY(); m_DefaultPosition.y = y; m_Position.y = y; }
 
 private:
+    void RenderItem(uint32 msDiff);
+    void RenderTouchOpacity();
     bool m_bAutoLayout = true;
     bool m_bXmlYKept = false;
     double m_XmlLayoutY = 0;
@@ -413,8 +418,11 @@ private:
     shared_ptr<Image> GetReclawImage(MenuItemState state);
     bool GetReclawRect(shared_ptr<Image>& pImage, SDL_Rect& rect);
     int ReclawTrackX();
+    // Credits (1) and controls (2): the whole screen in the chosen font
+    int m_FontScreen = 0, m_FontScreenMade = -1;   // (made: MenuFont::Current())
+    shared_ptr<Image> m_FontScreenImage;
 public:
-    void DropReclawImages() { m_ReclawImages.clear(); }
+    void DropReclawImages() { m_ReclawImages.clear(); m_FontScreenImage.reset(); m_FontScreenMade = -1; }
 private:
     //MenuItemImageContainerList m_MenuItemImageContainerList;
     SDL_Renderer* m_pRenderer;

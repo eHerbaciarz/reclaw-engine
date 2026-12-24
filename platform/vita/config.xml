@@ -1,6 +1,6 @@
 <Configuration>
   <Display>
-    <!-- PS Vita: 960x544 screen; the game renders 854x480 and is scaled up -->
+    <!-- PS Vita: 960x544 screen, drawn at its size; 480 rows of the level at the normal view -->
     <Size width="960" height="544" />
     <Scale>1</Scale>
     <UseVerticalSync>true</UseVerticalSync>
@@ -64,8 +64,8 @@
     <ShowFps>false</ShowFps>
     <ShowPosition>false</ShowPosition>
     <GameLogicFps>60</GameLogicFps>
-    <!-- box2d (default), tiles (new tile physics) tiles2 (+ stage 2c), tiles3 (+ 2d: crates, kegs, projectiles), tiles4 (+ 2e: Claw, platforms, ladders) or tiles5 (+ 2f: no Box2D solver), all experimental - docs/FIZYKA_KAFELKI.md -->
-    <PhysicsEngine>box2d</PhysicsEngine>
+    <!-- tiles5 (default): the tile physics, without Box2D; box2d-old: the physics before it, for comparing (plain "box2d" from older files counts as the default) - docs/FIZYKA_KAFELKI.md -->
+    <PhysicsEngine>tiles5</PhysicsEngine>
     <!-- 1: keys / pad buttons pressed in levels saved for the tester (save/rec_*.txt, [rec] lines in the log) -->
     <RecordInput>0</RecordInput>
   </GlobalOptions>

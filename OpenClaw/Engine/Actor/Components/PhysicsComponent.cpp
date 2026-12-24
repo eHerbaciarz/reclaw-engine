@@ -9,6 +9,7 @@
 
 #include "PositionComponent.h"
 #include "ControllableComponent.h"
+#include "PickupComponents/PickupComponent.h"
 #include "ControllerComponents/PowerupComponent.h"
 
 #include "../../Events/EventMgr.h"
@@ -229,6 +230,26 @@ void PhysicsComponent::VPostInit()
                 if (fixture.size.IsZero())
                 {
                     fixture.size = Point(pImage->GetWidth(), pImage->GetHeight());
+                }
+            }
+
+            // Things to pick up are taken from as far as in CLAW.EXE. Claw's box there reaches 49 px up and 48 down
+            // from where he stands in ReClaw, 22 px before and 15 behind him (0x4183ad); his body here is 40 and 55, 20.
+            // Treasure (0x471a23), warps, power-ups and lives (0x472122, 0x472541) are their picture and 6 px left
+            // and right, 10 px up, 2 px down; health, ammo, magic and the piece of the map their picture alone.
+            const bool wide = m_pOwner->GetComponent<TreasurePickupComponent>(TreasurePickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<TeleportPickupComponent>(TeleportPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<PowerupPickupComponent>(PowerupPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<LifePickupComponent>(LifePickupComponent::g_Name).lock();
+            if (wide || m_pOwner->GetComponent<HealthPickupComponent>(HealthPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<AmmoPickupComponent>(AmmoPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<EndLevelPickupComponent>(EndLevelPickupComponent::g_Name).lock())
+            {
+                for (ActorFixtureDef& fixture : m_ActorBodyDef.fixtureList)
+                {
+                    if (fixture.fixtureType != FixtureType_Trigger) continue;
+                    fixture.size = Point(pImage->GetWidth() + (wide ? 9 : -3), pImage->GetHeight() + (wide ? 13 : 1));
+                    fixture.offset = Point(0, wide ? 3.5 : 7.5);
                 }
             }
 
@@ -717,6 +738,14 @@ set_velocity:
             }
         }
 
+        // Release before the original jump curve checks the rope state.
+        // Otherwise it cancels the new jump and clears the detach input.
+        if (original && !m_IgnoreJump && ySpeed < -DBL_EPSILON &&
+            m_pControllableComponent->VIsAttachedToRope())
+        {
+            m_pControllableComponent->VDetachFromRope();
+        }
+
         if (original && !m_bIsForcedUp)
         {
             // The jump of CLAW.EXE: a 45 px hop that grows while the button is
@@ -739,18 +768,20 @@ set_velocity:
                 // where he took off from: the height of the jump is counted
                 // from here (see below)
                 m_OrigJumpStartY = m_pOwner->GetPositionComponent()->GetY() + m_HeightInAir;
-                m_MaxJumpHeight = (int)(250 * m_OrigJumpRate) + 4;
+                // (+10: a ledge at the very top, see OrigJumpLedgeLift)
+                m_MaxJumpHeight = (int)(250 * m_OrigJumpRate) + 10;
                 if (g_pApp->GetGameCheats()->clawInfiniteJump) m_MaxJumpHeight = 100000;
             }
             if (m_OrigJump)
             {
                 // cheat "unlimited jump": he keeps rising while it is held
                 const bool unlimited = g_pApp->GetGameCheats()->clawInfiniteJump;
-                // (CLAW.EXE under Wine, 11.12: held 300 / 400 ms the jump tops out at
-                // 134 px - 231 ms of holding at 0.58 px per ms)
-                if (ySpeed < 0 && (unlimited || m_OrigJumpHoldMs < 231))
+                // (CLAW.EXE 0x41ca10, its code run in an emulator at 30-144 Hz: held for
+                // the whole 250 ms the jump always tops out at 145 px, 170 after the
+                // run build-up, 195 with catnip)
+                if (ySpeed < 0 && (unlimited || m_OrigJumpHoldMs < 250))
                 {
-                    m_OrigJumpHoldMs = std::min(231, m_OrigJumpHoldMs + (int)msDiff);
+                    m_OrigJumpHoldMs = std::min(250, m_OrigJumpHoldMs + (int)msDiff);
                     m_OrigJumpTarget = std::max(m_OrigJumpTarget, m_OrigJumpHoldMs * m_OrigJumpRate);
                     if (unlimited) m_OrigJumpTarget = std::max(m_OrigJumpTarget, (float)(m_OrigJumpStartY - m_pOwner->GetPositionComponent()->GetY()) + 60.0f);
                 }
@@ -766,17 +797,15 @@ set_velocity:
                                      risen - m_OrigJumpLastHeight < 0.05f;
                 m_OrigJumpLastHeight = risen;
                 m_OrigJumpFrames++;
-                // CLAW.EXE: at the top of the rise with his feet a little below the
-                // top of a floor he is passing (a leaf of Katherine's room: 11 px
-                // under it after 134 px) he goes on up onto it - measured under
-                // Wine: 145 px from the floor to the leaf, where the rise alone
-                // gives 134 everywhere else
+                // At the top of the rise with his feet level with a floor he is passing
+                // (a leaf of Katherine's room, 145 px up - the height of a full jump) he
+                // goes on just over it, so that Box2D lets him land on it.
                 if (left <= 0.5f && !blocked && !m_IsFalling && !m_IsClimbing && !m_OrigJumpLedge &&
                     !m_pControllableComponent->VIsAttachedToRope())
                 {
                     m_OrigJumpLedge = true;
                     const float lift = OrigJumpLedgeLift();
-                    if (lift > 0.0f) m_OrigJumpTarget += lift + 3.0f;   // (a little over: Box2D lands only from above)
+                    if (lift > 0.0f) m_OrigJumpTarget += lift + 1.0f;   // (a little over: Box2D lands only from above)
                 }
                 const float left2 = m_OrigJumpTarget - risen;
                         if (left2 <= 0.5f || blocked || m_IsFalling || m_IsClimbing ||
@@ -1225,12 +1254,12 @@ float PhysicsComponent::LadderTopY()
 }
 
 // From Claw's position (centre) down to the soles of his feet.
-// How far above Claw's feet a floor's top is, if it is no more than 16 px up
+// How far above Claw's feet a floor's top is, if it is no more than 1 px up
 // (a one-way floor he is rising through, or a ledge): rays down at his middle
-// and near his sides from 16 px above his feet.
+// and near his sides from 1 px above his feet.
 float PhysicsComponent::OrigJumpLedgeLift()
 {
-    const float kReach = 16.0f;
+    const float kReach = 1.0f;
     SDL_Rect box = m_pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
     if (box.w <= 0 || box.h <= 0) return 0.0f;
     const double feet = box.y + box.h;

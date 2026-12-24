@@ -100,6 +100,8 @@ b2Body::b2Body(const b2BodyDef* bd, b2World* world)
 	m_invI = 0.0f;
 
 	m_userData = bd->userData;
+	static unsigned int s_createdSeq = 0;
+	m_createdSeq = ++s_createdSeq;
 
 	m_fixtureList = NULL;
 	m_fixtureCount = 0;

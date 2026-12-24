@@ -267,7 +267,7 @@ void FallAIStateComponent::VUpdate(uint32 msDiff)
     // I need to constantly check if this unit is in air to be able to force
     // state transition as soon as it is in air
 
-    if (m_bAlreadyFell)
+    if (m_bAlreadyFell || IsArriving())
     {
         return;
     }
@@ -290,8 +290,16 @@ void FallAIStateComponent::VUpdate(uint32 msDiff)
     }
 }
 
+// Gabriel's pirate on his way to the deck: RauxMovesAIStateComponent moves him
+bool FallAIStateComponent::IsArriving()
+{
+    auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name));
+    return pMoves && pMoves->IsArriving();
+}
+
 bool FallAIStateComponent::VCanEnter()
 {
+    if (IsArriving()) return false;
     bool bInAir = fabs(m_pPhysicsComponent->GetVelocity().y) > DBL_EPSILON;
 
     return bInAir;
@@ -476,6 +484,11 @@ void PatrolEnemyAIStateComponent::VPostPostInit()
 
 void PatrolEnemyAIStateComponent::VUpdate(uint32 msDiff)
 {
+    if (m_PhaseStage == 0)
+    {
+        m_PhaseCooldownMs = std::max(0, m_PhaseCooldownMs - (int)msDiff);
+    }
+
     if (!m_IsActive)
     {
         return;
@@ -488,7 +501,6 @@ void PatrolEnemyAIStateComponent::VUpdate(uint32 msDiff)
             UpdatePhase(msDiff);
             return;
         }
-        m_PhaseCooldownMs = std::max(0, m_PhaseCooldownMs - (int)msDiff);
         // CLAW.EXE decides again each time an action ends; walking on and
         // on is checked every 2 s here.
         if (m_pWalkAction->isActive && (m_PhaseWalkMs += msDiff) >= 2000)
@@ -538,6 +550,18 @@ void PatrolEnemyAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPrev
     //CommenceIdleBehaviour();
     TryChaseEnemy();
     ChangeDirection(m_Direction);
+
+    if (m_bPhaseRequested)
+    {
+        m_bPhaseRequested = false;
+        TryStartPhase(true);
+    }
+}
+
+bool PatrolEnemyAIStateComponent::RequestPhase()
+{
+    m_bPhaseRequested = m_bPhaseShift && m_PhaseStage == 0 && m_PhaseCooldownMs <= 0 && !m_IsAlwaysIdle;
+    return m_bPhaseRequested;
 }
 
 void PatrolEnemyAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextState)
@@ -743,13 +767,13 @@ void PatrolEnemyAIStateComponent::ChangeDirection(Direction newDirection)
 // -10 every 5 ms), stays hidden 0-1.5 s, reappears at a random spot of its
 // patrol path (not where Claw stands), phases in (+10 every 5 ms) and does
 // not phase again for 1 s. While faded it cannot be hit.
-bool PatrolEnemyAIStateComponent::TryStartPhase()
+bool PatrolEnemyAIStateComponent::TryStartPhase(bool force)
 {
     if (!m_bPhaseShift || m_PhaseStage != 0 || m_PhaseCooldownMs > 0 || m_IsAlwaysIdle)
     {
         return false;
     }
-    if (rand() % 101 < 66)
+    if (!force && rand() % 101 < 66)
     {
         return false;
     }
@@ -1114,6 +1138,23 @@ bool BaseAttackAIStateComponent::VDelegateInit(TiXmlElement* pData)
 
     ParseValueFromXmlElem(&m_AttackDelay, pData->FirstChildElement("AttackDelay"));
     ParseValueFromXmlElem(&m_PickOneAttack, pData->FirstChildElement("PickOneAttack"));
+    ParseValueFromXmlElem(&m_LowWhenDucking, pData->FirstChildElement("LowWhenDucking"));
+
+    if (TiXmlElement* pElem = pData->FirstChildElement("AttackPause"))
+    {
+        m_Pause.enabled = true;
+        ParseValueFromXmlElem(&m_Pause.phase, pElem->FirstChildElement("Phase"));
+        ParseValueFromXmlElem(&m_Pause.otherAttackChance, pElem->FirstChildElement("OtherAttackChance"));
+        ParseValueFromXmlElem(&m_Pause.animation, pElem->FirstChildElement("Animation"));
+        ParseValueFromXmlElem(&m_Pause.minInterval, pElem->FirstChildElement("MinInterval"));
+        ParseValueFromXmlElem(&m_Pause.maxInterval, pElem->FirstChildElement("MaxInterval"));
+        ParseValueFromXmlElem(&m_Pause.chance, pElem->FirstChildElement("Chance"));
+        ParseValueFromXmlElem(&m_Pause.minMs, pElem->FirstChildElement("MinMs"));
+        ParseValueFromXmlElem(&m_Pause.maxMs, pElem->FirstChildElement("MaxMs"));
+        ParseValueFromXmlElem(&m_Pause.longChance, pElem->FirstChildElement("LongChance"));
+        ParseValueFromXmlElem(&m_Pause.longMinMs, pElem->FirstChildElement("LongMinMs"));
+        ParseValueFromXmlElem(&m_Pause.longMaxMs, pElem->FirstChildElement("LongMaxMs"));
+    }
 
     if (TiXmlElement* pElem = pData->FirstChildElement("AttackSpeech"))
     {
@@ -1158,13 +1199,71 @@ void BaseAttackAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPrevi
     m_IsActive = true;
 
     m_CurrentAttackActionIdx = 0;
+    AttackOrWait();
+}
+
+// The time to wait before the next blow, 0: none
+int BaseAttackAIStateComponent::RollAttackPause(bool afterBlow)
+{
+    if (!m_Pause.enabled)
+    {
+        return 0;
+    }
+
+    int pause = 0;
+    if (Util::GetRandomNumber(1, 100) <= m_Pause.chance)
+    {
+        const bool isLong = Util::GetRandomNumber(1, 100) <= m_Pause.longChance;
+        pause = isLong ? Util::GetRandomNumber(m_Pause.longMinMs, m_Pause.longMaxMs)
+                       : Util::GetRandomNumber(m_Pause.minMs, m_Pause.maxMs);
+    }
+    if (afterBlow)
+    {
+        const int interval = Util::GetRandomNumber(m_Pause.minInterval, m_Pause.maxInterval);
+        pause = std::max(pause, interval - m_pEnemyAIComponent->GetTimeSinceAttack());
+    }
+    return pause;
+}
+
+bool BaseAttackAIStateComponent::IsBeforeAttack() const
+{
+    auto pAnim = m_pAnimationComponent->GetCurrentAnimation();
+    return m_bWaiting || (pAnim && pAnim->IsAtFirstAnimFrame());
+}
+
+void BaseAttackAIStateComponent::AttackOrWait()
+{
+    m_bWaiting = m_Pause.enabled && m_pEnemyAIComponent->GetAttackPause() > 0;
+    if (m_bWaiting)
+    {
+        m_pAnimationComponent->SetAnimation(m_Pause.animation);
+        return;
+    }
+
+    m_pEnemyAIComponent->OnAttackStarted();
     VExecuteAttack();
     m_pAnimationComponent->SetDelay(m_AttackDelay);
+}
+
+void BaseAttackAIStateComponent::VUpdate(uint32 msDiff)
+{
+    if (!m_IsActive || !m_bWaiting || m_pEnemyAIComponent->GetAttackPause() > 0)
+    {
+        return;
+    }
+
+    m_pEnemyAIComponent->SetAttackPause(RollAttackPause(false));
+    m_pEnemyAIComponent->EnterBestState(true);
+    if (m_IsActive && m_bWaiting)
+    {
+        AttackOrWait();
+    }
 }
 
 void BaseAttackAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextState)
 {
     m_IsActive = false;
+    m_bWaiting = false;
     m_CurrentAttackActionIdx = 0;
 }
 
@@ -1198,6 +1297,12 @@ void BaseAttackAIStateComponent::VExecuteAttack()
         }
         m_CurrentAttackActionIdx = candidates.empty() ? 0 : candidates[Util::GetRandomNumber(0, (int)candidates.size() - 1)];
     }
+    if (m_LowWhenDucking && m_AttackActions.size() > 1)
+    {
+        StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+        auto pCtrl = pClaw ? MakeStrongPtr(pClaw->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)) : nullptr;
+        m_CurrentAttackActionIdx = pCtrl && pCtrl->IsDucking() ? 1 : 0;
+    }
     if (m_CurrentAttackActionIdx >= (int)m_AttackActions.size())
     {
         return;
@@ -1218,7 +1323,7 @@ void BaseAttackAIStateComponent::VExecuteAttack()
 
 void BaseAttackAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
 {
-    if (!m_IsActive)
+    if (!m_IsActive || m_bWaiting)
     {
         return;
     }
@@ -1227,11 +1332,21 @@ void BaseAttackAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
     if (m_CurrentAttackActionIdx > (m_AttackActions.size() - 1))
     {
         m_CurrentAttackActionIdx = 0;
+        m_pEnemyAIComponent->SetAttackPause(RollAttackPause(true));
+        if (m_Pause.phase)
+        {
+            auto pPatrol = MakeStrongPtr(m_pOwner->GetComponent<PatrolEnemyAIStateComponent>(PatrolEnemyAIStateComponent::g_Name));
+            m_bLeavingForPhase = pPatrol && pPatrol->RequestPhase();
+        }
+        if (m_Pause.otherAttackChance > 0 && Util::GetRandomNumber(1, 100) <= m_Pause.otherAttackChance)
+        {
+            m_bLeavingForPhase = true;
+        }
         m_pEnemyAIComponent->EnterBestState(true);
+        m_bLeavingForPhase = false;
         if (m_IsActive)
         {
-            VExecuteAttack();
-            m_pAnimationComponent->SetDelay(m_AttackDelay);
+            AttackOrWait();
         }
     }
     else
@@ -1245,7 +1360,7 @@ void BaseAttackAIStateComponent::VOnAnimationFrameChanged(
     AnimationFrame* pLastFrame,
     AnimationFrame* pNewFrame)
 {
-    if (!m_IsActive)
+    if (!m_IsActive || m_bWaiting)
     {
         return;
     }
@@ -1357,6 +1472,11 @@ Point BaseAttackAIStateComponent::FindClosestHostileActorOffset()
 
 bool BaseAttackAIStateComponent::VCanEnter()
 {
+    if (m_bLeavingForPhase)
+    {
+        return false;
+    }
+
     // Safety check: ensure we have valid attack actions and valid index
     if (m_AttackActions.empty() || m_CurrentAttackActionIdx >= m_AttackActions.size())
     {
@@ -2144,11 +2264,20 @@ void WolvingtonBossAIStateComponent::VOnBossFightStarted()
     // To refresh contact list after Claw's death
     g_pApp->GetGameLogic()->VGetGamePhysics()->VActivate(m_pOwner->GetGUID());
 
+    // CLAW.EXE's way of choosing his moves (RauxMovesAIStateComponent, Wolvington mode)
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(true);
+    }
     m_pEnemyAIComponent->EnterBestState(true);
 }
 
 void WolvingtonBossAIStateComponent::VOnBossFightEnded(bool isBossDead)
 {
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(false);
+    }
     if (isBossDead)
     {
         SoundInfo soundInfo(SOUND_GAME_AMULET_RISE);
@@ -2209,48 +2338,44 @@ void RollEnemyAIStateComponent::VPostPostInit()
 
 void RollEnemyAIStateComponent::VUpdate(uint32 msDiff)
 {
-    m_ReuseTimeLeft -= msDiff;
+    m_ReuseTimeLeft = std::max(0, m_ReuseTimeLeft - (int)msDiff);
 
     if (m_IsActive)
     {
-        if ((m_pPositionComponent->GetX() > m_pPatrolStateComponent->GetRightPatrolBorder() &&
-             m_pPhysics->VGetVelocity(m_pOwner->GetGUID()).x > DBL_EPSILON) ||
-            (m_pPositionComponent->GetX() < m_pPatrolStateComponent->GetLeftPatrolBorder() &&
-             m_pPhysics->VGetVelocity(m_pOwner->GetGUID()).x < -1.0 * DBL_EPSILON))
+        m_RollTimeLeft -= (int)msDiff;
+        const double x = m_pPositionComponent->GetX();
+        const bool there = m_RollTargetX > m_RollStartX ? x >= m_RollTargetX : x <= m_RollTargetX;
+        if (there || m_RollTimeLeft <= 0)
         {
-            Point zeroSpeed(0, 0);
-            m_pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), zeroSpeed);
+            m_pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
+            m_pEnemyAIComponent->EnterBestState(true);
         }
     }
 }
 
 bool RollEnemyAIStateComponent::VCanEnter()
 {
-    bool bCanEnter = (!m_ActorsInLosList.empty() && m_ReuseTimeLeft <= 0);
-    return bCanEnter;
+    return !m_ActorsInLosList.empty() && m_ReuseTimeLeft <= 0 && DetermineRollDistance() != 0.0;
 }
 
 void RollEnemyAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
 {
     m_IsActive = true;
 
-    assert(!m_ActorsInLosList.empty());
+    const double distance = DetermineRollDistance();
+    m_RollStartX = m_pPositionComponent->GetX();
+    m_RollTargetX = m_RollStartX + distance;
+    m_RollTimeLeft = (int)(fabs(distance) / (m_RollSpeed * 75.0) * 1000.0) + 100;
 
-   
-    Direction rollDirection = DetermineRollDirection();
-
-    Point speed(m_RollSpeed, 0);
-    if (rollDirection == Direction_Left)
+    bool forward = false;
+    if (StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor())
     {
-        speed.x *= -1.0;
-        m_pAnimationComponent->SetAnimation(m_BackwardRollAnimation);
+        const bool clawRight = pClaw->GetPositionComponent()->GetX() > m_RollStartX;
+        m_pRenderComponent->SetMirrored(clawRight);
+        forward = clawRight == (distance > 0);
     }
-    else
-    {
-        m_pAnimationComponent->SetAnimation(m_ForwardRollAnimation);
-    }
-
-    m_pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), speed);
+    m_pAnimationComponent->SetAnimation(forward ? m_ForwardRollAnimation : m_BackwardRollAnimation);
+    m_pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(distance < 0 ? -m_RollSpeed : m_RollSpeed, 0));
 }
 
 void RollEnemyAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextState)
@@ -2294,51 +2419,31 @@ bool RollEnemyAIStateComponent::VCanResistDamage(DamageType damageType, Point im
     return m_IsActive;
 }
 
-void RollEnemyAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
+void RollEnemyAIStateComponent::VOnHealthChanged(int32 oldHealth, int32 newHealth, DamageType damageType, Point impactPoint, int sourceActorId)
 {
-    if (!m_IsActive)
+    if (newHealth < oldHealth)
     {
-        return;
+        m_ReuseTimeLeft = 2000;     // CLAW.EXE 0x46c830: no roll for 2 s after a hit
     }
-
-    m_ReuseTimeLeft = 650;
-
-    m_pEnemyAIComponent->EnterBestState(true);
 }
 
-Direction RollEnemyAIStateComponent::DetermineRollDirection()
+// CLAW.EXE 0x46b7e0, 0x46bec0, 0x46c2d0: Claw within 200 px - away from him, farther - towards him,
+// 150 px at most, not past Claw nor out of his range. 0 when there is no room (he shoots then).
+double RollEnemyAIStateComponent::DetermineRollDistance()
 {
-    static const int BORDER_DISTANCE_THRESHOLD = 75;
-    Direction rollDirection = Direction_Right;
-
-    int leftPatrolBorder = m_pPatrolStateComponent->GetLeftPatrolBorder();
-    int rightPatrolBorder = m_pPatrolStateComponent->GetRightPatrolBorder();
-
-    // Determine to where to roll - if he is further from left patrol border, roll to that direction
-    // and vice versa
-
-    int leftDelta = abs((int)m_pPositionComponent->GetX() - leftPatrolBorder);
-    int rightDelta = abs((int)m_pPositionComponent->GetX() - rightPatrolBorder);
-
-    if (leftDelta < BORDER_DISTANCE_THRESHOLD)
+    StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+    if (!pClaw)
     {
-        rollDirection = Direction_Right;
+        return 0.0;
     }
-    else if (rightDelta < BORDER_DISTANCE_THRESHOLD)
-    {
-        rollDirection = Direction_Left;
-    }
-    else
-    {
-        if (Util::GetRandomNumber(0, 1) == 0)
-        {
-            rollDirection = Direction_Right;
-        }
-        else
-        {
-            rollDirection = Direction_Left;
-        }
-    }
-
-    return rollDirection;
+    const double x = m_pPositionComponent->GetX();
+    const double dx = pClaw->GetPositionComponent()->GetX() - x;
+    const double toward = dx < 0 ? -1.0 : 1.0;
+    const bool away = fabs(dx) < 200.0;
+    const double direction = away ? -toward : toward;
+    double distance = away ? 150.0 : std::min(150.0, fabs(dx) - 35.0);
+    const double room = direction > 0 ? m_pPatrolStateComponent->GetRightPatrolBorder() - x
+                                      : x - m_pPatrolStateComponent->GetLeftPatrolBorder();
+    distance = std::min(distance, room);
+    return distance < 10.0 ? 0.0 : direction * distance;
 }

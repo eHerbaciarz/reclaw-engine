@@ -84,6 +84,7 @@ void CrumblingPegAIComponent::OnContact(b2Body* pBody)
         MakeStrongPtr(m_pOwner->GetComponent<AnimationComponent>(AnimationComponent::g_Name));
     assert(pAnimationComponent && pAnimationComponent->GetCurrentAnimation());
     pAnimationComponent->ResumeAnimation();
+    m_bTouched = true;
 
     SoundInfo soundInfo(m_Properties.crumbleSound);
     IEventMgr::Get()->VTriggerEvent(IEventDataPtr(
@@ -95,6 +96,9 @@ void CrumblingPegAIComponent::ClawDiedDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<AnimationComponent> pAnimationComponent =
         MakeStrongPtr(m_pOwner->GetComponent<AnimationComponent>(AnimationComponent::g_Name));
+    if (!pAnimationComponent || !pAnimationComponent->GetCurrentAnimation()) return;   // (no pictures in this level)
+    if (m_Properties.noRespawn && m_bTouched) return;   // CLAW.EXE 0x4a1420
+    m_bTouched = false;
     pAnimationComponent->GetCurrentAnimation()->Reset();
     pAnimationComponent->GetCurrentAnimation()->Pause();
     pAnimationComponent->SetDelay(m_Properties.crumbleDelay);

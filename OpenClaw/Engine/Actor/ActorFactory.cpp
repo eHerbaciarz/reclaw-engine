@@ -18,6 +18,7 @@
 #include "Components/SoundComponent.h"
 #include "Components/RenderComponent.h"
 #include "Components/KinematicComponent.h"
+#include "../Lua/LuaLevel.h"
 #include "Components/AIComponents/TogglePegAIComponent.h"
 #include "Components/AIComponents/CrumblingPegAIComponent.h"
 #include "Components/TriggerComponents/TriggerComponent.h"
@@ -34,6 +35,8 @@
 #include "Components/ExplodeableComponent.h"
 #include "Components/AreaDamageComponent.h"
 #include "Components/GlitterComponent.h"
+#include "Components/BouncingGoodieComponent.h"
+#include "Components/StackedCrateComponent.h"
 #include "Components/CheckpointComponent.h"
 #include "Components/EnemyAI/EnemyAIComponent.h"
 #include "Components/EnemyAI/EnemyAIStateComponent.h"
@@ -81,6 +84,7 @@ ActorFactory::ActorFactory()
     _componentFactory.Register<KinematicComponent>(KinematicComponent::GetIdFromName(KinematicComponent::g_Name));
     _componentFactory.Register<TogglePegAIComponent>(TogglePegAIComponent::GetIdFromName(TogglePegAIComponent::g_Name));
     _componentFactory.Register<CrumblingPegAIComponent>(CrumblingPegAIComponent::GetIdFromName(CrumblingPegAIComponent::g_Name));
+    _componentFactory.Register<LuaLogicComponent>(LuaLogicComponent::GetIdFromName(LuaLogicComponent::g_Name));
     _componentFactory.Register<TriggerComponent>(TriggerComponent::GetIdFromName(TriggerComponent::g_Name));
     _componentFactory.Register<TreasurePickupComponent>(TreasurePickupComponent::GetIdFromName(TreasurePickupComponent::g_Name));
     _componentFactory.Register<LifePickupComponent>(LifePickupComponent::GetIdFromName(LifePickupComponent::g_Name));
@@ -100,6 +104,8 @@ ActorFactory::ActorFactory()
     _componentFactory.Register<DestroyableComponent>(DestroyableComponent::GetIdFromName(DestroyableComponent::g_Name));
     _componentFactory.Register<ExplodeableComponent>(ExplodeableComponent::GetIdFromName(ExplodeableComponent::g_Name));
     _componentFactory.Register<AreaDamageComponent>(AreaDamageComponent::GetIdFromName(AreaDamageComponent::g_Name));
+    _componentFactory.Register<BouncingGoodieComponent>(BouncingGoodieComponent::GetIdFromName(BouncingGoodieComponent::g_Name));
+    _componentFactory.Register<StackedCrateComponent>(StackedCrateComponent::GetIdFromName(StackedCrateComponent::g_Name));
     _componentFactory.Register<GlitterComponent>(GlitterComponent::GetIdFromName(GlitterComponent::g_Name));
     _componentFactory.Register<CheckpointComponent>(CheckpointComponent::GetIdFromName(CheckpointComponent::g_Name));
     _componentFactory.Register<EnemyAIComponent>(EnemyAIComponent::GetIdFromName(EnemyAIComponent::g_Name));
@@ -137,7 +143,6 @@ ActorFactory::ActorFactory()
     _componentFactory.Register<TigerGuardAIStateComponent>(TigerGuardAIStateComponent::GetIdFromName(TigerGuardAIStateComponent::g_Name));
     _componentFactory.Register<LeapAIStateComponent>(LeapAIStateComponent::GetIdFromName(LeapAIStateComponent::g_Name));
     _componentFactory.Register<StepAIStateComponent>(StepAIStateComponent::GetIdFromName(StepAIStateComponent::g_Name));
-    _componentFactory.Register<WolvingtonMovesAIStateComponent>(WolvingtonMovesAIStateComponent::GetIdFromName(WolvingtonMovesAIStateComponent::g_Name));
     _componentFactory.Register<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::GetIdFromName(RauxMovesAIStateComponent::g_Name));
     _componentFactory.Register<GabrielAIStateComponent>(GabrielAIStateComponent::GetIdFromName(GabrielAIStateComponent::g_Name));
     _componentFactory.Register<GabrielCannonButtonComponent>(GabrielCannonButtonComponent::GetIdFromName(GabrielCannonButtonComponent::g_Name));

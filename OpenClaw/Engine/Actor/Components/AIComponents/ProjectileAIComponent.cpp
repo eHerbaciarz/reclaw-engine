@@ -2,6 +2,7 @@
 #include "../../../Scene/SceneNodes.h"
 #include "../../../GameApp/BaseGameApp.h"
 #include "../../../GameApp/BaseGameLogic.h"
+#include "../../../Race/Race.h"
 #include "../../../GameApp/HapticFeedback.h"
 
 #include "../../../Graphics2D/Image.h"
@@ -195,6 +196,7 @@ void ProjectileAIComponent::OnCollidedWithSolidTile()
 
 void ProjectileAIComponent::OnCollidedWithActor(Actor* pActorWhoWasShot)
 {
+    if (Race::IsBattle() && m_SourceActorId == (int)pActorWhoWasShot->GetGUID()) return;
     shared_ptr<HealthComponent> pHealthComponent =
         MakeStrongPtr(pActorWhoWasShot->GetComponent<HealthComponent>(HealthComponent::g_Name));
     if (pHealthComponent)

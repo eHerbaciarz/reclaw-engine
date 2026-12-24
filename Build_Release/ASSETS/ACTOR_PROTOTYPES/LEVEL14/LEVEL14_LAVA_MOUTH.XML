@@ -13,19 +13,44 @@
 	<AnimationComponent>
 		<SpecialAnimation>
 			<Type>cycle</Type>
-			<FrameDuration>70</FrameDuration>
+			<FrameDuration>50</FrameDuration>
 			<HasPositionDelay>false</HasPositionDelay>
 		</SpecialAnimation>
 	</AnimationComponent>
 	<LavaHazardComponent>
 		<StartDelay>0</StartDelay>
-		<Pause>1000</Pause>
-		<ActiveFrameFrom>2</ActiveFrameFrom>
-		<ActiveFrameTo>20</ActiveFrameTo>
+		<Pause>0</Pause>
+		<ActiveFrameFrom>0</ActiveFrameFrom>
+		<ActiveFrameTo>21</ActiveFrameTo>
 		<HitboxInset x="8" y="6" />
 		<Damage>10</Damage>
-		<HitCooldown>1000</HitCooldown>
-		<Sound>/LEVEL14/SOUNDS/LAVAMOUTH1.WAV</Sound>
+		<HitCooldown>100</HitCooldown>
+		<Sound>/LEVEL14/SOUNDS/LAVAMOUTH2.WAV</Sound>
+		<EndSound>/LEVEL14/SOUNDS/LAVAMOUTH1.WAV</EndSound>
+		<EndSoundFrame>18</EndSoundFrame>
+		<!-- CLAW.EXE 0x459b00: over and over; the rectangles from 0x50fe48 -->
+		<HitRect left="0" top="0" right="0" bottom="0" />
+		<HitRect left="-14" top="-136" right="13" bottom="-128" />
+		<HitRect left="-14" top="-136" right="13" bottom="-121" />
+		<HitRect left="-14" top="-136" right="14" bottom="-114" />
+		<HitRect left="-14" top="-136" right="13" bottom="-106" />
+		<HitRect left="-14" top="-136" right="13" bottom="-102" />
+		<HitRect left="-14" top="-136" right="13" bottom="-97" />
+		<HitRect left="-14" top="-136" right="13" bottom="-91" />
+		<HitRect left="-14" top="-136" right="13" bottom="-84" />
+		<HitRect left="-14" top="-136" right="13" bottom="-76" />
+		<HitRect left="-14" top="-136" right="13" bottom="-70" />
+		<HitRect left="-14" top="-136" right="13" bottom="-65" />
+		<HitRect left="-14" top="-129" right="13" bottom="-57" />
+		<HitRect left="-14" top="-123" right="14" bottom="-54" />
+		<HitRect left="-14" top="-104" right="13" bottom="-34" />
+		<HitRect left="-14" top="-51" right="13" bottom="17" />
+		<HitRect left="-14" top="4" right="13" bottom="70" />
+		<HitRect left="-14" top="54" right="13" bottom="121" />
+		<HitRect left="-14" top="105" right="13" bottom="122" />
+		<HitRect left="0" top="0" right="0" bottom="0" />
+		<HitRect left="0" top="0" right="0" bottom="0" />
+		<HitRect left="0" top="0" right="0" bottom="0" />
 		<SoundVolume>50</SoundVolume>
 	</LavaHazardComponent>
 </Actor>

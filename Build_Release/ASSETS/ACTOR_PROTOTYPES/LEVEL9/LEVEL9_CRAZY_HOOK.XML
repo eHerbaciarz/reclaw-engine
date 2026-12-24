@@ -48,66 +48,46 @@
             <IdleSpeechSoundPlayChance>60</IdleSpeechSoundPlayChance>
         </IdleSpeech>
     </PatrolEnemyAIStateComponent>
-    <MeleeAttackAIStateComponent>
-        <StatePriority>20</StatePriority>
-        <AttackDelay>250</AttackDelay>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike1</Animation>
-                <AttackAnimFrameIdx>3</AttackAnimFrameIdx>
-                <AttackType>0</AttackType>
-                <AttackFxImageSet>NONE</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-30" y="0" />
-                <AttackAreaSize width="130" height="50" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIMeleeSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="180" height="50" />
-                    <Offset x="0" y="0" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>-1.#QNAN0</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-        <AttackSpeech>
-            <AttackSpeechSound>/LEVEL9/SOUNDS/CRAZYHOOK/00420021.WAV</AttackSpeechSound>
-            <AttackSpeechSound>/LEVEL9/SOUNDS/CRAZYHOOK/00420010.WAV</AttackSpeechSound>
-            <AttackSpeechSound>/LEVEL9/SOUNDS/CRAZYHOOK/00420009.WAV</AttackSpeechSound>
-            <AttackSpeechSoundPlayChance>100</AttackSpeechSoundPlayChance>
-        </AttackSpeech>
-    </MeleeAttackAIStateComponent>
-    <DuckMeleeAttackAIStateComponent>
-        <StatePriority>15</StatePriority>
-        <AttackDelay>250</AttackDelay>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike2</Animation>
-                <AttackAnimFrameIdx>2</AttackAnimFrameIdx>
-                <AttackType>0</AttackType>
-                <AttackFxImageSet>NONE</AttackFxImageSet>
-                <AttackSpawnPositionOffset x="-30" y="25" />
-                <AttackAreaSize width="130" height="50" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIDuckMeleeSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="165" height="25" />
-                    <Offset x="0" y="20" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0.000000</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-    </DuckMeleeAttackAIStateComponent>
+    <!-- CLAW.EXE 0x4368d0: a blow every second - the hook (STRIKE1) from 100-200 px, the dagger (STRIKE2) nearer
+         (Replaces the MeleeAttack / DuckMeleeAttack states.) -->
+    <RauxMovesAIStateComponent>
+        <StatePriority>25</StatePriority>
+        <Enabled>true</Enabled>
+        <HomeMode>Hook</HomeMode>
+        <NearRange>100</NearRange>
+        <MidRange>100</MidRange>
+        <FarRange>200</FarRange>
+        <Zone0Range>500</Zone0Range>
+        <LevelRange>40</LevelRange>
+        <Zone1LevelRange>40</Zone1LevelRange>
+        <ZoneRangePad>100</ZoneRangePad>
+        <AdvanceSpeed>60</AdvanceSpeed>
+        <FastAdvanceSpeed>120</FastAdvanceSpeed>
+        <StepSpeed>150</StepSpeed>
+        <PacingSpeed>120</PacingSpeed>
+        <PacingAnimation>fastadvance</PacingAnimation>
+        <AdvanceAnimation>advance</AdvanceAnimation>
+        <FastAdvanceAnimation>fastadvance</FastAdvanceAnimation>
+        <StrikeChance>99</StrikeChance>
+        <PauseAnimation>idle1</PauseAnimation>
+        <StrikeAnimation>strike1</StrikeAnimation>
+        <StrikeFrame>3</StrikeFrame>
+        <CloseStrikeAnimation>strike2</CloseStrikeAnimation>
+        <CloseStrikeFrame>1</CloseStrikeFrame>
+        <IdleAnimation>idle1</IdleAnimation>
+        <AttackOffset x="-42.5" y="-10" />
+        <AttackSize width="49" height="72" />
+        <CloseAttackOffset x="-55" y="22" />
+        <CloseAttackSize width="50" height="24" />
+        <Damage>10</Damage>
+        <StrikeSpeechChance>70</StrikeSpeechChance>
+        <StrikeSpeechSound>/LEVEL9/SOUNDS/CRAZYHOOK/00420021.WAV</StrikeSpeechSound>
+        <StrikeSpeechSound>/LEVEL9/SOUNDS/CRAZYHOOK/00420010.WAV</StrikeSpeechSound>
+        <StrikeSpeechSound>/LEVEL9/SOUNDS/CRAZYHOOK/00420009.WAV</StrikeSpeechSound>
+        <EdgeSpeechSound>/LEVEL9/SOUNDS/CRAZYHOOK/00420002.WAV</EdgeSpeechSound>
+        <EdgeSpeechSound>/LEVEL9/SOUNDS/CRAZYHOOK/00420003.WAV</EdgeSpeechSound>
+        <EdgeSpeechSound>/LEVEL9/SOUNDS/CRAZYHOOK/00420004.WAV</EdgeSpeechSound>
+    </RauxMovesAIStateComponent>
     <ParryEnemyAIStateComponent>
         <StatePriority>0</StatePriority>
         <ParryChances>

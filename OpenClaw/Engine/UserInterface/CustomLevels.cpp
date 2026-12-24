@@ -16,6 +16,8 @@
 #include <cstdio>
 #include <cstring>
 #include <dirent.h>
+#include <fstream>
+#include <iterator>
 #include <sys/stat.h>
 
 #include <libwap.h>
@@ -308,6 +310,22 @@ namespace CustomLevels
         return out;
     }
 
+    bool IsReadable(const std::string& path)
+    {
+        std::ifstream file(path, std::ios::binary);
+        std::vector<char> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        if (data.empty()) return false;
+        WapWwd* pWwd = WAP_WwdLoadFromData(data.data(), (uint32_t)data.size());
+        if (!pWwd) return false;
+        bool hasMainPlane = false;
+        for (uint32_t i = 0; i < pWwd->planesCount; ++i)
+        {
+            if (pWwd->planes[i].properties.flags & WAP_PLANE_FLAG_MAIN_PLANE) hasMainPlane = true;
+        }
+        WAP_WwdDestroy(pWwd);
+        return hasMainPlane;
+    }
+
     bool Pick(SDL_Renderer* r, Entry& out)
     {
         if (!r) return false;
@@ -348,6 +366,38 @@ namespace CustomLevels
         shared_ptr<Image> pBack = LoadMenuPcx("/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/012_PREVIOUSMENU.PCX", true);
         shared_ptr<Image> pBackActive = LoadMenuPcx("/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/013_PREVIOUSMENU.PCX", true);
         std::vector<shared_ptr<Image>> coins = LoadCoins();
+        // The title and Back like the other menus: Font: ReClaw (and texts in
+        // another language than the game data) written, the selected one with
+        // the light glow instead of the release's red rim
+        if (shared_ptr<Image> glow = GameFont::ActivePicture("/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/012_PREVIOUSMENU.PCX",
+                                                             "/STATES/MENU/IMAGES/MAIN/SINGLEPLAYER/013_PREVIOUSMENU.PCX"))
+            pBackActive = glow;
+        bool written = false;
+        if (MenuFont::IsReclaw() || Lang::Mismatch())
+        {
+            const bool polish = std::string(Lang::Code()) == "pl";
+            const char* title = MenuFont::PictureText("/SINGLEPLAYER/005_LOADCUSTOM.PCX", polish);
+            const char* back = MenuFont::PictureText("/SINGLEPLAYER/012_PREVIOUSMENU.PCX", polish);
+            shared_ptr<Image> t = MenuFont::InFont(title ? title : "", 0, MenuFont::IsReclaw() ? 127 : 100);
+            shared_ptr<Image> b = MenuFont::InFont(back ? back : "", 0, 100), a = MenuFont::InFont(back ? back : "", 1, 100);
+            if (t && b && a) { pTitle = t; pBack = b; pBackActive = a; written = true; }
+        }
+        // Font: Shaded - the pictures' shadow, 3 px down and right
+        auto drawPicture = [&](shared_ptr<Image>& p, const SDL_Rect& at)
+        {
+            SDL_Texture* tex = p->GetTexture();
+            if (!written && MenuFont::IsShaded())
+            {
+                const int d = (int)std::lround(3 * v.scale);
+                SDL_Rect sh = { at.x + d, at.y + d, at.w, at.h };
+                SDL_SetTextureColorMod(tex, 0, 0, 0);
+                SDL_SetTextureAlphaMod(tex, 210);
+                SDL_RenderCopy(r, tex, NULL, &sh);
+                SDL_SetTextureColorMod(tex, 255, 255, 255);
+                SDL_SetTextureAlphaMod(tex, 255);
+            }
+            SDL_RenderCopy(r, tex, NULL, &at);
+        };
 
         const SDL_Color gold = { 222, 182, 84, 255 }, goldLight = { 255, 238, 160, 255 };
         const SDL_Color edge = { 40, 20, 4, 255 }, parchment = { 250, 230, 180, 255 };
@@ -465,8 +515,8 @@ namespace CustomLevels
             }
             if (pTitle && pTitle->GetTexture())
             {
-                SDL_Rect t = v.Map(320 - pTitle->GetWidth() / 2.0, 161, pTitle->GetWidth(), pTitle->GetHeight());
-                SDL_RenderCopy(r, pTitle->GetTexture(), NULL, &t);
+                SDL_Rect t = v.Map(320 - pTitle->GetWidth() / 2.0, 178.5 - pTitle->GetHeight() / 2.0, pTitle->GetWidth(), pTitle->GetHeight());
+                drawPicture(pTitle, t);
             }
 
             SDL_Rect activeRect = { 0, 0, 0, 0 };
@@ -515,8 +565,8 @@ namespace CustomLevels
             shared_ptr<Image> back = (sel == count && pBackActive) ? pBackActive : pBack;
             if (back && back->GetTexture())
             {
-                SDL_Rect b = v.Map(320 - back->GetWidth() / 2.0, kBackY, back->GetWidth(), back->GetHeight());
-                SDL_RenderCopy(r, back->GetTexture(), NULL, &b);
+                SDL_Rect b = v.Map(320 - back->GetWidth() / 2.0, kBackY + 17.5 - back->GetHeight() / 2.0, back->GetWidth(), back->GetHeight());
+                drawPicture(back, b);
                 if (sel == count) activeRect = b;
             }
 
@@ -576,6 +626,7 @@ namespace CustomLevels
 {
     void SetSearchRoots(const std::vector<std::string>&) { }
     std::vector<Entry> List() { return {}; }
+    bool IsReadable(const std::string&) { return false; }
     bool Pick(SDL_Renderer*, Entry&) { return false; }
 }
 

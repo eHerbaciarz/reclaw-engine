@@ -19,6 +19,7 @@
 #include "../../../ActorTemplates.h"
 #include "../../../../Util/Util.h"
 #include <cmath>
+#include "../LeapAIStateComponent.h"
 
 const char* MarrowAIStateComponent::g_Name = "MarrowAIStateComponent";
 const char* MarrowParrotAIStateComponent::g_Name = "MarrowParrotAIStateComponent";
@@ -61,12 +62,10 @@ void MarrowAIStateComponent::VPostInit()
 void MarrowAIStateComponent::VOnWorldFinishedLoading()
 {
     StrongActorPtr pParrotActor = g_pApp->GetGameLogic()->FindActorByName("Level10_MarrowParrot", true);
-    assert(pParrotActor != nullptr);
-
-    m_pParrot = pParrotActor->GetRawComponent<MarrowParrotAIStateComponent>(true);
+    // (custom levels may have Marrow without his parrot)
+    m_pParrot = pParrotActor ? pParrotActor->GetRawComponent<MarrowParrotAIStateComponent>(true) : nullptr;
 
     m_MarrowFloorActorList = g_pApp->GetGameLogic()->FindActorByName("Level10_MarrowFloor");
-    assert(m_MarrowFloorActorList.size() == 2);
 }
 
 static const char* MW_SOUNDS = "/LEVEL10/SOUNDS/MARROW/";
@@ -226,6 +225,10 @@ void MarrowAIStateComponent::VOnBossFightStarted()
     m_bFloorsOpen = false;
     m_Threshold = m_pOwner->GetRawComponent<HealthComponent>()->GetCurrentHealth();
     m_pEnemyAIComponent->SetPhased(false);
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(true);
+    }
     m_pOwner->GetRawComponent<EnemyAIComponent>(true)->EnterBestState(true);
     if (m_pParrot)
     {
@@ -237,6 +240,10 @@ void MarrowAIStateComponent::VOnBossFightEnded(bool isBossDead)
 {
     BaseBossAIStateComponennt::VOnBossFightEnded(isBossDead);
 
+    if (auto pMoves = MakeStrongPtr(m_pOwner->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+    {
+        pMoves->SetEnabled(false);
+    }
     m_Phase = Phase_None;
     m_bFloorsOpen = false;
     m_pEnemyAIComponent->SetPhased(false);
@@ -304,8 +311,7 @@ void MarrowParrotAIStateComponent::VPostInit()
 void MarrowParrotAIStateComponent::VOnWorldFinishedLoading()
 {
     StrongActorPtr pMarrowActor = g_pApp->GetGameLogic()->FindActorByName("Level10_Marrow", true);
-    assert(pMarrowActor != nullptr);
-    m_pMarrow = pMarrowActor->GetRawComponent<MarrowAIStateComponent>(true);
+    m_pMarrow = pMarrowActor ? pMarrowActor->GetRawComponent<MarrowAIStateComponent>(true) : nullptr;
 }
 
 void MarrowParrotAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)

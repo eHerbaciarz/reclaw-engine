@@ -52,61 +52,42 @@
         <ParryAnimFrameIdx>0</ParryAnimFrameIdx>
         <ParryAnimation>block</ParryAnimation>
     </ParryEnemyAIStateComponent>
-    <MeleeAttackAIStateComponent>
-        <StatePriority>20</StatePriority>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike2</Animation>
-                <AttackAnimFrameIdx>3</AttackAnimFrameIdx>
-                <AttackType>0</AttackType>
-                <AttackFxImageSet>NONE</AttackFxImageSet>
-                <!-- CLAW.EXE 0x45ad80: his knife hits (-117,-4)..(-30,21) for 10 -->
-                <AttackSpawnPositionOffset x="-73" y="8" />
-                <AttackAreaSize width="87" height="25" />
-                <Damage>10</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIMeleeSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="200" height="50" />
-                    <Offset x="0" y="0" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-    </MeleeAttackAIStateComponent>
-    <RangedAttackAIStateComponent>
-        <StatePriority>10</StatePriority>
-        <!-- CLAW.EXE 0x45baf0: a second of idling between his moves -->
-        <AttackDelay>1000</AttackDelay>
-        <Attacks>
-            <AttackAction>
-                <Animation>strike1</Animation>
-                <AttackAnimFrameIdx>4</AttackAnimFrameIdx>
-                <!-- CLAW.EXE 0x45c010: the pistol shot leaves from (-65,-24) -->
-                <ProjectilePrototype>ActorPrototype_Level10_MarrowBullet</ProjectilePrototype>
-                <AttackSpawnPositionOffset x="-65" y="-24" />
-                <AttackAreaSize width="0" height="0" />
-                <Damage>20</Damage>
-                <AgroSensorFixture>
-                    <FixtureType>EnemyAIRangedSensor</FixtureType>
-                    <CollisionShape>Rectangle</CollisionShape>
-                    <IsSensor>true</IsSensor>
-                    <Size width="1300" height="35" />
-                    <Offset x="0" y="-15" />
-                    <CollisionFlag>4</CollisionFlag>
-                    <CollisionMask>2</CollisionMask>
-                    <Friction>0.000000</Friction>
-                    <Density>0.000000</Density>
-                    <Restitution>0.000000</Restitution>
-                </AgroSensorFixture>
-            </AttackAction>
-        </Attacks>
-    </RangedAttackAIStateComponent>
+    <!-- CLAW.EXE 0x45b6b0: LS_HOME, one of his moves at a time (docs/ORYGINAL_BOSSOWIE.md) -->
+    <RauxMovesAIStateComponent>
+        <StatePriority>25</StatePriority>
+        <HomeMode>Marrow</HomeMode>
+        <NearRange>100</NearRange>
+        <MidRange>150</MidRange>
+        <FarRange>300</FarRange>
+        <LevelRange>20</LevelRange>
+        <AdvanceSpeed>58</AdvanceSpeed>
+        <FastAdvanceSpeed>112</FastAdvanceSpeed>
+        <StepSpeed>145</StepSpeed>
+        <PacingSpeed>120</PacingSpeed>
+        <StrikeChance>100</StrikeChance>
+        <AheadMin>40</AheadMin>
+        <AheadMax>80</AheadMax>
+        <BackMin>75</BackMin>
+        <BackMax>125</BackMax>
+        <!-- the knife, (-117,-4)..(-30,21), 10 points -->
+        <StrikeAnimation>strike2</StrikeAnimation>
+        <StrikeFrame>4</StrikeFrame>
+        <Damage>10</Damage>
+        <AttackOffset x="-73" y="8" />
+        <AttackSize width="87" height="25" />
+        <AdvanceAnimation>advance</AdvanceAnimation>
+        <FastAdvanceAnimation>fastadvance</FastAdvanceAnimation>
+        <PacingAnimation>fastadvance</PacingAnimation>
+        <PauseAnimation>home</PauseAnimation>
+        <JumpBackAnimation>jump</JumpBackAnimation>
+        <IdleAnimation>idle1</IdleAnimation>
+        <!-- 0x45c010: the pistol, from (-65,-24); again after 1-4 s -->
+        <FireAnimation>strike1</FireAnimation>
+        <FireFrame>4</FireFrame>
+        <FirePrototype>ActorPrototype_Level10_MarrowBullet</FirePrototype>
+        <FireOffset x="-65" y="-24" />
+        <ShootLevelRange>50</ShootLevelRange>
+    </RauxMovesAIStateComponent>
     <MarrowAIStateComponent>
         <StatePriority>100</StatePriority>
         <BossDialogAnimation>home</BossDialogAnimation>

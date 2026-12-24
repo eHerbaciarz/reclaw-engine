@@ -363,6 +363,37 @@ public:
         LOG("Game progress reset to new game state");
     }
 
+    // Adds the levels and checkpoints reached in "harder" (the saves of a harder
+    // difficulty) that are missing here; the ones already here stay as they are.
+    // Lives: at least what a new game on this difficulty starts with.
+    // Returns true when something was added.
+    bool UnlockFrom(const GameSaveMgr& harder)
+    {
+        bool added = false;
+        for (const auto& levelIter : harder.m_LevelSaveMap)
+        {
+            const LevelSave& from = levelIter.second;
+            if (from.levelNumber < 1 || from.levelNumber > LEVELS_COUNT || from.checkpointMap.empty()) continue;
+
+            auto findIt = m_LevelSaveMap.find(levelIter.first);
+            if (findIt == m_LevelSaveMap.end())
+            {
+                findIt = m_LevelSaveMap.insert(std::make_pair(levelIter.first,
+                    LevelSave(from.levelNumber, from.levelName))).first;
+            }
+            for (const auto& checkpointIter : from.checkpointMap)
+            {
+                if (findIt->second.checkpointMap.count(checkpointIter.first)) continue;
+                CheckpointSave save = checkpointIter.second;
+                const uint32 startLives = (uint32)Difficulty::StartLives();
+                if (save.lives < startLives) save.lives = startLives;
+                findIt->second.checkpointMap[checkpointIter.first] = save;
+                added = true;
+            }
+        }
+        return added;
+    }
+
     void InitializeWithAllLevels()
     {
         int lastLevel = 13;

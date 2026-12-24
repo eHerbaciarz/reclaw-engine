@@ -22,7 +22,7 @@
     </ClawSpawnPositions>
     <TopLadderEnds>
         <TopLadderEnd tileId="667" offsetX="0" offsetY="0" />
-        <TopLadderEnd tileId="668" offsetX="0" offsetY="5" />
+        <TopLadderEnd tileId="668" offsetX="0" offsetY="12" />
     </TopLadderEnds>
     <TileDeathEffect type="NONE" offsetX="0" offsetY="0" />
 </LevelMetadata>

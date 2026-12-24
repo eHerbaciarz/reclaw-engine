@@ -2602,7 +2602,7 @@
             </GeneratedEvent>
         </MenuItem>
         <!-- hidden for now (difficulty) <MenuItem>
-            [note: ReClaw: Options > Difficulty (each one has its own saves file); a click picks the next one ]
+            [note: ReClaw: Options > Difficulty (each one has its own saves file); opens the list ]
             <Name>DIFFICULTY_SUPEREASY_BUTTON</Name>
             <GameFontText en="DIFFICULTY: SUPER EASY">POZIOM TRUDNOŚCI: SUPER ŁATWY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2613,28 +2613,8 @@
             </VisibilityCondition>
             <Position x="320" y="247" align="center" />
             <GeneratedEvent>
-                <Type>SetDifficulty</Type>
-                <Difficulty>1</Difficulty>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_SUPEREASY_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_SUPEREASY_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_EASY_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_EASY_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>difficulty</Setting>
             </GeneratedEvent>
         </MenuItem> -->
         <!-- hidden for now (difficulty) <MenuItem>
@@ -2648,28 +2628,8 @@
             </VisibilityCondition>
             <Position x="320" y="247" align="center" />
             <GeneratedEvent>
-                <Type>SetDifficulty</Type>
-                <Difficulty>2</Difficulty>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_EASY_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_EASY_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_NORMAL_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_NORMAL_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>difficulty</Setting>
             </GeneratedEvent>
         </MenuItem> -->
         <!-- hidden for now (difficulty) <MenuItem>
@@ -2683,28 +2643,8 @@
             </VisibilityCondition>
             <Position x="320" y="247" align="center" />
             <GeneratedEvent>
-                <Type>SetDifficulty</Type>
-                <Difficulty>3</Difficulty>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_NORMAL_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_NORMAL_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_HARD_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_HARD_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>difficulty</Setting>
             </GeneratedEvent>
         </MenuItem> -->
         <!-- hidden for now (difficulty) <MenuItem>
@@ -2718,28 +2658,8 @@
             </VisibilityCondition>
             <Position x="320" y="247" align="center" />
             <GeneratedEvent>
-                <Type>SetDifficulty</Type>
-                <Difficulty>0</Difficulty>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_HARD_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_HARD_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_SUPEREASY_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_SUPEREASY_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>difficulty</Setting>
             </GeneratedEvent>
         </MenuItem> -->
         <MenuItem>
@@ -2985,73 +2905,17 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw: CRT effect over the level (scanlines, darker corners) -->
-            <Name>CRT_ON_BUTTON</Name>
-            <GameFontText en="CRT EFFECT: ON">EFEKT CRT: TAK</GameFontText>
+            <!-- ReClaw: CRT effect (and the pixel filters being tried out): the list -->
+            <Name>SHADERS_BUTTON</Name>
+            <GameFontText en="SHADERS">SHADERY</GameFontText>
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>
-                <ConditionType>CrtOn</ConditionType>
+                <ConditionType>Shaders</ConditionType>
             </VisibilityCondition>
             <Position x="320" y="345" align="center" />
             <GeneratedEvent>
-                <Type>SetCrt</Type>
-                <IsEnabled>false</IsEnabled>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>CRT_ON_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>CRT_ON_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>CRT_OFF_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>CRT_OFF_BUTTON</MenuItemName>
-                <State>Active</State>
-            </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
-            <!-- ReClaw: CRT effect over the level (scanlines, darker corners) -->
-            <Name>CRT_OFF_BUTTON</Name>
-            <GameFontText en="CRT EFFECT: OFF">EFEKT CRT: NIE</GameFontText>
-            <Type>Button</Type>
-            <State>Inactive</State>
-            <VisibilityCondition>
-                <ConditionType>CrtOff</ConditionType>
-            </VisibilityCondition>
-            <Position x="320" y="345" align="center" />
-            <GeneratedEvent>
-                <Type>SetCrt</Type>
-                <IsEnabled>true</IsEnabled>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>CRT_OFF_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>CRT_OFF_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>CRT_ON_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>CRT_ON_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenShaders</Type>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
@@ -3205,29 +3069,8 @@
             </VisibilityCondition>
             <Position x="320" y="380" align="center" />
             <GeneratedEvent>
-                <Type>SetMenuFont</Type>
-                <IsReclaw>false</IsReclaw>
-                <IsShadow>true</IsShadow>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>font</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
@@ -3241,29 +3084,8 @@
             </VisibilityCondition>
             <Position x="320" y="380" align="center" />
             <GeneratedEvent>
-                <Type>SetMenuFont</Type>
-                <IsReclaw>true</IsReclaw>
-                <IsShadow>false</IsShadow>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>font</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
@@ -3277,29 +3099,22 @@
             </VisibilityCondition>
             <Position x="320" y="380" align="center" />
             <GeneratedEvent>
-                <Type>SetMenuFont</Type>
-                <IsReclaw>false</IsReclaw>
-                <IsShadow>false</IsShadow>
+                <Type>OpenChoice</Type>
+                <Setting>font</Setting>
             </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw (PS2, Dreamcast): 50 / 60 Hz, 480p, full or half frame rate (list) -->
+            <Name>VIDEO_MODE_BUTTON</Name>
+            <GameFontText en="TV PICTURE">OBRAZ TV</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>VideoModes</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
             <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenVideoMode</Type>
             </GeneratedEvent>
         </MenuItem>
         <!-- hidden for now (resolution, not tested enough) <MenuItem>
@@ -3309,7 +3124,7 @@
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>
-                <ConditionType>PcOnly</ConditionType>
+                <ConditionType>PcResolution</ConditionType>
             </VisibilityCondition>
             <Position x="320" y="383" align="center" />
             <GeneratedEvent>
@@ -3385,6 +3200,17 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            <!-- ReClaw (Android): how visible the on-screen controls are; the slider beside
+                 the text is drawn by the engine (ScreenElementMenuItem::RenderTouchOpacity) -->
+            <Only>touch</Only>
+            <Name>TOUCH_OPACITY_BUTTON</Name>
+            <GameFontText en="TOUCH VISIBILITY">WIDOCZNOŚĆ DOTYKU</GameFontText>
+            <GameFontScale>75</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="390" align="center" />
+        </MenuItem>
+        <MenuItem>
             <Name>BACK_BUTTON</Name>
             <Type>Button</Type>
             <State>Inactive</State>
@@ -3418,7 +3244,7 @@
             <State>Inactive</State>
             <Position x="320" y="160" align="center" />
         </MenuItem>
-        <!-- ReClaw: three switches; each press goes to the next choice (one item
+        <!-- ReClaw: three items, each opens the list of its choices (one item
              per value, the one of the current choice is shown). Game: the data
              language (data/<code>/), subtitles and movies (as the game or
              another language that has them); all at once. -->

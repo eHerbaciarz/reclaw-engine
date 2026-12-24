@@ -126,6 +126,10 @@ struct b2BodyDef
 class b2Body
 {
 public:
+	/// ReClaw: the order of creation. Lists of bodies / fixtures go by it, not by the address in
+	/// memory (that gave the same keys another game in another build or on another machine).
+	unsigned int m_createdSeq;
+
 	/// Creates a fixture and attach it to this body. Use this function if you need
 	/// to set some fixture parameters, like friction. Otherwise you can create the
 	/// fixture directly from a shape.

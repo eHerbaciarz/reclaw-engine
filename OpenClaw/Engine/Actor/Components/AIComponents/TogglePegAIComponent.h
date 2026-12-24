@@ -33,6 +33,9 @@ private:
     uint32 m_PrevAnimframeIdx;
     int m_OnDuration;
     int m_OffDuration;
+    bool m_bOnePicture = false;
+    bool m_bOnePictureSolid = true;
+    int m_OnePictureClock = 0;
 
     AnimationComponent* m_pAnimationComponent;
     shared_ptr<IGamePhysics> m_pPhysics;

@@ -80,9 +80,22 @@ public:
     // try to find an image in the image map.
     // Now it is lazy functions. It does not update image until a GetCurrentImage call.
     weak_ptr<Image> GetCurrentImage();
-    void SetImage(std::string imageName);
+    // offsetX, offsetY: how far from the actor's position it is drawn (AnimationFrame)
+    void SetImage(std::string imageName, int32 offsetX = 0, int32 offsetY = 0);
+    inline int32 GetFrameOffsetX() const { return m_FrameOffsetX; }
+    inline int32 GetFrameOffsetY() const { return m_FrameOffsetY; }
 
     void SetMirrored(bool mirrored) { m_IsMirrored = mirrored; }
+    void SetInverted(bool inverted) { m_IsInverted = inverted; }
+    // (scripts of custom levels: another image set)
+    void SetImages(const ImageMap& images)
+    {
+        m_ImageMap = images;
+        m_CurrentImageName.clear();
+        if (!m_ImageMap.empty()) m_CachedImage = m_ImageMap.begin()->second;
+        else m_CachedImage.reset();
+        m_IsCachedImageExpired = false;
+    }
 
     inline void SetVisible(bool visible) { m_IsVisible = visible; }
     inline bool IsVisible() { return m_IsVisible; }
@@ -105,6 +118,7 @@ protected:
     shared_ptr<Image> m_CachedImage;
     std::string m_CurrentImageName;
     bool m_IsCachedImageExpired;
+    int32 m_FrameOffsetX = 0, m_FrameOffsetY = 0;
 
 private:
     bool m_IsVisible;

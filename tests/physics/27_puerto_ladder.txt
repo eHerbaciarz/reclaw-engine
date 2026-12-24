@@ -1,0 +1,16 @@
+# El Puerto, first freestanding ladder above the water.
+wait 2000
+level 5
+waitplay
+@20 cmd invulnerable
+@30 cmd teleport 3680 3044
+@39 log 50
+@60 down Up
+@65 tap Space 400
+@150 up Up
+@160 pos 3680 2833.9
+@170 down Right
+@171 tap Space 400
+@215 up Right
+@240 pos 3882.5 2843.9
+@260 quit

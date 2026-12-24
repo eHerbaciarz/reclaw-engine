@@ -11,7 +11,7 @@
 		</SpecialAnimation>
 	</AnimationComponent>
 	<ProjectileAIComponent>
-		<Damage>10</Damage>
+		<Damage>5</Damage>
 		<ProjectileType>DamageType_Bullet</ProjectileType>
 		<ProjectileSpeed x="6.500000" y="0.000000" />
 	</ProjectileAIComponent>
