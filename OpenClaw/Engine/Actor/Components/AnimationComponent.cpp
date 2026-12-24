@@ -328,7 +328,7 @@ void AnimationComponent::OnAnimationFrameStarted(AnimationFrame* frame)
     shared_ptr<ActorRenderComponent> renderComponent = MakeStrongPtr(m_pActorRenderComponent);
     if (renderComponent)
     {
-        renderComponent->SetImage(frame->imageName);
+        renderComponent->SetImage(frame->imageName, frame->offsetX, frame->offsetY);
     }
     else
     {

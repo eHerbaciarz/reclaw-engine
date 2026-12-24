@@ -365,7 +365,9 @@ void ActorRenderComponent::VCreateInheritedXmlElements(TiXmlElement* pBaseElemen
 
 }
 
-void ActorRenderComponent::SetImage(std::string imageName) {
+void ActorRenderComponent::SetImage(std::string imageName, int32 offsetX, int32 offsetY) {
+    m_FrameOffsetX = offsetX;
+    m_FrameOffsetY = offsetY;
     m_CurrentImageName.assign(std::move(imageName));
     m_IsCachedImageExpired = true;
 }

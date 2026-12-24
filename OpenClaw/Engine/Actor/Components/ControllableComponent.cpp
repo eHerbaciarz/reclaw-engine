@@ -1689,6 +1689,17 @@ void ClawControllableComponent::FinishDeath(Animation* pAnimation)
         }
     }
 
+    // CLAW.EXE 0x41d800: the death animation stops on its last frame and stays
+    // there while the circle closes. Ours has just wrapped round to the first
+    // one, and the circle's picture is taken in the event below.
+    if (!fell)
+    {
+        pAnimation->SetAnimationFrame((int)pAnimation->GetAnimFramesSize() - 1);
+        pAnimation->Pause();
+        AnimationFrame* pLast = pAnimation->GetCurrentAnimationFrame();
+        m_pRenderComponent->SetImage(pLast->imageName, pLast->offsetX, pLast->offsetY);
+    }
+
     shared_ptr<EventData_Claw_Died> pEvent(new EventData_Claw_Died(
         m_pOwner->GetGUID(),
         fell ? m_DeathPosition : m_pPositionComponent->GetPosition(),
@@ -1716,7 +1727,7 @@ void ClawControllableComponent::FinishDeath(Animation* pAnimation)
         AnimationFrame* pRestFrame = pAnimation->GetCurrentAnimationFrame();
         if (m_pRenderComponent && pRestFrame)
         {
-            m_pRenderComponent->SetImage(pRestFrame->imageName);
+            m_pRenderComponent->SetImage(pRestFrame->imageName, pRestFrame->offsetX, pRestFrame->offsetY);
         }
     }
     else
