@@ -26,6 +26,9 @@
 #include "../Actor/Components/PhysicsComponent.h"
 #include "../Actor/Components/KinematicComponent.h"
 #include "../Actor/Components/SpringBoardComponent.h"
+#include "../Actor/Components/LootComponent.h"
+#include "../Actor/Components/BouncingGoodieComponent.h"
+#include "../Actor/Components/ControllerComponents/PowerupComponent.h"
 #include "../Actor/Components/ControllableComponent.h"
 #include "../Actor/Components/ControllerComponents/HealthComponent.h"
 #include "../Actor/Components/ControllerComponents/ScoreComponent.h"
@@ -57,6 +60,7 @@ namespace
     bool s_LeftGround = false, s_OnRope = false;    // (the rope he hung on at the start)
     std::set<uint32_t> s_Picked, s_New;             // treasure
     std::set<uint32_t> s_Known;
+    std::set<uint32_t> s_Placed;                    // (the ones of the level itself)
     std::vector<uint32_t> s_Pegs;
     std::string s_Path;
 
@@ -70,7 +74,7 @@ namespace
         if (bind(s_Listen, (sockaddr*)&a, sizeof(a)) != 0 || listen(s_Listen, 16) != 0) { perror("[search] bind"); _exit(1); }
     }
 
-    struct ClawNow { double x = 0, y = 0, vx = 0, vy = 0; int air = 0, climb = 0, ground = 0, state = -1, hp = -1, run = 0; long score = 0; };
+    struct ClawNow { double x = 0, y = 0, vx = 0, vy = 0; int air = 0, climb = 0, ground = 0, state = -1, hp = -1, run = 0, cat = 0; long score = 0; };
     ClawNow Now()
     {
         ClawNow n;
@@ -82,6 +86,7 @@ namespace
         { const Point v = ph->GetVelocity(); n.vx = v.x; n.vy = v.y; n.air = ph->IsInAir(); n.climb = ph->IsClimbing(); n.ground = ph->IsOnGround(); n.run = ph->GetRunMs(); }
         if (auto cc = MakeStrongPtr(c->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name))) n.state = cc->GetClawStateId();
         if (auto hc = MakeStrongPtr(c->GetComponent<HealthComponent>(HealthComponent::g_Name))) n.hp = hc->GetHealth();
+        if (auto pc = MakeStrongPtr(c->GetComponent<PowerupComponent>(PowerupComponent::g_Name))) n.cat = pc->HasPowerup(PowerupType_Catnip) ? pc->GetRemainingPowerupTime() : 0;
         if (auto sc = MakeStrongPtr(c->GetComponent<ScoreComponent>(ScoreComponent::g_Name))) n.score = (long)sc->GetScore();
         return n;
     }
@@ -104,12 +109,26 @@ namespace
         for (uint32_t id : s_Known) if (!all.count(id)) s_Picked.insert(id);
     }
 
+    bool IsTreasureType(PickupType p)
+    {
+        return p == PickupType_Default || (p >= PickupType_Treasure_Goldbars && p <= PickupType_Treasure_Geckos_Purple) || p == PickupType_Treasure_Coins ||
+               (p >= PickupType_Treasure_Chalices_Red && p <= PickupType_Treasure_Skull_Purple);
+    }
+    // how much treasure a crate or an enemy still carries
+    int Carries(const StrongActorPtr& a)
+    {
+        auto l = a ? MakeStrongPtr(a->GetComponent<LootComponent>(LootComponent::g_Name)) : nullptr;
+        int n = 0;
+        if (l) for (PickupType p : *l->GetLoot()) n += IsTreasureType(p);
+        return n;
+    }
+
     std::string State(const char* why)
     {
         const ClawNow n = Now();
         char b[400];
-        snprintf(b, sizeof(b), "%s step=%u ran=%u x=%.2f y=%.2f vx=%.2f vy=%.2f air=%d climb=%d ground=%d st=%d hp=%d score=%ld run=%d level=%d\n",
-                 why, s_Step, s_Ran, n.x, n.y, n.vx, n.vy, n.air, n.climb, n.ground, n.state, n.hp, n.score, n.run,
+        snprintf(b, sizeof(b), "%s step=%u ran=%u x=%.2f y=%.2f vx=%.2f vy=%.2f air=%d climb=%d ground=%d st=%d hp=%d score=%ld run=%d cat=%d level=%d\n",
+                 why, s_Step, s_Ran, n.x, n.y, n.vx, n.vy, n.air, n.climb, n.ground, n.state, n.hp, n.score, n.run, n.cat,
                  (int)(g_pApp->GetGameLogic()->GetGameState() == GameState_IngameRunning));
         std::string s = b;
         s += "picked";
@@ -128,6 +147,21 @@ namespace
             if (ClawPhysics* ph = a ? dynamic_cast<ClawPhysics*>(g_pApp->GetGameLogic()->VGetGamePhysics().get()) : nullptr) pBody = ph->BodyForRouteSearch(p);
             if (!pBody || !pBody->IsActive()) s += " " + std::to_string(p);
         }
+        s += "\nloot";                                  // who still carries treasure, and what fell out of the others
+        std::string drops;
+        for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())
+        {
+            const StrongActorPtr &a = kv.second;
+            if (!a || !a->GetPositionComponent()) continue;
+            const bool drop = s_Known.count(kv.first) && !s_Picked.count(kv.first) && !s_Placed.count(kv.first);
+            if (!drop && !Carries(a)) continue;
+            snprintf(b, sizeof(b), " %u:%.0f:%.0f", (unsigned)kv.first, a->GetPositionComponent()->GetX(), a->GetPositionComponent()->GetY());
+            (drop ? drops : s) += b;
+        }
+        s += "\ndrops" + drops + "\nnips";
+        for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())
+            if (kv.second && kv.second->GetName().find("CATNIP") != std::string::npos && kv.second->GetPositionComponent())
+            { snprintf(b, sizeof(b), " %u:%.0f:%.0f", (unsigned)kv.first, kv.second->GetPositionComponent()->GetX(), kv.second->GetPositionComponent()->GetY()); s += b; }
         s += "\n";
         return s;
     }
@@ -150,6 +184,7 @@ namespace
             if (!a || !a->GetPositionComponent()) continue;
             const Point p = a->GetPositionComponent()->GetPosition();
             fprintf(f, "actor %u %.1f %.1f %s\n", (unsigned)a->GetGUID(), p.x, p.y, a->GetName().c_str());
+            if (const int n = Carries(a)) fprintf(f, "loot %u %d %s\n", (unsigned)a->GetGUID(), n, a->GetName().c_str());
             if (auto w = MakeStrongPtr(a->GetComponent<TeleportPickupComponent>(TeleportPickupComponent::g_Name)))
                 fprintf(f, "warp %u %.1f %.1f %.1f %.1f\n", (unsigned)a->GetGUID(), p.x, p.y, w->GetDestination().x, w->GetDestination().y);
             if (auto b = MakeStrongPtr(a->GetComponent<SpringBoardComponent>(SpringBoardComponent::g_Name)))
@@ -230,6 +265,8 @@ void RouteSearch::Serve(const char* folder, uint32_t step)
     for (SDL_AudioDeviceID id = 2; id <= 16; ++id) SDL_CloseAudioDevice(id);
     s_On = true; s_Folder = folder; s_Name = "0"; s_Step = step;
     Treasure();
+    for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())        // (a thing that fell out bounces)
+        if (s_Known.count(kv.first) && kv.second && !kv.second->GetComponent<BouncingGoodieComponent>(BouncingGoodieComponent::g_Name).lock()) s_Placed.insert(kv.first);
     for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())
         if (kv.second && (kv.second->GetName().find("CrumblingPeg") != std::string::npos || kv.second->GetName().find("WARP") != std::string::npos)) s_Pegs.push_back(kv.first);
     Listen();

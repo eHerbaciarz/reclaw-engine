@@ -1,0 +1,18 @@
+# L1: treasure is taken from as far as in CLAW.EXE (its picture and 6 px sideways, 10 px up,
+# 2 px down against Claw's box, 45 px up from his centre). With catnip Claw jumps from the
+# pillars at 2571 and 2839 and must take the four coins at y 3909; before he was 21 px short.
+wait 2000
+level 1
+waitplay
+@20 cmd godhits
+@40 cmd teleport 2711 4075
+@150 cmd teleport 2571 4140
+@200 tap Space 500
+@240 mark top_2571
+@300 cmd teleport 2839 4140
+@340 tap Space 500
+@380 mark top_2839
+@400 down Right
+@440 up Right
+@460 treasure all
+@470 quit
