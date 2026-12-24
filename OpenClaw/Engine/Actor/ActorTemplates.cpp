@@ -381,7 +381,7 @@ namespace ActorTemplates
         uint32 points = 0;
         if (imageSet == "GAME_TREASURE_COINS") points = 100;
         else if (imageSet == "GAME_TREASURE_GOLDBARS") points = 500;
-        else if (imageSet == "GAME_TREASURE_NECKLACE") points = 10000;
+        else if (imageSet == "GAME_TREASURE_NECKLACE") points = 2500;      // (CLAW.EXE 0x4738b2)
         else if (imageSet.find("GAME_TREASURE_RINGS") != std::string::npos) points = 1500;
         else if (imageSet.find("GAME_TREASURE_CHALICES") != std::string::npos) points = 2500;
         else if (imageSet.find("GAME_TREASURE_CROSSES") != std::string::npos) points = 5000;
@@ -418,8 +418,9 @@ namespace ActorTemplates
 
     std::pair<std::string, uint32> GetAmmoCountAndTypeFromImageset(const std::string& imageSet)
     {
-        if (imageSet == "GAME_AMMO_SHOT") return std::make_pair("Pistol", 10);
-        else if (imageSet == "GAME_AMMO_SHOTBAG") return std::make_pair("Pistol", 15);
+        // Amounts of CLAW.EXE's pick-up table (0x53671c)
+        if (imageSet == "GAME_AMMO_SHOT") return std::make_pair("Pistol", 5);
+        else if (imageSet == "GAME_AMMO_SHOTBAG") return std::make_pair("Pistol", 10);
         else if (imageSet == "GAME_AMMO_DEATHBAG") return std::make_pair("Pistol", 25);
         else if (imageSet == "GAME_MAGIC_GLOW") return std::make_pair("Magic", 5);
         else if (imageSet == "GAME_MAGIC_STARGLOW") return std::make_pair("Magic", 10);
