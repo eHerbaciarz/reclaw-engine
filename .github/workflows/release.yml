@@ -9,13 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag (e.g. v0.2-alpha)"
+        description: "Tag (e.g. v0.4-alpha)"
         required: true
-        default: v0.2-alpha
+        default: v0.4-alpha
       title:
         description: "Release title"
         required: true
-        default: ReClaw 0.2 alpha
+        default: ReClaw 0.4 alpha
       branch:
         description: "Branch whose head is released"
         required: true
@@ -23,7 +23,7 @@ on:
       notes:
         description: "Release notes file in the repository"
         required: true
-        default: docs/release/v0.2-alpha.md
+        default: docs/release/v0.4-alpha.md
       draft:
         description: "Draft (only you see it until you publish it)"
         type: boolean
@@ -66,7 +66,7 @@ jobs:
           echo "SHA=$SHA" >> "$GITHUB_ENV"
           echo "ports run: $PORTS, switch run: $SWITCH (commit $SHA)"
           mkdir -p art
-          for a in reclaw-vita reclaw-windows-x86_64 reclaw-3ds reclaw-ps3; do
+          for a in reclaw-vita reclaw-windows-x86_64 reclaw-3ds reclaw-ps3 reclaw-android; do
             gh run download "$PORTS" -R "$REPO" -n "$a" -D "art/$a"
           done
           gh run download "$SWITCH" -R "$REPO" -n reclaw-switch -D art/reclaw-switch
@@ -106,10 +106,13 @@ jobs:
               *) cp "$f" rel/reclaw-ps3.pkg ;;
             esac
           done
+          # Android: the app alone, and a zip with the Games/Reclaw folder for the phone
+          cp art/reclaw-android/ReClaw.apk rel/reclaw-android.apk
+          (cd art/reclaw-android && zip -qr ../../rel/reclaw-android.zip .)
           find art/macos -name '*.zip' -exec cp {} rel/ \;
           printf '%s\n' "$SHA" > rel/commit.txt
           ls -l rel
-          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-ps3.pkg; do
+          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-ps3.pkg reclaw-android.apk; do
             [ -f "rel/$need" ] || { echo "::error::$need missing"; exit 1; }
           done
       - name: Add files to the existing release
