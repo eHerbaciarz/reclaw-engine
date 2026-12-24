@@ -707,6 +707,12 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         {
             m_TileImageList.push_back(NULL);
         }
+        else if (tileId == (int32)0xEEEEEEEE && !(m_PlaneProperties.name == "Front" && m_PlaneProperties.fillColor == 0))
+        {
+            // WAP's "filled" tile: the plane's fill colour, on every plane (CLAW.EXE 0x4d1caa)
+            // (level 7's front, filled with colour 0, stays empty: a black band below the ground)
+            m_TileImageList.push_back(m_pFillImage.get());
+        }
         else if (m_PlaneProperties.name == "Background") // Use fill color, only aplicable to background
         {
             assert(m_pFillImage != nullptr);
@@ -719,22 +725,14 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         }
         else if (m_PlaneProperties.name == "Action") // Fill image ?. First occurance on level 8
         {
-            // Only WAP's "filled" tile (0xEEEEEEEE) is drawn in the plane's
-            // fill colour; a tile whose picture is missing stays empty (it
-            // was a solid square, e.g. above the stairs in level 14).
-            if (tileId == (int32)0xEEEEEEEE)
+            // A tile whose picture is missing stays empty (it was a solid
+            // square, e.g. above the stairs in level 14).
+            static std::set<std::string> s_Reported;
+            if (s_Reported.insert(tileFileName).second)
             {
-                m_TileImageList.push_back(m_pFillImage.get());
+                LOG_WARNING("Action plane: no picture for tile " + tileFileName + " (left empty)");
             }
-            else
-            {
-                static std::set<std::string> s_Reported;
-                if (s_Reported.insert(tileFileName).second)
-                {
-                    LOG_WARNING("Action plane: no picture for tile " + tileFileName + " (left empty)");
-                }
-                m_TileImageList.push_back(NULL);
-            }
+            m_TileImageList.push_back(NULL);
         }
         else
         {
