@@ -694,13 +694,18 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         { 
             tileFileName = "00" + tileFileName; 
         }
-        else if (tileFileName.length() == 2 &&
-            !(g_pApp->GetGameLogic()->GetCurrentLevelData()->GetLevelNumber() == 1 && tileFileName == "74")) 
+        else if (tileFileName.length() == 2)
         { 
             tileFileName = "0" + tileFileName; 
         }
 
         auto findIt = m_ImageMap.find(tileFileName);
+        if (findIt == m_ImageMap.end())
+        {
+            // A few pictures have no zeros in front: 74.PID in level 1, 65.PID (the
+            // top of a ladder) in level 14
+            findIt = m_ImageMap.find(ToStr(tileId));
+        }
         if (findIt != m_ImageMap.end())
         {
             m_TileImageList.push_back(findIt->second.get());

@@ -225,7 +225,7 @@ inline std::string PictureOfUnprefixedImageSet(const std::string& imageSet, int 
          !g_pApp->GetResourceCache()->GetAllFilesInDirectory(("/LEVEL" + ToStr(levelNumber) + "/TILES/" + imageSet).c_str()).empty()))
     {
         char name[16];
-        // (level 1 names one tile "74" and not "074")
+        // (level 1 names one tile "74" and not "074", level 14 "65")
         snprintf(name, sizeof(name), (levelNumber == 1 && i == 74) ? "%d.PID" : "%03d.PID", i);
         return "/LEVEL" + ToStr(levelNumber) + "/TILES/" + imageSet + "/" + name;
     }
@@ -378,8 +378,8 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         const std::string folderPattern = tmpImageSet;
         tmpImageSet += ToStr(wwdObject->i) + ".PID";
         // Folders whose pictures do not start at 1 (LEVEL4 FRONTWEEDS/FRONTPLANT.PID,
-        // TORCH2/2.PID): CLAW.EXE takes the first one there is
-        if (isCustomLevel && imageSetValid && g_pApp->GetResourceCache()->Match(tmpImageSet).empty())
+        // LEVEL14 WALL/WALL.PID, TORCH2/2.PID): CLAW.EXE takes the first one there is
+        if (imageSetValid && g_pApp->GetResourceCache()->Match(tmpImageSet).empty())
         {
             const std::string first = WwdFirstPicture(folderPattern);
             if (!first.empty()) { tmpImageSet = first; }
