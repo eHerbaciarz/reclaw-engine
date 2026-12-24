@@ -13,6 +13,9 @@
 #include "../../../GameApp/BaseGameApp.h"
 #include "../../../Physics/ClawPhysics.h"
 #include "../ControllableComponent.h"
+#include "../PickupComponents/PickupComponent.h"
+#include "../TriggerComponents/BossStagerTriggerComponent.h"
+#include <algorithm>
 
 #include "../../../Events/EventMgr.h"
 #include "../../../Events/Events.h"
@@ -1924,12 +1927,14 @@ void DiveAttackAIStateComponent::OnEnemyLeftAgroRange(Actor* pActor)
 //=====================================================================================================================
 
 uint32 BaseBossAIStateComponennt::s_BossActorId = INVALID_ACTOR_ID;
+std::vector<BaseBossAIStateComponennt*> BaseBossAIStateComponennt::s_Bosses;
 
 BaseBossAIStateComponennt::BaseBossAIStateComponennt(std::string stateName)
     :
     BaseEnemyAIStateComponent("BaseBossAIStateComponent"),
     m_bBossFightStarted(false)
 {
+    s_Bosses.push_back(this);
     IEventMgr::Get()->VAddListener(MakeDelegate(this, &BaseBossAIStateComponennt::ActorEnteredBossAreaDelegate), EventData_Entered_Boss_Area::sk_EventType);
     IEventMgr::Get()->VAddListener(MakeDelegate(this, &BaseBossAIStateComponennt::BossFightStartedDelegate), EventData_Boss_Fight_Started::sk_EventType);
     IEventMgr::Get()->VAddListener(MakeDelegate(this, &BaseBossAIStateComponennt::BossFightEndedDelegate), EventData_Boss_Fight_Ended::sk_EventType);
@@ -1937,6 +1942,7 @@ BaseBossAIStateComponennt::BaseBossAIStateComponennt(std::string stateName)
 
 BaseBossAIStateComponennt::~BaseBossAIStateComponennt()
 {
+    s_Bosses.erase(std::remove(s_Bosses.begin(), s_Bosses.end(), this), s_Bosses.end());
     IEventMgr::Get()->VRemoveListener(MakeDelegate(this, &BaseBossAIStateComponennt::ActorEnteredBossAreaDelegate), EventData_Entered_Boss_Area::sk_EventType);
     IEventMgr::Get()->VRemoveListener(MakeDelegate(this, &BaseBossAIStateComponennt::BossFightStartedDelegate), EventData_Boss_Fight_Started::sk_EventType);
     IEventMgr::Get()->VRemoveListener(MakeDelegate(this, &BaseBossAIStateComponennt::BossFightEndedDelegate), EventData_Boss_Fight_Ended::sk_EventType);
@@ -1975,8 +1981,47 @@ void BaseBossAIStateComponennt::VPostInit()
     s_BossActorId = m_pOwner->GetGUID();
 }
 
+bool BaseBossAIStateComponennt::HasStager() const
+{
+    for (const Point& stager : BossStagerTriggerComponent::GetPositions())
+    {
+        const BaseBossAIStateComponennt* pNearest = NULL;
+        double nearest = 0.0;
+        for (const BaseBossAIStateComponennt* pBoss : s_Bosses)
+        {
+            const double dx = pBoss->m_DefaultPosition.x - stager.x, dy = pBoss->m_DefaultPosition.y - stager.y;
+            const double distance = dx * dx + dy * dy;
+            if (!pNearest || distance < nearest)
+            {
+                pNearest = pBoss;
+                nearest = distance;
+            }
+        }
+        if (pNearest == this) return true;
+    }
+    return false;
+}
+
 void BaseBossAIStateComponennt::UpdateIntroStart(uint32 msDiff)
 {
+    // Custom levels: a boss without a stager. LaRaux, Katherine and Wolvington never
+    // look at CLAW.EXE's fight flag (0x53b0f8), they go for Claw when he is near;
+    // the others wait for it for good.
+    if (!m_bBossFightStarted && m_GraceLeft < 0 && m_IntroLeft < 0 && VFightsWithoutStager() &&
+        m_pHealthComponent->GetCurrentHealth() > 0 && !HasStager())
+    {
+        StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
+        if (pClaw && pClaw->GetPositionComponent())
+        {
+            const Point d = pClaw->GetPositionComponent()->GetPosition() - m_pPositionComponent->GetPosition();
+            if (fabs(d.x) < 500 && fabs(d.y) < 300)
+            {
+                m_GraceLeft = kStartGraceMs;
+            }
+        }
+        return;
+    }
+
     if (m_GraceLeft >= 0 && !m_bBossFightStarted)
     {
         m_GraceLeft -= (int)msDiff;
@@ -2015,6 +2060,7 @@ void BaseBossAIStateComponennt::VOnHealthChanged(int32 oldHealth, int32 newHealt
 
 void BaseBossAIStateComponennt::VOnHealthBelowZero(DamageType damageType, int sourceActorId)
 {
+    EndLevelPickupComponent::UseBossGemTarget(m_DefaultPosition);
     IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Boss_Fight_Ended(true)));
 }
 
@@ -2033,6 +2079,9 @@ void BaseBossAIStateComponennt::ActorEnteredBossAreaDelegate(IEventDataPtr pEven
 
 void BaseBossAIStateComponennt::BossFightStartedDelegate(IEventDataPtr pEvent)
 {
+    if (m_bBossFightStarted && !m_bStartedInIntro) { return; }
+    if (VFightsWithoutStager() && !HasStager()) { return; }     // (another boss's stager)
+
     m_IntroLeft = -1;
     if (m_bStartedInIntro)
     {
@@ -2047,6 +2096,12 @@ void BaseBossAIStateComponennt::BossFightStartedDelegate(IEventDataPtr pEvent)
 
 void BaseBossAIStateComponennt::BossFightEndedDelegate(IEventDataPtr pEvent)
 {
+    // Another boss of a custom level died: this one fights on
+    if (static_pointer_cast<EventData_Boss_Fight_Ended>(pEvent)->GetIsBossDead() && m_pHealthComponent->GetCurrentHealth() > 0)
+    {
+        return;
+    }
+
     m_bBossFightStarted = false;
     m_IntroLeft = -1;
     m_bStartedInIntro = false;

@@ -536,6 +536,34 @@ bool AmmoPickupComponent::VOnApply(Actor* pActorWhoPickedThis)
 //=====================================================================================================================
 
 Point EndLevelPickupComponent::s_BossGemTarget(0, 0);
+std::vector<std::pair<Point, Point>> EndLevelPickupComponent::s_BossGemTargets;
+
+void EndLevelPickupComponent::ClearBossGemTargets()
+{
+    s_BossGemTargets.clear();
+    s_BossGemTarget = Point(0, 0);
+}
+
+void EndLevelPickupComponent::AddBossGemTarget(const Point& bossPosition, const Point& target)
+{
+    s_BossGemTargets.push_back(std::make_pair(bossPosition, target));
+    if (target.x != 0 || target.y != 0) { s_BossGemTarget = target; }
+}
+
+void EndLevelPickupComponent::UseBossGemTarget(const Point& bossPosition)
+{
+    double nearest = -1.0;
+    for (const auto& boss : s_BossGemTargets)
+    {
+        const double dx = boss.first.x - bossPosition.x, dy = boss.first.y - bossPosition.y;
+        const double distance = dx * dx + dy * dy;
+        if (nearest < 0.0 || distance < nearest)
+        {
+            nearest = distance;
+            s_BossGemTarget = boss.second;
+        }
+    }
+}
 
 EndLevelPickupComponent::EndLevelPickupComponent()
 { }
@@ -559,8 +587,9 @@ void EndLevelPickupComponent::VUpdate(uint32 msDiff)
         }
         m_FlightStart = m_pOwner->GetPositionComponent()->GetPosition();
         const double g = 100.0;
-        const double dx = s_BossGemTarget.x - m_FlightStart.x;
-        const double dy = s_BossGemTarget.y - m_FlightStart.y;
+        m_FlightTarget = s_BossGemTarget;
+        const double dx = m_FlightTarget.x - m_FlightStart.x;
+        const double dy = m_FlightTarget.y - m_FlightStart.y;
         const double dist = sqrt(dx * dx + dy * dy);
         const double gd = g * dy;
         const double v2 = std::max(0.0, g * dist - gd);    // lowest launch speed, squared
@@ -592,7 +621,7 @@ void EndLevelPickupComponent::VUpdate(uint32 msDiff)
     {
         // arrived: it hangs there; Claw may already be standing on the spot
         m_FlightState = 2;
-        pPhysics->VSetPosition(m_pOwner->GetGUID(), s_BossGemTarget);
+        pPhysics->VSetPosition(m_pOwner->GetGUID(), m_FlightTarget);
         StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
         if (pClaw)
         {

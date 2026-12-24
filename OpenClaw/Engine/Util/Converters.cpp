@@ -511,16 +511,17 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
     std::vector<std::string> notLoadedActorList;
 
     // CLAW.EXE: a boss object's SpeedX/SpeedY is where its gem flies to.
-    EndLevelPickupComponent::SetBossGemTarget(Point(0, 0));
+    // (custom levels: every boss has his own; 0,0: it stays where he fell, 0x43e2e0)
+    EndLevelPickupComponent::ClearBossGemTargets();
     for (uint32 actorIdx = 0; actorIdx < actorsCount; actorIdx++)
     {
         const WwdObject& o = wwdActors[actorIdx];
         static const char* kBosses[] = { "Raux", "Katherine", "Wolvington", "Gabriel", "Marrow", "Aquatis", "RedTail", "Omar" };
         for (const char* boss : kBosses)
         {
-            if (o.logic && strcmp(o.logic, boss) == 0 && (o.speedX != 0 || o.speedY != 0))
+            if (o.logic && strcmp(o.logic, boss) == 0)
             {
-                EndLevelPickupComponent::SetBossGemTarget(Point(o.speedX, o.speedY));
+                EndLevelPickupComponent::AddBossGemTarget(Point(o.x, o.y), Point(o.speedX, o.speedY));
             }
         }
     }

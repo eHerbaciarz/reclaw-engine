@@ -1599,7 +1599,8 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
         }
         return;
     }
-    if (m_Officer && !Awake())
+    // (custom levels: a boss Claw has left behind stays where he is, too)
+    if ((m_Officer || (g_pApp->GetGameLogic()->GetCurrentLevelData() && g_pApp->GetGameLogic()->GetCurrentLevelData()->IsCustomLevel())) && !Awake())
     {
         g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
         m_IdleMs += (int)msDiff;
