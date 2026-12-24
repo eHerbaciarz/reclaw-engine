@@ -15,6 +15,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Zasięg zbierania jak w CLAW.EXE: skarby, teleporty, wzmocnienia i życia zbiera się z większej odległości (pole o 6 px szersze z każdej strony, 10 px w górę, 2 w dół; Claw sięga 45 px nad środek, było ok. 20); zdrowie, amunicja, magia i kawałek mapy – sama grafika, ale też z większym zasięgiem Clawa. Np. monety nad słupami na poziomie 1 (z kocimiętką) były nie do zdobycia, a teleport z ukrytego pokoju wymagał rozbiegu | 2f7fef74 |
+| [ ] | [skrypty] Przejście poziomu 1 ze **wszystkimi** skarbami za jednym razem: 437 z 437 leżących i 181 z 181 ze skrzyń i wrogów, do kawałka mapy (`tests/treasure/l01_la_roca`, bez teleportów, z pomocą nieśmiertelności); `find_route.py` zna skrzynie, wrogów, kocimiętkę i kolejność podaną z ręki. Test fizyki 36 (zasięg zbierania) | 2f7fef74 |
+| [ ] | [skrypty] Trasy 3, 8, 10, 13 (obie) i 14 (Tygrysy) dostrojone do nowego zasięgu zbierania (teleport do bossa łapie Clawa trochę wcześniej); `routes.py find --boss`: szuka samej walki od podanego kroku; nowe liczby skarbów w trasach 2–6 (poziom 5: komplet 352 z 352). W grze bez zmian | @@ |
 | [ ] | [wspólne] Własne poziomy: kafle z maską kolizji (typ 3 w WWD) – Paradise Cove, Wood Castle v2.0 i Le Port de Coolness się wczytują, a Arcana, CAFTA Part 13 i The Poisonous Caves mają właściwe kolizje dalszych kafli. Sama maska jest na razie prostokątem, więc skosy są schodkiem | fa9ab223 |
 | [ ] | [wspólne] Własne poziomy: armata Gabriela bez Gabriela (Fortress Assault) nie wywala gry; [Linux / macOS / Switch] długość danych WWD czytana bez sumy kontrolnej | fa9ab223 |
 | [ ] | [wspólne] Własne poziomy: Crabs Island nie wywala gry przy wczytywaniu (opisy kafli z liczbami spoza zakresu int); szukanie pliku w pustym folderze CLAW.REZ nie wywala gry (np. REZ bez dźwięków) | bbd6d3c |

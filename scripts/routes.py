@@ -1291,7 +1291,8 @@ class Finder(Fixer):
                 elif l[0] == "@" and w[1] == "up":
                     held.discard(w[2])
             n = Node("root", None, [], self.start, frozenset(held), ss[-1].x, ss[-1].y, ss[-1].st, inv, 0, 0)
-            for i, goal in enumerate(self.vias + [end]):
+            finished = False
+            for i, goal in enumerate([] if self.at_boss else self.vias + [end]):
                 got = self.seek(snap, n, goal, i == len(self.vias))
                 if not got:
                     return None
@@ -1324,7 +1325,9 @@ def find(a, say):
     t0 = time.time()
     vias = [tuple(map(float, v.split(","))) for v in a.via]
     say("level %d" % level)
-    got = Finder(a.game, level, vias, a.budget, a.seed, say, a.keep, base, start).run()
+    finder = Finder(a.game, level, vias, a.budget, a.seed, say, a.keep, base, start)
+    finder.at_boss = a.boss
+    got = finder.run()
     if not got:
         return False
     lines, end = got
@@ -1359,6 +1362,7 @@ def main():
     ap.add_argument("--via", action="append", default=[], metavar="X,Y", help="find: a place to pass on the way")
     ap.add_argument("--go-on", default="", metavar="FILE", help="start with the keys of this file (from --keep)")
     ap.add_argument("--at", type=int, default=0, help="find: ... up to this step")
+    ap.add_argument("--boss", action="store_true", help="find: ... which is already in front of the boss: only the fight is looked for")
     a = ap.parse_args()
     bad = 0
 

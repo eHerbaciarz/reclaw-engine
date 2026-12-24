@@ -1,7 +1,6 @@
-# Level 13 from the spawn to Red Tail and the gem (level over). noBox / tiles5, 145 px jump.
+# Level 13 from the start to its end and the gem. noBox / tiles5.
 # Assisted run: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.
-# RECLAW_NO_SAVES=1 RECLAW_NO_SOUNDS=1 RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
-# The keys were found by a search (branches of the running game), so some moves look odd.
+# Keys found by a search (scripts/routes.py find), so some moves look odd.
 wait 2000
 level 13
 waitplay
@@ -763,8 +762,6 @@ waitplay
 @13275 down Right
 @13335 up Right
 @13500 cmd invulnerable
-
-# Ten pegs up, all there for only 342 of 585 steps: one go.
 @13735 down Right
 @13737 down Space
 @13755 up Space
@@ -1083,8 +1080,6 @@ waitplay
 @19030 up Space
 @19030 down Up
 @19040 up Right
-
-# Four ropes over the water.
 @19081 up Up
 @19082 down Right
 @19083 down Space
@@ -1710,270 +1705,59 @@ waitplay
 @28717 down Left
 @28729 up Left
 @28729 down Right
-
-# The boss door.
 @28749 up Right
 @28750 down Right
-@28950 up Right
-@29910 down Right
-@29930 up Right
-@29930 down Left Ctrl
-@29935 up Left Ctrl
-@29949 down Left
-@29949 down Space
-@29969 up Space
-@29974 up Left
-@29974 down Right
-@29977 up Right
-@29977 down Left
-@29977 down Space
-@29997 up Space
-@30000 cmd invulnerable
-@30022 up Left
-@30022 down Right
-@30025 up Right
-@30025 down Left
-@30055 up Left
-@30055 down Right
-@30058 up Right
-@30058 down Left
-@30088 up Left
-@30088 down Right
-@30091 up Right
-@30091 down Left
-@30121 up Left
-@30121 down Right
-@30124 up Right
-@30124 down Left
-@30124 down Space
-@30144 up Space
-@30169 up Left
-@30169 down Right
-@30172 up Right
-@30172 down Left Ctrl
-@30177 up Left Ctrl
-@30191 down Right
-@30207 up Right
-@30207 down Left
-@30207 down Space
-@30227 up Space
-@30232 up Left
-@30232 down Right
-@30235 up Right
-@30235 down Left
-@30265 up Left
-@30265 down Right
-@30268 up Right
-@30268 down Left Ctrl
-@30273 up Left Ctrl
-
-# Red Tail.
-@30341 down Right
-@30341 down Space
-@30365 up Space
-@30373 down Left Ctrl
-@30378 up Left Ctrl
-@30383 down Space
-@30389 up Space
-@30397 down Left Ctrl
-@30402 up Left Ctrl
-@30427 down Space
-@30451 up Space
-@30465 down Left Ctrl
-@30470 up Left Ctrl
-@30487 up Right
-@30487 down Left Ctrl
-@30492 up Left Ctrl
-@30512 down Left Ctrl
-@30517 up Left Ctrl
-@30537 down Right
-@30587 down Space
-@30611 up Space
-@30625 down Left Ctrl
-@30630 up Left Ctrl
-@30635 up Right
-@30735 down Right
-@30753 up Right
-@30753 down Left Ctrl
-@30758 up Left Ctrl
-@30778 down Left Ctrl
-@30783 up Left Ctrl
-@30803 down Left Ctrl
-@30808 up Left Ctrl
-@30828 down Right
-@30828 down Space
-@30834 up Space
-@30848 down Left Ctrl
-@30853 up Left Ctrl
-@30895 down Space
-@30911 up Space
-@30959 up Right
-@30959 down Left Ctrl
-@30964 up Left Ctrl
-@30984 down Left Ctrl
-@30989 up Left Ctrl
-@31009 down Down
-@31039 down Left Ctrl
-@31044 up Left Ctrl
-@31056 up Down
-@31056 down Right
-@31056 down Space
-@31076 up Space
-@31081 up Right
-@31081 down Left
-@31084 up Left
-@31084 down Left Ctrl
-@31089 up Left Ctrl
-@31097 down Left Ctrl
-@31102 up Left Ctrl
-@31110 down Left Ctrl
-@31115 up Left Ctrl
-@31123 down Space
-@31131 up Space
-@31131 down Left Ctrl
-@31136 up Left Ctrl
-@31156 down Space
-@31180 up Space
-@31180 down Left Ctrl
-@31185 up Left Ctrl
-@31205 down Left
-@31207 up Left
-@31207 down Left Ctrl
-@31212 up Left Ctrl
-@31232 down Right
-@31233 down Space
-@31241 up Space
-@31250 up Right
-@31250 down Left
-@31270 up Left
-@31270 down Left Ctrl
-@31275 up Left Ctrl
-@31289 down Left Ctrl
-@31294 up Left Ctrl
-@31308 down Left Ctrl
-@31313 up Left Ctrl
-@31327 down Left
-@31328 down Space
-@31344 up Space
-@31349 up Left
-@31349 down Space
-@31373 up Space
-@31373 down Left Ctrl
-@31378 up Left Ctrl
-@31398 down Left Ctrl
-@31403 up Left Ctrl
-@31423 down Left Ctrl
-@31428 up Left Ctrl
-@31448 down Left
-@31450 up Left
-@31450 down Left Ctrl
-@31455 up Left Ctrl
-@31469 down Left Ctrl
-@31474 up Left Ctrl
-@31488 down Left Ctrl
-@31493 up Left Ctrl
-@31500 cmd invulnerable
-@31507 down Right
-@31517 up Right
-@31517 down Left
-@31525 up Left
-@31525 down Left Ctrl
-@31530 up Left Ctrl
-@31538 down Left Ctrl
-@31543 up Left Ctrl
-@31551 down Left Ctrl
-@31556 up Left Ctrl
-@31564 down Right
-@31564 down Space
-@31578 up Space
-@31586 down Left Ctrl
-@31591 up Left Ctrl
-@31604 up Right
-@31604 down Space
-@31628 up Space
-@31628 down Left Ctrl
-@31633 up Left Ctrl
-@31663 down Space
-@31687 up Space
-@31687 down Left Ctrl
-@31692 up Left Ctrl
-@31712 down Space
-@31736 up Space
-@31736 down Left Ctrl
-@31741 up Left Ctrl
-@31761 down Left Ctrl
-@31766 up Left Ctrl
-@31774 down Right
-@31774 down Space
-@31794 up Space
-@31819 up Right
-@31819 down Left
-@31827 up Left
-@31827 down Left Ctrl
-@31832 up Left Ctrl
-@31846 down Left Ctrl
-@31851 up Left Ctrl
-@31865 down Left Ctrl
-@31870 up Left Ctrl
-@31884 down Left Ctrl
-@31889 up Left Ctrl
-@31903 down Left
-@31908 up Left
-@31908 down Left Ctrl
-@31913 up Left Ctrl
-@31933 down Left Ctrl
-@31938 up Left Ctrl
-@31958 down Left
-@31974 up Left
-@32074 down Right
-@32074 down Space
-@32088 up Space
-@32090 down Left Ctrl
-@32095 up Left Ctrl
-@32100 up Right
-@32100 down Left Ctrl
-@32105 up Left Ctrl
-@32125 down Right
-@32130 up Right
-@32130 down Left Ctrl
-@32135 up Left Ctrl
-@32155 down Right
-@32165 up Right
-@32165 down Left
-@32168 down Space
-@32192 up Space
-@32206 down Left Ctrl
-@32211 up Left Ctrl
-@32231 up Left
-@32231 down Left Ctrl
-@32236 up Left Ctrl
-@32256 down Left Ctrl
-@32261 up Left Ctrl
-@32281 down Left Ctrl
-@32286 up Left Ctrl
-@32336 down Left Ctrl
-@32341 up Left Ctrl
-@32855 down Left
-@32856 down Space
-@32866 up Space
-@32910 down Space
-@32920 up Space
-@32951 up Left
-@32951 down Space
-@32975 down Right
-@32979 up Space
-@32988 down Space
-@32998 up Space
-@33000 cmd invulnerable
-@33016 up Right
-@33016 down Left
-@33022 up Left
-@33048 down Right
-@33049 down Space
-@33059 up Space
-@33084 up Right
-@33085 down Left
-@33089 up Left
-@33095 down Space
-@33119 up Space
-@33489 quit
+@28791 up Right
+@29329 cmd invulnerable
+@29330 watch RedTail 50 3000
+@29334 tap Space 300
+@29335 down Right
+@29356 up Right
+@29361 tap Left Ctrl 80
+@29395 tap Space 300
+@29396 down Right
+@29430 up Right
+@29456 tap Left Ctrl 80
+@29480 tap Left Ctrl 80
+@29504 tap Left Ctrl 80
+@29528 tap Left Ctrl 80
+@29577 down Left
+@29591 up Left
+@29593 down Right
+@29608 up Right
+@29638 tap Left Ctrl 80
+@29662 tap Left Ctrl 80
+@29686 tap Left Ctrl 80
+@29710 tap Left Ctrl 80
+@29734 tap Left Ctrl 80
+@29759 tap Left Ctrl 80
+@29783 tap Left Ctrl 80
+@29807 tap Left Ctrl 80
+@29831 tap Left Ctrl 80
+@29880 down Right
+@29913 up Right
+@29941 tap Left Ctrl 80
+@29965 down Left
+@29988 up Left
+@29990 tap Left Ctrl 80
+@30014 tap Left Ctrl 80
+@30038 tap Left Ctrl 80
+@30047 cmd invulnerable
+@30047 tap Left Ctrl 80
+@30071 down Right
+@30093 up Right
+@30095 tap Left Ctrl 80
+@30119 tap Left Ctrl 80
+@30143 tap Left Ctrl 80
+@30167 tap Left Ctrl 80
+@30176 down Left
+@30198 up Left
+@30200 tap Left Ctrl 80
+@30224 down Right
+@30243 up Right
+@30245 tap Left Ctrl 80
+@30297 down Right
+@30334 up Right
+@30336 tap Left Ctrl 80
+@30360 tap Left Ctrl 80
+@31228 quit

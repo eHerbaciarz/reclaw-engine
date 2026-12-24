@@ -1,5 +1,6 @@
 # Level 1 from the spawn to the piece of the map, picking up all the treasure.
-# expect treasure 618 of 618
+# expect treasure 437 of 437
+# (and all 181 from crates and enemies: 618 in all)
 # Assisted: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.
 # Keys found by scripts/routes/find_route.py (branches of the running game), so some moves look odd.
 # RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5

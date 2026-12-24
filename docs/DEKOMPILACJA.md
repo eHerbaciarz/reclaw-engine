@@ -48,6 +48,13 @@ dochodzi do tych wartości przy każdym odświeżaniu od 30 do 144 Hz. Przy 60 H
 lądowanie po 716 ms. ReClaw od 22.12: 145 px (wcześniej 134 z pomiaru pod Wine; skąd wzięło się 134,
 nie wiadomo – do szczytu brakuje tam ostatnich 3 klatek).
 
+## Zasięg zbierania
+
+Pole Clawa do zbierania (px od środka): 22 przed i 15 za nim, 45 w górę, 52 w dół (0x4181b5, 0x4183ad).
+Pole przedmiotu: grafika + 6 px z boków, 10 w górę, 2 w dół – skarby (0x471a23), `SpecialPowerup` (0x472122),
+`BossWarp` (0x472541), `CursePowerup` (0x4727a6); sama grafika – kawałek mapy (0x471e8c), zdrowie, magia, amunicja (0x47297d–0x472d7d).
+Kruszące się słupki wracają dopiero po śmierci Clawa (0x4a1430).
+
 ## Skarby ze skrzynek (`BouncingGoodie` 0x40ebb0)
 
 Grawitacja 800 px/s² (0x40f9b0). Prędkość początkowa w px/s, w górę:
