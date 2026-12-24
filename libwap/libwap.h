@@ -489,12 +489,12 @@ typedef struct
     uint16_t triggeredEventFlag;
     uint16_t unk0;
     uint16_t unk1;
-    uint16_t unk2;
+    uint16_t unk2;          // position: 1 = draw this frame offset by (unk4, unk5), 2 = move the object by it, 3 = put it there
     uint16_t imageFileId;
     uint16_t duration;
     uint16_t unk3;
-    uint16_t unk4;
-    uint16_t unk5;
+    uint16_t unk4;          // x (signed)
+    uint16_t unk5;          // y (signed)
     uint8_t unk6;
     uint8_t unk7;
     char* eventFilePath;

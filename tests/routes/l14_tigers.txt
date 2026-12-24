@@ -1,0 +1,1853 @@
+# Level 14 from the start to its end and the gem. noBox / tiles5.
+# Assisted run: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.
+# Keys found by a search (scripts/routes.py find), so some moves look odd.
+wait 2000
+level 14
+waitplay
+@20 cmd godhits
+@40 cmd invulnerable
+@50 log 50
+@61 down Up
+@67 tap Space 180
+@71 up Up
+@71 down Down
+@77 tap Space 400
+@111 up Down
+@111 down Up
+@125 tap Space 400
+@211 up Up
+@211 down Right
+@212 tap Space 400
+@266 up Right
+@266 down Down
+@359 up Down
+@359 down Right
+@373 tap Space 400
+@387 up Right
+@387 down Up
+@463 tap Space 400
+@562 up Up
+@563 tap Space 400
+@662 down Right
+@663 tap Space 400
+@762 down Up
+@776 tap Space 400
+@837 up Right
+@837 up Up
+@843 tap Space 400
+@937 cmd invulnerable
+@937 down Right
+@937 down Up
+@977 up Up
+@983 tap Space 400
+@995 up Right
+@1009 tap Space 400
+@1050 down Right
+@1150 up Right
+@1150 down Up
+@1164 tap Space 400
+@1184 tap Space 400
+@1308 up Up
+@1308 down Right
+@1309 tap Space 90
+@1363 up Right
+@1363 down Down
+@1418 up Down
+@1418 down Right
+@1424 tap Space 400
+@1507 tap Space 400
+@1593 up Right
+@1593 down Up
+@1621 up Up
+@1621 down Right
+@1627 tap Space 180
+@1661 down Up
+@1662 tap Space 400
+@1736 up Up
+@1737 tap Space 180
+@1754 cmd invulnerable
+@1754 up Right
+@1754 down Up
+@1768 tap Space 400
+@1854 up Up
+@1855 tap Space 180
+@1984 down Right
+@2059 up Right
+@2059 down Down
+@2073 tap Space 180
+@2077 up Down
+@2078 tap Space 90
+@2096 tap Space 400
+@2123 down Right
+@2124 tap Space 400
+@2179 tap Space 400
+@2232 tap Space 400
+@2246 up Right
+@2247 tap Space 180
+@2321 down Right
+@2322 tap Space 400
+@2331 down Up
+@2332 tap Space 90
+@2386 up Up
+@2392 tap Space 400
+@2414 up Right
+@2415 tap Space 90
+@2442 down Right
+@2443 tap Space 400
+@2471 tap Space 400
+@2600 cmd invulnerable
+@2600 up Right
+@2600 down Left
+@2606 tap Space 400
+@2618 up Left
+@2618 down Right
+@2646 up Right
+@2646 down Down
+@2647 tap Space 90
+@2670 tap Space 400
+@2711 up Down
+@2711 down Left
+@2712 tap Space 400
+@2766 up Left
+@2766 down Right
+@2767 tap Space 400
+@2826 up Right
+@2826 down Left
+@2826 down Up
+@2827 tap Space 90
+@2854 up Left
+@2855 tap Space 400
+@2954 up Up
+@2954 down Right
+@2960 tap Space 400
+@2983 tap Space 400
+@3020 up Right
+@3020 down Down
+@3021 tap Space 400
+@3060 up Down
+@3060 down Right
+@3061 tap Space 400
+@3088 up Right
+@3088 down Left
+@3088 down Up
+@3143 up Left
+@3143 up Up
+@3144 tap Space 400
+@3218 down Up
+@3219 tap Space 400
+@3388 up Up
+@3488 cmd invulnerable
+@3488 down Left
+@3488 down Up
+@3489 tap Space 400
+@3498 up Up
+@3499 tap Space 90
+@3526 up Left
+@3526 down Up
+@3554 up Up
+@3554 down Right
+@3555 tap Space 400
+@3564 up Right
+@3564 down Down
+@3629 up Down
+@3630 tap Space 180
+@3704 down Down
+@3834 up Down
+@3834 down Up
+@3835 tap Space 180
+@3934 up Up
+@3953 tap Space 180
+@4021 tap Space 400
+@4029 down Up
+@4050 up Up
+@4050 down Right
+@4051 tap Space 180
+@4150 up Right
+@4150 down Left
+@4151 tap Space 400
+@4168 up Left
+@4169 tap Space 90
+@4298 cmd invulnerable
+@4298 down Right
+@4298 down Up
+@4299 tap Space 90
+@4373 up Right
+@4374 tap Space 400
+@4401 down Left
+@4402 tap Space 400
+@4456 up Up
+@4457 tap Space 400
+@4475 tap Space 400
+@4502 up Left
+@4516 tap Space 400
+@4530 down Left
+@4544 tap Space 400
+@4558 up Left
+@4558 down Up
+@4633 up Up
+@4633 down Down
+@4634 tap Space 180
+@4708 up Down
+@4708 down Up
+@4709 tap Space 90
+@4763 down Left
+@4764 tap Space 400
+@4773 up Left
+@4773 up Up
+@4773 down Down
+@4787 tap Space 400
+@4903 up Down
+@4903 down Up
+@4904 tap Space 180
+@4943 up Up
+@4943 down Down
+@4971 up Down
+@4981 down Right
+@4982 tap Space 180
+@5009 up Right
+@5010 tap Space 90
+@5070 tap Space 90
+@5074 down Left
+@5075 tap Space 400
+@5102 cmd invulnerable
+@5102 up Left
+@5102 down Down
+@5232 up Down
+@5232 down Right
+@5246 tap Space 400
+@5287 up Right
+@5363 tap Space 400
+@5547 down Down
+@5548 tap Space 180
+@5677 up Down
+@5677 down Left
+@5687 up Left
+@5687 down Down
+@5688 tap Space 400
+@5727 up Down
+@5728 tap Space 90
+@5767 down Down
+@5785 up Down
+@5785 down Right
+@5786 tap Space 180
+@5840 up Right
+@5840 down Down
+@5841 tap Space 400
+@5858 up Down
+@5858 down Right
+@5913 cmd invulnerable
+@6013 up Right
+@6013 down Left
+@6027 tap Space 400
+@6088 up Left
+@6088 down Right
+@6088 down Up
+@6188 up Up
+@6198 up Right
+@6204 tap Space 400
+@6216 down Left
+@6216 down Up
+@6217 tap Space 400
+@6244 up Left
+@6244 up Up
+@6244 down Down
+@6272 up Down
+@6272 down Right
+@6273 tap Space 180
+@6312 up Right
+@6312 down Down
+@6326 tap Space 400
+@6354 tap Space 180
+@6368 up Down
+@6368 down Right
+@6369 tap Space 180
+@6409 tap Space 400
+@6450 tap Space 400
+@6497 tap Space 400
+@6520 tap Space 400
+@6704 up Right
+@6704 down Up
+@6718 tap Space 400
+@6834 cmd invulnerable
+@6834 up Up
+@6843 down Right
+@6844 tap Space 400
+@6866 up Right
+@6866 down Up
+@6867 tap Space 400
+@6921 up Up
+@6921 down Right
+@6922 tap Space 400
+@6997 tap Space 180
+@7126 up Right
+@7126 down Up
+@7140 tap Space 400
+@7226 up Up
+@7240 tap Space 400
+@7266 down Right
+@7300 tap Space 90
+@7349 up Right
+@7349 down Up
+@7405 up Up
+@7405 down Down
+@7411 tap Space 90
+@7433 up Down
+@7433 down Right
+@7447 tap Space 400
+@7451 down Up
+@7452 tap Space 400
+@7479 up Up
+@7493 tap Space 400
+@7609 up Right
+@7664 cmd invulnerable
+@7664 down Left
+@7664 down Up
+@7692 up Left
+@7716 tap Space 400
+@7840 down Left
+@7854 tap Space 400
+@7858 up Left
+@7989 tap Space 400
+@8007 tap Space 180
+@8106 down Left
+@8161 up Left
+@8261 up Up
+@8301 down Up
+@8329 up Up
+@8329 down Right
+@8343 tap Space 90
+@8384 up Right
+@8384 down Left
+@8394 up Left
+@8394 down Right
+@8494 cmd invulnerable
+@8494 up Right
+@8494 down Down
+@8512 up Down
+@8512 down Right
+@8513 tap Space 400
+@8536 tap Space 400
+@8550 up Right
+@8560 down Up
+@8570 up Up
+@8626 down Up
+@8627 tap Space 400
+@8681 up Up
+@8682 tap Space 400
+@8781 down Left
+@8791 up Left
+@8791 down Down
+@8792 tap Space 400
+@8847 tap Space 400
+@8870 tap Space 90
+@8882 up Down
+@8883 tap Space 400
+@8937 down Right
+@8947 up Right
+@9048 tap Space 400
+@9147 down Up
+@9148 tap Space 90
+@9187 up Up
+@9187 down Right
+@9193 tap Space 400
+@9242 up Right
+@9242 down Left
+@9270 up Left
+@9271 tap Space 400
+@9298 cmd invulnerable
+@9353 down Right
+@9363 up Right
+@9369 tap Space 90
+@9438 down Down
+@9444 tap Space 90
+@9456 up Down
+@9457 tap Space 180
+@9511 down Down
+@9512 tap Space 90
+@9551 up Down
+@9591 down Right
+@9591 down Up
+@9592 tap Space 400
+@9631 up Right
+@9631 up Up
+@9645 tap Space 180
+@9649 down Up
+@9650 tap Space 400
+@9667 up Up
+@9667 down Down
+@9668 tap Space 400
+@9740 up Down
+@9740 down Up
+@9741 tap Space 180
+@9815 up Up
+@9815 down Down
+@9816 tap Space 90
+@9843 up Down
+@9843 down Up
+@9844 tap Space 400
+@9898 up Up
+@9898 down Down
+@9944 up Down
+@9944 down Up
+@9962 up Up
+@9962 down Down
+@9968 tap Space 400
+@10037 up Down
+@10043 tap Space 400
+@10112 cmd invulnerable
+@10112 down Right
+@10112 down Up
+@10122 up Right
+@10122 up Up
+@10123 tap Space 400
+@10177 down Right
+@10178 tap Space 180
+@10252 up Right
+@10252 down Left
+@10292 up Left
+@10292 down Right
+@10310 up Right
+@10310 down Up
+@10311 tap Space 180
+@10365 up Up
+@10365 down Down
+@10366 tap Space 400
+@10405 up Down
+@10405 down Up
+@10460 up Up
+@10461 tap Space 400
+@10535 down Right
+@10536 tap Space 90
+@10575 up Right
+@10575 down Left
+@10581 tap Space 400
+@10630 up Left
+@10630 down Down
+@10631 tap Space 400
+@10691 tap Space 90
+@10725 up Down
+@10725 down Right
+@10731 tap Space 400
+@10735 up Right
+@10735 down Left
+@10735 down Up
+@10775 up Up
+@10785 up Left
+@10786 tap Space 400
+@10915 cmd invulnerable
+@10915 down Left
+@10933 up Left
+@10933 down Up
+@10951 up Up
+@10951 down Left
+@10952 tap Space 90
+@10979 up Left
+@10979 down Right
+@10989 up Right
+@10995 tap Space 400
+@11044 down Up
+@11045 tap Space 400
+@11133 tap Space 400
+@11195 tap Space 400
+@11304 up Up
+@11304 down Down
+@11305 tap Space 90
+@11338 tap Space 400
+@11361 tap Space 180
+@11470 up Down
+@11470 down Up
+@11511 tap Space 400
+@11528 up Up
+@11528 down Left
+@11534 tap Space 180
+@11546 up Left
+@11574 down Up
+@11575 tap Space 180
+@11628 tap Space 180
+@11632 up Up
+@11707 down Left
+@11713 tap Space 400
+@11735 cmd invulnerable
+@11735 up Left
+@11735 down Down
+@11741 tap Space 180
+@11763 up Down
+@11763 down Right
+@11763 down Up
+@11781 up Up
+@11782 tap Space 400
+@11800 tap Space 180
+@11910 tap Space 400
+@11984 up Right
+@11984 down Left
+@11985 tap Space 400
+@12084 up Left
+@12084 down Right
+@12084 down Up
+@12085 tap Space 400
+@12139 up Right
+@12139 up Up
+@12139 down Down
+@12145 tap Space 400
+@12157 up Down
+@12157 down Up
+@12158 tap Space 180
+@12175 up Up
+@12175 down Down
+@12176 tap Space 400
+@12305 up Down
+@12306 tap Space 400
+@12405 down Right
+@12406 tap Space 180
+@12415 down Up
+@12416 tap Space 400
+@12443 up Up
+@12457 tap Space 400
+@12518 down Up
+@12519 tap Space 90
+@12546 cmd invulnerable
+@12546 up Up
+@12547 tap Space 400
+@12602 tap Space 400
+@12611 up Right
+@12612 tap Space 400
+@12666 down Up
+@12676 up Up
+@12690 tap Space 400
+@12731 down Up
+@12737 tap Space 90
+@12771 up Up
+@12777 tap Space 400
+@12781 down Right
+@12787 tap Space 90
+@12857 tap Space 90
+@12885 tap Space 90
+@12913 tap Space 90
+@13067 up Right
+@13068 tap Space 400
+@13142 down Down
+@13143 tap Space 90
+@13152 up Down
+@13152 down Right
+@13152 down Up
+@13166 tap Space 400
+@13192 up Right
+@13192 up Up
+@13193 tap Space 90
+@13220 down Left
+@13238 up Left
+@13238 down Right
+@13238 down Up
+@13239 tap Space 90
+@13313 up Right
+@13313 up Up
+@13314 tap Space 400
+@13329 tap Space 400
+@13453 cmd invulnerable
+@13454 tap Space 400
+@13493 down Down
+@13533 up Down
+@13533 down Left
+@13543 up Left
+@13543 down Right
+@13618 up Right
+@13618 down Up
+@13673 up Up
+@13673 down Right
+@13702 tap Space 400
+@13746 up Right
+@13747 tap Space 400
+@13789 down Right
+@13790 tap Space 400
+@13798 down Up
+@13849 up Right
+@13849 up Up
+@13849 down Down
+@13850 tap Space 400
+@13860 tap Space 400
+@13914 up Down
+@13914 down Up
+@13920 tap Space 400
+@13942 up Up
+@13942 down Right
+@13943 tap Space 400
+@13971 tap Space 90
+@14071 tap Space 400
+@14126 tap Space 90
+@14154 tap Space 400
+@14228 up Right
+@14228 down Up
+@14268 cmd invulnerable
+@14268 up Up
+@14268 down Down
+@14269 tap Space 400
+@14368 up Down
+@14368 down Right
+@14369 tap Space 180
+@14499 tap Space 400
+@14507 down Up
+@14558 up Up
+@14559 tap Space 400
+@14617 tap Space 400
+@14761 up Right
+@14761 down Left
+@14767 tap Space 400
+@14789 up Left
+@14789 down Down
+@14790 tap Space 90
+@14844 up Down
+@14844 down Right
+@14845 tap Space 400
+@14974 up Right
+@15029 down Down
+@15035 tap Space 90
+@15069 cmd invulnerable
+@15069 up Down
+@15069 down Right
+@15087 up Right
+@15087 down Up
+@15093 tap Space 400
+@15127 up Up
+@15127 down Left
+@15128 tap Space 400
+@15155 up Left
+@15155 down Up
+@15156 tap Space 400
+@15231 tap Space 400
+@15285 up Up
+@15285 down Down
+@15286 tap Space 400
+@15313 up Down
+@15313 down Up
+@15327 tap Space 400
+@15413 up Up
+@15413 down Right
+@15431 up Right
+@15431 down Up
+@15432 tap Space 400
+@15506 up Up
+@15515 down Left
+@15516 tap Space 400
+@15523 down Up
+@15530 up Left
+@15530 down Right
+@15531 tap Space 400
+@15605 up Up
+@15606 tap Space 180
+@15705 up Right
+@15705 down Up
+@15711 tap Space 90
+@15761 tap Space 90
+@15860 up Up
+@15860 down Right
+@15861 tap Space 400
+@15878 cmd invulnerable
+@15884 tap Space 400
+@15906 up Right
+@15906 down Down
+@15907 tap Space 400
+@15934 up Down
+@15934 down Right
+@15934 down Up
+@15935 tap Space 400
+@15974 up Up
+@15980 tap Space 180
+@16049 up Right
+@16049 down Left
+@16050 tap Space 400
+@16077 up Left
+@16077 down Right
+@16077 down Up
+@16078 tap Space 400
+@16117 up Right
+@16117 up Up
+@16117 down Down
+@16118 tap Space 180
+@16145 up Down
+@16145 down Right
+@16220 up Right
+@16220 down Left
+@16221 tap Space 180
+@16238 up Left
+@16238 down Right
+@16239 tap Space 90
+@16256 up Right
+@16256 down Left
+@16256 down Up
+@16257 tap Space 400
+@16266 up Left
+@16266 up Up
+@16266 down Right
+@16306 up Right
+@16306 down Up
+@16307 tap Space 400
+@16361 up Up
+@16361 down Right
+@16367 tap Space 400
+@16417 tap Space 400
+@16457 tap Space 180
+@16511 up Right
+@16511 down Up
+@16512 tap Space 180
+@16551 up Up
+@16551 down Right
+@16552 tap Space 180
+@16592 tap Space 400
+@16691 cmd invulnerable
+@16691 up Right
+@16691 down Left
+@16701 up Left
+@16701 down Right
+@16702 tap Space 400
+@16777 tap Space 400
+@16816 up Right
+@16817 tap Space 400
+@16871 down Left
+@16885 tap Space 400
+@16889 up Left
+@16889 down Right
+@16890 tap Space 180
+@16964 up Right
+@16964 down Left
+@16964 down Up
+@16965 tap Space 400
+@17019 up Left
+@17019 up Up
+@17019 down Down
+@17020 tap Space 400
+@17094 up Down
+@17094 down Right
+@17094 down Up
+@17100 tap Space 400
+@17104 up Right
+@17104 up Up
+@17104 down Left
+@17105 tap Space 180
+@17159 up Left
+@17159 down Right
+@17159 down Up
+@17160 tap Space 400
+@17177 up Right
+@17178 tap Space 180
+@17205 up Up
+@17205 down Right
+@17206 tap Space 400
+@17260 up Right
+@17260 down Left
+@17261 tap Space 400
+@17315 up Left
+@17315 down Right
+@17321 tap Space 400
+@17370 up Right
+@17370 down Up
+@17445 up Up
+@17445 down Down
+@17446 tap Space 400
+@17520 cmd invulnerable
+@17520 up Down
+@17521 tap Space 90
+@17575 down Up
+@17576 tap Space 90
+@17601 up Up
+@17601 down Down
+@17615 tap Space 400
+@17702 tap Space 90
+@17741 up Down
+@17741 down Left
+@17742 tap Space 180
+@17781 up Left
+@17781 down Right
+@17791 up Right
+@17801 down Up
+@17807 tap Space 400
+@17811 up Up
+@17811 down Right
+@17812 tap Space 400
+@17866 up Right
+@17866 down Down
+@17872 tap Space 90
+@17895 tap Space 400
+@18024 up Down
+@18024 down Left
+@18025 tap Space 400
+@18079 up Left
+@18079 down Up
+@18085 tap Space 400
+@18119 up Up
+@18137 down Right
+@18143 tap Space 400
+@18188 up Right
+@18188 down Left
+@18189 tap Space 400
+@18218 up Left
+@18318 down Up
+@18328 cmd invulnerable
+@18328 up Up
+@18328 down Down
+@18342 tap Space 400
+@18403 up Down
+@18403 down Left
+@18404 tap Space 90
+@18443 down Up
+@18444 tap Space 400
+@18471 up Left
+@18471 up Up
+@18471 down Right
+@18472 tap Space 400
+@18544 up Right
+@18550 tap Space 180
+@18599 down Up
+@18617 up Up
+@18702 down Down
+@18703 tap Space 400
+@18720 up Down
+@18720 down Up
+@18721 tap Space 400
+@18820 up Up
+@18820 down Right
+@18821 tap Space 180
+@18860 up Right
+@18860 down Down
+@18866 tap Space 90
+@18878 up Down
+@18878 down Right
+@18878 down Up
+@18888 up Up
+@18894 tap Space 400
+@18929 up Right
+@18929 down Left
+@18930 tap Space 400
+@18974 up Left
+@18974 down Down
+@19090 tap Space 180
+@19107 up Down
+@19237 cmd invulnerable
+@19237 down Right
+@19237 down Up
+@19251 tap Space 400
+@19255 up Right
+@19261 tap Space 180
+@19301 up Up
+@19301 down Right
+@19315 tap Space 400
+@19390 tap Space 180
+@19514 down Up
+@19528 tap Space 400
+@19644 up Up
+@19645 tap Space 400
+@19699 up Right
+@19699 down Left
+@19699 down Up
+@19700 tap Space 400
+@19754 up Left
+@19754 up Up
+@19768 tap Space 400
+@19854 down Right
+@19860 tap Space 400
+@19894 up Right
+@19922 down Down
+@19923 tap Space 180
+@19940 up Down
+@19980 down Right
+@19981 tap Space 400
+@20055 cmd invulnerable
+@20069 tap Space 400
+@20089 tap Space 400
+@20158 up Right
+@20158 down Down
+@20159 tap Space 400
+@20186 up Down
+@20186 down Up
+@20187 tap Space 400
+@20286 up Up
+@20286 down Right
+@20386 up Right
+@20386 down Up
+@20517 tap Space 400
+@20616 up Up
+@20617 tap Space 400
+@20670 tap Space 400
+@20731 down Up
+@20745 tap Space 400
+@20806 down Right
+@20807 tap Space 180
+@20861 cmd invulnerable
+@20861 up Right
+@20861 up Up
+@20862 tap Space 400
+@20936 down Right
+@20947 tap Space 400
+@20992 tap Space 400
+@21051 up Right
+@21051 down Up
+@21052 tap Space 400
+@21091 up Up
+@21091 down Right
+@21092 tap Space 400
+@21147 tap Space 400
+@21170 tap Space 400
+@21230 tap Space 400
+@21240 tap Space 180
+@21369 up Right
+@21369 down Up
+@21479 up Up
+@21479 down Right
+@21480 tap Space 400
+@21519 up Right
+@21519 down Down
+@21547 up Down
+@21575 down Right
+@21576 tap Space 400
+@21650 down Up
+@21690 cmd invulnerable
+@21690 up Up
+@21704 tap Space 400
+@21791 tap Space 400
+@21866 tap Space 400
+@21921 tap Space 400
+@21930 up Right
+@21936 tap Space 90
+@22005 down Right
+@22006 tap Space 180
+@22045 up Right
+@22045 down Up
+@22046 tap Space 400
+@22146 tap Space 400
+@22185 up Up
+@22185 down Down
+@22315 up Down
+@22315 down Right
+@22316 tap Space 180
+@22445 up Right
+@22445 down Down
+@22520 cmd invulnerable
+@22520 up Down
+@22520 down Right
+@22534 tap Space 400
+@22548 up Right
+@22548 down Up
+@22549 tap Space 400
+@22623 up Up
+@22623 down Left
+@22633 up Left
+@22634 tap Space 400
+@22643 down Left
+@22735 tap Space 400
+@22761 up Left
+@22761 down Right
+@22762 tap Space 400
+@22791 up Right
+@22791 down Up
+@22792 tap Space 400
+@22866 up Up
+@22877 tap Space 400
+@22916 down Right
+@22917 tap Space 400
+@22944 up Right
+@22945 tap Space 90
+@22999 down Right
+@23000 tap Space 400
+@23033 tap Space 90
+@23055 down Up
+@23056 tap Space 180
+@23073 up Up
+@23074 tap Space 400
+@23242 tap Space 400
+@23283 up Right
+@23283 down Left
+@23283 down Up
+@23358 cmd invulnerable
+@23358 up Left
+@23358 up Up
+@23358 down Down
+@23359 tap Space 400
+@23413 up Down
+@23413 down Left
+@23413 down Up
+@23419 tap Space 400
+@23468 up Left
+@23468 up Up
+@23468 down Right
+@23469 tap Space 400
+@23486 up Right
+@23486 down Down
+@23600 tap Space 400
+@23632 tap Space 400
+@23701 up Down
+@23701 down Left
+@23702 tap Space 400
+@23741 up Left
+@23741 down Right
+@23796 up Right
+@23796 down Left
+@23926 up Left
+@23926 down Right
+@23932 tap Space 400
+@23954 up Right
+@23954 down Left
+@23955 tap Space 400
+@23990 tap Space 400
+@24002 up Left
+@24002 down Right
+@24003 tap Space 400
+@24030 up Right
+@24031 tap Space 400
+@24072 tap Space 400
+@24086 down Down
+@24114 up Down
+@24114 down Right
+@24114 down Up
+@24115 tap Space 400
+@24124 up Right
+@24124 up Up
+@24125 tap Space 90
+@24152 down Right
+@24153 tap Space 400
+@24180 cmd invulnerable
+@24180 down Up
+@24181 tap Space 180
+@24190 up Right
+@24191 tap Space 400
+@24290 down Right
+@24330 up Right
+@24330 up Up
+@24330 down Down
+@24344 tap Space 180
+@24405 up Down
+@24406 tap Space 400
+@24445 down Right
+@24451 tap Space 180
+@24456 tap Space 400
+@24483 up Right
+@24511 down Left
+@24521 up Left
+@24521 down Right
+@24522 tap Space 400
+@24621 up Right
+@24622 tap Space 400
+@24661 down Right
+@24662 tap Space 400
+@24775 tap Space 180
+@24836 up Right
+@24836 down Left
+@24950 tap Space 180
+@25011 cmd invulnerable
+@25011 up Left
+@25011 down Up
+@25017 tap Space 400
+@25066 up Up
+@25066 down Right
+@25094 up Right
+@25094 down Up
+@25123 tap Space 180
+@25197 down Right
+@25198 tap Space 180
+@25252 up Right
+@25262 up Up
+@25263 tap Space 400
+@25357 down Down
+@25432 up Down
+@25432 down Up
+@25433 tap Space 400
+@25507 up Up
+@25651 tap Space 400
+@25693 tap Space 90
+@25720 down Left
+@25730 up Left
+@25730 down Down
+@25731 tap Space 180
+@25770 up Down
+@25770 down Right
+@25771 tap Space 400
+@25805 tap Space 400
+@25834 cmd invulnerable
+@25845 tap Space 400
+@25884 up Right
+@25884 down Up
+@25885 tap Space 400
+@25939 up Up
+@25939 down Right
+@25945 tap Space 400
+@26001 up Right
+@26001 down Down
+@26015 tap Space 400
+@26101 up Down
+@26101 down Right
+@26101 down Up
+@26115 tap Space 400
+@26201 up Right
+@26201 up Up
+@26211 down Right
+@26212 tap Space 180
+@26272 tap Space 400
+@26303 tap Space 400
+@26332 up Right
+@26884 cmd invulnerable
+@26885 watch Omar 50 3000
+@26950 down Right
+@26951 tap Space 400
+@27005 down Up
+@27011 tap Space 90
+@27023 up Up
+@27029 tap Space 400
+@27127 tap Space 400
+@27160 tap Space 180
+@27182 up Right
+@27182 down Up
+@27258 tap Space 400
+@27357 up Up
+@27357 down Down
+@27385 up Down
+@27385 down Right
+@27385 down Up
+@27386 tap Space 400
+@27485 up Right
+@27485 up Up
+@27525 down Right
+@27526 tap Space 400
+@27556 tap Space 400
+@27564 down Up
+@27615 up Right
+@27615 up Up
+@27615 down Left
+@27629 tap Space 400
+@27633 up Left
+@27633 down Up
+@27661 up Up
+@27661 down Down
+@27662 tap Space 400
+@27689 up Down
+@27689 down Right
+@27689 down Up
+@27695 tap Space 180
+@27695 tap Left Ctrl 80
+@27717 up Right
+@27717 down Left
+@27718 tap Space 400
+@27847 up Up
+@27848 tap Space 400
+@27866 tap Left Ctrl 80
+@27884 tap Left Ctrl 80
+@27905 up Left
+@27905 down Up
+@27945 up Up
+@27945 down Left
+@27946 tap Space 400
+@27952 tap Left Ctrl 80
+@27955 up Left
+@27955 down Up
+@27956 tap Space 400
+@27975 tap Left Ctrl 80
+@28086 tap Space 400
+@28120 tap Left Ctrl 80
+@28160 up Up
+@28160 down Left
+@28179 tap Space 400
+@28222 tap Space 400
+@28251 up Left
+@28251 down Right
+@28252 tap Space 400
+@28298 up Right
+@28298 down Left
+@28299 tap Space 400
+@28359 tap Space 400
+@28383 tap Left Ctrl 80
+@28386 up Left
+@28386 down Down
+@28406 tap Left Ctrl 80
+@28461 up Down
+@28461 down Left
+@28462 tap Space 180
+@28536 up Left
+@28536 down Right
+@28536 down Up
+@28542 tap Space 400
+@28551 tap Left Ctrl 80
+@28591 up Right
+@28592 tap Space 90
+@28687 tap Left Ctrl 80
+@28691 up Up
+@28691 down Right
+@28692 tap Space 400
+@28696 tap Left Ctrl 80
+@28701 up Right
+@28702 tap Space 90
+@28784 tap Left Ctrl 80
+@28801 cmd invulnerable
+@28862 down Left
+@28862 down Up
+@28917 up Left
+@28917 up Up
+@28917 down Down
+@28918 tap Space 90
+@28927 up Down
+@28927 down Right
+@28933 tap Space 400
+@28937 up Right
+@28937 down Left
+@28983 up Left
+@28983 down Down
+@28984 tap Space 180
+@29058 up Down
+@29058 down Right
+@29064 tap Space 180
+@29076 up Right
+@29076 down Left
+@29104 up Left
+@29104 down Down
+@29110 tap Space 400
+@29172 up Down
+@29172 down Right
+@29173 tap Space 400
+@29214 up Right
+@29214 down Left
+@29215 tap Space 400
+@29244 up Left
+@29244 down Up
+@29250 tap Space 400
+@29374 up Up
+@29374 down Left
+@29375 tap Space 180
+@29450 tap Space 400
+@29518 tap Space 400
+@29634 cmd invulnerable
+@29634 up Left
+@29635 tap Space 400
+@29734 down Up
+@29834 up Up
+@29834 down Left
+@29835 tap Space 400
+@29862 up Left
+@29992 down Left
+@30010 down Up
+@30011 tap Space 90
+@30038 up Left
+@30138 down Left
+@30152 tap Space 180
+@30166 up Up
+@30167 tap Space 180
+@30207 tap Space 400
+@30261 up Left
+@30261 down Right
+@30289 up Right
+@30289 down Down
+@30290 tap Space 90
+@30329 up Down
+@30329 down Left
+@30347 up Left
+@30347 down Up
+@30477 cmd invulnerable
+@30477 down Right
+@30478 tap Space 90
+@30607 up Right
+@30607 up Up
+@30607 down Down
+@30707 up Down
+@30707 down Right
+@30717 up Right
+@30718 tap Space 400
+@30792 down Left
+@30793 tap Space 400
+@30847 up Left
+@30847 down Right
+@30853 tap Space 180
+@30853 tap Left Ctrl 80
+@30887 down Up
+@30893 tap Space 400
+@30915 tap Left Ctrl 80
+@30927 up Right
+@30928 tap Space 400
+@30939 tap Left Ctrl 80
+@30956 tap Space 90
+@31030 up Up
+@31030 down Right
+@31031 tap Space 400
+@31067 tap Left Ctrl 80
+@31085 up Right
+@31085 down Down
+@31086 tap Space 90
+@31135 tap Left Ctrl 80
+@31140 up Down
+@31140 down Left
+@31140 down Up
+@31141 tap Space 400
+@31156 tap Left Ctrl 80
+@31158 up Left
+@31158 up Up
+@31158 down Right
+@31164 tap Space 90
+@31259 tap Space 400
+@31286 up Right
+@31286 down Up
+@31365 tap Left Ctrl 80
+@31386 up Up
+@31395 down Left
+@31396 tap Space 400
+@31408 down Up
+@31424 tap Space 180
+@31438 up Left
+@31477 tap Left Ctrl 80
+@31493 up Up
+@31493 down Right
+@31494 tap Space 400
+@31516 tap Space 400
+@31536 tap Left Ctrl 80
+@31560 up Right
+@31560 down Left
+@31568 tap Left Ctrl 80
+@31570 up Left
+@31570 down Right
+@31700 up Right
+@31700 down Left
+@31718 tap Left Ctrl 80
+@31768 up Left
+@31768 down Right
+@31769 tap Space 400
+@31774 tap Left Ctrl 80
+@31843 up Right
+@31843 down Left
+@31844 tap Space 400
+@31854 tap Left Ctrl 80
+@31885 tap Space 400
+@31915 tap Left Ctrl 80
+@31926 up Left
+@31927 tap Space 400
+@31979 tap Left Ctrl 80
+@31982 tap Space 90
+@32005 tap Left Ctrl 80
+@32021 cmd invulnerable
+@32222 down Up
+@32223 tap Space 400
+@32322 up Up
+@32322 down Right
+@32323 tap Space 400
+@32362 up Right
+@32362 down Down
+@32368 tap Space 180
+@32380 up Down
+@32380 down Up
+@32408 up Up
+@32538 down Up
+@32539 tap Space 400
+@32619 tap Space 400
+@32713 down Left
+@32719 tap Space 400
+@32753 up Left
+@32754 tap Space 180
+@32781 up Up
+@32781 down Right
+@32782 tap Space 400
+@32821 up Right
+@32921 cmd invulnerable
+@32921 down Right
+@32922 tap Space 180
+@32977 tap Space 400
+@33076 up Right
+@33131 down Right
+@33131 down Up
+@33132 tap Space 400
+@33186 up Up
+@33187 tap Space 400
+@33204 up Right
+@33204 down Up
+@33210 tap Space 180
+@33334 up Up
+@33334 down Right
+@33335 tap Space 400
+@33343 down Up
+@33364 up Right
+@33364 up Up
+@33364 down Down
+@33370 tap Space 90
+@33392 up Down
+@33392 down Left
+@33406 tap Space 400
+@33410 up Left
+@33410 down Right
+@33421 tap Space 400
+@33456 up Right
+@33456 down Left
+@33457 tap Space 400
+@33486 up Left
+@33486 down Right
+@33487 tap Space 400
+@33514 up Right
+@33514 down Left
+@33521 tap Left Ctrl 80
+@33524 up Left
+@33535 tap Space 400
+@33634 down Left
+@33634 down Up
+@33640 tap Space 400
+@33662 up Up
+@33668 tap Space 90
+@33676 tap Left Ctrl 80
+@33717 up Left
+@33744 tap Left Ctrl 80
+@33763 down Left
+@33764 tap Space 400
+@33817 tap Left Ctrl 80
+@33823 up Left
+@33823 down Right
+@33833 tap Left Ctrl 80
+@33841 up Right
+@33841 down Left
+@33841 down Up
+@33842 tap Space 400
+@33881 up Left
+@33881 up Up
+@33890 down Left
+@33891 tap Space 400
+@33898 down Up
+@33913 up Left
+@33929 tap Space 180
+@33933 tap Left Ctrl 80
+@33970 tap Space 90
+@34069 up Up
+@34069 down Left
+@34070 tap Space 400
+@34136 tap Left Ctrl 80
+@34164 up Left
+@34165 tap Space 90
+@34171 tap Left Ctrl 80
+@34174 down Left
+@34180 tap Space 180
+@34265 tap Left Ctrl 80
+@34304 up Left
+@34304 down Right
+@34310 tap Space 400
+@34320 tap Left Ctrl 80
+@34337 up Right
+@34337 down Left
+@34338 tap Space 400
+@34367 up Left
+@34367 down Right
+@34378 tap Space 400
+@34406 tap Space 400
+@34465 up Right
+@34466 tap Space 90
+@34540 down Left
+@34540 down Up
+@34568 tap Left Ctrl 80
+@34580 up Left
+@34580 up Up
+@34580 cmd invulnerable
+@34763 down Down
+@34777 tap Space 180
+@34838 up Down
+@34838 down Up
+@34844 tap Space 90
+@34968 up Up
+@34968 down Left
+@34982 tap Space 400
+@35043 up Left
+@35043 down Down
+@35143 up Down
+@35143 down Left
+@35149 tap Space 400
+@35183 up Left
+@35183 down Up
+@35189 tap Space 400
+@35229 tap Space 400
+@35323 up Up
+@35323 down Left
+@35324 tap Space 400
+@35423 cmd invulnerable
+@35423 up Left
+@35423 down Right
+@35429 tap Space 400
+@35452 up Right
+@35452 down Left
+@35453 tap Space 400
+@35498 tap Space 400
+@35552 up Left
+@35552 down Up
+@35627 up Up
+@35627 down Left
+@35682 up Left
+@35682 down Right
+@35688 tap Space 400
+@35718 up Right
+@35718 down Left
+@35719 tap Space 400
+@35765 tap Space 400
+@35799 up Left
+@35799 down Right
+@35800 tap Space 400
+@35829 up Right
+@35829 down Up
+@35830 tap Space 400
+@35857 up Up
+@35857 down Down
+@35858 tap Space 400
+@36057 up Down
+@36057 down Left
+@36058 tap Space 400
+@36075 up Left
+@36075 down Up
+@36130 up Up
+@36130 down Down
+@36260 cmd invulnerable
+@36260 up Down
+@36260 down Left
+@36279 tap Space 90
+@36302 tap Space 400
+@36324 up Left
+@36324 down Right
+@36325 tap Space 400
+@36356 up Right
+@36356 down Left
+@36357 tap Space 400
+@36386 up Left
+@36386 down Down
+@36387 tap Space 180
+@36492 tap Space 90
+@36562 tap Space 400
+@36691 up Down
+@36691 down Up
+@36709 up Up
+@36709 down Left
+@36715 tap Space 400
+@36749 up Left
+@36749 down Down
+@36750 tap Space 180
+@36885 tap Space 400
+@36919 up Down
+@36919 down Up
+@36959 up Up
+@36959 down Left
+@36960 tap Space 400
+@36999 up Left
+@37005 tap Space 400
+@37074 cmd invulnerable
+@37074 down Up
+@37102 up Up
+@37102 down Left
+@37103 tap Space 400
+@37128 up Left
+@37128 down Right
+@37129 tap Space 400
+@37174 tap Space 90
+@37186 tap Left Ctrl 80
+@37202 tap Space 400
+@37256 up Right
+@37256 down Down
+@37257 tap Space 400
+@37292 tap Left Ctrl 80
+@37325 tap Space 180
+@37361 tap Left Ctrl 80
+@37386 up Down
+@37386 down Right
+@37392 tap Space 400
+@37516 up Right
+@37516 down Left
+@37517 tap Space 90
+@37523 tap Left Ctrl 80
+@37526 up Left
+@37571 tap Left Ctrl 80
+@37581 down Left
+@37582 tap Space 400
+@37588 tap Left Ctrl 80
+@37609 up Left
+@37623 tap Space 180
+@37688 tap Left Ctrl 80
+@37709 down Up
+@37710 tap Space 400
+@37775 tap Left Ctrl 80
+@37784 up Up
+@37793 down Right
+@37794 tap Space 400
+@37807 down Up
+@37946 up Up
+@37947 tap Space 180
+@38007 tap Space 90
+@38027 tap Left Ctrl 80
+@38058 tap Space 400
+@38104 tap Space 400
+@38144 tap Left Ctrl 80
+@38163 up Right
+@38163 down Down
+@38169 tap Space 180
+@38191 up Down
+@38191 down Right
+@38197 tap Left Ctrl 80
+@38209 up Right
+@38209 down Left
+@38284 up Left
+@38284 down Right
+@38290 tap Left Ctrl 80
+@38298 tap Space 400
+@38339 up Right
+@38339 down Left
+@38339 down Up
+@38352 tap Left Ctrl 80
+@38394 up Up
+@38395 tap Space 400
+@38398 tap Left Ctrl 80
+@38469 up Left
+@38469 cmd invulnerable
+@38530 down Right
+@38531 tap Space 90
+@38540 up Right
+@38540 down Up
+@38545 tap Left Ctrl 80
+@38546 tap Space 400
+@38568 up Up
+@38578 down Left
+@38604 tap Left Ctrl 80
+@38606 down Up
+@38607 tap Space 400
+@38681 up Left
+@38681 up Up
+@38681 down Down
+@38811 up Down
+@38811 down Left
+@38812 tap Space 400
+@38828 tap Left Ctrl 80
+@38845 up Left
+@38845 down Right
+@38846 tap Space 400
+@38876 tap Space 400
+@38897 tap Left Ctrl 80
+@39024 tap Left Ctrl 80
+@39033 up Right
+@39033 down Left
+@39033 down Up
+@39043 tap Left Ctrl 80
+@39051 up Left
+@39051 up Up
+@39051 down Right
+@39052 tap Space 400
+@39087 tap Left Ctrl 80
+@39126 up Right
+@39126 down Up
+@39127 tap Space 400
+@39132 tap Left Ctrl 80
+@39154 up Up
+@39154 down Down
+@39168 tap Space 90
+@39170 tap Left Ctrl 80
+@39209 up Down
+@39209 down Left
+@39209 down Up
+@39215 tap Space 400
+@39223 tap Left Ctrl 80
+@39237 up Left
+@39237 up Up
+@39243 tap Space 90
+@39270 tap Left Ctrl 80
+@39337 cmd invulnerable
+@39337 down Left
+@39365 up Left
+@39365 down Right
+@39373 tap Left Ctrl 80
+@39405 up Right
+@39405 down Up
+@39406 tap Space 400
+@39418 tap Left Ctrl 80
+@39460 down Left
+@39461 tap Space 400
+@39470 tap Left Ctrl 80
+@39478 up Left
+@39478 down Right
+@39479 tap Space 180
+@39506 up Right
+@39536 tap Left Ctrl 80
+@39562 tap Space 400
+@39570 tap Left Ctrl 80
+@39601 up Up
+@39601 down Left
+@39602 tap Space 400
+@39632 up Left
+@39632 down Right
+@39633 tap Space 400
+@39652 tap Left Ctrl 80
+@39692 down Up
+@39693 tap Space 400
+@39747 tap Left Ctrl 80
+@39792 up Right
+@39792 up Up
+@39792 down Down
+@39803 tap Left Ctrl 80
+@39806 tap Space 90
+@39867 up Down
+@39867 down Right
+@39936 tap Space 90
+@39940 up Right
+@39941 tap Space 400
+@40019 tap Left Ctrl 80
+@40070 down Right
+@40081 tap Space 400
+@40129 tap Space 400
+@40188 cmd invulnerable
+@40206 up Right
+@40207 tap Space 400
+@40280 tap Left Ctrl 80
+@40306 down Up
+@40307 tap Space 180
+@40371 tap Left Ctrl 80
+@40381 up Up
+@40381 down Left
+@40382 tap Space 400
+@40395 tap Left Ctrl 80
+@40399 up Left
+@40399 down Down
+@40413 tap Space 180
+@40432 tap Left Ctrl 80
+@40454 up Down
+@40576 down Left
+@40576 down Up
+@40590 tap Space 400
+@40600 tap Left Ctrl 80
+@40604 up Left
+@40610 tap Space 90
+@40664 tap Left Ctrl 80
+@40734 up Up
+@40734 down Left
+@40740 tap Space 400
+@40751 tap Left Ctrl 80
+@40775 tap Space 400
+@40802 up Left
+@40802 down Right
+@40803 tap Space 400
+@40834 up Right
+@40834 down Left
+@40835 tap Space 400
+@40848 tap Left Ctrl 80
+@40865 tap Space 400
+@40912 tap Left Ctrl 80
+@40933 tap Space 400
+@40941 tap Left Ctrl 80
+@40964 tap Left Ctrl 80
+@40976 tap Space 400
+@41046 tap Left Ctrl 80
+@41075 cmd invulnerable
+@41075 up Left
+@41075 down Right
+@41089 tap Space 90
+@41093 up Right
+@41093 down Left
+@41100 tap Left Ctrl 80
+@41107 tap Space 400
+@41223 up Left
+@41223 down Up
+@41235 tap Left Ctrl 80
+@41241 up Up
+@41241 down Right
+@41242 tap Space 90
+@41262 tap Left Ctrl 80
+@41296 up Right
+@41296 down Left
+@41305 tap Left Ctrl 80
+@41314 up Left
+@41497 down Up
+@41498 tap Space 400
+@41502 tap Left Ctrl 80
+@41507 up Up
+@41513 tap Left Ctrl 80
+@41562 down Right
+@41567 tap Left Ctrl 80
+@41580 up Right
+@41580 down Down
+@41581 tap Space 400
+@41614 tap Left Ctrl 80
+@41655 up Down
+@41655 down Up
+@41666 tap Left Ctrl 80
+@41785 up Up
+@41785 down Right
+@41799 tap Space 400
+@41839 tap Left Ctrl 80
+@41885 cmd invulnerable
+@41886 tap Space 180
+@41910 tap Left Ctrl 80
+@41986 tap Space 180
+@42000 tap Left Ctrl 80
+@42085 up Right
+@42085 down Left
+@42086 tap Space 400
+@42097 tap Left Ctrl 80
+@42110 up Left
+@42110 down Right
+@42111 tap Space 400
+@42169 tap Left Ctrl 80
+@42230 up Right
+@42230 down Left
+@42230 down Up
+@42240 tap Left Ctrl 80
+@42244 tap Space 180
+@42248 up Left
+@42248 up Up
+@42506 down Left
+@42534 up Left
+@42534 down Down
+@42535 tap Space 90
+@42558 tap Left Ctrl 80
+@42664 up Down
+@42709 tap Left Ctrl 80
+@42719 cmd invulnerable
+@42719 down Left
+@42720 tap Space 400
+@42740 tap Left Ctrl 80
+@42774 up Left
+@42774 down Down
+@42775 tap Space 400
+@42803 tap Space 90
+@42822 tap Left Ctrl 80
+@42830 up Down
+@42831 tap Space 180
+@42859 tap Space 400
+@42886 tap Left Ctrl 80
+@42898 down Left
+@42899 tap Space 180
+@42912 tap Left Ctrl 80
+@42926 up Left
+@42926 down Down
+@42973 tap Left Ctrl 80
+@42981 up Down
+@42981 down Left
+@42982 tap Space 400
+@43007 tap Space 400
+@43029 tap Left Ctrl 80
+@43036 up Left
+@43036 down Down
+@43050 tap Space 180
+@43058 tap Left Ctrl 80
+@43091 up Down
+@43091 down Left
+@43102 tap Left Ctrl 80
+@43109 up Left
+@43109 down Down
+@43110 tap Space 400
+@43118 tap Left Ctrl 80
+@43164 up Down
+@43164 down Left
+@43170 tap Space 90
+@43174 up Left
+@43174 down Up
+@43175 tap Space 180
+@43202 up Up
+@43202 down Left
+@43219 tap Space 400
+@43263 tap Space 400
+@43317 tap Left Ctrl 80
+@43322 up Left
+@43335 tap Left Ctrl 80
+@43350 down Right
+@43362 tap Left Ctrl 80
+@43390 up Right
+@43390 down Up
+@43391 tap Space 90
+@43428 tap Left Ctrl 80
+@43430 up Up
+@43430 down Left
+@43470 up Left
+@43732 down Right
+@43758 up Right
+@43815 down Right
+@43836 tap Space 400
+@43884 up Right
+@43945 down Right
+@43948 tap Space 400
+@43976 up Right
+@44636 quit

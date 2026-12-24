@@ -532,6 +532,13 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
         // Options > Graphics > TV picture (PS2, Dreamcast)
         pEventData.reset(new EventData_Menu_Open_Language("videomode"));
     }
+    else if (eventType == "OpenChoice")
+    {
+        // <Setting>font / view / difficulty</Setting>: the list of its values
+        std::string setting;
+        ParseValueFromXmlElem(&setting, pElem->FirstChildElement("Setting"));
+        pEventData.reset(new EventData_Menu_Open_Language("choice:" + setting));
+    }
     else if (eventType == "OpenShaders")
     {
         // Options > Graphics > Shaders: the list (through the Language delegate)
@@ -2479,6 +2486,11 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             // (0 = always), and only when the movies were found at all.
             int level = 0;
             ParseValueFromXmlElem(&level, pStateConditionElem->FirstChildElement("Level"));
+            // (checked again on every page opening: the difficulty may change)
+            m_StateCondition.conditionType = conditionTypeStr;
+            m_StateCondition.conditionForState = conditionForStateStr;
+            m_StateCondition.defaultState = menuItemStateStr;
+            m_StateCondition.level = level;
             // Levels past the last one (the ending) stay locked for now.
             if (MoviePlayer::IsAvailable() && level <= LEVELS_COUNT &&
                 (level <= 0 || g_pApp->GetGameLogic()->GetGameSaveMgr()->HasCheckpointSave(level, 0)))
@@ -3148,6 +3160,12 @@ void ScreenElementMenuItem::ReEvaluateStateCondition()
     {
         conditionMet = g_pApp->GetGameLogic()->GetGameSaveMgr()->HasCheckpointSave(
             m_StateCondition.level, m_StateCondition.checkpoint);
+    }
+    else if (m_StateCondition.conditionType == "MovieUnlocked")
+    {
+        const int level = m_StateCondition.level;
+        conditionMet = MoviePlayer::IsAvailable() && level <= LEVELS_COUNT &&
+            (level <= 0 || g_pApp->GetGameLogic()->GetGameSaveMgr()->HasCheckpointSave(level, 0));
     }
     else if (m_StateCondition.conditionType == "SaveDataExists")
     {

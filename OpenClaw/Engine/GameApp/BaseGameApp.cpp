@@ -489,6 +489,7 @@ void BaseGameApp::Terminate() {
 
   SAFE_DELETE(m_pGame);
   SDL_DestroyRenderer(m_pRenderer);
+  Image::OnRendererDestroyed();
   SDL_DestroyWindow(m_pWindow);
   SAFE_DELETE(m_pAudio);
   SAFE_DELETE(m_pTouchManager);
@@ -1181,7 +1182,17 @@ bool BaseGameApp::IsMenuActive() const {
 
 bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
   TiXmlDocument m_XmlConfiguration;
-  if (!m_XmlConfiguration.LoadFile(inConfigFile)) {
+  bool loaded = m_XmlConfiguration.LoadFile(inConfigFile);
+#if !defined(__EMSCRIPTEN__)
+  // The player's copy could not be made (e.g. nowhere to write): the one
+  // that comes with the game
+  if (!loaded && Platform::IsConsole()) {
+    const std::string bundled = Platform::BundlePath("config.xml");
+    loaded = bundled != inConfigFile && m_XmlConfiguration.LoadFile(bundled.c_str());
+    if (loaded) LOG_WARNING("Configuration file: " + std::string(inConfigFile) + " not found - using " + bundled);
+  }
+#endif
+  if (!loaded) {
     LOG_WARNING("Configuration file: " + std::string(inConfigFile) +
                 " not found - creating default configuration");
     m_XmlConfiguration = CreateAndReturnDefaultConfig(inConfigFile);
@@ -1443,6 +1454,9 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     ParseValueFromXmlElem(
         &m_GlobalOptions.physicsEngine,
         pGlobalOptionsRootElem->FirstChildElement("PhysicsEngine"));
+    // The tile physics is the default since 23.12: "box2d" in a config.xml
+    // saved before was the old default, not a choice ("box2d-old" is one)
+    if (m_GlobalOptions.physicsEngine == "box2d") m_GlobalOptions.physicsEngine = "tiles5";
     ParseValueFromXmlElem(
         &m_GlobalOptions.recordInput,
         pGlobalOptionsRootElem->FirstChildElement("RecordInput"));
@@ -1910,6 +1924,12 @@ static const int kViewZooms[] = { 70, 80, 90, 100, 120, 140 };
 #else
 static const int kViewZooms[] = { 70, 80, 90, 100 };
 #endif
+
+std::vector<int> BaseGameApp::ViewZooms() {
+  std::vector<int> all(std::begin(kViewZooms), std::end(kViewZooms));
+  std::reverse(all.begin(), all.end());
+  return all;
+}
 
 int BaseGameApp::ViewZoom() {
   // the step nearest to the saved value
@@ -2445,6 +2465,7 @@ bool BaseGameApp::InitializeResources(GameOptions &gameOptions) {
   } else {
     rezArchive = new ResourceRezArchive(rezArchivePath);
   }
+  rezArchive = new ResourceWithLevelFolder(rezArchive);   // (custom levels' own files)
   std::shared_ptr<ResourceCache> m_pResourceCache{new ResourceCache(
       gameOptions.resourceCacheSize, rezArchive, ORIGINAL_RESOURCE)};
   if (!m_pResourceCache->Init()) {
@@ -3411,6 +3432,8 @@ TiXmlElement *CreateDefaultAssetsConfig() {
   TiXmlElement *assets = new TiXmlElement("Assets");
 
   XML_ADD_TEXT_ELEMENT("RezArchive", "CLAW.REZ", assets);
+  // (LoadGameOptions requires it: the default config stopped the game with an abort)
+  XML_ADD_TEXT_ELEMENT("CustomArchive", "ASSETS.ZIP", assets);
   XML_ADD_TEXT_ELEMENT("ResourceCacheSize", "50", assets);
   XML_ADD_TEXT_ELEMENT("TempDir", ".", assets);
   XML_ADD_TEXT_ELEMENT("SavesFile", "SAVES.XML", assets);

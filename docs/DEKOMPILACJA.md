@@ -48,6 +48,13 @@ dochodzi do tych wartości przy każdym odświeżaniu od 30 do 144 Hz. Przy 60 H
 lądowanie po 716 ms. ReClaw od 22.12: 145 px (wcześniej 134 z pomiaru pod Wine; skąd wzięło się 134,
 nie wiadomo – do szczytu brakuje tam ostatnich 3 klatek).
 
+## Zasięg zbierania
+
+Pole Clawa do zbierania (px od środka): 22 przed i 15 za nim, 45 w górę, 52 w dół (0x4181b5, 0x4183ad).
+Pole przedmiotu: grafika + 6 px z boków, 10 w górę, 2 w dół – skarby (0x471a23), `SpecialPowerup` (0x472122),
+`BossWarp` (0x472541), `CursePowerup` (0x4727a6); sama grafika – kawałek mapy (0x471e8c), zdrowie, magia, amunicja (0x47297d–0x472d7d).
+Kruszące się słupki wracają dopiero po śmierci Clawa (0x4a1430).
+
 ## Skarby ze skrzynek (`BouncingGoodie` 0x40ebb0)
 
 Grawitacja 800 px/s² (0x40f9b0). Prędkość początkowa w px/s, w górę:
@@ -68,6 +75,13 @@ pustych pól, więc skarb z pola `powerup` leci dalej w prawo; ReClaw rozkłada 
 
 Stos (`FrontStackedCrates`, `BackStackedCrates`, 0x490b20): po jednej skrzynce na `powerup` i każde
 niezerowe pole `userRect1`, `userRect2` (left, top, right, bottom), od dołu. `height` nie jest używane.
+Skrzynki stoją co 40 px od `y` obiektu w górę i nie opierają się o podłogę. Skrzynka `Crate` (0x434c30, 0x435990) rusza
+się tylko, gdy niższa zaczyna się rozbijać (0x4358b0): przyspieszenie 2000 px/s², najwyżej 500 px/s, do 40 px nad
+następną albo do `y` obiektu; przy prędkości ponad 200 px/s odbija się raz z połową prędkości. Pojedyncze skrzynki
+(`FrontCrate`, `BehindCrate`) nie ruszają się wcale.
+
+Pułapki ognia na poziomie 14 (`LAUNCHLEFT`, `LAUNCHRIGHT`): obrazek w czasie strzału przesuwa się w oryginale o 1–2 px
+(przesunięcia z .ANI); ReClaw od f8d5c062 ma to samo, klatka po klatce.
 
 ## Które obiekty się ruszają (0x42c680, 0x4d5cf0)
 
@@ -157,6 +171,44 @@ stojącego ok. 20–45 px od niego, sam zginął od swojego rzutu; w ReClaw tego
 
 Opary (`GooVent` 0x449de0) i dmuchawa (`GroundBlower` 0x44a8d0, skok 450) sprawdzone – bez zmian.
 Klatki .ANI na ekranie trwają do pełnej 1/60 s: 60 → 67 ms, 70 i 80 → 83 ms.
+
+## Klatki .ANI (0x4c8550)
+
+Klatka ma 20 bajtów; po fladze dźwięku i dwóch polach jest tryb przesunięcia, a (x, y) na bajtach 14–17:
+1 – klatka rysowana o (x, y) od obiektu, tylko ta (x odwrotnie przy odbiciu, 0x4d3dfb, 0x4d4260); 2 – obiekt przesuwa się o (x, y); 3 – staje w (x, y).
+ReClaw robi tryb 1. Tryb 2 mają tylko `POINTS`, `FLOAT` i `RAUX/LIFTED`. Ostatnia klatka z trybem końca 9 zostaje na ekranie.
+
+Śmierć na kolcach (0x418d20, 0x41d800): zaczyna się, gdy punkt pod środkiem stóp (x, y + 61) jest w kafelku śmierci; życie znika po ostatniej klatce
+(3 × 1 s), na której Claw zostaje.
+
+## Komunikaty na ekranie (0x42c780)
+
+Biały Arial 12 × 8 px (0x423310), u góry na środku, 5 s, licznik stoi w pauzie. „Your game has been saved” tylko przy
+`FirstSuperCheckpoint` / `SecondSuperCheckpoint` (0x42481e); po użyciu kodów oryginał nie zapisuje i pisze „Your game was not saved because you cheated!”
+(0x4247de) – tak samo ReClaw.
+Blokada (0x46f64a) dotyczy tylko flag; koniec poziomu zapisuje się zawsze. Na dalszych poziomach tej samej gry (0x46ea93, 0x46f632) oryginał nie zapisuje
+bez żadnego napisu, ReClaw pokazuje go i tam. Kody z bitem 1 (0x424431) się nie liczą.
+
+## Własne poziomy
+
+- Poziom bazowy (0x4387d0, 0x4ce150): pierwsza liczba w nazwie poziomu z nagłówka WWD (offset 16). ReClaw bierze go
+  ze ścieżki grafik; w 623 poziomach paczki MK oba sposoby dają to samo.
+- Plik (0x4cbea0): flaga 2 nagłówka = spakowany; bez niej dane są wprost. Zły plik: komunikat i powrót do menu.
+- Start (0x416dd0): 100 zdrowia, 10 kul, 5 magii, 3 dynamity.
+- Przedmioty (tabela 0x4735d0, obrazek → wartość, rodzaj, dźwięk): **co się dzieje, zależy od logiki obiektu**
+  (`HealthPowerup` 0x10000, `TreasurePowerup` 0x40000, `MagicPowerup` 0x100000, `AmmoPowerup` 0x800000,
+  `SpecialPowerup` 0x100), a **ile – od obrazka**. Obrazka nie ma w tabeli: zawsze 100 (0x41e210), czyli jedzenie
+  spoza tabeli leczy do pełna. `GAME_MAGICCLAW` = 35. `LEVEL_GEM` jest w tabeli na poziomach parzystych i 13,
+  na pozostałych jest tam `GAME_MAPPIECE`; oba kończą poziom.
+- `EndOfLevelPowerup` (0x471d90) kończy poziom z dowolnym obrazkiem.
+- `DoNothing` bez numeru obrazka: pierwszy w folderze (FRONTPLANT.PID ma numer 0, TORCH2 zaczyna się od 2).
+- `AniCycle` i `AniCycleNormal` to jedna funkcja (0x494e60); `GoldPowerup` i `GlitterlessPowerup` też (0x471ce0).
+- `GooBubble` (0x4637b0): animowana ozdoba, domyślnie Z 8000. `SlidingElevator` (0x4a0f30): kołek, tak samo długo
+  wysunięty jak schowany (speedX, domyślnie 2000 ms). `StandardElevator` (0x4a05c0): winda w obie strony.
+- `Stalactite` (0x491f40): obrazek LEVEL_PROJECTILES_STALACTITE, a gdy poziom go nie ma – własny obrazek obiektu;
+  autorzy map zrzucają tak beczki, skrzynie i klejnoty.
+- Niezrobione: `CustomLogic` (skrypty Lua CrazyHooka, 39 poziomów), `BackgroundLogic`, części walki z
+  Aquatisem poza poziomem 12.
 
 ## Adresy wszystkich logik obiektów
 

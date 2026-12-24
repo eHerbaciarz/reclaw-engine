@@ -2,6 +2,7 @@
 -- the watched objects every frame of gameplay into reclog.txt.
 -- Script lines (T = ms of game time since the first gameplay frame):
 --   T down KEY | T up KEY | T tap KEY MS | T tp X Y | T watch NAME (logic name part, * = all, BOSS = the boss)
+--   T unlink X Y (the stacked crate at X Y falls as if the one below it broke)
 --   T quit
 -- KEY: an InputFlags name (Left, Right, Up, Down, Jump, Attack, Pistol, ...)
 local M = {}
@@ -107,6 +108,13 @@ M.map = function(ptr)
         elseif a == "tp" then TeleportClaw(tonumber(b), tonumber(cc))
         elseif a == "watch" then table.insert(watch, b)
         elseif a == "cfields" then for x in b:gmatch("[^,]+") do table.insert(cfields, tonumber(x, 16)) end
+        elseif a == "unlink" then
+            -- a stacked crate loses the one below it (CLAW.EXE 0x4358b0 does this when that one breaks)
+            LoopThroughObjects(function(o)
+                if logic(o) == "Crate" and o.X == tonumber(b) and o.Y == tonumber(cc) then
+                    ffi.cast("int*", ffi.cast("int*", o._v)[6])[0x42c / 4] = 0
+                end
+            end)
         elseif a == "quit" then f:close(); os.exit(0)
         end
     end

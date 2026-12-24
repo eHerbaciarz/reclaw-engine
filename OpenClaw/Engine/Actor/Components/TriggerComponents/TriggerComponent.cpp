@@ -216,14 +216,20 @@ SDL_Rect TriggerComponent::GetTriggerArea()
 
 void TriggerComponent::AddOverlappingActor(Actor* pActor)
 {
-    m_ActorsInsideList.push_back(pActor);
+    // (those that are gone without leaving)
+    if (m_ActorsInsideList.size() >= 16)
+    {
+        m_ActorsInsideList.erase(std::remove_if(m_ActorsInsideList.begin(), m_ActorsInsideList.end(),
+            [](uint32 id) { return !MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(id)); }), m_ActorsInsideList.end());
+    }
+    m_ActorsInsideList.push_back(pActor->GetGUID());
 }
 
 void TriggerComponent::RemoveOverlappingActor(Actor* pActor)
 {
     for (auto iter = m_ActorsInsideList.begin(); iter != m_ActorsInsideList.end(); ++iter)
     {
-        if ((*iter) == pActor)
+        if ((*iter) == pActor->GetGUID())
         {
             m_ActorsInsideList.erase(iter);
             return;
@@ -234,7 +240,7 @@ void TriggerComponent::RemoveOverlappingActor(Actor* pActor)
 
 bool TriggerComponent::HasOverlappingActor(Actor* pActor)
 {
-    if (std::find(m_ActorsInsideList.begin(), m_ActorsInsideList.end(), pActor) != m_ActorsInsideList.end())
+    if (std::find(m_ActorsInsideList.begin(), m_ActorsInsideList.end(), pActor->GetGUID()) != m_ActorsInsideList.end())
     {
         return true;
     }

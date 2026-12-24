@@ -205,7 +205,62 @@ static void ReadPlanes(WapWwd* wapWwd, InputStream& inputStream)
     }
 }
 
-void ReadTileDescriptions(WapWwd* wapWwd, InputStream& inputStream)
+// Tile description with an attribute for every pixel, only in custom levels (Arcana, CAFTA
+// Part 13, Paradise Cove ...): width * height bytes follow. The game knows rectangles only,
+// so it becomes one: the box around the most frequent attribute. Masks with values no
+// attribute has (left-over memory of the editor) count as clear.
+static const uint32_t TILE_TYPE_MASK = 3;
+
+static void ReadMaskTile(WwdTileDescription& tile, InputStream& inputStream)
+{
+    if (tile.width > 1024 || tile.height > 1024)
+    {
+        throw std::runtime_error("Error: Invalid mask tile\n");
+    }
+
+    std::vector<uint8_t> mask(tile.width * tile.height);
+    inputStream.read_buffer(mask.data(), mask.size());
+
+    size_t counts[5] = { 0 };
+    bool valid = true;
+    for (uint8_t attrib : mask)
+    {
+        if (attrib > 4) { valid = false; break; }
+        counts[attrib]++;
+    }
+    uint8_t best = 0;
+    for (uint8_t attrib = 1; valid && attrib <= 4; attrib++)
+    {
+        if (counts[attrib] > (best ? counts[best] : 0)) best = attrib;
+    }
+
+    tile.type = WAP_TILE_TYPE_SINGLE;
+    tile.outsideAttrib = WAP_TILE_ATTRIBUTE_CLEAR;
+    tile.insideAttrib = best;
+    if (best == 0) return;
+
+    int32_t left = tile.width, top = tile.height, right = -1, bottom = -1;
+    for (int32_t y = 0; y < (int32_t)tile.height; y++)
+    {
+        for (int32_t x = 0; x < (int32_t)tile.width; x++)
+        {
+            if (mask[y * tile.width + x] != best) continue;
+            if (x < left) left = x;
+            if (x > right) right = x;
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+        }
+    }
+    if (left == 0 && top == 0 && right == (int32_t)tile.width - 1 && bottom == (int32_t)tile.height - 1) return;
+
+    tile.type = WAP_TILE_TYPE_DOUBLE;
+    tile.rect.left = left;
+    tile.rect.top = top;
+    tile.rect.right = right;
+    tile.rect.bottom = bottom;
+}
+
+void ReadTileDescriptions(WapWwd* wapWwd, InputStream& inputStream)
 {
     uint32_t i;
 
@@ -228,6 +283,10 @@ void ReadTileDescriptions(WapWwd* wapWwd, InputStream& inputStream)
         if (wapWwd->tileDescriptions[i].type == WAP_TILE_TYPE_SINGLE)
         {
             inputStream.read(wapWwd->tileDescriptions[i].insideAttrib);
+        }
+        else if (wapWwd->tileDescriptions[i].type == TILE_TYPE_MASK)
+        {
+            ReadMaskTile(wapWwd->tileDescriptions[i], inputStream);
         }
         else
         {
@@ -300,14 +359,35 @@ WapWwd* WAP_TryWwdLoadFromImpl(char* data, uint32_t length)
     const char* compressedMainBlock = data + wapWwd->properties.planesOffset;
     size_t compressedMainBlockSize = length - wapWwd->properties.planesOffset;
 
+    // A cut or foreign file: not a level
+    if (wapWwd->properties.planesOffset > length || wapWwd->properties.mainBlockLength > 256u * 1024u * 1024u)
+    {
+        delete wapWwd;
+        return NULL;
+    }
+
     // Uncompressed WWD file payload info
     std::vector<char> decompressedMainBlockVector(wapWwd->properties.planesOffset + wapWwd->properties.mainBlockLength);
     memcpy(decompressedMainBlockVector.data(), data, wapWwd->properties.planesOffset);
     char* decompressedMainBlock = decompressedMainBlockVector.data() + wapWwd->properties.planesOffset;
 
-    // Inflate compressed WWD file payload
-    int32_t ret = uncompress((Bytef*)decompressedMainBlock, (uLong*)(&(wapWwd->properties.mainBlockLength)),
-        (Bytef*)compressedMainBlock, compressedMainBlockSize);
+    // Inflate compressed WWD file payload. Without the header's flag 2 the payload is
+    // stored as it is (CLAW.EXE 0x4cbea0 takes both kinds)
+    int32_t ret = Z_OK;
+    if (wapWwd->properties.flags & 2)
+    {
+        // (uLong has 64 bits on Linux, macOS and Switch: a pointer to the 32-bit field
+        // took the checksum behind it as part of the length)
+        uLong mainBlockLength = wapWwd->properties.mainBlockLength;
+        ret = uncompress((Bytef*)decompressedMainBlock, &mainBlockLength,
+            (Bytef*)compressedMainBlock, compressedMainBlockSize);
+        wapWwd->properties.mainBlockLength = (uint32_t)mainBlockLength;
+    }
+    else
+    {
+        memcpy(decompressedMainBlock, compressedMainBlock,
+            std::min(compressedMainBlockSize, (size_t)wapWwd->properties.mainBlockLength));
+    }
     // Check if inflation succeeded, if not, free allocated resources and return NULL
     if (ret != Z_OK)
     {

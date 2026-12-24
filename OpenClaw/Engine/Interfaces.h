@@ -229,6 +229,7 @@ enum PickupType
     PickupType_Powerup_FrostSword,
     PickupType_BossWarp,
     PickupType_Level2_Gem,
+    PickupType_Health_20,       // 61 in CLAW.EXE's table: food worth 20
     PickupType_Max
 };
 

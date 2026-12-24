@@ -1,6 +1,7 @@
 #include "FixtureAABB.h"
 #include "../PortFeatures.h"
 #include "ClawPhysics.h"
+#include "../Lua/LuaLevel.h"
 #include "../UserInterface/Minimap.h"
 #include "../SaveState/StateArchive.h"
 #include "../Scene/SceneNodes.h"
@@ -2617,6 +2618,22 @@ void ClawPhysics::ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2&
                 b2Vec2 moved = pPlatform->GetPosition() - pLite->platformStart;
                 // (Claw walking on an elevator: friction 0, his own speed carries him sideways)
                 if (pCtrl && pCtrl->moving.GetFriction() < 50.0f && pPlatform->GetType() == b2_kinematicBody) moved.x = 0.0f;
+                if (moved.x != 0.0f && LuaLevel::IsLoaded())
+                {
+                    // (no further than a wall: a script's platform going into one carried him inside it.
+                    // Not on the game's own levels: 1-2 px there break the recorded routes)
+                    const float way = moved.x * METERS_TO_PIXELS;
+                    const float l = start.x * METERS_TO_PIXELS + pLite->l, r = start.x * METERS_TO_PIXELS + pLite->r;
+                    const float t = (start.y + moved.y) * METERS_TO_PIXELS + pLite->t, b = (start.y + moved.y) * METERS_TO_PIXELS + pLite->b;
+                    float to = way;
+                    m_TileWorld.Query(std::min(l, l + way) - 1, t, std::max(r, r + way) + 1, b, [&](const TileWorld::Rect& rc) {
+                        if (!(rc.category & pLite->mask) || rc.type == TileWorld::Ground) return;
+                        if (rc.t >= b - eps || rc.b <= t + eps || onSolidTop(l, t, r, b, rc.l, rc.t, rc.r, rc.b)) return;
+                        if (way > 0 && rc.l >= r - eps) to = std::max(0.0f, std::min(to, rc.l - gap - r));
+                        else if (way < 0 && rc.r <= l + eps) to = std::min(0.0f, std::max(to, rc.r + gap - l));
+                    });
+                    if (to != way) moved.x = to / METERS_TO_PIXELS;
+                }
                 if (moved.x != 0.0f || moved.y != 0.0f)
                 {
                     start += moved;

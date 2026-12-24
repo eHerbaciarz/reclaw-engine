@@ -73,7 +73,9 @@ private:
 
     std::map<FixtureType, bool> m_DeactivatedTriggerTypesMap;
 
-    std::vector<Actor*> m_ActorsInsideList;
+    // By id: an actor that goes while it is inside (a sword blow) never leaves, and by address
+    // the next one made in the same place in memory passed for it and was ignored.
+    std::vector<uint32> m_ActorsInsideList;
 
     shared_ptr<IGamePhysics> m_pPhysics;
 };

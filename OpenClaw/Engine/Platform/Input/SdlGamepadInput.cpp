@@ -171,7 +171,17 @@ namespace
 
         OpenController entry;
         entry.pController = pController;
-        entry.playerIndex = (int)g_Controllers.size();
+        // The lowest free number: a pad connected again gets its player back
+        // (the count of pads would give player 2's number to both).
+        entry.playerIndex = 0;
+        for (bool taken = true; taken;)
+        {
+            taken = false;
+            for (const auto &kv : g_Controllers)
+            {
+                if (kv.second.playerIndex == entry.playerIndex) { ++entry.playerIndex; taken = true; break; }
+            }
+        }
         entry.nintendoLayout = IsNintendoController(pController);
         entry.labelLayout = UsesButtonLabels(pController, entry.nintendoLayout);
         g_Controllers[id] = entry;

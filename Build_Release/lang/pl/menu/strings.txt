@@ -60,6 +60,10 @@ The game starts at this resolution next time. = Gra uruchomi się w tej rozdziel
 Preparing the music = Przygotowanie muzyki
 only at the first start = tylko przy pierwszym uruchomieniu
 
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Gra nie została zapisana, bo oszukujesz!
+Your game has been saved = Gra została zapisana
+
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Język
 The game starts in the chosen language next time. = Gra uruchomi się w wybranym języku przy następnym starcie.
@@ -100,7 +104,7 @@ You lose! = Przegrałeś!
 " wins the round" = " wygrywa rundę"
 Shoot when the gap crosses the gold line = Strzelaj, gdy szczelina mija złotą linię
 "Health " = "Zdrowie "
-"Lives " = "Жизни "
+"Lives " = "Życia "
 Waiting for the opponent... = Czekam na rywala...
 Go! = Start!
 
@@ -260,6 +264,24 @@ End Game = Zakończ grę
 Defeat = Pokonaj
 This level does not say which game level its graphics come from = Nie wiadomo, z którego poziomu gry ten poziom bierze grafiki
 (no LEVELx paths in the .WWD file). = (brak ścieżek LEVELx w pliku .WWD).
+This level's file is damaged = Plik tego poziomu jest uszkodzony
+and cannot be loaded. = i nie da się go wczytać.
+Font = Font
+FONT: CLASSIC = FONT: KLASYCZNY
+FONT: SHADED = FONT: CIENIOWANY
+FONT: RECLAW = FONT: RECLAW
+View = Widok
+VIEW: CLOSEST = WIDOK: NAJBLIŻSZY
+VIEW: CLOSE = WIDOK: BLISKI
+VIEW: NORMAL = WIDOK: NORMALNY
+VIEW: WIDE = WIDOK: SZEROKI
+VIEW: WIDER = WIDOK: SZERSZY
+VIEW: WIDEST = WIDOK: NAJSZERSZY
+Progress also counts on the easier ones. = Postęp liczy się też na łatwiejszych poziomach.
+DIFFICULTY: SUPER EASY = POZIOM TRUDNOŚCI: SUPER ŁATWY
+DIFFICULTY: EASY = POZIOM TRUDNOŚCI: ŁATWY
+DIFFICULTY: NORMAL = POZIOM TRUDNOŚCI: NORMALNY
+DIFFICULTY: HARD = POZIOM TRUDNOŚCI: TRUDNY
 There is only one version of the game = Jest tylko jedna wersja gry
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Inny język: włóż jego CLAW.REZ (i CLAW.FEC z filmami)
 "into " = "do folderu "
@@ -274,6 +296,12 @@ Loading... = Wczytywanie...
 Battle = Bitwa
 Duel = Pojedynek
 Race = Wyścig
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Język audio
+Skip = Pomiń
+Subtitles = Napisy
+no file = brak pliku
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = KODY
@@ -290,12 +318,6 @@ UNLOCK SPECIAL MODE = ODBLOKUJ TRYB SPECJALNY
 EXPERIMENTAL MODES: ON = TRYBY EKSPERYMENTALNE: TAK
 EXPERIMENTAL MODES: OFF = TRYBY EKSPERYMENTALNE: NIE
 GRAPHICS = GRAFIKA
-VIEW: NORMAL = WIDOK: NORMALNY
-VIEW: WIDE = WIDOK: SZEROKI
-VIEW: WIDER = WIDOK: SZERSZY
-VIEW: WIDEST = WIDOK: NAJSZERSZY
-VIEW: CLOSEST = WIDOK: NAJBLIŻSZY
-VIEW: CLOSE = WIDOK: BLISKI
 SMOOTHING: ON = WYGŁADZANIE: TAK
 SMOOTHING: OFF = WYGŁADZANIE: NIE
 ASPECT: WIDESCREEN = PROPORCJE: PANORAMICZNE
@@ -305,9 +327,6 @@ FPS COUNTER: ON = LICZNIK FPS: TAK
 FPS COUNTER: OFF = LICZNIK FPS: NIE
 FRONT PLANE: ON = PIERWSZY PLAN: TAK
 FRONT PLANE: OFF = PIERWSZY PLAN: NIE
-FONT: CLASSIC = FONT: KLASYCZNY
-FONT: SHADED = FONT: CIENIOWANY
-FONT: RECLAW = FONT: RECLAW
 TV PICTURE = OBRAZ TV
 RESOLUTION = ROZDZIELCZOŚĆ
 FULLSCREEN: ON = PEŁNY EKRAN: TAK
@@ -326,10 +345,6 @@ RESET PROGRESS = WYZERUJ POSTĘPY
 DELETE ALL|SAVED GAMES = NA PEWNO USUNĄĆ|WSZYSTKIE ZAPISY
 YES = TAK
 NO = NIE
-DIFFICULTY: SUPER EASY = POZIOM TRUDNOŚCI: SUPER ŁATWY
-DIFFICULTY: EASY = POZIOM TRUDNOŚCI: ŁATWY
-DIFFICULTY: NORMAL = POZIOM TRUDNOŚCI: NORMALNY
-DIFFICULTY: HARD = POZIOM TRUDNOŚCI: TRUDNY
 LANGUAGE = JĘZYK
 GAME LANGUAGE: POLISH = JĘZYK GRY: POLSKI
 GAME LANGUAGE: ENGLISH = JĘZYK GRY: ANGIELSKI

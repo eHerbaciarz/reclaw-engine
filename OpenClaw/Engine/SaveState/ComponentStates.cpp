@@ -43,6 +43,7 @@
 #include "../Actor/Components/FollowableComponent.h"
 #include "../Actor/Components/GlitterComponent.h"
 #include "../Actor/Components/BouncingGoodieComponent.h"
+#include "../Actor/Components/StackedCrateComponent.h"
 #include "../Actor/Components/PredefinedMoveComponent.h"
 #include "../Actor/Components/AreaDamageComponent.h"
 #include "../Actor/Components/PowderKegComponent.h"
@@ -414,6 +415,13 @@ void BouncingGoodieComponent::VSerializeState(StateArchive& ar)
     ar(m_LastSpeedX);
     ar(m_LastSpeedY);
     ar(m_LandingCount);
+}
+
+void StackedCrateComponent::VSerializeState(StateArchive& ar)
+{
+    ar(m_IsBroken);
+    ar(m_IsFalling);
+    ar(m_SpeedY);
 }
 
 void PredefinedMoveComponent::VSerializeState(StateArchive& ar)

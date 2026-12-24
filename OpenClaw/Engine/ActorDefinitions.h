@@ -224,6 +224,7 @@ struct CrumblingPegDef
     {
         crumbleDelay = 0;
         crumbleFrameIdx = 0;
+        noRespawn = false;
     }
 
     TiXmlElement* ToXml()
@@ -249,10 +250,12 @@ struct CrumblingPegDef
         cond_assert(strict, ParseValueFromXmlElem(&crumbleDelay, pElem->FirstChildElement("CrumbleDelay")));
         cond_assert(strict, ParseValueFromXmlElem(&crumbleFrameIdx, pElem->FirstChildElement("CrumbleFrameIdx")));
         cond_assert(strict, ParseValueFromXmlElem(&crumbleSound, pElem->FirstChildElement("CrumbleSound")));
+        ParseValueFromXmlElem(&noRespawn, pElem->FirstChildElement("NoRespawn"));   // (optional)
     }
 
     int crumbleDelay;
     int crumbleFrameIdx;
+    bool noRespawn;             // CrumblingPegNoRespawn: gone for good, also after Claw dies
     std::string crumbleSound;
 };
 

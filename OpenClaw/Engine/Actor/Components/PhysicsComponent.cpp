@@ -9,6 +9,7 @@
 
 #include "PositionComponent.h"
 #include "ControllableComponent.h"
+#include "PickupComponents/PickupComponent.h"
 #include "ControllerComponents/PowerupComponent.h"
 
 #include "../../Events/EventMgr.h"
@@ -229,6 +230,26 @@ void PhysicsComponent::VPostInit()
                 if (fixture.size.IsZero())
                 {
                     fixture.size = Point(pImage->GetWidth(), pImage->GetHeight());
+                }
+            }
+
+            // Things to pick up are taken from as far as in CLAW.EXE. Claw's box there reaches 49 px up and 48 down
+            // from where he stands in ReClaw, 22 px before and 15 behind him (0x4183ad); his body here is 40 and 55, 20.
+            // Treasure (0x471a23), warps, power-ups and lives (0x472122, 0x472541) are their picture and 6 px left
+            // and right, 10 px up, 2 px down; health, ammo, magic and the piece of the map their picture alone.
+            const bool wide = m_pOwner->GetComponent<TreasurePickupComponent>(TreasurePickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<TeleportPickupComponent>(TeleportPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<PowerupPickupComponent>(PowerupPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<LifePickupComponent>(LifePickupComponent::g_Name).lock();
+            if (wide || m_pOwner->GetComponent<HealthPickupComponent>(HealthPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<AmmoPickupComponent>(AmmoPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<EndLevelPickupComponent>(EndLevelPickupComponent::g_Name).lock())
+            {
+                for (ActorFixtureDef& fixture : m_ActorBodyDef.fixtureList)
+                {
+                    if (fixture.fixtureType != FixtureType_Trigger) continue;
+                    fixture.size = Point(pImage->GetWidth() + (wide ? 9 : -3), pImage->GetHeight() + (wide ? 13 : 1));
+                    fixture.offset = Point(0, wide ? 3.5 : 7.5);
                 }
             }
 

@@ -154,7 +154,7 @@ and is built with its homebrew SDK (devkitPro, VitaSDK, PSL1GHT) – see
 
 GPL-3.0, like the projects it is based on – see [LICENSE.txt](LICENSE.txt).
 Third-party parts keep their own licenses (Box2D, TinyXML, TinySoundFont,
-libsmacker, SDL2, fonts – see `ThirdParty/` and the font folders).
+libsmacker, Lua, SDL2, fonts – see `ThirdParty/` and the font folders).
 
 ---
 
@@ -310,4 +310,4 @@ i buduje się jej homebrewowym SDK (devkitPro, VitaSDK, PSL1GHT) – zobacz
 
 GPL-3.0, tak jak projekty, na których się opiera – zobacz [LICENSE.txt](LICENSE.txt).
 Części zewnętrzne mają własne licencje (Box2D, TinyXML, TinySoundFont,
-libsmacker, SDL2, czcionki – zobacz `ThirdParty/` i foldery czcionek).
+libsmacker, Lua, SDL2, czcionki – zobacz `ThirdParty/` i foldery czcionek).

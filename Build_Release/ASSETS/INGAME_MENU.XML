@@ -691,8 +691,7 @@
             </GeneratedEvent>
         </KeyboardEvent>
         <MenuItem>
-            <!-- ReClaw (PC, 3DS, PS3, Switch, Vita): how much of the level is seen; each
-                 press goes to the next one (100, 90, 80, 70 % of the zoom) -->
+            <!-- ReClaw: how much of the level is seen (percent); opens the list -->
             <Name>VIEW_ZOOM_100_BUTTON</Name>
             <GameFontText en="VIEW: NORMAL">WIDOK: NORMALNY</GameFontText>
             <Type>Button</Type>
@@ -702,33 +701,12 @@
             </VisibilityCondition>
             <Position x="320" y="150" align="center" />
             <GeneratedEvent>
-                <Type>SetViewZoom</Type>
-                <Percent>90</Percent>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_100_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_100_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_90_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_90_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>view</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw (PC, 3DS, PS3, Switch, Vita): how much of the level is seen; each
-                 press goes to the next one (100, 90, 80, 70 % of the zoom) -->
+            <!-- ReClaw: how much of the level is seen (percent); opens the list -->
             <Name>VIEW_ZOOM_90_BUTTON</Name>
             <GameFontText en="VIEW: WIDE">WIDOK: SZEROKI</GameFontText>
             <Type>Button</Type>
@@ -738,33 +716,12 @@
             </VisibilityCondition>
             <Position x="320" y="150" align="center" />
             <GeneratedEvent>
-                <Type>SetViewZoom</Type>
-                <Percent>80</Percent>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_90_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_90_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_80_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_80_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>view</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw (PC, 3DS, PS3, Switch, Vita): how much of the level is seen; each
-                 press goes to the next one (100, 90, 80, 70 % of the zoom) -->
+            <!-- ReClaw: how much of the level is seen (percent); opens the list -->
             <Name>VIEW_ZOOM_80_BUTTON</Name>
             <GameFontText en="VIEW: WIDER">WIDOK: SZERSZY</GameFontText>
             <Type>Button</Type>
@@ -774,34 +731,12 @@
             </VisibilityCondition>
             <Position x="320" y="150" align="center" />
             <GeneratedEvent>
-                <Type>SetViewZoom</Type>
-                <Percent>70</Percent>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_80_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_80_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_70_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_70_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>view</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw (PC, 3DS, PS3, Switch, Vita): how much of the level is seen; each
-                 press goes to the next one (100, 90, 80, 70 % of the zoom) -->
-            <Only>notouch</Only>
+            <!-- ReClaw: how much of the level is seen (percent); opens the list -->
             <Name>VIEW_ZOOM_70_BUTTON</Name>
             <GameFontText en="VIEW: WIDEST">WIDOK: NAJSZERSZY</GameFontText>
             <Type>Button</Type>
@@ -811,69 +746,12 @@
             </VisibilityCondition>
             <Position x="320" y="150" align="center" />
             <GeneratedEvent>
-                <Type>SetViewZoom</Type>
-                <Percent>100</Percent>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_70_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_70_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_100_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_100_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>view</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw (Android): ... 80, 70, then the closer views 140, 120, 100 % -->
-            <Only>touch</Only>
-            <Name>VIEW_ZOOM_70_BUTTON</Name>
-            <GameFontText en="VIEW: WIDEST">WIDOK: NAJSZERSZY</GameFontText>
-            <Type>Button</Type>
-            <State>Inactive</State>
-            <VisibilityCondition>
-                <ConditionType>ViewZoom:70</ConditionType>
-            </VisibilityCondition>
-            <Position x="320" y="150" align="center" />
-            <GeneratedEvent>
-                <Type>SetViewZoom</Type>
-                <Percent>140</Percent>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_70_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_70_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_140_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_140_BUTTON</MenuItemName>
-                <State>Active</State>
-            </GeneratedEvent>
-        </MenuItem>
-        <MenuItem>
-            <!-- ReClaw (Android): ... 80, 70, then the closer views 140, 120, 100 % -->
-            <Only>touch</Only>
+            <!-- ReClaw: how much of the level is seen (percent); opens the list -->
             <Name>VIEW_ZOOM_140_BUTTON</Name>
             <GameFontText en="VIEW: CLOSEST">WIDOK: NAJBLIŻSZY</GameFontText>
             <Type>Button</Type>
@@ -883,33 +761,12 @@
             </VisibilityCondition>
             <Position x="320" y="150" align="center" />
             <GeneratedEvent>
-                <Type>SetViewZoom</Type>
-                <Percent>120</Percent>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_140_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_140_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_120_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_120_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>view</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            <!-- ReClaw (Android): ... 80, 70, then the closer views 140, 120, 100 % -->
-            <Only>touch</Only>
+            <!-- ReClaw: how much of the level is seen (percent); opens the list -->
             <Name>VIEW_ZOOM_120_BUTTON</Name>
             <GameFontText en="VIEW: CLOSE">WIDOK: BLISKI</GameFontText>
             <Type>Button</Type>
@@ -919,28 +776,8 @@
             </VisibilityCondition>
             <Position x="320" y="150" align="center" />
             <GeneratedEvent>
-                <Type>SetViewZoom</Type>
-                <Percent>100</Percent>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_120_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_120_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>VIEW_ZOOM_100_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>VIEW_ZOOM_100_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>view</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
@@ -1248,29 +1085,8 @@
             </VisibilityCondition>
             <Position x="320" y="325" align="center" />
             <GeneratedEvent>
-                <Type>SetMenuFont</Type>
-                <IsReclaw>false</IsReclaw>
-                <IsShadow>true</IsShadow>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>font</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
@@ -1284,29 +1100,8 @@
             </VisibilityCondition>
             <Position x="320" y="325" align="center" />
             <GeneratedEvent>
-                <Type>SetMenuFont</Type>
-                <IsReclaw>true</IsReclaw>
-                <IsShadow>false</IsShadow>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>font</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
@@ -1320,29 +1115,8 @@
             </VisibilityCondition>
             <Position x="320" y="325" align="center" />
             <GeneratedEvent>
-                <Type>SetMenuFont</Type>
-                <IsReclaw>false</IsReclaw>
-                <IsShadow>false</IsShadow>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>OpenChoice</Type>
+                <Setting>font</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>

@@ -1,5 +1,5 @@
 # Level 3 from the spawn to the piece of the map (end of the level), picking up the treasure on the way.
-# expect treasure 311 of 467
+# expect treasure 316 of 467
 # Assisted: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.
 # Keys found by scripts/routes/find_route.py (branches of the running game), so some moves look odd.
 # RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5

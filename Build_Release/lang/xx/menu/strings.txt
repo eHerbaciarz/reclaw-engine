@@ -60,6 +60,10 @@ The game starts at this resolution next time. =
 Preparing the music =
 only at the first start =
 
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! =
+Your game has been saved =
+
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language =
 The game starts in the chosen language next time. =
@@ -260,6 +264,24 @@ End Game =
 Defeat =
 This level does not say which game level its graphics come from =
 (no LEVELx paths in the .WWD file). =
+This level's file is damaged =
+and cannot be loaded. =
+Font =
+FONT: CLASSIC =
+FONT: SHADED =
+FONT: RECLAW =
+View =
+VIEW: CLOSEST =
+VIEW: CLOSE =
+VIEW: NORMAL =
+VIEW: WIDE =
+VIEW: WIDER =
+VIEW: WIDEST =
+Progress also counts on the easier ones. =
+DIFFICULTY: SUPER EASY =
+DIFFICULTY: EASY =
+DIFFICULTY: NORMAL =
+DIFFICULTY: HARD =
 There is only one version of the game =
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) =
 "into " =
@@ -274,6 +296,12 @@ Loading... =
 Battle =
 Duel =
 Race =
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language =
+Skip =
+Subtitles =
+no file =
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS =
@@ -290,12 +318,6 @@ UNLOCK SPECIAL MODE =
 EXPERIMENTAL MODES: ON =
 EXPERIMENTAL MODES: OFF =
 GRAPHICS =
-VIEW: NORMAL =
-VIEW: WIDE =
-VIEW: WIDER =
-VIEW: WIDEST =
-VIEW: CLOSEST =
-VIEW: CLOSE =
 SMOOTHING: ON =
 SMOOTHING: OFF =
 ASPECT: WIDESCREEN =
@@ -305,9 +327,6 @@ FPS COUNTER: ON =
 FPS COUNTER: OFF =
 FRONT PLANE: ON =
 FRONT PLANE: OFF =
-FONT: CLASSIC =
-FONT: SHADED =
-FONT: RECLAW =
 TV PICTURE =
 RESOLUTION =
 FULLSCREEN: ON =
@@ -326,10 +345,6 @@ RESET PROGRESS =
 DELETE ALL|SAVED GAMES =
 YES =
 NO =
-DIFFICULTY: SUPER EASY =
-DIFFICULTY: EASY =
-DIFFICULTY: NORMAL =
-DIFFICULTY: HARD =
 LANGUAGE =
 GAME LANGUAGE: POLISH =
 GAME LANGUAGE: ENGLISH =

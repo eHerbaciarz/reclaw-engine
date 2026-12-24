@@ -10,11 +10,11 @@ gra działa, a przełącznik w config.xml wybiera starą albo nową fizykę.
 `config.xml` (na PS2: `save\config.xml`), sekcja `<GlobalOptions>`:
 
 ```xml
-<PhysicsEngine>tiles</PhysicsEngine>   <!-- box2d = stara fizyka (domyślnie) -->
+<PhysicsEngine>tiles5</PhysicsEngine>   <!-- domyślnie od 23.12; box2d-old = stara fizyka, do porównań -->
 <RecordInput>1</RecordInput>           <!-- nagrywanie przycisków dla testera -->
 ```
 
-Brak wpisu = `box2d`. Na PC tester może też wybrać fizykę zmienną
+Brak wpisu = `tiles5`; samo `box2d` (ze starych plików) też. Na PC tester może też wybrać fizykę zmienną
 środowiskową `RECLAW_PHYSICS=tiles` (bez ruszania config.xml).
 
 ## Etapy
@@ -191,7 +191,7 @@ z nagraniem), `quit`.
 
 ## Przejścia całych poziomów i ich naprawianie (`scripts/routes.py`)
 
-`tests/routes/*.txt` – poziomy 2–9 od startu do końca (na 2, 4, 6, 8 z bossem
+`tests/routes/*.txt` – poziomy 1–14 od startu do końca (na 2, 4, 6, 8, 10, 12, 13, 14 z bossem
 i klejnotem). To naciśnięcia w stałych krokach, więc każda zmiana ruchu Clawa
 je psuje. Obok leży plik `.path`: gdzie był Claw, gdy przejście ostatnio działało.
 
@@ -212,6 +212,8 @@ miejsce – pomaga `--via X,Y` albo dalszy ciąg z pliku `--keep` (`--go-on`).
 Potrzebny build na Linuksa bez Box2D (`-DRECLAW_NO_BOX2D=ON`).
 Gra działa wtedy bez dźwięków (`RECLAW_NO_SOUNDS=1`): walki z bossami zaczynają się
 po ich kwestiach, więc z innym CLAW.REZ (bez dźwięków) wychodziłyby inaczej.
+Zaczyna też zawsze od nowej gry i nie zapisuje postępu (`RECLAW_NO_SAVES=1`): punkty,
+życia i dynamit z poprzedniego testu zmieniały następny.
 
 ## Nagrywanie przycisków (MK)
 

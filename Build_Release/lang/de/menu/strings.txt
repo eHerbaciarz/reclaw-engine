@@ -60,6 +60,10 @@ The game starts at this resolution next time. = Das Spiel startet beim nächsten
 Preparing the music = Musik wird vorbereitet
 only at the first start = nur beim ersten Start
 
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Dein Spiel wurde nicht gespeichert, weil du geschummelt hast!
+Your game has been saved = Dein Spiel wurde gespeichert
+
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Sprache
 The game starts in the chosen language next time. = Das Spiel startet beim nächsten Mal in der gewählten Sprache.
@@ -260,6 +264,24 @@ End Game = Spiel beenden
 Defeat = Besiege
 This level does not say which game level its graphics come from = Dieses Level gibt nicht an, aus welchem Spiellevel seine Grafiken stammen
 (no LEVELx paths in the .WWD file). = (keine LEVELx-Pfade in der .WWD-Datei).
+This level's file is damaged =
+and cannot be loaded. =
+Font = Schrift
+FONT: CLASSIC = SCHRIFT: KLASSISCH
+FONT: SHADED = SCHRIFT: SCHATTIERT
+FONT: RECLAW = SCHRIFT: RECLAW
+View = Ansicht
+VIEW: CLOSEST = ANSICHT: AM NÄCHSTEN
+VIEW: CLOSE = ANSICHT: NAH
+VIEW: NORMAL = ANSICHT: NORMAL
+VIEW: WIDE = ANSICHT: WEIT
+VIEW: WIDER = ANSICHT: WEITER
+VIEW: WIDEST = ANSICHT: AM WEITESTEN
+Progress also counts on the easier ones. =
+DIFFICULTY: SUPER EASY = SCHWIERIGKEIT: SUPERLEICHT
+DIFFICULTY: EASY = SCHWIERIGKEIT: LEICHT
+DIFFICULTY: NORMAL = SCHWIERIGKEIT: NORMAL
+DIFFICULTY: HARD = SCHWIERIGKEIT: SCHWER
 There is only one version of the game = Es gibt nur eine Version des Spiels
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Andere Sprache: lege ihre CLAW.REZ (und CLAW.FEC mit den Filmen)
 "into " = "in den Ordner "
@@ -274,6 +296,12 @@ Loading... = Laden...
 Battle =
 Duel =
 Race = Rennen
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Audiosprache
+Skip = Überspringen
+Subtitles = Untertitel
+no file = keine Datei
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = CHEATS
@@ -290,12 +318,6 @@ UNLOCK SPECIAL MODE = SPEZIALMODUS FREISCHALTEN
 EXPERIMENTAL MODES: ON = EXPERIMENTELLE MODI: AN
 EXPERIMENTAL MODES: OFF = EXPERIMENTELLE MODI: AUS
 GRAPHICS = GRAFIK
-VIEW: NORMAL = ANSICHT: NORMAL
-VIEW: WIDE = ANSICHT: WEIT
-VIEW: WIDER = ANSICHT: WEITER
-VIEW: WIDEST = ANSICHT: AM WEITESTEN
-VIEW: CLOSEST = ANSICHT: AM NÄCHSTEN
-VIEW: CLOSE = ANSICHT: NAH
 SMOOTHING: ON = GLÄTTUNG: AN
 SMOOTHING: OFF = GLÄTTUNG: AUS
 ASPECT: WIDESCREEN = FORMAT: BREITBILD
@@ -305,9 +327,6 @@ FPS COUNTER: ON = FPS-ANZEIGE: AN
 FPS COUNTER: OFF = FPS-ANZEIGE: AUS
 FRONT PLANE: ON = VORDERGRUND: AN
 FRONT PLANE: OFF = VORDERGRUND: AUS
-FONT: CLASSIC = SCHRIFT: KLASSISCH
-FONT: SHADED = SCHRIFT: SCHATTIERT
-FONT: RECLAW = SCHRIFT: RECLAW
 TV PICTURE = TV-BILD
 RESOLUTION = AUFLÖSUNG
 FULLSCREEN: ON = VOLLBILD: AN
@@ -326,10 +345,6 @@ RESET PROGRESS = FORTSCHRITT ZURÜCKSETZEN
 DELETE ALL|SAVED GAMES = ALLE SPIELSTÄNDE|WIRKLICH LÖSCHEN?
 YES = JA
 NO = NEIN
-DIFFICULTY: SUPER EASY = SCHWIERIGKEIT: SUPERLEICHT
-DIFFICULTY: EASY = SCHWIERIGKEIT: LEICHT
-DIFFICULTY: NORMAL = SCHWIERIGKEIT: NORMAL
-DIFFICULTY: HARD = SCHWIERIGKEIT: SCHWER
 LANGUAGE = SPRACHE
 GAME LANGUAGE: POLISH = SPRACHE DES SPIELS: POLNISCH
 GAME LANGUAGE: ENGLISH = SPRACHE DES SPIELS: ENGLISCH

@@ -6,12 +6,25 @@ namespace ClawLevelUtil
 {
     
 
+    bool IsCustomLevel()
+    {
+        BaseGameLogic* pLogic = g_pApp->GetGameLogic();
+        return pLogic && pLogic->GetCurrentLevelData() && pLogic->GetCurrentLevelData()->IsCustomLevel();
+    }
+
     // Every logic in CaptainClaw is determined by its ID (logic string, e.g. "Soldier") and level number (e.g. 2)
     // This way same logics for different levels can be used, e.g. Soldier in level 1 and Soldier in level 2
     // - they differ by various things, most commonly image sets and health
     // This is a convinience function just to have it all at one place
     ActorPrototype ActorLogicToActorPrototype(int levelNumber, const std::string& logic)
     {
+        // Object logics of CLAW.EXE that no original level uses (only custom
+        // ones): the same actor as their relative, with one difference set in
+        // Converters.h
+        if (logic == "StopElevator") return ActorLogicToActorPrototype(levelNumber, "Elevator");              // 0x4a1720
+        if (logic == "CrumblingPegNoRespawn") return ActorLogicToActorPrototype(levelNumber, "CrumblingPeg"); // 0x4a1230
+        if (logic == "OneTimeStartSteppingStone") return ActorLogicToActorPrototype(levelNumber, "CrumblingPeg"); // 0x4a29b0
+
         const shared_ptr<LevelMetadata> pLevelMetadata = g_pApp->GetLevelMetadata(levelNumber);
         assert(pLevelMetadata != nullptr);
 
@@ -23,8 +36,7 @@ namespace ClawLevelUtil
             // CLAW.EXE's object logics work in every level, so take the
             // prototype another level defines for it (the object's own
             // pictures come from the .WWD).
-            BaseGameLogic* pLogic = g_pApp->GetGameLogic();
-            if (pLogic && pLogic->GetCurrentLevelData() && pLogic->GetCurrentLevelData()->IsCustomLevel())
+            if (IsCustomLevel())
             {
                 for (int other = 1; other <= 14; ++other)
                 {

@@ -408,6 +408,7 @@ namespace Util
 
     int GetRandomNumber(int fromRange, int toRange)
     {
+        if (fromRange > toRange) std::swap(fromRange, toRange);   // (custom levels: ranges the wrong way round)
         std::uniform_int_distribution<int> uni(fromRange, toRange);
         // Autoplay (tests): one engine with a fixed seed, so a run repeats exactly
         // (RECLAW_SEED=n: another repeatable run) - with the hardware seed the

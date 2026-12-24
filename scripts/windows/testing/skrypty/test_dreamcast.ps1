@@ -182,7 +182,9 @@ try {
 # ------------------------------------------------------------ uruchomienie
 $started = Get-Date
 Say "Uruchamiam Flycasta: $gdi"
-$proc = Start-Process -FilePath $flycast -WorkingDirectory $flycastDir -PassThru -ArgumentList @('"' + $gdi + '"')
+# (log gry idzie portem szeregowym na wyjście Flycasta: do pliku, bo okno konsoli znika razem z nim)
+$serial = Join-Path $gameDir 'reclaw-serial.log'
+$proc = Start-Process -FilePath $flycast -WorkingDirectory $flycastDir -PassThru -RedirectStandardOutput $serial -ArgumentList @('"' + $gdi + '"')
 if ($NoLogs) { exit 0 }
 
 Say 'Graj - po zamknięciu Flycasta zbiorę logi.'
@@ -198,6 +200,7 @@ foreach ($dir in @((Join-Path $flycastDir 'data'), $flycastDir, (Join-Path $flyc
         Where-Object { $_.LastWriteTime -ge $started.AddMinutes(-1) } |
         ForEach-Object { Copy-Item $_.FullName $logDir -Force }
 }
+if ((Test-Path $serial) -and (Get-Item $serial).Length -gt 0) { Copy-Item $serial $logDir -Force }
 Set-Content -Path (Join-Path $logDir 'commit.txt') -Value $commit
 if (-not (Get-ChildItem $logDir -Filter '*.log')) {
     Say 'Flycast nie zostawił logu (sprawdź w nim: Settings > Advanced > Log to file / Serial console).' Yellow

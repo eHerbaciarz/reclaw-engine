@@ -15,8 +15,9 @@
 // with movies.xml in the user directory (see MoviePlayer.cpp).
 //
 // Playback is blocking: the call returns when the movie ends or the player
-// skips it. A / Enter / Space / a tap skips the current movie; B / + / Escape
-// also skips the rest of a sequence (startup movies, replay list).
+// skips it. A / Start / Enter / Space / a tap pauses it under a small menu
+// (MovieMenu.h: skip, audio language, subtitles); B / Escape skips it at once
+// with the rest of a sequence (startup movies, replay list).
 
 #include <string>
 #include <vector>

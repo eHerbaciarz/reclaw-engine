@@ -7,14 +7,16 @@
 #include <stdlib.h>
 #include <string.h>
 enum { SOLID = 1, SUP = 2, LAD = 4, NODOWN = 8, SPRING = 16, SLOW = 32, FROM = 64, TO = 128 };
-#define KJ 9
+static int KJ = 9;          // cells a jump rises (12 with catnip)
+static double JH = 145;
+void boost(int on) { KJ = on ? 12 : 9; JH = on ? 195 : 145; }
 #define RING 4096
 typedef struct { int n, cap; int *v; } Bucket;
 static Bucket ring[RING];
 static void put(int c, int s) { Bucket *b = &ring[c & (RING - 1)]; if (b->n == b->cap) { b->cap = b->cap ? b->cap * 2 : 256; b->v = realloc(b->v, sizeof(int) * b->cap); } b->v[b->n++] = s; }
 // Costs in tenths of a step. dir 0: from each state TO the targets, 1: FROM the start states.
 // flags[W*H], K levels of "height left to rise", dist[W*H*K]. warps: x, y, x2, y2 cells, height left
-// there, cost (a warp, or a ride on a lift that waits for Claw); FROM / TO mark their cells.
+// there, cost (a warp - a jump from below will do - or a ride on a lift that waits for Claw); FROM / TO mark their cells.
 int reach(int W, int H, int K, const uint8_t *fl, const uint8_t *jump, int nt, const int *targets, int nw, const int *warps, int dir, int limit, int32_t *dist)
 {
     const int N = W * H * K;
@@ -44,7 +46,7 @@ int reach(int W, int H, int K, const uint8_t *fl, const uint8_t *jump, int nt, c
                 if (k > 0) for (int d = -1; d <= 1; ++d) if (OK(x + d, y - 1)) REL(c + (d ? 40 : 27), ST(x + d, y - 1, k - 1));
                 if (!(f & NODOWN)) for (int d = -1; d <= 1; ++d) if (OK(x + d, y + 1)) REL(c + (d ? 40 : 20), ST(x + d, y + 1, 0));
                 if (f & LAD) for (int d = -1; d <= 1; d += 2) if (OK(x, y + d) && (d > 0 || (fl[cell + d * W] & (LAD | SUP)))) REL(c + 50, ST(x, y + d, 0));
-if (k == 0 && (f & FROM)) for (int w = 0; w < nw; ++w) { const int *v = warps + w * 6; if (abs(v[0] - x) < 2 && abs(v[1] - y) < 3 && OK(v[2], v[3])) REL(c + v[5], ST(v[2], v[3], v[4])); }
+if (k == 0 && (f & FROM)) for (int w = 0; w < nw; ++w) { const int *v = warps + w * 6; if (abs(v[0] - x) < 2 && y - v[1] >= (v[4] ? -2 : -3) && y - v[1] <= (v[4] ? 2 : 4) && OK(v[2], v[3])) REL(c + v[5], ST(v[2], v[3], v[4])); }
             }
             else
             {
@@ -58,7 +60,7 @@ if (k == 0 && (f & FROM)) for (int w = 0; w < nw; ++w) { const int *v = warps + 
                 {
                     const int *v = warps + w * 6;
                     if (v[2] != x || v[3] != y || v[4] != k) continue;
-                    for (int dy = -2; dy <= 2; ++dy) for (int dx = -1; dx <= 1; ++dx) if (OK(v[0] + dx, v[1] + dy)) REL(c + v[5], ST(v[0] + dx, v[1] + dy, 0));
+                    for (int dy = v[4] ? -2 : -3; dy <= (v[4] ? 2 : 4); ++dy) for (int dx = -1; dx <= 1; ++dx) if (OK(v[0] + dx, v[1] + dy)) REL(c + v[5], ST(v[0] + dx, v[1] + dy, 0));
                 }
             }
         }
@@ -162,7 +164,7 @@ void predict(int W, int H, int K, const uint8_t *fl, const float *supy, const in
             if (up < 0 && (F(x, y) & LAD) && t > 4) { mode = 1; if (stopg) caught = 1; }
             else if (rise)
             {
-                const double top = y0 - (jump >= 20 ? (fabs(run) >= 90 ? 170 : 145) : 40 + 5.2 * jump);
+                const double top = y0 - (jump >= 20 ? (JH < 150 && fabs(run) >= 90 ? 170 : JH) : 40 + 5.2 * jump);
                 y -= up_speed;
                 if (F(x, y) & SOLID) { y += up_speed; rise = 0; fall = 0; }
                 else if (y <= top) { y = top; rise = 0; fall = 0; }
@@ -184,7 +186,7 @@ void predict(int W, int H, int K, const uint8_t *fl, const float *supy, const in
         }
         const int cx = CX, cy = CY;
         if (cx < 0 || cy < 0 || cx >= W || cy >= H) { mode = 3; break; }
-        k = (mode == 2 && rise) ? (int)((y - (y0 - 145)) / 16) : 0; if (k > (up_speed > 7 && !runf ? K - 1 : 9)) k = up_speed > 7 && !runf ? K - 1 : 9; if (k < 0) k = 0;
+        k = (mode == 2 && rise) ? (int)((y - (y0 - JH)) / 16) : 0; if (k > (up_speed > 7 && !runf ? K - 1 : KJ)) k = up_speed > 7 && !runf ? K - 1 : KJ; if (k < 0) k = 0;
         if (runf)
         {
             const int rx = cx - x0, ry = cy - yw; int r = (int)(run / 3.6); if (r > RM) r = RM; if (r < -RM) r = -RM;

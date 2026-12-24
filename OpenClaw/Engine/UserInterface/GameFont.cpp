@@ -2892,6 +2892,24 @@ namespace MenuFont
         return out;
     }
 
+    std::string ValueName(const std::string& text)
+    {
+        const size_t cut = text.rfind(": ");
+        const std::string code = Lang::Code();
+        std::string name = Prettify(cut == std::string::npos ? text : text.substr(cut + 2), code != "en" && code != "de");
+        // ("Idioma: polaco", "Язык: русский" - on its own with a capital)
+        if (name == "reclaw") return "ReClaw";
+        if (!name.empty() && name[0] >= 'a' && name[0] <= 'z') name[0] -= 32;
+        else if (name.size() > 1 && (unsigned char)name[0] == 0xD0 && (unsigned char)name[1] >= 0xB0)
+            name[1] = (char)((unsigned char)name[1] - 0x20);
+        else if (name.size() > 1 && (unsigned char)name[0] == 0xD1 && (unsigned char)name[1] <= 0x8F)
+        {
+            name[0] = (char)0xD0;
+            name[1] = (char)((unsigned char)name[1] + 0x20);
+        }
+        return name;
+    }
+
     int Current() { return IsReclaw() ? 2 : IsShaded() ? 1 : 0; }
 
     std::shared_ptr<Image> InFont(const std::string& utf8, int look, int percent)

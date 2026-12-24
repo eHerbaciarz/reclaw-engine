@@ -31,9 +31,23 @@ namespace
     // floor(v / kCell) without libm's floor (slow on the PS2's EE)
     inline int32 CellOf(float32 v)
     {
-        const float32 q = v * (1.0f / kCell);
+        // (custom levels: an object far outside the map or with a broken size must not
+        // blow the grid up - it goes to the edge cells, and so do the questions about it)
+        const float32 kFirst = -64.0f, kLast = 2560.0f;
+        float32 q = v * (1.0f / kCell);
+        if (!(q > kFirst)) q = kFirst;
+        if (q > kLast) q = kLast;
         const int32 i = (int32)q;
         return (q < (float32)i) ? i - 1 : i;
+    }
+
+    // A box over thousands of cells (a custom level's area with a broken size) would
+    // be written into each of them: kept aside and always looked at instead
+    inline bool IsTooWide(const b2AABB& fat)
+    {
+        const int64_t w = (int64_t)CellOf(fat.upperBound.x) - CellOf(fat.lowerBound.x) + 1;
+        const int64_t h = (int64_t)CellOf(fat.upperBound.y) - CellOf(fat.lowerBound.y) + 1;
+        return w * h > 4096;
     }
 
     b2Shape* CloneShape(const b2Shape* shape)
@@ -531,6 +545,7 @@ void b2World::ClearForces()
 void b2World::BuildIndex() const
 {
     m_indexDirty = false;
+    m_gridWide.clear();
     // the still fixtures' fat boxes, in cells
     int32 x0 = 0x7FFFFFFF, y0 = 0x7FFFFFFF, x1 = -0x7FFFFFFF, y1 = -0x7FFFFFFF;
     for (const b2Body* b = m_bodyList; b; b = b->m_next)
@@ -539,6 +554,7 @@ void b2World::BuildIndex() const
         for (const b2Fixture* f = b->m_fixtureList; f; f = f->m_next)
         {
             const b2AABB fat = Fat(f->m_aabb);
+            if (IsTooWide(fat)) { m_gridWide.push_back(const_cast<b2Fixture*>(f)); continue; }
             x0 = std::min<int32>(x0, CellOf(fat.lowerBound.x)); x1 = std::max<int32>(x1, CellOf(fat.upperBound.x));
             y0 = std::min<int32>(y0, CellOf(fat.lowerBound.y)); y1 = std::max<int32>(y1, CellOf(fat.upperBound.y));
         }
@@ -561,6 +577,7 @@ void b2World::BuildIndex() const
             for (b2Fixture* f = const_cast<b2Fixture*>(b->m_fixtureList); f; f = f->m_next)
             {
                 const b2AABB fat = Fat(f->m_aabb);
+                if (IsTooWide(fat)) continue;
                 const int32 cx0 = CellOf(fat.lowerBound.x) - x0, cx1 = CellOf(fat.upperBound.x) - x0;
                 const int32 cy0 = CellOf(fat.lowerBound.y) - y0, cy1 = CellOf(fat.upperBound.y) - y0;
                 for (int32 y = cy0; y <= cy1; ++y)
@@ -638,6 +655,12 @@ void b2World::ForCandidates(const b2AABB& aabb, F&& f) const
                     if (b2TestOverlap(Fat(fx->m_aabb), aabb)) m_candidates.push_back(fx);
                 }
             }
+    }
+    for (b2Fixture* fx : m_gridWide)
+    {
+        if (fx->m_queryStamp == stamp) continue;
+        fx->m_queryStamp = stamp;
+        if (b2TestOverlap(Fat(fx->m_aabb), aabb)) m_candidates.push_back(fx);
     }
     if (!m_movingBoxes.empty())
     {

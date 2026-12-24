@@ -60,6 +60,10 @@ The game starts at this resolution next time. = The game starts at this resoluti
 Preparing the music = Preparing the music
 only at the first start = only at the first start
 
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Your game was not saved because you cheated!
+Your game has been saved = Your game has been saved
+
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Language
 The game starts in the chosen language next time. = The game starts in the chosen language next time.
@@ -260,6 +264,24 @@ End Game = End Game
 Defeat = Defeat
 This level does not say which game level its graphics come from = This level does not say which game level its graphics come from
 (no LEVELx paths in the .WWD file). = (no LEVELx paths in the .WWD file).
+This level's file is damaged = This level's file is damaged
+and cannot be loaded. = and cannot be loaded.
+Font = Font
+FONT: CLASSIC = FONT: CLASSIC
+FONT: SHADED = FONT: SHADED
+FONT: RECLAW = FONT: RECLAW
+View = View
+VIEW: CLOSEST = VIEW: CLOSEST
+VIEW: CLOSE = VIEW: CLOSE
+VIEW: NORMAL = VIEW: NORMAL
+VIEW: WIDE = VIEW: WIDE
+VIEW: WIDER = VIEW: WIDER
+VIEW: WIDEST = VIEW: WIDEST
+Progress also counts on the easier ones. = Progress also counts on the easier ones.
+DIFFICULTY: SUPER EASY = DIFFICULTY: SUPER EASY
+DIFFICULTY: EASY = DIFFICULTY: EASY
+DIFFICULTY: NORMAL = DIFFICULTY: NORMAL
+DIFFICULTY: HARD = DIFFICULTY: HARD
 There is only one version of the game = There is only one version of the game
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Another language: put its CLAW.REZ (and CLAW.FEC with the movies)
 "into " = "into "
@@ -274,6 +296,12 @@ Loading... = Loading...
 Battle = Battle
 Duel = Duel
 Race = Race
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Audio language
+Skip = Skip
+Subtitles = Subtitles
+no file = no file
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = CHEATS
@@ -290,12 +318,6 @@ UNLOCK SPECIAL MODE = UNLOCK SPECIAL MODE
 EXPERIMENTAL MODES: ON = EXPERIMENTAL MODES: ON
 EXPERIMENTAL MODES: OFF = EXPERIMENTAL MODES: OFF
 GRAPHICS = GRAPHICS
-VIEW: NORMAL = VIEW: NORMAL
-VIEW: WIDE = VIEW: WIDE
-VIEW: WIDER = VIEW: WIDER
-VIEW: WIDEST = VIEW: WIDEST
-VIEW: CLOSEST = VIEW: CLOSEST
-VIEW: CLOSE = VIEW: CLOSE
 SMOOTHING: ON = SMOOTHING: ON
 SMOOTHING: OFF = SMOOTHING: OFF
 ASPECT: WIDESCREEN = ASPECT: WIDESCREEN
@@ -305,9 +327,6 @@ FPS COUNTER: ON = FPS COUNTER: ON
 FPS COUNTER: OFF = FPS COUNTER: OFF
 FRONT PLANE: ON = FRONT PLANE: ON
 FRONT PLANE: OFF = FRONT PLANE: OFF
-FONT: CLASSIC = FONT: CLASSIC
-FONT: SHADED = FONT: SHADED
-FONT: RECLAW = FONT: RECLAW
 TV PICTURE = TV PICTURE
 RESOLUTION = RESOLUTION
 FULLSCREEN: ON = FULLSCREEN: ON
@@ -326,10 +345,6 @@ RESET PROGRESS = RESET PROGRESS
 DELETE ALL|SAVED GAMES = DELETE ALL|SAVED GAMES
 YES = YES
 NO = NO
-DIFFICULTY: SUPER EASY = DIFFICULTY: SUPER EASY
-DIFFICULTY: EASY = DIFFICULTY: EASY
-DIFFICULTY: NORMAL = DIFFICULTY: NORMAL
-DIFFICULTY: HARD = DIFFICULTY: HARD
 LANGUAGE = LANGUAGE
 GAME LANGUAGE: POLISH = GAME LANGUAGE: POLISH
 GAME LANGUAGE: ENGLISH = GAME LANGUAGE: ENGLISH

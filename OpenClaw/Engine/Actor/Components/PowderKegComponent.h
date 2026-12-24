@@ -2,8 +2,8 @@
 #define __POWDER_KEG_COMPONENT_H__
 
 // Powder kegs Claw can lift, carry over his head and throw (the original
-// game's "lift" action). A thrown keg explodes when it hits the ground, a
-// wall, a ceiling or an enemy; the explosion itself is done by the keg's
+// game's "lift" action). A thrown or dropped keg explodes when it lands
+// (CLAW.EXE: not on a wall or an enemy); the explosion itself is done by the keg's
 // HealthComponent / ExplodeableComponent / DestroyableComponent, exactly as
 // when a keg is shot.
 
@@ -17,7 +17,8 @@ public:
     {
         KegState_Idle,
         KegState_Carried,
-        KegState_Thrown
+        KegState_Thrown,
+        KegState_Dropped    // let go (Claw hurt ...): falls and explodes on the floor
     };
 
     PowderKegComponent();
@@ -46,17 +47,19 @@ public:
     // Thrown from `position` with `velocity` (Box2D units, like projectiles).
     // gravityScale < 0: the default flight gravity.
     void Throw(const Point& position, const Point& velocity, float gravityScale = -1.0f);
-    // Put down at `position` without exploding (carrier got hurt, climbed...).
+    // Let go at `position` (carrier got hurt, climbed...): it falls from there
+    // and explodes on the floor (CLAW.EXE LS_DROPPED, 0x471810 / 0x4717d0).
     void Drop(const Point& position);
+    // it has flown: the lower box of the lying keg
+    bool HasLowBox() const { return m_bLowBox; }
 
     // Offset of the keg from the carrier's position while carried above his
     // head (CLAW.EXE, measured on a recording: on its side, 60 px up and
-    // 10 px behind his middle). The throw starts at this height.
+    // 10 px behind his middle).
     static Point GetCarryOffset() { return Point(0, -60); }
-    // Height the throw starts from (above the carrier's position): the flight
-    // measured on the recording matched CLAW.EXE from here (the keg leaves
-    // his raised hands, above where it rests while carried).
-    static double GetThrowHeight() { return -72.0; }
+    // Where the throw starts (x: forward): CLAW.EXE throws it from where he
+    // holds it winding up, 14 px behind his middle (0x41c8a9, 0x441970).
+    static Point GetThrowOffset() { return Point(-14, -58); }
 
 private:
     // crouch: the first frame of the lift (frame042) - the keg upright in
@@ -64,6 +67,7 @@ private:
     void FollowCarrier(bool crouch);
     bool CarrierCrouches();
     void Explode();
+    void LetFly(const Point& position, const Point& velocity, float gravityScale);
     void MoveTo(const Point& position);
 
     // CLAW.EXE LEVEL_POWDERKEG LIFTED / LIFTED2 / THROWN: upright while
@@ -76,6 +80,7 @@ private:
     Point m_LastVelocity;
     Point m_PrevVelocity;      // the velocity before the last step
     int m_CeilingBounces = 0;
+    bool m_bLowBox = false;
     Point m_ThrowVelocity;
 };
 

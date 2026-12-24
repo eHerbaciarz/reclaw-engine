@@ -37,6 +37,9 @@ namespace
         }
     }
 
+    bool g_Tapped = false;
+    float g_TapX = 0.0f, g_TapY = 0.0f;
+
 #ifdef __SWITCH__
     PadState g_Pad;
     bool g_PadReady = false;
@@ -70,6 +73,7 @@ namespace BlockingInput
     int Poll()
     {
         int result = None;
+        g_Tapped = false;
 #ifdef __SWITCH__
         EnsurePad();
         padUpdate(&g_Pad);
@@ -131,11 +135,39 @@ namespace BlockingInput
         // a real mouse or finger takes the cursor over from the right stick
         n = SDL_PeepEvents(ev, 16, SDL_GETEVENT, SDL_MOUSEMOTION, SDL_MOUSEMOTION);
         for (int i = 0; i < n; ++i) PadMouse::OnSdlEvent(ev[i]);
-        if (SDL_PeepEvents(ev, 16, SDL_GETEVENT, SDL_FINGERDOWN, SDL_FINGERDOWN) > 0) result |= Accept;
-        if (SDL_PeepEvents(ev, 16, SDL_GETEVENT, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONDOWN) > 0) result |= Accept;
+        n = SDL_PeepEvents(ev, 16, SDL_GETEVENT, SDL_MOUSEBUTTONDOWN, SDL_MOUSEBUTTONDOWN);
+        if (n > 0)
+        {
+            result |= Accept;
+            int w = 0, h = 0;
+            if (SDL_Window* window = SDL_GetWindowFromID(ev[n - 1].button.windowID)) SDL_GetWindowSize(window, &w, &h);
+            if (w > 0 && h > 0)
+            {
+                g_Tapped = true;
+                g_TapX = ev[n - 1].button.x / (float)w;
+                g_TapY = ev[n - 1].button.y / (float)h;
+            }
+        }
+        n = SDL_PeepEvents(ev, 16, SDL_GETEVENT, SDL_FINGERDOWN, SDL_FINGERDOWN);
+        if (n > 0)
+        {
+            result |= Accept;
+            g_Tapped = true;
+            g_TapX = ev[n - 1].tfinger.x;
+            g_TapY = ev[n - 1].tfinger.y;
+        }
         if (SDL_PeepEvents(ev, 16, SDL_PEEKEVENT, SDL_QUIT, SDL_QUIT) > 0) result |= Quit;
         if (!AppAlive()) result |= Quit;
         return result;
+    }
+
+    bool TakeTap(float& x, float& y)
+    {
+        if (!g_Tapped) return false;
+        g_Tapped = false;
+        x = g_TapX;
+        y = g_TapY;
+        return true;
     }
 
     void Reset()
@@ -183,6 +215,7 @@ namespace BlockingInput
 namespace BlockingInput
 {
     int Poll() { return None; }
+    bool TakeTap(float&, float&) { return false; }
     void Reset() { }
     void Flush() { }
     bool AppAlive() { return true; }

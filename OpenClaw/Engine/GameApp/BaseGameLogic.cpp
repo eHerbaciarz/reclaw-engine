@@ -1,6 +1,7 @@
 #include "../Util/MemStats.h"
 #include "../UserInterface/LoadingTexts.h"
 #include "../Util/Watchdog.h"
+#include "../Lua/LuaLevel.h"
 #include "../Platform/Platform.h"
 #include "../PortFeatures.h"
 #include <map>
@@ -8,6 +9,9 @@
 #include "../Actor/Components/PowderKegComponent.h"
 #include "../Actor/ActorFactory.h"
 #include "../UserInterface/HumanView.h"
+#include "../UserInterface/CheatCode.h"
+#include "../UserInterface/Lang.h"
+#include "../UserInterface/Subtitles.h"
 #include "../Util/StartupTrace.h"
 #include "../Util/PortSettings.h"
 #include "../Events/Events.h"
@@ -17,6 +21,7 @@
 #include "../Resource/Loaders/PcxLoader.h"
 #include "../Resource/Loaders/PidLoader.h"
 #include "../Resource/Loaders/WavLoader.h"
+#include "../Resource/ResourceDirectory.h"
 #include "../Events/EventMgr.h"
 #include "../Graphics2D/Image.h"
 #include "../Audio/Audio.h"
@@ -112,6 +117,7 @@ BaseGameLogic::~BaseGameLogic()
 // here, writes keep their order.
 static void WriteSavesFile(TiXmlDocument& doc, const std::string& path)
 {
+    if (getenv("RECLAW_NO_SAVES")) return;
 #if defined(__3DS__)
     TiXmlPrinter printer;
     doc.Accept(&printer);
@@ -188,6 +194,34 @@ bool BaseGameLogic::Initialize()
 #endif
 }
 
+// Only reads the saves files of the harder difficulties; a missing or damaged
+// one is skipped.
+bool BaseGameLogic::UnlockFromHarder()
+{
+#ifdef __EMSCRIPTEN__
+    return false;   // the web build has one set of saves
+#else
+    if (!m_pGameSaveMgr->IsSaveSupported() || g_pApp->GetGlobalOptions()->loadAllLevelSaves || getenv("RECLAW_NO_SAVES"))
+    {
+        return false;
+    }
+    bool added = false;
+    for (int d = Difficulty::Get() + 1; d <= Difficulty::Hard; ++d)
+    {
+        const std::string path = g_pApp->GetGameConfig()->userDirectory + Difficulty::SavesFile(g_pApp->GetGameConfig()->savesFile, d);
+        TiXmlDocument doc(path.c_str());
+        if (!doc.LoadFile() || !doc.RootElement()) continue;
+        GameSaveMgr harder;
+        if (harder.Initialize(doc.RootElement()) && m_pGameSaveMgr->UnlockFrom(harder))
+        {
+            LOG_WARNING(std::string("Saves: levels unlocked from difficulty ") + Difficulty::Name(d));
+            added = true;
+        }
+    }
+    return added;
+#endif
+}
+
 // The saves file of the chosen difficulty (Options > Difficulty)
 bool BaseGameLogic::ReloadSaves()
 {
@@ -198,6 +232,14 @@ bool BaseGameLogic::ReloadSaves()
         return m_pGameSaveMgr->Initialize(nullptr);
     }
     STARTUP_TRACE(std::string("saves: difficulty ") + Difficulty::Name(Difficulty::Get()));
+
+    // Test runs (scripts/routes.py): a new game every time, nothing read or written.
+    // The score, lives and dynamite of an earlier run would change the next one.
+    if (getenv("RECLAW_NO_SAVES"))
+    {
+        m_pGameSaveMgr->ResetToNewGame();
+        return true;
+    }
 
     // Native platform: load from XML file
     std::string savesFilePath = g_pApp->GetGameConfig()->userDirectory + Difficulty::SavesFile(g_pApp->GetGameConfig()->savesFile);
@@ -237,6 +279,10 @@ bool BaseGameLogic::ReloadSaves()
         }
         m_pGameSaveMgr->ResetToNewGame();
         STARTUP_TRACE("saves: new game");
+    }
+
+    if (UnlockFromHarder() || startFresh)
+    {
         TiXmlDocument newSaves;
         newSaves.LinkEndChild(m_pGameSaveMgr->ToXml());
         if (!newSaves.SaveFile(savesFilePath.c_str()))
@@ -672,6 +718,14 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     m_pPhysics.reset(CreateClawPhysics());
 
+    // A custom level's own pictures, tiles and sounds (the folder next to its .WWD)
+    if (ResourceWithLevelFolder::Use(m_pCurrentLevel->GetCustomWwdPath(), (int)m_pCurrentLevel->GetLevelNumber()))
+    {
+        PidResourceLoader::ClearKept();
+        WavResourceLoader::ClearKept();
+        g_pApp->GetResourceCache()->FilesChanged();
+    }
+
     {
         // Options > Graphics > filter changed: the pictures made again
         static int s_LoadedFilter = -1;
@@ -797,6 +851,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             LOG_ERROR("Could not load custom level: " + m_pCurrentLevel->GetCustomWwdPath());
             return false;
         }
+        LuaLevel::Load(m_pCurrentLevel->GetCustomWwdPath(), pWwd);
     }
     else
     {
@@ -853,11 +908,14 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             // TileDescription will maybe be used by editor, it is not used directly by game
             //    but only to parse TileCollisionPrototype from it which is used by physics subsystem
             TileDescription tileDesc;
-            tileDesc.tileId = std::stoi(pTileDescElem->FirstChildElement("TileId")->GetText());
+            // Some custom levels have values past the int range, which CLAW.EXE takes as
+            // they are (strtod: the Dreamcast's C++ library has no std::stoll)
+            auto toInt = [](const char* t) { return (int)(int64_t)strtod(t, NULL); };
+            tileDesc.tileId = toInt(pTileDescElem->FirstChildElement("TileId")->GetText());
 
             TiXmlElement* pTileSizeElem = pTileDescElem->FirstChildElement("Size");
-            tileDesc.width = std::stoi(pTileSizeElem->Attribute("width"));
-            tileDesc.height = std::stoi(pTileSizeElem->Attribute("height"));
+            tileDesc.width = toInt(pTileSizeElem->Attribute("width"));
+            tileDesc.height = toInt(pTileSizeElem->Attribute("height"));
 
             if (std::string(pTileDescElem->FirstChildElement("Type")->GetText()) == "single")
             {
@@ -866,15 +924,24 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             else
             {
                 tileDesc.type = WAP_TILE_TYPE_DOUBLE;
-                tileDesc.outsideAttrib = std::stoi(pTileDescElem->FirstChildElement("OutsideAttrib")->GetText());
+                tileDesc.outsideAttrib = toInt(pTileDescElem->FirstChildElement("OutsideAttrib")->GetText());
             }
-            tileDesc.insideAttrib = std::stoi(pTileDescElem->FirstChildElement("InsideAttrib")->GetText());
+            tileDesc.insideAttrib = toInt(pTileDescElem->FirstChildElement("InsideAttrib")->GetText());
 
             TiXmlElement* pTileRectElem = pTileDescElem->FirstChildElement("TileRect");
-            tileDesc.rect.left = std::stoi(pTileRectElem->Attribute("left"));
-            tileDesc.rect.top = std::stoi(pTileRectElem->Attribute("top"));
-            tileDesc.rect.right = std::stoi(pTileRectElem->Attribute("right"));
-            tileDesc.rect.bottom = std::stoi(pTileRectElem->Attribute("bottom"));
+            tileDesc.rect.left = toInt(pTileRectElem->Attribute("left"));
+            tileDesc.rect.top = toInt(pTileRectElem->Attribute("top"));
+            tileDesc.rect.right = toInt(pTileRectElem->Attribute("right"));
+            tileDesc.rect.bottom = toInt(pTileRectElem->Attribute("bottom"));
+            if (m_pCurrentLevel->IsCustomLevel() && tileDesc.width > 0 && tileDesc.height > 0)
+            {
+                // CLAW.EXE asks about a point inside a tile, so what a rectangle has outside
+                // it never counts (a broken size must not become a wall over the whole level)
+                tileDesc.rect.left = std::max<int32>(0, std::min<int32>(tileDesc.rect.left, tileDesc.width - 1));
+                tileDesc.rect.top = std::max<int32>(0, std::min<int32>(tileDesc.rect.top, tileDesc.height - 1));
+                tileDesc.rect.right = std::max<int32>(0, std::min<int32>(tileDesc.rect.right, tileDesc.width - 1));
+                tileDesc.rect.bottom = std::max<int32>(0, std::min<int32>(tileDesc.rect.bottom, tileDesc.height - 1));
+            }
 
             m_pCurrentLevel->m_TileDescriptionMap.insert(std::make_pair(tileDesc.tileId, tileDesc));
 
@@ -977,7 +1044,8 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         else
         {
             LOG_ERROR(std::string("Could not create actor ") + (pActorType ? pActorType : "?"));
-            return false;
+            // (a custom level goes on without it, e.g. a warp with no destination)
+            if (!m_pCurrentLevel->IsCustomLevel()) return false;
         }
 
         loadingProgress += actorToPercent;
@@ -1251,6 +1319,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     TraceLevel("loaded, starting the world");
     { extern int g_ReclawDeDithered; STARTUP_TRACE(("pictures with dithering made see-through so far: " + std::to_string(g_ReclawDeDithered)).c_str()); }
     pEventMgr->VTriggerEvent(IEventDataPtr(new EventData_World_Finished_Loading()));
+    LuaLevel::OnLevelLoaded();
     TraceLevel("world started");
 
     SAFE_DELETE(pXmlLevelRoot);
@@ -1829,6 +1898,9 @@ void BaseGameLogic::VChangeState(GameState newState)
     {
         // Unload level if applicable
         UnloadLevel();
+#ifndef __EMSCRIPTEN__
+        CheatCode::ForgetCheating();
+#endif
 #if defined(__3DS__) || defined(RECLAW_LOWMEM)
         // 3DS (PS2, Dreamcast: memory): the level's pictures (textures in the GPU's memory) and files
         // leave the caches before the menu's are made (going back to the menu
@@ -2035,7 +2107,7 @@ void BaseGameLogic::CollideableTileCreatedDelegate(IEventDataPtr pEventData)
     if (findIt == m_pCurrentLevel->m_TileCollisionPrototypeMap.end())
     {
         LOG_ERROR("Unknown tile! Id = " + ToStr(tileId));
-        assert(false && "Unknown tile");
+        return;
     }
 
     const TileCollisionPrototype& tileProto = findIt->second;
@@ -2247,6 +2319,9 @@ ActorList BaseGameLogic::FindActorByName(const std::string& name)
 
 void BaseGameLogic::UnloadLevel()
 {
+#ifndef __EMSCRIPTEN__
+    Subtitles::ShowGameMessage("");   // (not into the next level)
+#endif
     SaveStateManager::Get()->Reset();
 
     // We cannot do this inside event update loop
@@ -2273,6 +2348,7 @@ void BaseGameLogic::UnloadLevel()
 
     //m_pCurrentLevel.reset();
 
+    LuaLevel::Unload();
     m_pPhysics.reset();
 }
 
@@ -2337,6 +2413,16 @@ void BaseGameLogic::CheckpointReachedDelegate(IEventDataPtr pEventData)
         return;
     }
 
+#ifndef __EMSCRIPTEN__
+    // CLAW.EXE 0x4247de: no save for a cheat (Claw still comes back here)
+    if (CheatCode::HasCheated()) {
+        Subtitles::ShowGameMessage(Lang::Tr("Gra nie została zapisana, bo oszukujesz!",
+                                            "Your game was not saved because you cheated!"));
+        LOG("Checkpoint not saved: cheats were used");
+        return;
+    }
+#endif
+
     uint32 levelNumber = m_pCurrentLevel->GetLevelNumber();
     uint32 checkpointNumber = pCastEventData->GetSaveCheckpointNumber();
 
@@ -2384,6 +2470,8 @@ void BaseGameLogic::CheckpointReachedDelegate(IEventDataPtr pEventData)
         std::string savesFilePath = g_pApp->GetGameConfig()->userDirectory + Difficulty::SavesFile(g_pApp->GetGameConfig()->savesFile);
         WriteSavesFile(saveGamesDoc, savesFilePath);
         LOG("Checkpoint saved to file");
+        // CLAW.EXE 0x42481e, only at the flags that save the game
+        Subtitles::ShowGameMessage(Lang::Tr("Gra została zapisana", "Your game has been saved"));
 #endif
     }
 }

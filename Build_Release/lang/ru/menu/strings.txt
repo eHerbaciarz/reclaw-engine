@@ -60,6 +60,10 @@ The game starts at this resolution next time. = В следующий раз и�
 Preparing the music = Подготовка музыки
 only at the first start = только при первом запуске
 
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Игра не сохранена: вы жульничали!
+Your game has been saved = Игра сохранена
+
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Язык
 The game starts in the chosen language next time. = Игра запустится на выбранном языке в следующий раз.
@@ -260,6 +264,24 @@ End Game = Закончить игру
 Defeat = Победите
 This level does not say which game level its graphics come from = Уровень не указывает, из какого уровня игры взята его графика
 (no LEVELx paths in the .WWD file). = (в файле .WWD нет путей LEVELx).
+This level's file is damaged =
+and cannot be loaded. =
+Font = Шрифт
+FONT: CLASSIC = Шрифт: классический
+FONT: SHADED = Шрифт: с тенью
+FONT: RECLAW = Шрифт: ReClaw
+View = Обзор
+VIEW: CLOSEST = Обзор: самый близкий
+VIEW: CLOSE = Обзор: близкий
+VIEW: NORMAL = Обзор: обычный
+VIEW: WIDE = Обзор: широкий
+VIEW: WIDER = Обзор: шире
+VIEW: WIDEST = Обзор: максимальный
+Progress also counts on the easier ones. =
+DIFFICULTY: SUPER EASY = Сложность: очень легко
+DIFFICULTY: EASY = Сложность: легко
+DIFFICULTY: NORMAL = Сложность: нормально
+DIFFICULTY: HARD = Сложность: трудно
 There is only one version of the game = Есть только одна версия игры
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Другой язык: положите его CLAW.REZ (и CLAW.FEC с видео)
 "into " = "в папку "
@@ -274,6 +296,12 @@ Loading... = Загрузка...
 Battle =
 Duel =
 Race = Гонка
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Язык озвучки
+Skip = Пропустить
+Subtitles = Субтитры
+no file = нет файла
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = Коды
@@ -290,12 +318,6 @@ UNLOCK SPECIAL MODE = Открыть особый режим
 EXPERIMENTAL MODES: ON = Экспериментальные режимы: вкл
 EXPERIMENTAL MODES: OFF = Экспериментальные режимы: выкл
 GRAPHICS = Графика
-VIEW: NORMAL = Обзор: обычный
-VIEW: WIDE = Обзор: широкий
-VIEW: WIDER = Обзор: шире
-VIEW: WIDEST = Обзор: максимальный
-VIEW: CLOSEST = Обзор: самый близкий
-VIEW: CLOSE = Обзор: близкий
 SMOOTHING: ON = Сглаживание: вкл
 SMOOTHING: OFF = Сглаживание: выкл
 ASPECT: WIDESCREEN = Пропорции: широкие
@@ -305,9 +327,6 @@ FPS COUNTER: ON = Счётчик FPS: вкл
 FPS COUNTER: OFF = Счётчик FPS: выкл
 FRONT PLANE: ON = Передний план: вкл
 FRONT PLANE: OFF = Передний план: выкл
-FONT: CLASSIC = Шрифт: классический
-FONT: SHADED = Шрифт: с тенью
-FONT: RECLAW = Шрифт: ReClaw
 TV PICTURE = ИЗОБРАЖЕНИЕ ТВ
 RESOLUTION = Разрешение
 FULLSCREEN: ON = Полный экран: вкл
@@ -326,10 +345,6 @@ RESET PROGRESS = Сбросить прогресс
 DELETE ALL|SAVED GAMES = Удалить все|сохранения?
 YES = Да
 NO = Нет
-DIFFICULTY: SUPER EASY = Сложность: очень легко
-DIFFICULTY: EASY = Сложность: легко
-DIFFICULTY: NORMAL = Сложность: нормально
-DIFFICULTY: HARD = Сложность: трудно
 LANGUAGE = Язык
 GAME LANGUAGE: POLISH = Язык игры: польский
 GAME LANGUAGE: ENGLISH = Язык игры: английский

@@ -4,12 +4,13 @@
 #   source /opt/toolchains/dc/kos/environ.sh
 #   cmake -S platform/dreamcast -B build-dc \
 #         -DCMAKE_TOOLCHAIN_FILE=$KOS_BASE/utils/cmake/kallistios.toolchain.cmake \
-#         -DRECLAW_DC_SDL=<GPF/SDL2 dreamcastSDL2 checkout>
+#         -DRECLAW_DC_SDL=<GPF/SDL2 dreamcastSDL2 checkout, with
+#                          platform/deps/patches/SDLdc-textures.patch applied>
 #   cmake --build build-dc -j
 #
 # EXPERIMENTAL: the Dreamcast has 16 MB of RAM; the engine was written for far
 # more and is not expected to get far. The disc holds the game files (/cd/),
-# saves and the log go to the RAM disk (/ram/save/). CI: .github/workflows/ports.yml
+# saves go to the RAM disk (/ram/, no folders there), the log to the serial port. CI: .github/workflows/ports.yml
 
 cmake_minimum_required(VERSION 3.16)
 project(ReClawDreamcast C CXX)
@@ -45,7 +46,8 @@ else()
     target_link_libraries(openclaw PRIVATE z)
 endif()
 # SDL's Dreamcast video driver always contains its GLdc glue (kos-ports libGL)
-target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/dc_sdl_compat.c")
+target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/dc_sdl_compat.c"
+    "${CMAKE_CURRENT_LIST_DIR}/dc_abort.c")
 target_link_libraries(openclaw PRIVATE GL m)
 set_target_properties(openclaw PROPERTIES OUTPUT_NAME "reclaw" SUFFIX ".elf")
 

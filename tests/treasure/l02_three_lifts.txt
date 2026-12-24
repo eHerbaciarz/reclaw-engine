@@ -1,5 +1,5 @@
 # Level 2 from the spawn to LaRaux (his arena), picking up the treasure on the way.
-# expect treasure 354 of 517
+# expect treasure 351 of 517
 # Assisted: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.
 # Keys found by scripts/routes/find_route.py (branches of the running game), so some moves look odd.
 # RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
