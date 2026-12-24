@@ -165,6 +165,21 @@ stojącego ok. 20–45 px od niego, sam zginął od swojego rzutu; w ReClaw tego
 Opary (`GooVent` 0x449de0) i dmuchawa (`GroundBlower` 0x44a8d0, skok 450) sprawdzone – bez zmian.
 Klatki .ANI na ekranie trwają do pełnej 1/60 s: 60 → 67 ms, 70 i 80 → 83 ms.
 
+## Klatki .ANI (0x4c8550)
+
+Klatka ma 20 bajtów; po fladze dźwięku i dwóch polach jest tryb przesunięcia, a (x, y) na bajtach 14–17:
+1 – klatka rysowana o (x, y) od obiektu, tylko ta (x odwrotnie przy odbiciu, 0x4d3dfb, 0x4d4260); 2 – obiekt przesuwa się o (x, y); 3 – staje w (x, y).
+ReClaw robi tryb 1. Tryb 2 mają tylko `POINTS`, `FLOAT` i `RAUX/LIFTED`. Ostatnia klatka z trybem końca 9 zostaje na ekranie.
+
+Śmierć na kolcach (0x418d20, 0x41d800): zaczyna się, gdy punkt pod środkiem stóp (x, y + 61) jest w kafelku śmierci; życie znika po ostatniej klatce
+(3 × 1 s), na której Claw zostaje.
+
+## Komunikaty na ekranie (0x42c780)
+
+Biały Arial 12 × 8 px (0x423310), u góry na środku, 5 s, licznik stoi w pauzie. „Your game has been saved” tylko przy
+`FirstSuperCheckpoint` / `SecondSuperCheckpoint` (0x42481e); po użyciu kodów oryginał nie zapisuje i pisze „Your game was not saved because you cheated!”
+(0x4247de) – w ReClaw gra zapisuje się także z kodami.
+
 ## Własne poziomy
 
 - Poziom bazowy (0x4387d0, 0x4ce150): pierwsza liczba w nazwie poziomu z nagłówka WWD (offset 16). ReClaw bierze go
