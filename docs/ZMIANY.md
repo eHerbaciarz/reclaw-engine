@@ -19,9 +19,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
-| [ ] | [wspólne] Wywalenia gry: po śmierci Marrow papuga i ruchome podłogi czytały jego zwolnioną pamięć (także zwykły poziom 10); łup, którego gra nie umie zrobić (klątwa), jest pomijany (Blood Ravine, Prehistoric Cliffs, Skulls' Coast, Update Dog Women) | 0884e0a5 |
-| [ ] | [wspólne] Własne poziomy: LaRaux, Katherine i Wolvington walczą też bez `BossStager` (40 poziomów, stali nieruchomo), jak w CLAW.EXE (0x53b0f8). Przy kilku bossach w poziomie śmierć jednego nie zatrzymuje reszty, a klejnot leci do miejsca swojego bossa (38 poziomów) | b438c196 |
-| [ ] | [wspólne] Własne poziomy: piraci Gabriela skaczą przy jego miejscu, a sople Aquatisa spadają na jego głowę, gdy boss stoi gdzie indziej niż na poziomach 8 i 12 | 0884e0a5 |
+| [ ] | [wspólne] Wywalenia gry: po śmierci Marrow papuga i ruchome podłogi czytały jego zwolnioną pamięć (także zwykły poziom 10); łup, którego gra nie umie zrobić (klątwa), jest pomijany (Blood Ravine, Prehistoric Cliffs, Skulls' Coast, Update Dog Women) | c610f35a |
+| [ ] | [wspólne] Własne poziomy: LaRaux, Katherine i Wolvington walczą też bez `BossStager` (40 poziomów, stali nieruchomo), jak w CLAW.EXE (0x53b0f8). Przy kilku bossach w poziomie śmierć jednego nie zatrzymuje reszty, a klejnot leci do miejsca swojego bossa (38 poziomów) | dace88f0 |
+| [ ] | [wspólne] Własne poziomy: piraci Gabriela skaczą przy jego miejscu, a sople Aquatisa spadają na jego głowę, gdy boss stoi gdzie indziej niż na poziomach 8 i 12 | c610f35a |
 | [ ] | [wspólne] Własne poziomy z własnym folderem (np. `Custom\City in the Depth\` obok pliku .wwd, jak w CrazyHook; 53 z 640 poziomów): gra bierze z niego kafelki, obrazki, dźwięki, animacje i paletę – wcześniej ściany i podłogi były tam niewidzialne. Skrypty Lua (`LOGICS`), muzyka i ekran ładowania z folderu nie są używane | d9c9f7c2 |
 | [ ] | [wspólne] Własne poziomy: kafelki „wypełnione kolorem” rysowane na każdej warstwie, nie tylko na tle i akcji (ok. 80 warstw, np. Adventure in Winter Land, Assassin) | 5920ed9b |
 | [ ] | [wspólne] Własne poziomy: widać obiekty zrobione z kafelków poziomu (`ACTION`, `FRONT`, `BACK`) i z klatek Clawa – ściany, belki, zasłony tajnych przejść, windy; było ich niewidocznych ok. 59 tys. w prawie 100 poziomach (np. Wreckage, Haunted House, Climber). `BehindCandy` / `FrontCandy` pokazują klatkę wybraną w poziomie, a nie zawsze pierwszą | 8f79cefa |
