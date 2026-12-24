@@ -26,6 +26,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 
 | Funkcja | Co sprawdzić | Stan |
 |---|---|---|
+| Wszystkie własne poziomy MK, 640 plików (24.12) | walki z bossami i przejście kilku poziomów do końca | w automacie na Linuksie (tiles5): 640 z 640 wczytuje się i gra 15 s, każda stała meta (382 poziomy) kończy poziom, 257 bez mety; bossowie stoją na miejscu w 229 z 233 poziomów. Do obejrzenia: Claw the King – pierwszy LaRaux sam schodzi z półki i ginie. Test bez folderów poziomów (poza City in the Depth) |
 | Foldery własnych poziomów (24.12, d9c9f7c2) | folder poziomu skopiowany obok jego .wwd (City in the Depth, Autumn v1.2, Arcana v1.3, 10+3): ściany, ozdoby, dźwięki i wrogowie z folderu; po wyjściu zwykły poziom wygląda jak zawsze. Na konsolach: czas wczytywania i pamięć | City in the Depth na Linuksie z częścią plików: podłogi i ściany są |
 | Własne poziomy: kafelki jako obiekty, teleporty, przedmioty (24.12, 8f79cefa) | Wreckage, Haunted House, Climber: ściany i belki na miejscu, tajne przejścia zasłonięte; Easter (3191, 3452) albo Autumn v1.2 (5147, 6294): teleport działa kolejny raz; Catacombs: klejnot kończy poziom; jedzenie leczy do 100. Na konsolach: płynność i pamięć w Wreckage (8 tys. takich obiektów) | sprawdzone w automacie na Linuksie |
 | Ilość kul i punkty naszyjnika (24.12, 8841f217) | poziomy 1–14: mała sakiewka +5, średnia +10, naszyjnik 2500 | liczby z tabeli w CLAW.EXE |
