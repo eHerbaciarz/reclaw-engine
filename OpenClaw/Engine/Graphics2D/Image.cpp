@@ -277,6 +277,8 @@ static SDL_Surface* ScaleDown(SDL_Surface* src, float scale)
 #if defined(RECLAW_DREAMCAST)
 // (platform/deps/patches/SDLdc-textures.patch; the PVR holds four palettes)
 extern "C" int SDL_DC_SetTexturePalette(SDL_Texture* texture, const SDL_Color* colors, int ncolors);
+extern "C" void SDL_DC_SetSeeThroughIndex(int index);   // of the next 8-bit texture made
+static bool g_NoVideoMemory = false;   // the last picture did not fit (16-bit would not either)
 #define SDL_PS2_SetTexturePalette SDL_DC_SetTexturePalette
 #else
 extern "C" int SDL_PS2_SetTexturePalette(SDL_Texture* texture, const SDL_Color* colors, int ncolors);
@@ -448,9 +450,20 @@ namespace
             colors = own;
         }
 
+#if defined(RECLAW_DREAMCAST)
+        if (!opaque) SDL_DC_SetSeeThroughIndex(matched ? g_LevelPalette.transparent : 0);
+        SDL_ClearError();
+#endif
         SDL_Texture* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_INDEX8, SDL_TEXTUREACCESS_STATIC, (int)width, (int)height);
+#if defined(RECLAW_DREAMCAST)
+        g_NoVideoMemory = !texture || SDL_UpdateTexture(texture, NULL, indices.data(), (int)width) != 0;
+        if (g_NoVideoMemory && texture) { SDL_DestroyTexture(texture); texture = NULL; }
+#endif
         if (!texture) { ++g_NotPaletted; return NULL; }
-        if (SDL_UpdateTexture(texture, NULL, indices.data(), (int)width) != 0 ||
+        if (
+#if !defined(RECLAW_DREAMCAST)
+            SDL_UpdateTexture(texture, NULL, indices.data(), (int)width) != 0 ||
+#endif
             SDL_PS2_SetTexturePalette(texture, colors, 256) != 0)
         {
             SDL_DestroyTexture(texture);
@@ -480,6 +493,13 @@ SDL_Texture* Image::GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
     {
         return paletted;
     }
+#if defined(RECLAW_DREAMCAST)
+    if (g_NoVideoMemory)
+    {
+        g_NoVideoMemory = false;
+        return NULL;
+    }
+#endif
 #endif
 
 #if defined(__3DS__) || defined(__PSL1GHT__)
