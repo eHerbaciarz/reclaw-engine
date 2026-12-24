@@ -7,17 +7,26 @@
 
 #include "StringUtil.h"
 
+// The PS2 has no double in its FPU: every sum and comparison of positions was a
+// library call there (platform/ps2/CMakeLists.txt). The physics below it counts
+// in float everywhere, and a float is exact to 1/500 of a pixel in a level.
+#if defined(RECLAW_POINT_FLOAT)
+typedef float PointCoord;
+#else
+typedef double PointCoord;
+#endif
+
 //---------------------------------------------------------------------------------------------------------------------
 // This class represents a single point in 2D space
 //---------------------------------------------------------------------------------------------------------------------
 class Point
 {
 public:
-    double x, y;
+    PointCoord x, y;
 
     // construction
     Point(void) { x = y = 0; }
-    Point(const double newX, const double newY) { x = newX; y = newY; }
+    Point(const PointCoord newX, const PointCoord newY) { x = newX; y = newY; }
     Point(const Point& newPoint) { x = newPoint.x; y = newPoint.y; }
     Point(const Point* pNewPoint) { x = pNewPoint->x; y = pNewPoint->y; }
 
@@ -38,17 +47,17 @@ public:
     bool operator!=(const Point& other) const { return (!((x == other.x) && (y == other.y))); }
 
     // accessors (needed for Lua)
-    double GetX() const { return x; }
-    double GetY() const { return y; }
-    void SetX(const double newX) { x = newX; }
-    void SetY(const double newY) { y = newY; }
-    void Set(const double newX, const double newY) { x = newX; y = newY; }
+    PointCoord GetX() const { return x; }
+    PointCoord GetY() const { return y; }
+    void SetX(const PointCoord newX) { x = newX; }
+    void SetY(const PointCoord newY) { y = newY; }
+    void Set(const PointCoord newX, const PointCoord newY) { x = newX; y = newY; }
 
     // somewhat hacky vector emulation (maybe I should just write my own vector class)
     float Length() const { return sqrt((float)(x*x + y*y)); }
 
-    bool IsZero() { return (std::fabs(x) < DBL_EPSILON || std::fabs(y) < DBL_EPSILON); }
-    bool IsZeroXY() const { return (std::fabs(x) < DBL_EPSILON && std::fabs(y) < DBL_EPSILON); }
+    bool IsZero() { return (std::fabs(x) < (PointCoord)DBL_EPSILON || std::fabs(y) < (PointCoord)DBL_EPSILON); }
+    bool IsZeroXY() const { return (std::fabs(x) < (PointCoord)DBL_EPSILON && std::fabs(y) < (PointCoord)DBL_EPSILON); }
 
     std::string ToString() { return ("[X: " + ToStr(x) + ", Y: " + ToStr(y) + "]"); }
 };

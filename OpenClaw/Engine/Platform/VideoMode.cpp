@@ -143,6 +143,11 @@ namespace VideoMode
         const Mode m = Saved();
 #if defined(RECLAW_PS2)
         SDL_SetHint("RECLAW_PS2_VIDEO_MODE", ToStr((int)m).c_str());
+        // A frame that is late is shown at once, not at the next refresh: the
+        // logic runs in every other frame, and that one a little too long made
+        // 60 (50) frames a second 40. dynamic_vsync=0 in port_settings.txt:
+        // always wait (no tear in a late frame).
+        SDL_SetHint(SDL_HINT_PS2_DYNAMIC_VSYNC, PortSettings::GetInt("dynamic_vsync", 1) != 0 ? "1" : "0");
 #else
         if (m != Auto)
         {

@@ -950,7 +950,7 @@ int RauxMovesAIStateComponent::RawZone(double& dx)
     const int cx = (int)floor(claw.x), cy = (int)floor(claw.y), my = (int)me.y;
     auto inRect = [&](int halfW, int halfH)
     {
-        const int left = (int)std::max(me.x - halfW, lo), right = (int)std::min(me.x + halfW, hi);
+        const int left = (int)std::max<double>(me.x - halfW, lo), right = (int)std::min<double>(me.x + halfW, hi);
         return cx >= left && cx < right && cy >= my - halfH && cy < my + halfH;
     };
     if (inRect(m_Near, m_NearLevel >= 0 ? m_NearLevel : m_Level)) return 4;
