@@ -1182,7 +1182,17 @@ bool BaseGameApp::IsMenuActive() const {
 
 bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
   TiXmlDocument m_XmlConfiguration;
-  if (!m_XmlConfiguration.LoadFile(inConfigFile)) {
+  bool loaded = m_XmlConfiguration.LoadFile(inConfigFile);
+#if !defined(__EMSCRIPTEN__)
+  // The player's copy could not be made (e.g. nowhere to write): the one
+  // that comes with the game
+  if (!loaded && Platform::IsConsole()) {
+    const std::string bundled = Platform::BundlePath("config.xml");
+    loaded = bundled != inConfigFile && m_XmlConfiguration.LoadFile(bundled.c_str());
+    if (loaded) LOG_WARNING("Configuration file: " + std::string(inConfigFile) + " not found - using " + bundled);
+  }
+#endif
+  if (!loaded) {
     LOG_WARNING("Configuration file: " + std::string(inConfigFile) +
                 " not found - creating default configuration");
     m_XmlConfiguration = CreateAndReturnDefaultConfig(inConfigFile);
@@ -3422,6 +3432,8 @@ TiXmlElement *CreateDefaultAssetsConfig() {
   TiXmlElement *assets = new TiXmlElement("Assets");
 
   XML_ADD_TEXT_ELEMENT("RezArchive", "CLAW.REZ", assets);
+  // (LoadGameOptions requires it: the default config stopped the game with an abort)
+  XML_ADD_TEXT_ELEMENT("CustomArchive", "ASSETS.ZIP", assets);
   XML_ADD_TEXT_ELEMENT("ResourceCacheSize", "50", assets);
   XML_ADD_TEXT_ELEMENT("TempDir", ".", assets);
   XML_ADD_TEXT_ELEMENT("SavesFile", "SAVES.XML", assets);

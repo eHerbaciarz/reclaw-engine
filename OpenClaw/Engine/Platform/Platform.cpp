@@ -39,6 +39,8 @@ extern "C" { extern u32 __ctru_heap, __ctru_heap_size; }
 #include <coreinit/debug.h>
 #elif defined(RECLAW_PSP)
 #include <psppower.h>
+#elif defined(RECLAW_DREAMCAST)
+extern "C" int g_ReclawOutOfMemory;   // platform/dreamcast/dc_abort.c
 #elif defined(__PS3__) || defined(__PSL1GHT__)
 #include <sys/file.h>
 // No SYS_PROCESS_PARAM: with it the program froze before main() on real
@@ -407,6 +409,7 @@ namespace Platform
             // (written once; then the usual std::bad_alloc - returning from here
             // made new try again forever, and the log grew to 30000 lines)
             static int s_Count = 0;
+            g_ReclawOutOfMemory = 1;
             if (s_Count++ < 3) SDL_Log("ERROR: out of memory (new failed)");
             throw std::bad_alloc();
         });
@@ -576,7 +579,10 @@ namespace Platform
         }
 #endif
 #if defined(RECLAW_DREAMCAST)
-        g_DataDir = "/ram/save/";
+        // Straight in the RAM disk: it has no folders (KallistiOS: no mkdir), so
+        // nothing was ever written to the /ram/save/ used before - without
+        // config.xml there the game stopped at the start.
+        g_DataDir = "/ram/";
 #endif
 
 #if defined(__ANDROID__)
@@ -661,7 +667,9 @@ namespace Platform
             }
             if (!g_LogSerialOnly)
 #endif
+#if !defined(RECLAW_DREAMCAST)   // (the RAM disk is the game's 16 MB: the log goes to the serial port only)
             g_pLogFile = fopen((g_DataDir + "reclaw.log").c_str(), "w");
+#endif
             BOOT_MARK(g_pLogFile ? "8 log open (the rest is in save/reclaw.log)" : "8 log could NOT be opened");
             SDL_LogSetOutputFunction(&ConsoleLogOutput, NULL);
             SDL_LogSetAllPriority(SDL_LOG_PRIORITY_INFO);

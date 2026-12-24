@@ -273,6 +273,8 @@ jobs:
         run: |
           bash platform/deps/fetch.sh
           git clone --depth 1 -b dreamcastSDL2 https://github.com/GPF/SDL2 /tmp/sdl2-dc
+          # (the patch stops the build if the branch has moved on: remake it then)
+          git -C /tmp/sdl2-dc apply "$PWD/platform/deps/patches/SDLdc-textures.patch"
       - name: Build
         shell: bash
         run: |
@@ -328,7 +330,7 @@ jobs:
           # no 8 MB soundfont in 16 MB of RAM (music is off in config.xml)
           rm -rf dist/reclaw-dreamcast/disc/music
           scripts/make_reclaw_tree.sh dist/reclaw-dreamcast/disc
-          printf '%s\n' 'Temporary saves use /ram/save/ and are lost on shutdown.' 'Zapisy są w RAM i znikają po wyłączeniu konsoli.' > dist/reclaw-dreamcast/disc/save/README.txt
+          printf '%s\n' 'Temporary saves use the RAM disk (/ram/) and are lost on shutdown.' 'Zapisy są w RAM i znikają po wyłączeniu konsoli.' > dist/reclaw-dreamcast/disc/save/README.txt
           cp platform/dreamcast/README.txt dist/reclaw-dreamcast/
           # GD-ROM (.gdi made by reclaw_disc.py): the program unscrambled, and
           # the bootstrap (IP.BIN) made by KallistiOS's makeip

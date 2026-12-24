@@ -1,0 +1,108 @@
+diff --git a/src/render/dreamcast/SDL_render_dreamcast_pvr_texture.c b/src/render/dreamcast/SDL_render_dreamcast_pvr_texture.c
+index b37aff6..c3dc014 100644
+--- a/src/render/dreamcast/SDL_render_dreamcast_pvr_texture.c
++++ b/src/render/dreamcast/SDL_render_dreamcast_pvr_texture.c
+@@ -254,6 +254,53 @@ static void DC_PVR_UploadToVRAM(DC_PVR_TextureData *data, pvr_ptr_t dest,
+     pvr_txr_load(data->pixels, dest, count);
+ }
+ 
++/* ReClaw: static textures keep no copy in main memory (the Dreamcast has 16 MB
++ * of it, and every texture was there a second time). Rows go to VRAM through a
++ * small buffer; what a partial update leaves alone is read back from VRAM.
++ * whole: write every row (new VRAM, or nothing uploaded yet). */
++static void DC_PVR_StaticUpload(DC_PVR_TextureData *data, pvr_ptr_t dest,
++                                const SDL_Rect *rect, const Uint8 *source,
++                                int pitch, SDL_bool whole)
++{
++    static Uint8 buffer[8192] __attribute__((aligned(32)));
++    const int row_pitch = data->vram_pitch;
++    const int rows_total = (int)(data->allocation_size / (size_t)row_pitch);
++    const int rows_max = (int)sizeof(buffer) / row_pitch;
++    const size_t row_bytes = (size_t)rect->w * 2;
++    const SDL_bool full_rows = (rect->x == 0 && rect->w == data->logical_w) ? SDL_TRUE : SDL_FALSE;
++    /* (an even row: rows of the narrowest textures are 16 bytes, VRAM is written by 32) */
++    int row = whole ? 0 : (rect->y & ~1);
++    const int end = whole ? rows_total : SDL_min(rows_total, (rect->y + rect->h + 1) & ~1);
++
++    while (row < end) {
++        const int rows = SDL_min(rows_max, end - row);
++        const size_t offset = (size_t)row * row_pitch;
++        const size_t bytes = SDL_min(((size_t)rows * row_pitch + 31u) & ~(size_t)31u,
++                                     data->allocation_size - offset);
++        int i;
++
++        if (data->uploaded && !(full_rows && row >= rect->y && row + rows <= rect->y + rect->h)) {
++            const volatile Uint32 *from = (const volatile Uint32 *)((const Uint8 *)data->vram + offset);
++            Uint32 *to = (Uint32 *)buffer;
++            size_t n;
++            for (n = 0; n < bytes / 4; ++n) {
++                to[n] = from[n];
++            }
++        } else {
++            SDL_memset(buffer, 0, bytes);
++        }
++        for (i = 0; i < rows; ++i) {
++            const int y = row + i - rect->y;
++            if (y >= 0 && y < rect->h) {
++                SDL_memcpy(buffer + (size_t)i * row_pitch + (size_t)rect->x * 2,
++                           source + (size_t)y * pitch, row_bytes);
++            }
++        }
++        pvr_txr_load(buffer, (pvr_ptr_t)((Uint8 *)dest + offset), bytes);
++        row += rows;
++    }
++}
++
+ int DC_PVR_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+ {
+     DC_PVR_RenderData *renderdata = (DC_PVR_RenderData *)renderer->driverdata;
+@@ -332,6 +379,12 @@ int DC_PVR_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+                           ? stride_px * 2 : data->backing_w * 2;
+     data->vram_pitch = data->cpu_pitch;
+     data->allocation_size = (size_t)data->vram_pitch * data->backing_h;
++    if (texture->access != SDL_TEXTUREACCESS_TARGET) {
++        /* ReClaw: only the rows of the picture (and one more for the bilinear
++         * filter), not up to the next power of two: the PVR never reads the rest */
++        const int rows = SDL_min(texture->h + 1, backing_h);
++        data->allocation_size = ((size_t)data->vram_pitch * rows + 31u) & ~(size_t)31u;
++    }
+     data->filter = PVR_FILTER_NEAREST;
+     data->dirty = SDL_TRUE;
+     data->rtt_render_w = texture->w;
+@@ -349,6 +402,8 @@ int DC_PVR_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+             return SDL_SetError("Could not allocate target VRAM (next)");
+         }
+         data->vram_next = vram_next;
++    } else if (texture->access == SDL_TEXTUREACCESS_STATIC) {
++        data->pixels = NULL;   /* (DC_PVR_StaticUpload) */
+     } else {
+ #if defined(DC_PVR_TEXTURE_FAILURE_INJECTION)
+         if (DC_PVR_TestShouldFailAllocation(DC_PVR_TEST_ALLOC_STAGING)) {
+@@ -480,7 +535,8 @@ int DC_PVR_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
+     if (data && data->preformatted) {
+         return SDL_SetError("Dreamcast .dt textures are immutable");
+     }
+-    if (!data || !data->pixels || !data->vram) {
++    if (!data || !data->vram ||
++        (!data->pixels && data->access != SDL_TEXTUREACCESS_STATIC)) {
+         return SDL_SetError("Dreamcast PVR texture update has invalid backend state");
+     }
+     if (!pixels || !rect) {
+@@ -513,6 +569,17 @@ int DC_PVR_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
+         }
+     }
+ 
++    if (data->access == SDL_TEXTUREACCESS_STATIC) {
++        DC_PVR_StaticUpload(data, upload_vram, rect, source, pitch,
++                            (deferred || !data->uploaded) ? SDL_TRUE : SDL_FALSE);
++        if (deferred) {
++            DC_PVR_CommitVRAMReplacement(renderer, data, upload_vram, deferred);
++        }
++        data->uploaded = SDL_TRUE;
++        data->dirty = SDL_FALSE;
++        return 0;
++    }
++
+     destination = (Uint8 *)data->pixels + (size_t)rect->y * data->cpu_pitch + (size_t)rect->x * 2;
+     for (row = 0; row < rect->h; ++row) {
+         SDL_memcpy(destination, source, row_bytes);
