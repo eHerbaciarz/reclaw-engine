@@ -158,7 +158,7 @@ int reach_run(int W, int H, const uint8_t *fl, int nt, const int *txy, int limit
 // field: reach() cost to the target. out: x, y, mode, steps, best (tenths: steps + w * cost left) on the way.
 // run: steps of run build-up (sign: direction). runf: a reach_run() field of the window x0, y0, w2, h2 instead of field.
 void predict(int W, int H, int K, const uint8_t *fl, const float *supy, const int32_t *field, const int32_t *runf, int x0, int yw, int w2, int h2, double x, double y, int mode, double vy, double run,
-             int d1, int t1, int d2, int jump, int up, int steps, int stopg, double w, double *out)
+             int d1, int t1, int d2, int t2, int jump, int up, int steps, int stopg, double w, double *out)
 {
 #define CX ((int)(x / 16))
 #define CY ((int)(y / 16))
@@ -169,7 +169,7 @@ void predict(int W, int H, int K, const uint8_t *fl, const float *supy, const in
     else if (mode == 2 && vy < 0) { rise = 1; y0 = y + 60; jump = 24; }
     for (t = 1; t <= steps; ++t)
     {
-        const int d = t <= t1 ? d1 : d2;
+        const int d = t <= t1 ? d1 : t <= t2 ? d2 : 0;
         if (d && run * d < 0) run = 0;
         if (mode == 0) { if (d) run += d; else run = 0; }
         if (mode == 1) run = 0;
