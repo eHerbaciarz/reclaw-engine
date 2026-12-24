@@ -102,6 +102,7 @@ class LevelMap:
         c = np.pad(np.cumsum(np.cumsum(t, 0), 1), ((1, 0), (1, 0)))
         Y, X = np.ogrid[:self.H, :self.W]; a, b, l, r = np.maximum(Y - 12, 0), np.minimum(Y + 13, self.H), np.maximum(X - 14, 0), np.minimum(X + 15, self.W)
         self.timed = c[b, r] - c[a, r] - c[b, l] + c[a, l] > 0
+        self.run_ups()
 
     def boost(self, on):
         """catnip: higher jumps from now on"""
@@ -145,6 +146,21 @@ class LevelMap:
         p = lambda a: a.ctypes.data_as(ctypes.c_void_p)
         _lib.reach(self.W, self.H, K, p(self.without(gone)), p(self.jump), len(s), p(s), len(w), p(w), int(forward), int(limit), p(d))
         return d.reshape(self.H, self.W, K)
+
+    def run_ups(self):
+        """floors long enough for the 90 steps after which Claw jumps higher"""
+        sup = (self.fl & (SUP | SPRING | SOLID)) == SUP
+        for flip in (0, 1):
+            f = sup[:, ::-1] if flip else sup
+            n = np.zeros(self.H, np.int32); out = np.zeros_like(f)
+            for x in range(self.W): n = np.where(f[:, x], n + 1, 0); out[:, x] = n > 22
+            self.jump[(out[:, ::-1] if flip else out) & sup] = 1
+
+    def nearest(self, *args, **kw):
+        """field(), the best state of each cell only"""
+        d = self.field(*args, **kw); o = np.empty(self.W * self.H, np.int32)
+        _lib.nearest(self.W * self.H, K, d.ctypes.data_as(ctypes.c_void_p), o.ctypes.data_as(ctypes.c_void_p))
+        return o.reshape(self.H, self.W)
 
     def predict(self, field, x, y, mode, vy, run, m, w):
         out = (ctypes.c_double * 5)()
@@ -192,8 +208,10 @@ class LevelMap:
 def _hit_cells(self, p):
     """cells where Claw's sword reaches a crate or an enemy at p"""
     x, y = p
-    return [(cx, cy) for cy in range(int((y - 60) // C), int((y + 40) // C) + 1) for cx in range(int((x - 80) // C), int((x + 80) // C) + 1)
+    c = [(cx, cy) for cy in range(int((y - 60) // C), int((y + 40) // C) + 1) for cx in range(int((x - 80) // C), int((x + 80) // C) + 1)
             if abs(cx * C + 8 - x) > 14 and 0 <= cx < self.W and 0 <= cy < self.H and not self.fl[cy, cx] & SOLID]
+    floor = [(a, b) for a, b in c if self.fl[b, a] & SUP]       # (where he can stand, if there is such a place)
+    return floor or c
 
 
 LevelMap.hit_cells = _hit_cells

@@ -12,7 +12,7 @@ static double JH = 145;
 void boost(int on) { KJ = on ? 12 : 9; JH = on ? 195 : 145; }
 #define RING 4096
 typedef struct { int n, cap; int *v; } Bucket;
-static Bucket ring[RING];
+static __thread Bucket ring[RING];         // (two threads may ask at a time)
 static void put(int c, int s) { Bucket *b = &ring[c & (RING - 1)]; if (b->n == b->cap) { b->cap = b->cap ? b->cap * 2 : 256; b->v = realloc(b->v, sizeof(int) * b->cap); } b->v[b->n++] = s; }
 // Costs in tenths of a step. dir 0: from each state TO the targets, 1: FROM the start states.
 // flags[W*H], K levels of "height left to rise", dist[W*H*K]. warps: x, y, x2, y2 cells, height left
@@ -42,6 +42,7 @@ int reach(int W, int H, int K, const uint8_t *fl, const uint8_t *jump, int nt, c
             {
                 if (k > 0) REL(c, s - 1);
                 if ((f & (SUP | LAD)) && k < top) { REL(c + supc, ST(x, y, top - 1)); REL(c + supc + 600, ST(x, y, top)); }
+                if ((f & (SUP | SPRING)) == SUP && jump[cell] && k <= top) REL(c + supc + 1200, ST(x, y, top + 1));                          // (with a run-up)
                 if (f & SUP) for (int d = -1; d <= 1; d += 2) if (OK(x + d, y)) REL(c + 36, ST(x + d, y, 0));
                 if (k > 0) for (int d = -1; d <= 1; ++d) if (OK(x + d, y - 1)) REL(c + (d ? 40 : 27), ST(x + d, y - 1, k - 1));
                 if (!(f & NODOWN)) for (int d = -1; d <= 1; ++d) if (OK(x + d, y + 1)) REL(c + (d ? 40 : 20), ST(x + d, y + 1, 0));
@@ -52,6 +53,7 @@ if (k == 0 && (f & FROM)) for (int w = 0; w < nw; ++w) { const int *v = warps + 
             {
                 if (k + 1 < K) REL(c, s + 1);
                 if ((f & (SUP | LAD)) && (k == top || k == top - 1)) REL(c + supc + (k == top ? 600 : 0), ST(x, y, 0));     // (the last 16 px only just)
+                if ((f & (SUP | SPRING)) == SUP && jump[cell] && k == top + 1) REL(c + supc + 1200, ST(x, y, 0));
                 if (k == 0) for (int d = -1; d <= 1; d += 2) if (OK(x + d, y) && (fl[cell + d] & SUP)) REL(c + 36, ST(x + d, y, 0));
                 if (k + 1 < K) for (int d = -1; d <= 1; ++d) if (OK(x + d, y + 1)) REL(c + (d ? 40 : 27), ST(x + d, y + 1, k + 1));
                 if (k == 0) for (int d = -1; d <= 1; ++d) if (OK(x + d, y - 1) && !(fl[cell - W + d] & NODOWN)) REL(c + (d ? 40 : 20), ST(x + d, y - 1, 0));
@@ -201,4 +203,10 @@ void predict(int W, int H, int K, const uint8_t *fl, const float *supy, const in
     if (mode == 2 && best > 1e17) best = t * 10 + w * endcost + 100;
     if (mode == 3) best += 3000;
     out[0] = x; out[1] = y; out[2] = mode; out[3] = t; out[4] = best;
+}
+
+// the nearest of the K states of each cell
+void nearest(int n, int K, const int32_t *d, int32_t *out)
+{
+    for (int i = 0; i < n; ++i, d += K) { int32_t m = d[0]; for (int k = 1; k < K; ++k) m = d[k] < m ? d[k] : m; out[i] = m; }
 }

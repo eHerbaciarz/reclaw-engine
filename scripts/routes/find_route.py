@@ -111,9 +111,11 @@ class Search:
         marks = {0}
         if m["t1"] < m["steps"]: marks.add(m["t1"])
         if m["jump"]: marks |= {j0, j0 + m["jump"]} | ({j0 + 12} if node.climb and m["up"] else set())
-        if c: marks.add(5)
+        hit = m.get("at", 0)                             # (when the blow comes: in a jump it is later)
+        blows = [hit + 30 * j for j in range(m.get("blows", 1))]
+        if c: marks |= {a + b for a in blows for b in (0, 5)}
         for t in sorted(marks):
-            keys = d(m["d1"] if t < m["t1"] else m["d2"]) | (c if t < 5 else set())
+            keys = d(m["d1"] if t < m["t1"] else m["d2"]) | (c if any(a <= t < a + 5 for a in blows) else set())
             if not (node.climb and m["jump"] and t < j0 + 12): keys |= u
             if m["jump"] and j0 <= t < j0 + m["jump"]: keys.add("Space")
             held = want(t, keys, held)
@@ -150,7 +152,7 @@ class Search:
         if os.path.exists(file): return {int(k): v for k, v in json.load(open(file)).items()}
         out = {}
         for i, (x, y, name) in LevelMap(os.path.join(self.dir, "dump.txt")).actors.items():
-            if name != "Base_PathElevator": continue
+            if "PathElevator" not in name: continue
             node, pts = root.id, set()
             for k in range(60):
                 new = str(next(self.ids)); t = ";".join("%d!teleport %d %d" % (s, x + 150, y - 150) for s in range(0, 12, 3))
@@ -244,10 +246,12 @@ class Search:
         s = [self.map.state(x, y, up) for x, y in self.map.near(n.x, n.y)]
         cx, cy = self.map.cell(n.x, n.y)                 # (the peg he stands on is about to fall)
         gone = n.gone | {i for i, (a, b) in self.map.pegs.items() if len(a) and abs(a[0] - cy) < 3 and b.min() - 1 <= cx <= b.max() + 1}
-        return self.map.field(s, True, gone=gone).min(axis=2)
+        return self.map.nearest(s, True, gone=gone)
 
     def cost_to(self, dm, t):
         return min((int(dm[y, x]) for x, y in self.cells[t]), default=INF)
+
+    fight, nip, by_nip = False, 0, {}
 
     def go(self, root, goal, cells, keep, max_runs, w=1.6, run=False, then=None):
         """best-first search from root until goal(node); keep: treasure that must stay reachable;
@@ -264,16 +268,26 @@ class Search:
         best_lost, spare, start_runs = 10 ** 9, 0, self.runs
         near, h0, self.partial = None, self.cost_at(f, root), None
         def push(n):
-            g = n.step - root.step
+            g = n.step - root.step - (30 * n.hits if self.fight else 0)          # (some enemies take eight blows)
             timed, ends = self.is_timed(n), {}
             cx, cy = self.map.cell(n.x, n.y)
             ladder = bool((self.map.fl[max(cy - 3, 0):cy + 6, max(cx - 2, 0):cx + 3] & 4).any())
             if n.ground:                                 # crates in the way, or treasure in them: the sword
                 for x, y in list(n.loot.values()) + self.crates:
-                    if abs(x - n.x) < 100 and abs(y - n.y - 10) < 70 and n.hits < 12 and (n.step - root.step) < 900:
+                    if abs(x - n.x) < (72 if self.fight else 100) and abs(y - n.y - 10) < 70 and n.hits < (30 if self.fight else 12) and (n.step - root.step) < (2000 if self.fight else 900):
                         d = 1 if x > n.x else -1
                         heapq.heappush(heap, (g + self.cost_at(f, n) * w - 30, next(cnt), n, dict(d1=d, t1=3, d2=0, jump=0, up=0, steps=40, stop="n", hit=1), 0))
                         break
+                if self.fight:                           # blow after blow from where he stands
+                    for x, y in n.loot.values():
+                        if abs(x - n.x) < 170 and abs(y - n.y - 10) < 70 and n.hits < 30:
+                            for i, k in enumerate((4, 8, 12)): heapq.heappush(heap, (g - 200 + 60 * i + 8 * n.hits, next(cnt), n, dict(d1=1 if x > n.x else -1, t1=3, d2=0, jump=0, up=0, steps=30 * k, stop="n", hit=1, blows=k), 0))
+                            break
+                    # one that flies over him: a blow in a jump
+                    for x, y in n.loot.values():
+                        if abs(x - n.x) < 130 and 40 < n.y - y < 230 and n.hits < 30:
+                            for d in ((1, -1) if abs(x - n.x) > 25 else (0, 1, -1)):
+                                for at in (14, 22, 30): heapq.heappush(heap, (g + self.cost_at(f, n) * w - 20 + at / 10 + (8 if d * (x - n.x) < 0 else 0), next(cnt), n, dict(d1=d, t1=999, d2=0, jump=30, up=0, steps=60, stop="g", hit=1, at=at), 0))
             spring = n.ground and 0 <= cx < self.map.W and 0 <= cy < self.map.H and bool(self.map.fl[cy, cx] & 16)
             if spring:
                 heapq.heappush(heap, (g + self.cost_at(f, n) * 1.0, next(cnt), n, dict(d1=0, t1=999, d2=0, jump=0, up=0, steps=200, stop="a", hit=0), 0))
@@ -333,10 +347,11 @@ class Search:
                     if keep:
                         dm = self.reach_from(n)
                         lost = sum(1 for t in keep if t not in n.picked and self.cost_to(dm, t) >= INF)
+                    lost += sum(len(self.by_nip.get(i, set()) - n.picked) for i in root.nips if i not in n.nips and i != self.nip)     # (taken for nothing)
                     if lost < best_lost: best_lost, found = lost, n
                     continue
                 key = (int(n.x // 20), int(n.y // 20), n.mode(), n.st == 15, 0 if not self.is_timed(n) else n.step // 6 if self.on_lift(n) else n.step // 30, int(n.run / 30) if run else 0)
-                if m["hit"]: key += (n.parent.hits + 1,); n.hits = n.parent.hits + 1
+                if m["hit"]: n.hits = n.parent.hits + m.get("blows", 1); key += (n.hits,)
                 else: n.hits = n.parent.hits; key += (n.hits,)
                 if key in seen and seen[key] <= n.step: continue
                 seen[key] = n.step
@@ -428,25 +443,26 @@ class Search:
         self.crates = [(x, y) for i, (x, y, name) in self.map.actors.items() if "/CRATES/" in name and i not in node.loot]
         self.cells = {t: self.map.pick_cells(t) if t > 0 else [] for t in self.placed}
         self.nips = set(node.nips)
+        for i, p in node.loot.items(): self.map.treasure[-i] = p; self.cells[-i] = self.map.hit_cells(p)
         self.map.boost(False); low = self.reach_from(node)
         self.map.boost(True); high = self.reach_from(node); self.map.boost(False)
-        only = {t for t in self.placed if t > 0 and self.cost_to(low, t) >= INF and self.cost_to(high, t) < INF}     # (a catnip jump and nothing less)
+        only = {t for t in self.placed if t in self.cells and self.cost_to(low, t) >= INF and self.cost_to(high, t) < INF}     # (a catnip jump and nothing less)
         print("only with catnip:", " ".join("%d:%d,%d" % ((t,) + tuple(map(int, self.map.treasure[t]))) for t in sorted(only)))
         print("no way seen:", " ".join("%d:%d,%d" % ((t,) + tuple(map(int, self.map.treasure[t]))) for t in sorted(self.placed) if t > 0 and self.cost_to(high, t) >= INF), flush=True)
-        by_nip = {}                                          # what is worth taking a catnip for
+        by_nip = self.by_nip = {}                            # what is worth taking a catnip for
         self.map.boost(True)
         for i, (x, y) in node.nips.items():
             dm = self.map.field([self.map.state(a, b, 11) for a, b in self.map.pick_cells(NIP + i, (x, y))], True).min(axis=2)
-            by_nip[i] = {t for t in only if self.cost_to(dm, t) < 14000}
+            by_nip[i] = {t for t in only if self.cost_to(dm, t) < (17000 if self.map.actors.get(i, ("",) * 3)[2].endswith("2") else 8500)}
             print("catnip at %d,%d: %d of them" % (x, y, len(by_nip[i])), flush=True)
         self.map.boost(False)
         reach, self.only = {}, only
         def reach_of(t):
             if t not in reach:
-                dm = self.map.field([self.map.state(x, y) for x, y in self.cells[t]], True).min(axis=2)
+                dm = self.map.nearest([self.map.state(x, y) for x, y in self.cells[t]], True)
                 reach[t] = {u for u in self.placed if self.cost_to(dm, u) < INF}
             return reach[t]
-        parts = {}
+        parts, two = {}, ThreadPoolExecutor(2)
         budget, tried, hard, here, self.slack = 1, {}, self.failed, 0, 1
         again = {}
         nexts = [(int(e.split(":")[0]) if ":" in e else None, int(e.split(":")[-1])) for e in self.a.next.replace("!", "").split(",") if e]
@@ -466,8 +482,8 @@ class Search:
                 if by_nip.get(i, set()) - node.picked and not self.map.cat:
                     t = NIP + i; left.add(t); self.map.treasure[t] = p; self.cells[t] = self.map.pick_cells(t, p)
             for t, p in list(node.drops.items()) + [(-i, p) for i, p in node.loot.items()]:      # (these move)
-                self.map.treasure[t] = p; reach.pop(t, None)
-                self.cells[t] = self.map.pick_cells(t, p) if t > 0 else self.map.hit_cells(p)
+                self.map.treasure[t] = p; c = self.map.pick_cells(t, p) if t > 0 else self.map.hit_cells(p)
+                if c != self.cells.get(t): self.cells[t] = c; reach.pop(t, None)
             dm = self.reach_from(node)
             cost = {t: self.cost_to(dm, t) / 10 for t in left}
             now = {t for t in left if cost[t] < INF / 10}
@@ -484,15 +500,14 @@ class Search:
             for t in cand:
                 x, y = place[t]
                 top[t] = self.a.top * sum(1 for a, b in high if abs(a - x) < 800 and 40 < y - b < 1500) if (x, y) in high else 0
-            near = sorted(cand, key=lambda t: cost[t] + top[t] - (600 if self.map.cat and t in only else 0))[:60]
             worth = {t for t in now if not hard.get(t, 0)}       # (the ones that failed hold nothing back)
-            lost = {t: len(worth - reach_of(t)) for t in near}
-            score = lambda t: cost[t] + top[t] - (600 if self.map.cat and t in only else 0) + (150 if t > NIP else 0) + 25 * lost[t] + 500 * hard.get(t, 0)
-            if min(lost.values()) > 0:                   # (is there one farther away that loses less?)
-                for u in sorted(cand, key=lambda t: cost[t])[60:]:
-                    n = len(worth - reach_of(u))
-                    if n < min(lost.values()): lost[u] = n; near.append(u); break
-            first = sorted(near, key=score)[:4]
+            base_of = {t: cost[t] + top[t] - (600 if self.map.cat and t in only else 0) + (150 if t > NIP else 0) + 500 * hard.get(t, 0) for t in cand}
+            lost, score, first = {}, {}, []              # (losses are slow to count: only as far as one could still win)
+            near = sorted(cand, key=base_of.get)
+            for i in range(0, min(len(near), 100), 2):
+                if len(first) == 4 and base_of[near[i]] >= score[first[-1]]: break
+                for t, u in zip(near[i:i + 2], two.map(reach_of, near[i:i + 2])): lost[t] = len(worth - u); score[t] = base_of[t] + 25 * lost[t]
+                first = sorted(score, key=score.get)[:4]
             todo = [t for t in first if tried.get(t, 0) < budget]
             if not todo:                                 # all of them failed from here: look longer, then leave them
                 budget *= 2
@@ -509,6 +524,8 @@ class Search:
             strict = bool(nxt) and nxt[0][1] in exact
             if nxt: nexts.remove(nxt[0]); again[nxt[0]] = again.get(nxt[0], 0) + 1; t = nxt[0][1]; parts[t] = 2; lost[t] = len(worth - reach_of(t))
             self.allow_lost = 0 if strict else lost[t]
+            self.nip = t - NIP if t > NIP else 0
+            self.fight = t < 0 and "CRATES" not in self.map.actors[-t][2]
             r0, t0 = self.runs, time.time()
             keep = worth
             goal = lambda n: t in n.picked
