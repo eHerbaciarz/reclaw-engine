@@ -9,6 +9,10 @@ Oznaczenia: **[wspólne]** – zmienia grę na wszystkich platformach;
 **[PC]** – Windows / macOS; **[PS2/DC]** – tylko PS2 i Dreamcast (reszta platform
 bez zmian); **[Android]** – tylko Android; **[skrypty]** – tylko skrypty testowe, gra bez zmian.
 
+**24.12: całe `claw-experimental` (do 8d2e67b6) przeszło na polecenie MK do `claw-main`**, razem z fizyką bez Box2D
+(tiles5) jako domyślną. Na `claw-main` są ukryte: Opcje → Poziom trudności (zostaje zapisany w `port_settings.txt`),
+Multiplayer, tryby eksperymentalne i Rozdzielczość. Wiersze `[ ]` niżej dalej czekają na test.
+
 Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzucone
 
 ## Rozgrywka (zgodność z oryginałem) [wspólne]
