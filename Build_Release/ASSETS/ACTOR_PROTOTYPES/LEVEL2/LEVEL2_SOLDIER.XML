@@ -18,8 +18,9 @@
         <TriggerFinitedTimes>1000</TriggerFinitedTimes>
     </TriggerComponent>
     <HealthComponent>
-        <Health>20</Health>
-        <MaxHealth>20</MaxHealth>
+        <!-- CLAW.EXE: 7 (0x464ef7 / 0x48e273), twice that here like the sword -->
+        <Health>14</Health>
+        <MaxHealth>14</MaxHealth>
     </HealthComponent>
     <LootComponent>
         <LootSoundChance>100</LootSoundChance>

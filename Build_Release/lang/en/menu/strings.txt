@@ -49,16 +49,14 @@ You lost! = You lost!
 Try again! = Try again!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
-Shaders = Shaders
-No effects = No effects
-CRT effect = CRT effect
-CRT: scanlines and darker corners, like an old TV. = CRT: scanlines and darker corners, like an old TV.
 Resolution = Resolution
-Default = Default
-Changes at once; the view of the level stays the same. = Changes at once; the view of the level stays the same.
 The game starts at this resolution next time. = The game starts at this resolution next time.
 Preparing the music = Preparing the music
 only at the first start = only at the first start
+
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Your game was not saved because you cheated!
+Your game has been saved = Your game has been saved
 
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Language
@@ -260,6 +258,8 @@ End Game = End Game
 Defeat = Defeat
 This level does not say which game level its graphics come from = This level does not say which game level its graphics come from
 (no LEVELx paths in the .WWD file). = (no LEVELx paths in the .WWD file).
+This level's file is damaged = This level's file is damaged
+and cannot be loaded. = and cannot be loaded.
 There is only one version of the game = There is only one version of the game
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Another language: put its CLAW.REZ (and CLAW.FEC with the movies)
 "into " = "into "
@@ -274,6 +274,12 @@ Loading... = Loading...
 Battle = Battle
 Duel = Duel
 Race = Race
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Audio language
+Skip = Skip
+Subtitles = Subtitles
+no file = no file
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = CHEATS
@@ -300,7 +306,10 @@ SMOOTHING: ON = SMOOTHING: ON
 SMOOTHING: OFF = SMOOTHING: OFF
 ASPECT: WIDESCREEN = ASPECT: WIDESCREEN
 ASPECT: CLASSIC = ASPECT: CLASSIC
-SHADERS = SHADERS
+CRT EFFECT: ON = CRT EFFECT: ON
+CRT EFFECT: OFF = CRT EFFECT: OFF
+FILTER: NONE = FILTER: NONE
+FILTER = FILTER
 FPS COUNTER: ON = FPS COUNTER: ON
 FPS COUNTER: OFF = FPS COUNTER: OFF
 FRONT PLANE: ON = FRONT PLANE: ON
@@ -309,6 +318,7 @@ FONT: CLASSIC = FONT: CLASSIC
 FONT: SHADED = FONT: SHADED
 FONT: RECLAW = FONT: RECLAW
 TV PICTURE = TV PICTURE
+RESOLUTION: DEFAULT = RESOLUTION: DEFAULT
 RESOLUTION = RESOLUTION
 FULLSCREEN: ON = FULLSCREEN: ON
 FULLSCREEN: OFF = FULLSCREEN: OFF

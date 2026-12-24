@@ -273,6 +273,8 @@ jobs:
         run: |
           bash platform/deps/fetch.sh
           git clone --depth 1 -b dreamcastSDL2 https://github.com/GPF/SDL2 /tmp/sdl2-dc
+          # (the patch stops the build if the branch has moved on: remake it then)
+          git -C /tmp/sdl2-dc apply "$PWD/platform/deps/patches/SDLdc-textures.patch"
       - name: Build
         shell: bash
         run: |
@@ -289,6 +291,9 @@ jobs:
           mkdir -p /tmp/kos-env && cp "$KOS_BASE"/environ*.sh /tmp/kos-env/ && ls /tmp/kos-env
           rm -rf /tmp/kos-new && git clone -q --depth 1 https://github.com/KallistiOS/KallistiOS /tmp/kos-new
           git -C /tmp/kos-new log -1 --format="KallistiOS %h %ad"
+          # (reading a file from the disc failed at random: "Previous DMA request is in progress";
+          # if this stops the build, KallistiOS has changed: remake or drop the patch)
+          git -C /tmp/kos-new apply "$PWD/platform/deps/patches/KOS-cdrom-dma.patch"
           ls /tmp/kos-new/environ* /tmp/kos-new/doc/environ* 2>/dev/null || true
           rm -rf "$KOS_BASE" && mv /tmp/kos-new "$KOS_BASE" && cp /tmp/kos-env/environ*.sh "$KOS_BASE/"
           source "$ENV"
@@ -328,7 +333,7 @@ jobs:
           # no 8 MB soundfont in 16 MB of RAM (music is off in config.xml)
           rm -rf dist/reclaw-dreamcast/disc/music
           scripts/make_reclaw_tree.sh dist/reclaw-dreamcast/disc
-          printf '%s\n' 'Temporary saves use /ram/save/ and are lost on shutdown.' 'Zapisy są w RAM i znikają po wyłączeniu konsoli.' > dist/reclaw-dreamcast/disc/save/README.txt
+          printf '%s\n' 'Temporary saves use the RAM disk (/ram/) and are lost on shutdown.' 'Zapisy są w RAM i znikają po wyłączeniu konsoli.' > dist/reclaw-dreamcast/disc/save/README.txt
           cp platform/dreamcast/README.txt dist/reclaw-dreamcast/
           # GD-ROM (.gdi made by reclaw_disc.py): the program unscrambled, and
           # the bootstrap (IP.BIN) made by KallistiOS's makeip

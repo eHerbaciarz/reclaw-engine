@@ -10,8 +10,11 @@
 #include <vector>
 #include <cstring>
 #include "PixelFilters.h"
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#define RECLAW_PALETTED 1   // 8-bit textures with palettes
+#endif
 #include "../../../platform/common/reclaw_bleed.h"
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PALETTED)
 #include "../GameApp/BaseGameApp.h"
 #include "../Logger/Logger.h"
 #endif
@@ -46,6 +49,12 @@ namespace
         (void)t;
 #endif
     }
+}
+
+static bool g_RendererGone = false;
+void Image::OnRendererDestroyed()
+{
+    g_RendererGone = true;
 }
 
 void Image::SetSmooth(bool on)
@@ -96,6 +105,9 @@ Image::Image(SDL_Texture* pSDLTexture)
 
 Image::~Image()
 {
+#if !defined(RECLAW_GPU)
+    if (g_RendererGone) return;   // (quitting: SDL freed the textures with the renderer)
+#endif
     FilterSources().erase(this);
     RemoveSmoothTexture(m_pMirrored);
     RemoveSmoothTexture(m_pTexture);
@@ -255,14 +267,22 @@ static SDL_Surface* ScaleDown(SDL_Surface* src, float scale)
 }
 #endif
 
-#if defined(RECLAW_PS2)
-// PS2: the game's pictures as 8-bit textures with a palette (CLUT) - half the
+#if defined(RECLAW_PALETTED)
+// PS2, Dreamcast: the game's pictures as 8-bit textures with a palette (CLUT) - half the
 // memory of 16-bit ones and the original's exact colours. libwap gives the
 // pixels as colours: they are matched back to the level's palette (all the
 // level's pictures then share one CLUT); a picture with colours of its own
 // (embedded palette) gets a palette made from them. NULL: not possible here
 // (16-bit then).
+#if defined(RECLAW_DREAMCAST)
+// (platform/deps/patches/SDLdc-textures.patch; the PVR holds four palettes)
+extern "C" int SDL_DC_SetTexturePalette(SDL_Texture* texture, const SDL_Color* colors, int ncolors);
+extern "C" void SDL_DC_SetSeeThroughIndex(int index);   // of the next 8-bit texture made
+static bool g_NoVideoMemory = false;   // the last picture did not fit (16-bit would not either)
+#define SDL_PS2_SetTexturePalette SDL_DC_SetTexturePalette
+#else
 extern "C" int SDL_PS2_SetTexturePalette(SDL_Texture* texture, const SDL_Color* colors, int ncolors);
+#endif
 
 namespace
 {
@@ -430,9 +450,20 @@ namespace
             colors = own;
         }
 
+#if defined(RECLAW_DREAMCAST)
+        if (!opaque) SDL_DC_SetSeeThroughIndex(matched ? g_LevelPalette.transparent : 0);
+        SDL_ClearError();
+#endif
         SDL_Texture* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_INDEX8, SDL_TEXTUREACCESS_STATIC, (int)width, (int)height);
+#if defined(RECLAW_DREAMCAST)
+        g_NoVideoMemory = !texture || SDL_UpdateTexture(texture, NULL, indices.data(), (int)width) != 0;
+        if (g_NoVideoMemory && texture) { SDL_DestroyTexture(texture); texture = NULL; }
+#endif
         if (!texture) { ++g_NotPaletted; return NULL; }
-        if (SDL_UpdateTexture(texture, NULL, indices.data(), (int)width) != 0 ||
+        if (
+#if !defined(RECLAW_DREAMCAST)
+            SDL_UpdateTexture(texture, NULL, indices.data(), (int)width) != 0 ||
+#endif
             SDL_PS2_SetTexturePalette(texture, colors, 256) != 0)
         {
             SDL_DestroyTexture(texture);
@@ -457,11 +488,18 @@ SDL_Texture* Image::GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
     uint32_t width = pid->width;
     uint32_t height = pid->height;
 
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PALETTED)
     if (SDL_Texture* paletted = PalettedTextureFromPid(pid, renderer))
     {
         return paletted;
     }
+#if defined(RECLAW_DREAMCAST)
+    if (g_NoVideoMemory)
+    {
+        g_NoVideoMemory = false;
+        return NULL;
+    }
+#endif
 #endif
 
 #if defined(__3DS__) || defined(__PSL1GHT__)
@@ -848,7 +886,7 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
 
     LOWMEM_TRACE("pcx: texture");
     SDL_Texture* pTexture = NULL;
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PALETTED)
     pTexture = PalettedTextureFromSurface(pSurface, renderer);   // (half the memory)
 #endif
     if (!pTexture) pTexture = SDL_CreateTextureFromSurface(renderer, pSurface);

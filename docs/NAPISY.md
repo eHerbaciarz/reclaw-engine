@@ -6,6 +6,9 @@ Napisy: wł./wył.** (w menu głównym i w pauzie). Ustawienie zapisuje się w
 `port_settings.txt` w folderze `save/`. Tekst po wpisaniu kodu jest
 pokazywany zawsze, niezależnie od tej opcji.
 
+W trakcie filmu: **Start / A** (Enter, dotknięcie) otwiera małe menu – Pomiń,
+Język audio, Napisy wł./wył. i Język napisów. To te same ustawienia co w Opcjach.
+
 ## Pliki
 
 W folderze ReClaw, w `lang/<język>/subtitles/` (np.

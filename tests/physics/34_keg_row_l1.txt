@@ -1,0 +1,12 @@
+# Level 1: the row of six kegs (x 3774-4007) shot in the middle: both ways at once, ~133 ms a keg.
+wait 2000
+level 1
+waitplay
+steprand
+@20 cmd invulnerable
+@30 cmd teleport 3890 4700
+@40 log 200
+@41 watch KEG 16 700
+@42 watch AreaDamage 16 1500
+@100 damage KEG 100
+@400 quit

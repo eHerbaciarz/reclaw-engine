@@ -69,6 +69,9 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
 
         m_AllImageDirsEmpty = false;
 
+        // (custom levels: another level's boss or object keeps its own colours)
+        WapPal* dirPalette = PidResourceLoader::GetPaletteFor(imageDir, palette);
+
         // Remove all images which dont conform to the given pattern
         // This affects probably only object with "DoNothing" logic
         // Compute everything in lowercase to assure compatibility with everything in the engine
@@ -95,7 +98,7 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
                 continue;
             }
 
-            shared_ptr<Image> image = PidResourceLoader::LoadAndReturnImage(imagePath.c_str(), palette);
+            shared_ptr<Image> image = PidResourceLoader::LoadAndReturnImage(imagePath.c_str(), dirPalette);
             if (!image)
             {
                 // One bad picture (e.g. a damaged file in an unpacked Assets
@@ -129,10 +132,11 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
                 std::string(pXmlData->Parent()->ToElement()->Attribute("Type")) == "GAME_CHECKPOINTFLAG")
             {
                 std::string tmp = imageNameKey;
-                tmp.erase(std::remove_if(tmp.begin(), tmp.end(), (int(*)(int))std::isalpha), tmp.end());
+                // (only the digits: names of custom levels' pictures can hold anything)
+                tmp.erase(std::remove_if(tmp.begin(), tmp.end(), [](unsigned char c) { return !std::isdigit(c); }), tmp.end());
                 if (!tmp.empty())
                 {
-                    int imageNum = std::stoi(tmp);
+                    int imageNum = std::atoi(tmp.c_str());
                     imageNameKey = "frame" + Util::ConvertToThreeDigitsString(imageNum);
                 }
                 else
@@ -157,7 +161,29 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
         LOG(it.first);
     }*/
 
-    return VDelegateInit(pXmlData);
+    const bool ok = VDelegateInit(pXmlData);
+    m_ImageMap.Share();
+    return ok;
+}
+
+void SharedImageMap::Share()
+{
+#if defined(RECLAW_LOWMEM)
+    if (!m_pMap || m_pMap->empty()) return;
+    // by the first picture: maps that start with it
+    static auto* s_Maps = new std::multimap<const Image*, std::weak_ptr<ImageMap>>;
+    const Image* key = m_pMap->begin()->second.get();
+    auto range = s_Maps->equal_range(key);
+    for (auto it = range.first; it != range.second; )
+    {
+        std::shared_ptr<ImageMap> map = it->second.lock();
+        if (!map) { it = s_Maps->erase(it); continue; }
+        if (map == m_pMap) return;
+        if (*map == *m_pMap) { m_pMap = map; return; }
+        ++it;
+    }
+    s_Maps->insert(std::make_pair(key, std::weak_ptr<ImageMap>(m_pMap)));
+#endif
 }
 
 TiXmlElement* BaseRenderComponent::VGenerateXml()
@@ -267,7 +293,7 @@ bool ActorRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     }
     if (TiXmlElement* pElem = pXmlData->FirstChildElement("ZCoord"))
     {
-        m_ZCoord = std::stoi(pElem->GetText());
+        m_ZCoord = (int32)std::strtoul(pElem->GetText(), NULL, 10);     // (custom levels: Z below 0 comes as 4294967295)
     }
 
     if (!m_IsVisible)
@@ -298,7 +324,7 @@ bool ActorRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     }
 
     // Hacky. Rebuild image names which dont have "frame" in it after initialization
-    if (m_ImageMap.begin()->first.find("frame") == std::string::npos)
+    if (!m_ImageMap.empty() && m_ImageMap.begin()->first.find("frame") == std::string::npos)
     {
         ImageMap normalizedImageMap;
         int currImageIdx = 1;
@@ -364,7 +390,9 @@ void ActorRenderComponent::VCreateInheritedXmlElements(TiXmlElement* pBaseElemen
 
 }
 
-void ActorRenderComponent::SetImage(std::string imageName) {
+void ActorRenderComponent::SetImage(std::string imageName, int32 offsetX, int32 offsetY) {
+    m_FrameOffsetX = offsetX;
+    m_FrameOffsetY = offsetY;
     m_CurrentImageName.assign(std::move(imageName));
     m_IsCachedImageExpired = true;
 }
@@ -622,7 +650,7 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     // Filler tile - for the background plane
 
     WapPal* pPallette = g_pApp->GetCurrentPalette();
-    assert(m_PlaneProperties.fillColor >= 0 && m_PlaneProperties.fillColor <= 255);
+    m_PlaneProperties.fillColor &= 0xFF;   // (custom levels: values past the palette)
     WAP_ColorRGBA wapColor = pPallette->colors[m_PlaneProperties.fillColor];
     SDL_Color fillColor = { wapColor.r, wapColor.g, wapColor.b, wapColor.a };
 
@@ -691,13 +719,18 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         { 
             tileFileName = "00" + tileFileName; 
         }
-        else if (tileFileName.length() == 2 &&
-            !(g_pApp->GetGameLogic()->GetCurrentLevelData()->GetLevelNumber() == 1 && tileFileName == "74")) 
+        else if (tileFileName.length() == 2)
         { 
             tileFileName = "0" + tileFileName; 
         }
 
         auto findIt = m_ImageMap.find(tileFileName);
+        if (findIt == m_ImageMap.end())
+        {
+            // A few pictures have no zeros in front: 74.PID in level 1, 65.PID (the
+            // top of a ladder) in level 14
+            findIt = m_ImageMap.find(ToStr(tileId));
+        }
         if (findIt != m_ImageMap.end())
         {
             m_TileImageList.push_back(findIt->second.get());
@@ -705,6 +738,12 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         else if (tileFileName == "0-1" || tileFileName == "-1")
         {
             m_TileImageList.push_back(NULL);
+        }
+        else if (tileId == (int32)0xEEEEEEEE && !(m_PlaneProperties.name == "Front" && m_PlaneProperties.fillColor == 0))
+        {
+            // WAP's "filled" tile: the plane's fill colour, on every plane (CLAW.EXE 0x4d1caa)
+            // (level 7's front, filled with colour 0, stays empty: a black band below the ground)
+            m_TileImageList.push_back(m_pFillImage.get());
         }
         else if (m_PlaneProperties.name == "Background") // Use fill color, only aplicable to background
         {
@@ -718,22 +757,14 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         }
         else if (m_PlaneProperties.name == "Action") // Fill image ?. First occurance on level 8
         {
-            // Only WAP's "filled" tile (0xEEEEEEEE) is drawn in the plane's
-            // fill colour; a tile whose picture is missing stays empty (it
-            // was a solid square, e.g. above the stairs in level 14).
-            if (tileId == (int32)0xEEEEEEEE)
+            // A tile whose picture is missing stays empty (it was a solid
+            // square, e.g. above the stairs in level 14).
+            static std::set<std::string> s_Reported;
+            if (s_Reported.insert(tileFileName).second)
             {
-                m_TileImageList.push_back(m_pFillImage.get());
+                LOG_WARNING("Action plane: no picture for tile " + tileFileName + " (left empty)");
             }
-            else
-            {
-                static std::set<std::string> s_Reported;
-                if (s_Reported.insert(tileFileName).second)
-                {
-                    LOG_WARNING("Action plane: no picture for tile " + tileFileName + " (left empty)");
-                }
-                m_TileImageList.push_back(NULL);
-            }
+            m_TileImageList.push_back(NULL);
         }
         else
         {

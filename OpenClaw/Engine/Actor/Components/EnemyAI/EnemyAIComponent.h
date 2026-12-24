@@ -26,6 +26,8 @@ public:
     void OnLifted(uint32 carrierId);
     void Throw(const Point& position, const Point& velocityPxPerSec);
     void DropFromCarrier(const Point& position);
+    // Where Claw holds him (x: forward), CLAW.EXE: 10 px behind his middle
+    static Point GetCarryOffset() { return Point(-10, -72); }
     bool IsCarried() const { return m_LiftState == Lift_Carried; }
     bool IsLiftedOrThrown() const { return m_LiftState != Lift_None; }
     // Save states (SaveState/ComponentStates.cpp)
@@ -102,16 +104,24 @@ private:
     int m_AttackPauseMs = 0;
     int m_SinceAttackMs = 1000000;
 
-    enum LiftState { Lift_None, Lift_Carried, Lift_Thrown };
+    enum LiftState { Lift_None, Lift_Carried, Lift_Thrown, Lift_Lying, Lift_Dropped };
     void UpdateLift(uint32 msDiff);
-    void LandThrown(Actor* pHitEnemy);
+    void UpdateThrown(uint32 msDiff);
+    void HitEnemiesInFlight();
+    void EndThrow(int damage, int lyingMs);
     void SetLiftAnimation(std::initializer_list<const char*> names);
     LiftState m_LiftState = Lift_None;
     uint32 m_CarrierId = 0;
     Point m_ThrowVelocity;
     int m_ThrowTime = 0;
-    // CLAW.EXE: a thrown enemy lands lying in the thrown pose and stays there
-    // for a while before he is gone (ms left, 0 = not lying)
+    int m_ThrowBounces = 0;
+    double m_FloorY = 0.0;          // the floor he landed on
+    double m_FeetOffset = 50.0;     // his feet below his position, standing
+    int m_LiftLockMs = 0;           // cannot be lifted yet (he has just got up)
+    bool m_bThrowDamage = false;    // hurt by the fall: no flinch
+    std::vector<uint32> m_HitInFlight;  // enemies he knocked over in this throw
+    // CLAW.EXE: killed by the fall he lies in the thrown pose for a while
+    // before he is gone (ms left, 0 = not lying)
     int m_LyingMs = 0;
 
     shared_ptr<PositionComponent> m_pPositionComponent;

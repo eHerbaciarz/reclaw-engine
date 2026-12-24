@@ -58,6 +58,8 @@ namespace GameLanguages
     std::string Choice(const std::string& setting);
     // (game: the next data language is used at once - SwitchNow)
     void Set(const std::string& setting, const std::string& next);
+    // Name of a choice in the language of the menus ("Polish", "As the game").
+    std::string ChoiceName(const std::string& code);
     // The list on the screen: the choice picked ("" = back or no change).
     std::string Pick(const std::string& setting);
 

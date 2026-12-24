@@ -163,6 +163,7 @@ protected:
     void StartRaceDelegate(IEventDataPtr pEventData);
     void BossModesDelegate(IEventDataPtr pEventData);
     void OpenLanguageDelegate(IEventDataPtr pEventData);
+    void NextChoice(const std::string& setting);
     void StartModeLevel(int level);
     virtual void VCreateSecondController(uint32 actorId) { }
 public:

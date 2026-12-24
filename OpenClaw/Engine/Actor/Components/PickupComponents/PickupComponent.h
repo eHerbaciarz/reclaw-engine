@@ -24,6 +24,7 @@ public:
     virtual void VOnActorEnteredTrigger(Actor* pActorWhoEntered, FixtureType triggerType) override;
 
     PickupType GetPickupType() { return m_PickupType; }
+    virtual bool VStaysAfterUse() const { return false; }
 
 protected:
     virtual bool VDelegateInit(TiXmlElement* data) { return true; }
@@ -120,6 +121,7 @@ class TeleportPickupComponent : public PickupComponent
 public:
     TeleportPickupComponent();
     const Point& GetDestination() const { return m_Destination; }   // (tester)
+    virtual bool VStaysAfterUse() const override { return m_bIsReusable; }
 
     static const char* g_Name;
     virtual const char* VGetName() const { return g_Name; }
@@ -133,6 +135,7 @@ protected:
 private:
 
     bool m_bIsBossWarp;
+    bool m_bIsReusable;     // stays after a use (WWD "smarts" not 0)
     Point m_Destination;
 };
 
@@ -203,7 +206,11 @@ public:
     // to a fixed spot given by the boss object in the level file (its
     // SpeedX/SpeedY) and stays there; it cannot be picked up in flight.
     // Set while the level loads; (0,0) = no boss on this level.
-    static void SetBossGemTarget(const Point& target) { s_BossGemTarget = target; }
+    // Where the gems of the level's bosses go (by the boss's place in the level)
+    static void ClearBossGemTargets();
+    static void AddBossGemTarget(const Point& bossPosition, const Point& target);
+    // The boss who started at `bossPosition` died: the next gem is his
+    static void UseBossGemTarget(const Point& bossPosition);
 
 protected:
     virtual bool VDelegateInit(TiXmlElement* data);
@@ -211,6 +218,8 @@ protected:
 
 private:
     static Point s_BossGemTarget;
+    static std::vector<std::pair<Point, Point>> s_BossGemTargets;
+    Point m_FlightTarget;
     int m_FlightState = 0;      // 0 not started, 1 flying, 2 done / not a flight
     double m_FlightTime = 0.0;
     double m_FlightDuration = 0.0;

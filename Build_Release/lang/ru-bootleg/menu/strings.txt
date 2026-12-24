@@ -49,16 +49,14 @@ You lost! = Вы проиграли!
 Try again! = Попробуйте ещё раз!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
-Shaders = Шейдеры
-No effects = Без эффектов
-CRT effect = Эффект CRT
-CRT: scanlines and darker corners, like an old TV. = CRT: строки и тёмные углы, как у старого телевизора.
 Resolution = Разрешение
-Default = По умолчанию
-Changes at once; the view of the level stays the same. = Меняется сразу; вид уровня остаётся тем же.
 The game starts at this resolution next time. = В следующий раз игра запустится в этом разрешении.
 Preparing the music = Подготовка музыки
 only at the first start = только при первом запуске
+
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Игра не сохранена: вы жульничали!
+Your game has been saved = Игра сохранена
 
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Язык
@@ -260,6 +258,8 @@ End Game = Закончить игру
 Defeat = Победите
 This level does not say which game level its graphics come from = Уровень не указывает, из какого уровня игры взята его графика
 (no LEVELx paths in the .WWD file). = (в файле .WWD нет путей LEVELx).
+This level's file is damaged =
+and cannot be loaded. =
 There is only one version of the game = Есть только одна версия игры
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Другой язык: положите его CLAW.REZ (и CLAW.FEC с видео)
 "into " = "в папку "
@@ -274,6 +274,12 @@ Loading... = Загрузка...
 Battle =
 Duel =
 Race = Гонка
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Язык озвучки
+Skip = Пропустить
+Subtitles = Субтитры
+no file = нет файла
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = Коды
@@ -300,7 +306,10 @@ SMOOTHING: ON = Сглаживание: вкл
 SMOOTHING: OFF = Сглаживание: выкл
 ASPECT: WIDESCREEN = Пропорции: широкие
 ASPECT: CLASSIC = Пропорции: классические
-SHADERS = Шейдеры
+CRT EFFECT: ON = Эффект CRT: вкл
+CRT EFFECT: OFF = Эффект CRT: выкл
+FILTER: NONE = Фильтр: нет
+FILTER = Фильтр
 FPS COUNTER: ON = Счётчик FPS: вкл
 FPS COUNTER: OFF = Счётчик FPS: выкл
 FRONT PLANE: ON = Передний план: вкл
@@ -309,6 +318,7 @@ FONT: CLASSIC = Шрифт: классический
 FONT: SHADED = Шрифт: с тенью
 FONT: RECLAW = Шрифт: ReClaw
 TV PICTURE = ИЗОБРАЖЕНИЕ ТВ
+RESOLUTION: DEFAULT = Разрешение: по умолчанию
 RESOLUTION = Разрешение
 FULLSCREEN: ON = Полный экран: вкл
 FULLSCREEN: OFF = Полный экран: выкл

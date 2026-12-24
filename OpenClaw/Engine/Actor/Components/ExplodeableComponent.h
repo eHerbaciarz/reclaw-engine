@@ -28,6 +28,7 @@ private:
     Point m_ExplosionSize;
     int32 m_ExplodingTime;
     int32 m_Damage;
+    int32 m_EnemyDamage;        // what enemies lose (they have twice CLAW.EXE's health; 0: the same as Claw)
     int32 m_ExplosionTimeLeft;
     bool m_bExplosionPending;
 };

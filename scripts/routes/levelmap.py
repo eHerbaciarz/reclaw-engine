@@ -64,7 +64,7 @@ class LevelMap:
                             x, y = x0 + (x1 - x0) * j / n, y0 + (y1 - y0) * j / n
                             b = self.cell(x, t - FOOT + y - ay)
                             if b != a: self.rides.append(a + b + (KJ - 1, int(max(abs(x - ax) / (abs(sx) or 1), abs(y - ay) / (abs(sy) or 1)) * 600) + 100))
-                        continue
+                        if self.lifts[i][7]: continue            # (else it keeps going to and fro after that)
                     for j in range(n + 1):
                         dx, dy = x0 + (x1 - x0) * j / n - ax, y0 + (y1 - y0) * j / n - ay
                         self._floor(l + dx, r + dx, t + dy, SUP | SLOW)
@@ -80,7 +80,6 @@ class LevelMap:
                 for dx in range(-176, 177, 8):
                     dy = -151 + (174 + 97 * (1 - (dx / 178) ** 2) ** .7)
                     self._mark(x + dx - 14, y + dy - 14, x + dx + 14, y + dy + 34, SUP | SLOW)
-            elif "/CRATES/" in name: self._floor(x - 22, x + 22, y - 21, SUP | NODOWN)
         for x, y, h in self.springs.values():
             cx, cy = self.cell(x, y)
             for b in range(-7, 5):
@@ -94,7 +93,7 @@ class LevelMap:
         self.fl &= 63
         for a, b, c, d, *_ in self.warp_cells():
             if 0 <= c < self.W and 0 <= d < self.H: self.fl[d, c] |= TO
-            self.fl[max(b - 2, 0):b + 3, max(a - 1, 0):a + 2] |= FROM
+            self.fl[max(b - 3, 0):b + 5, max(a - 1, 0):a + 2] |= FROM
         # near lifts, ropes and toggle pegs it matters when Claw comes, elsewhere not
         t = (self.fl & SLOW) > 0; self.toggle = np.zeros_like(t)
         for r in self.rides: t[r[3], r[2]] = True
@@ -103,6 +102,12 @@ class LevelMap:
         c = np.pad(np.cumsum(np.cumsum(t, 0), 1), ((1, 0), (1, 0)))
         Y, X = np.ogrid[:self.H, :self.W]; a, b, l, r = np.maximum(Y - 12, 0), np.minimum(Y + 13, self.H), np.maximum(X - 14, 0), np.minimum(X + 15, self.W)
         self.timed = c[b, r] - c[a, r] - c[b, l] + c[a, l] > 0
+
+    def boost(self, on):
+        """catnip: higher jumps from now on"""
+        self.cat = bool(on); _lib.boost(int(self.cat))
+
+    cat = False
 
     def _mark(self, l, t, r, b, f):
         x0, x1 = int(np.ceil((l - 8) / C)), int(np.floor((r - 8) / C))
@@ -177,11 +182,21 @@ class LevelMap:
         if tid in self.box: l, t, r, b = self.box[tid]
         else: x, y = pos or self.treasure[tid]; l, t, r, b = x - 14, y - 14, x + 14, y + 14
         out = []
-        for cy in range(int((t - 56) // C), int((b + 28) // C) + 1):
+        for cy in range(int((t - 56) // C), int((b + 40) // C) + 1):
             for cx in range(int((l - 14) // C), int((r + 14) // C) + 1):
                 px, py = cx * C + 8, cy * C + 8
-                if l - 18 < px < r + 18 and t - 52 < py < b + 20 and 0 <= cx < self.W and 0 <= cy < self.H and not self.fl[cy, cx] & SOLID: out.append((cx, cy))
+                if l - 18 < px < r + 18 and t - 52 < py < b + 38 and 0 <= cx < self.W and 0 <= cy < self.H and not self.fl[cy, cx] & SOLID: out.append((cx, cy))
         return out
+
+
+def _hit_cells(self, p):
+    """cells where Claw's sword reaches a crate or an enemy at p"""
+    x, y = p
+    return [(cx, cy) for cy in range(int((y - 60) // C), int((y + 40) // C) + 1) for cx in range(int((x - 80) // C), int((x + 80) // C) + 1)
+            if abs(cx * C + 8 - x) > 14 and 0 <= cx < self.W and 0 <= cy < self.H and not self.fl[cy, cx] & SOLID]
+
+
+LevelMap.hit_cells = _hit_cells
 
 
 class RunField:

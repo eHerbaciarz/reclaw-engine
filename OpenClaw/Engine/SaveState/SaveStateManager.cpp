@@ -9,6 +9,7 @@
 #include "../GameApp/BaseGameLogic.h"
 #include "../Actor/Actor.h"
 #include "../Actor/ActorFactory.h"
+#include "../Lua/LuaLevel.h"
 #include "../Actor/Components/PositionComponent.h"
 #include "../Actor/Components/ControllableComponent.h"
 #include "../Events/EventMgr.h"
@@ -145,6 +146,10 @@ bool SaveStateManager::OnGameStep(BaseGameLogic* pLogic, uint32_t msDiff)
                 ToStr((int)m_pQuickSave->data.size()) + " bytes, " + ToStr((int)(SDL_GetTicks() - start)) + " ms");
             ShowMessage("Zapisano");
         }
+        else if (LuaLevel::IsLoaded())
+        {
+            ShowMessage("Bez zapisu na poziomie ze skryptami");
+        }
     }
 
     if (m_bLoadRequested)
@@ -221,6 +226,8 @@ bool SaveStateManager::Capture(BaseGameLogic* pLogic, Snapshot& out)
     shared_ptr<LevelData> pLevel = pLogic->m_pCurrentLevel;
     StrongActorPtr pClaw = pLogic->GetClawActor();
     if (!pLevel || !pLogic->m_pPhysics || !pClaw) return false;
+    // (what the scripts of a custom level remember is not in a snapshot)
+    if (LuaLevel::IsLoaded()) return false;
 
     pLogic->m_pPhysics->VFlushPendingChanges();
 

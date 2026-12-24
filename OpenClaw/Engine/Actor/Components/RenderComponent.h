@@ -7,6 +7,40 @@
 class Image;
 typedef std::map<std::string, shared_ptr<Image>> ImageMap;
 
+// An actor's pictures by name. Small consoles: actors with the same pictures
+// (300 coins...) share one map once it is made (Share); a change makes a copy.
+class SharedImageMap
+{
+public:
+    typedef ImageMap::const_iterator const_iterator;
+    const ImageMap& Get() const { static const ImageMap s_None; return m_pMap ? *m_pMap : s_None; }
+    operator const ImageMap&() const { return Get(); }
+    const_iterator begin() const { return Get().begin(); }
+    const_iterator end() const { return Get().end(); }
+    const_iterator find(const std::string& name) const { return Get().find(name); }
+    size_t count(const std::string& name) const { return Get().count(name); }
+    size_t size() const { return Get().size(); }
+    bool empty() const { return Get().empty(); }
+    shared_ptr<Image> operator[](const std::string& name) const
+    {
+        auto it = find(name);
+        return it != end() ? it->second : shared_ptr<Image>();
+    }
+    void insert(const ImageMap::value_type& v) { Own().insert(v); }
+    void clear() { m_pMap.reset(); }
+    SharedImageMap& operator=(const ImageMap& map) { m_pMap = std::make_shared<ImageMap>(map); return *this; }
+    void Share();
+
+private:
+    ImageMap& Own()
+    {
+        if (!m_pMap) m_pMap = std::make_shared<ImageMap>();
+        else if (m_pMap.use_count() > 1) m_pMap = std::make_shared<ImageMap>(*m_pMap);
+        return *m_pMap;
+    }
+    std::shared_ptr<ImageMap> m_pMap;
+};
+
 //=================================================================================================
 // BaseRenderComponent Declaration
 //
@@ -42,7 +76,7 @@ protected:
     virtual TiXmlElement* VCreateBaseElement(void) { return NULL; /*return new TiXmlElement(VGetName());*/ }
     virtual void VCreateInheritedXmlElements(TiXmlElement* pBaseElement) = 0;
 
-    ImageMap m_ImageMap;
+    SharedImageMap m_ImageMap;
     bool m_HasImagePathElements;
     bool m_AllImageDirsEmpty;
 
@@ -80,9 +114,22 @@ public:
     // try to find an image in the image map.
     // Now it is lazy functions. It does not update image until a GetCurrentImage call.
     weak_ptr<Image> GetCurrentImage();
-    void SetImage(std::string imageName);
+    // offsetX, offsetY: how far from the actor's position it is drawn (AnimationFrame)
+    void SetImage(std::string imageName, int32 offsetX = 0, int32 offsetY = 0);
+    inline int32 GetFrameOffsetX() const { return m_FrameOffsetX; }
+    inline int32 GetFrameOffsetY() const { return m_FrameOffsetY; }
 
     void SetMirrored(bool mirrored) { m_IsMirrored = mirrored; }
+    void SetInverted(bool inverted) { m_IsInverted = inverted; }
+    // (scripts of custom levels: another image set)
+    void SetImages(const ImageMap& images)
+    {
+        m_ImageMap = images;
+        m_CurrentImageName.clear();
+        if (!m_ImageMap.empty()) m_CachedImage = m_ImageMap.begin()->second;
+        else m_CachedImage.reset();
+        m_IsCachedImageExpired = false;
+    }
 
     inline void SetVisible(bool visible) { m_IsVisible = visible; }
     inline bool IsVisible() { return m_IsVisible; }
@@ -105,6 +152,7 @@ protected:
     shared_ptr<Image> m_CachedImage;
     std::string m_CurrentImageName;
     bool m_IsCachedImageExpired;
+    int32 m_FrameOffsetX = 0, m_FrameOffsetY = 0;
 
 private:
     bool m_IsVisible;

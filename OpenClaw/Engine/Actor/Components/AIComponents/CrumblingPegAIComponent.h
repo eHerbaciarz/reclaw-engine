@@ -33,6 +33,7 @@ private:
     shared_ptr<IGamePhysics> m_pPhysics;
 
     CrumblingPegDef m_Properties;
+    bool m_bTouched = false;
 };
 
 #endif

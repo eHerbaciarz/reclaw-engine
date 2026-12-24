@@ -30,8 +30,9 @@ bool LootComponent::VInit(TiXmlElement* pData)
         
         if (!(loot >= PickupType_Default && loot < PickupType_Max))
         {
+            // (custom levels: only this item is left out, not the whole level)
             LOG_ERROR("Conflicting pickup: " + ToStr((int)loot));
-            return false;
+            continue;
         }
 
         m_Loot.push_back(loot);
@@ -102,6 +103,7 @@ void LootComponent::VOnHealthBelowZero(DamageType damageType, int sourceActorId)
         }
 
         StrongActorPtr pLoot = ActorTemplates::CreateActorPickup(item, position, false);
+        if (!pLoot) { continue; }   // (nothing ReClaw can make: a curse)
         const Point speed = GetThrowSpeed(itemIdx, itemCount);
         g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(pLoot->GetGUID(),
             Point(speed.x / METERS_TO_PIXELS, speed.y / METERS_TO_PIXELS));

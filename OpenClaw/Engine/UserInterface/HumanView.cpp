@@ -6,6 +6,7 @@
 #include <map>
 #include "../Util/StartupTrace.h"
 #include "HumanView.h"
+#include "../Util/Autoplay.h"
 #include "../Video/Native/MoviePlayer.h"
 #include "CustomLevels.h"
 #include "../GameApp/BaseGameApp.h"
@@ -31,6 +32,7 @@
 #include "../Resource/Loaders/XmlLoader.h"
 #include "../Resource/Loaders/PcxLoader.h"
 #include "../Graphics2D/Image.h"
+#include "../Graphics2D/PixelFilters.h"
 #include "../Util/PrimeSearch.h"
 #include "ScoreScreen/EndLevelScoreScreen.h"
 #include "../Race/Race.h"
@@ -222,7 +224,8 @@ void HumanView::VOnRender(uint32 msDiff)
     //PROFILE_CPU("HumanView Render");
 
     m_CurrentTick = SDL_GetTicks();
-    if (m_CurrentTick == m_LastDraw)
+    // (test runs draw every time: the camera, which traps go by, moves while drawing)
+    if (m_CurrentTick == m_LastDraw && !Autoplay::Active())
     {
         return;
     }
@@ -1834,6 +1837,8 @@ void HumanView::ResetSaveProgressDelegate(IEventDataPtr pEventData)
 
     g_pApp->GetGameLogic()->GetGameSaveMgr()->ResetToNewGame();
 #ifndef __EMSCRIPTEN__
+    // (what a harder difficulty has unlocked stays unlocked, as after a restart)
+    g_pApp->GetGameLogic()->UnlockFromHarder();
     PersistSavesToFile();
 #endif
     CheatCode::Lock();   // the cheats go with the saved games
@@ -1864,6 +1869,8 @@ void HumanView::ResetSaveProgressFromManageSavesDelegate(IEventDataPtr pEventDat
 
     g_pApp->GetGameLogic()->GetGameSaveMgr()->ResetToNewGame();
 #ifndef __EMSCRIPTEN__
+    // (what a harder difficulty has unlocked stays unlocked, as after a restart)
+    g_pApp->GetGameLogic()->UnlockFromHarder();
     PersistSavesToFile();
 #endif
     CheatCode::Lock();   // the cheats go with the saved games
@@ -1931,6 +1938,16 @@ void HumanView::StartCustomLevel(const CustomLevels::Entry& level)
 {
     LOG_WARNING("Loading custom level " + level.path + " (assets of level " + ToStr(level.baseLevel) +
                 ", start " + ToStr(level.startX) + "," + ToStr(level.startY) + ")");
+
+    // CLAW.EXE says "The custom level file is invalid" and stays in the menu
+    if (!CustomLevels::IsReadable(level.path))
+    {
+        LOG_ERROR("Custom level file is invalid: " + level.path);
+        RaceUi::ShowMessage(g_pApp->GetRenderer(), level.fileName,
+            { Lang::Tr("Plik tego poziomu jest uszkodzony", "This level's file is damaged"),
+              Lang::Tr("i nie da się go wczytać.", "and cannot be loaded.") });
+        return;
+    }
 
     FadeOutMenu(500);
     m_ScreenElements.clear();
@@ -2016,6 +2033,8 @@ void HumanView::SetAspectDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Set_Aspect> pCast = static_pointer_cast<EventData_Menu_Set_Aspect>(pEventData);
     if (pCast) BaseGameApp::SetAspectClassic(pCast->IsClassic());
+    // (the resolution may have moved to the other aspect's list: its item too)
+    if (shared_ptr<ScreenElementMenu> pMenu = GetActiveMenu()) pMenu->RefreshActivePageVisibility();
 }
 
 void HumanView::SetFilterDelegate(IEventDataPtr pEventData)
@@ -2105,6 +2124,63 @@ void HumanView::BossModesDelegate(IEventDataPtr pEventData)
     StartModeLevel(level);
 }
 
+// Options > Graphics > Font, View, Filter, Resolution and Options > Difficulty: the next
+// value, in place. The menu has one item per value (the one of the current is shown).
+void HumanView::NextChoice(const std::string& setting)
+{
+    std::string prefix;
+    if (setting == "resolution")
+    {
+        prefix = "PC_RESOLUTION_";
+        g_pApp->NextResolution();
+    }
+    else
+    {
+        std::vector<int> values;
+        int now = 0;
+        if (setting == "font")
+        {
+            prefix = "FONT_";
+            values = { 0, 1, 2 };   // Classic, Shaded, ReClaw
+            now = MenuFont::Current();
+        }
+        else if (setting == "view")
+        {
+            prefix = "VIEW_ZOOM_";
+            values = BaseGameApp::ViewZooms();
+            now = BaseGameApp::ViewZoom();
+        }
+        else if (setting == "difficulty")
+        {
+            prefix = "DIFFICULTY_";
+            values = { Difficulty::SuperEasy, Difficulty::Easy, Difficulty::Normal, Difficulty::Hard };
+            now = Difficulty::Get();
+        }
+        else if (setting == "filter")
+        {
+            prefix = "FILTER_";
+            values = { PixelFilters::None, PixelFilters::Scale2x, PixelFilters::Sai2x, PixelFilters::Xbr2x };
+            now = BaseGameApp::Filter();
+        }
+        if (values.empty()) return;
+
+        auto it = std::find(values.begin(), values.end(), now);
+        const int value = (it == values.end() || it + 1 == values.end()) ? values.front() : *(it + 1);
+        IEventDataPtr pEvent;
+        if (setting == "font") pEvent.reset(new EventData_Menu_Set_Menu_Font(value == 2, value == 1));
+        else if (setting == "view") pEvent.reset(new EventData_Menu_Set_View_Zoom(value));
+        else if (setting == "filter") pEvent.reset(new EventData_Menu_Set_Filter(value));
+        else pEvent.reset(new EventData_Menu_Set_Difficulty(value));
+        IEventMgr::Get()->VTriggerEvent(pEvent);
+    }
+    if (shared_ptr<ScreenElementMenu> pMenu = GetActiveMenu())
+    {
+        pMenu->RefreshActivePageVisibility();
+        pMenu->FocusVisibleItem(prefix);
+        if (setting == "resolution") pMenu->HoldFocusAfterResize();
+    }
+}
+
 // Options > Language.
 void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
 {
@@ -2115,14 +2191,9 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
         VideoMode::RunMenu(g_pApp->GetRenderer());
         return;
     }
-    if (pEvent->GetCode() == "shaders")
+    if (pEvent->GetCode().compare(0, 7, "choice:") == 0)
     {
-        g_pApp->RunShaderMenu();
-        return;
-    }
-    if (pEvent->GetCode() == "resolution")
-    {
-        g_pApp->RunResolutionMenu();
+        NextChoice(pEvent->GetCode().substr(7));
         return;
     }
     if (pEvent->GetCode().compare(0, 6, "cycle:") == 0)
@@ -2298,11 +2369,12 @@ bool HumanView::IsRectInAnyView(const SDL_Rect& rect)
 SDL_Rect HumanView::ClassicArea()
 {
     SDL_Rect r = { 0, 0, 0, 0 };
-    if (!m_pCamera) return r;
+    // (split screen: each camera keeps the width of its half - this also runs under the pause menu)
+    if (!m_pCamera || m_pCamera2) return r;
     const Point window = g_pApp->GetWindowSize();
     const Point scale = g_pApp->GetScale();
     int wantW = (int)window.x;
-    if (BaseGameApp::AspectClassic() && !m_pCamera2 && window.y > 0)
+    if (BaseGameApp::AspectClassic() && window.y > 0)
     {
         const int w43 = (int)(window.y * 4 / 3) & ~1;
         if (w43 + 8 < window.x) wantW = w43;
@@ -2465,7 +2537,7 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     // The reveal advances by at most 33 ms per frame, so the slow first frames
     // of a level (pictures and sounds still loading) do not make it jump.
     static uint32 s_LastTick = 0, s_Elapsed = 0;
-    const uint32 now = SDL_GetTicks();
+    const uint32 now = Autoplay::ClockMs();
     if (m_bLevelRevealPending)
     {
         // CLAW.EXE unrolls a level that is already at rest. Here Claw's first
@@ -2829,7 +2901,7 @@ static Uint32 g_EffectShownAt = 0;   // when the last effect frame was on the sc
 
 static bool EffectShownJustNow()
 {
-    return g_EffectShownAt != 0 && SDL_GetTicks() - g_EffectShownAt < 8;
+    return g_EffectShownAt != 0 && Autoplay::ClockMs() - g_EffectShownAt < 8;
 }
 
 static void FillBlack(SDL_Renderer* pRenderer, const SDL_Rect& r)
@@ -3057,7 +3129,7 @@ void DeathFadeInOutProcess::VRender(uint32 msDiff)
 
     if (area.w > 0) SDL_RenderSetViewport(pRenderer, NULL);
     Util::RenderForcePresent(pRenderer);
-    g_EffectShownAt = SDL_GetTicks();
+    g_EffectShownAt = Autoplay::ClockMs();
 }
 
 //=================================================================================================
@@ -3352,5 +3424,5 @@ void TeleportFadeInOutProcess::VRender(uint32 msDiff)
 
     if (area.w > 0) SDL_RenderSetViewport(pRenderer, NULL);
     Util::RenderForcePresent(pRenderer);
-    g_EffectShownAt = SDL_GetTicks();
+    g_EffectShownAt = Autoplay::ClockMs();
 }

@@ -49,16 +49,14 @@ You lost! =
 Try again! =
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
-Shaders =
-No effects =
-CRT effect =
-CRT: scanlines and darker corners, like an old TV. =
 Resolution =
-Default =
-Changes at once; the view of the level stays the same. =
 The game starts at this resolution next time. =
 Preparing the music =
 only at the first start =
+
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! =
+Your game has been saved =
 
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language =
@@ -260,6 +258,8 @@ End Game =
 Defeat =
 This level does not say which game level its graphics come from =
 (no LEVELx paths in the .WWD file). =
+This level's file is damaged =
+and cannot be loaded. =
 There is only one version of the game =
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) =
 "into " =
@@ -274,6 +274,12 @@ Loading... =
 Battle =
 Duel =
 Race =
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language =
+Skip =
+Subtitles =
+no file =
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS =
@@ -300,7 +306,10 @@ SMOOTHING: ON =
 SMOOTHING: OFF =
 ASPECT: WIDESCREEN =
 ASPECT: CLASSIC =
-SHADERS =
+CRT EFFECT: ON =
+CRT EFFECT: OFF =
+FILTER: NONE =
+FILTER =
 FPS COUNTER: ON =
 FPS COUNTER: OFF =
 FRONT PLANE: ON =
@@ -309,6 +318,7 @@ FONT: CLASSIC =
 FONT: SHADED =
 FONT: RECLAW =
 TV PICTURE =
+RESOLUTION: DEFAULT =
 RESOLUTION =
 FULLSCREEN: ON =
 FULLSCREEN: OFF =

@@ -4,12 +4,13 @@
 #   source /opt/toolchains/dc/kos/environ.sh
 #   cmake -S platform/dreamcast -B build-dc \
 #         -DCMAKE_TOOLCHAIN_FILE=$KOS_BASE/utils/cmake/kallistios.toolchain.cmake \
-#         -DRECLAW_DC_SDL=<GPF/SDL2 dreamcastSDL2 checkout>
+#         -DRECLAW_DC_SDL=<GPF/SDL2 dreamcastSDL2 checkout, with
+#                          platform/deps/patches/SDLdc-textures.patch applied>
 #   cmake --build build-dc -j
 #
 # EXPERIMENTAL: the Dreamcast has 16 MB of RAM; the engine was written for far
 # more and is not expected to get far. The disc holds the game files (/cd/),
-# saves and the log go to the RAM disk (/ram/save/). CI: .github/workflows/ports.yml
+# saves go to the RAM disk (/ram/, no folders there), the log to the serial port. CI: .github/workflows/ports.yml
 
 cmake_minimum_required(VERSION 3.16)
 project(ReClawDreamcast C CXX)
@@ -33,8 +34,31 @@ set(SDL_OPENGL OFF CACHE BOOL "" FORCE)
 # SDL's native PVR renderer (GPF): the pictures drawn by the Dreamcast's GPU
 # from its video memory. Needs current KallistiOS (CI rebuilds it).
 set(SDL_VIDEO_RENDER_DREAMCAST_PVR ON CACHE BOOL "" FORCE)
+# Memory (16 MB, the program included): small code, unused parts left out -
+# 4 MB instead of 6. What runs all the time in a level is made for speed below.
+# No locks around function-local statics (a mutex at every use).
+foreach(lang C CXX)
+    set(CMAKE_${lang}_FLAGS_RELEASE "-Os -DNDEBUG -ffunction-sections -fdata-sections")
+endforeach()
+string(APPEND CMAKE_CXX_FLAGS_RELEASE " -fno-threadsafe-statics")
+string(APPEND CMAKE_EXE_LINKER_FLAGS " -Wl,--gc-sections")
 openclaw_add_game(openclaw)
+file(GLOB reclaw_fast_sources
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Physics/*.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Physics/NoBox2D/*.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Scene/*.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Actor/Actor*.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Actor/Components/Animation*.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Actor/Components/RenderComponent.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Actor/Components/PositionComponent.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Actor/Components/PhysicsComponent.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Graphics2D/Image.cpp"
+    "${OPENCLAW_REPO}/libwap/PidFile.cpp"
+    "${OPENCLAW_REPO}/Box2D/Box2D/Collision/*.cpp")
+set_source_files_properties(${reclaw_fast_sources} PROPERTIES COMPILE_OPTIONS "-O2")
 openclaw_bundled_sdl(openclaw SDL_DIR "${RECLAW_DC_SDL}")
+file(GLOB reclaw_fast_sdl "${RECLAW_DC_SDL}/src/render/*.c" "${RECLAW_DC_SDL}/src/render/dreamcast/*.c" "${RECLAW_DC_SDL}/src/audio/SDL_mix.c")
+set_source_files_properties(${reclaw_fast_sdl} TARGET_DIRECTORY SDL2-static PROPERTIES COMPILE_OPTIONS "-O2")
 target_compile_definitions(openclaw PRIVATE RECLAW_DREAMCAST=1 RECLAW_LOWMEM=1 OPENCLAW_STARTUP_TRACE=1 RECLAW_TEXTURE_16BIT=1)
 target_compile_options(openclaw PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${CMAKE_CURRENT_LIST_DIR}/dc_cxx_compat.h>")
 
@@ -45,7 +69,10 @@ else()
     target_link_libraries(openclaw PRIVATE z)
 endif()
 # SDL's Dreamcast video driver always contains its GLdc glue (kos-ports libGL)
-target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/dc_sdl_compat.c")
+target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/dc_sdl_compat.c"
+    "${CMAKE_CURRENT_LIST_DIR}/dc_abort.c"
+    "${CMAKE_CURRENT_LIST_DIR}/dc_atomics.cpp")
+set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/dc_atomics.cpp" PROPERTIES COMPILE_OPTIONS "-O2")
 target_link_libraries(openclaw PRIVATE GL m)
 set_target_properties(openclaw PROPERTIES OUTPUT_NAME "reclaw" SUFFIX ".elf")
 

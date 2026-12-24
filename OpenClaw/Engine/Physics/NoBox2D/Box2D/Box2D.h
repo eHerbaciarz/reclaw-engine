@@ -426,6 +426,7 @@ private:
     mutable int32 m_gridX0 = 0, m_gridY0 = 0, m_gridW = 0, m_gridH = 0;
     mutable std::vector<uint32> m_gridStart;           // W*H+1
     mutable std::vector<b2Fixture*> m_gridItems;
+    mutable std::vector<b2Fixture*> m_gridWide;      // too big for cells (broken sizes in custom levels)
     // moving fixtures: their fat boxes sorted by left edge (rebuilt after they move)
     struct MovingBox { float32 lx, ly, ux, uy; b2Fixture* fixture; };
     mutable std::vector<MovingBox> m_movingBoxes;

@@ -1,3 +1,4 @@
+#include <map>
 #include "Animation.h"
 #include "AnimationComponent.h"
 #include "../../Util/Util.h"
@@ -7,6 +8,35 @@
 
 #include "../../Events/EventMgr.h"
 #include "../../Events/Events.h"
+
+#if defined(RECLAW_LOWMEM)
+static std::map<std::string, std::weak_ptr<const AnimationFrameList::Frames>>& SharedFrames()
+{
+    static auto* s = new std::map<std::string, std::weak_ptr<const AnimationFrameList::Frames>>;
+    return *s;
+}
+#endif
+
+bool AnimationFrameList::UseShared(const std::string& key)
+{
+#if defined(RECLAW_LOWMEM)
+    auto it = SharedFrames().find(key);
+    if (it != SharedFrames().end())
+    {
+        if (auto frames = it->second.lock()) { m_pFrames = frames; return true; }
+        SharedFrames().erase(it);
+    }
+#endif
+    return false;
+}
+
+void AnimationFrameList::Set(Frames&& frames, const std::string& key)
+{
+    m_pFrames = std::make_shared<const Frames>(std::move(frames));
+#if defined(RECLAW_LOWMEM)
+    if (!key.empty()) SharedFrames()[key] = m_pFrames;
+#endif
+}
 
 Animation::Animation() :
     _name("Unknown"),
@@ -61,10 +91,19 @@ bool Animation::Initialize(WapAni* wapAni, const char* animationName, const char
     _name = animationName;
     m_pOwner = owner;
 
+    // (the name counts: see "jumpdynamite" below)
+    const std::string sharedKey = std::string(resourcePath) + "|" + animationName;
+    if (_animationFrames.UseShared(sharedKey))
+    {
+        _currentAnimationFrame = _animationFrames[0];
+        return true;
+    }
+
     // Load animation frame from WapAni
+    std::vector<AnimationFrame> frames;
     uint32 numAnimFrames = wapAni->animationFramesCount;
     AniAnimationFrame* aniAnimFrames = wapAni->animationFrames;
-    _animationFrames.reserve(numAnimFrames);
+    frames.reserve(numAnimFrames);
     for (uint32 frameIdx = 0; frameIdx < numAnimFrames; ++frameIdx)
     {
         AnimationFrame animFrame;
@@ -72,6 +111,11 @@ bool Animation::Initialize(WapAni* wapAni, const char* animationName, const char
         animFrame.imageId = aniAnimFrames[frameIdx].imageFileId;
         animFrame.imageName = "frame" + Util::ConvertToThreeDigitsString(animFrame.imageId);
         animFrame.duration = aniAnimFrames[frameIdx].duration;
+        if (aniAnimFrames[frameIdx].unk2 == 1)
+        {
+            animFrame.offsetX = (int16_t)aniAnimFrames[frameIdx].unk4;
+            animFrame.offsetY = (int16_t)aniAnimFrames[frameIdx].unk5;
+        }
          
         // if pWapAni->unk0 == 1, then skip all sounds in this animation
         if (aniAnimFrames[frameIdx].eventFilePath != NULL &&
@@ -121,14 +165,15 @@ bool Animation::Initialize(WapAni* wapAni, const char* animationName, const char
             animFrame.duration = 60;
         }
 
-        _animationFrames.push_back(animFrame);
+        frames.push_back(animFrame);
     }
 
-    if (_animationFrames.empty())
+    if (frames.empty())
     {
         LOG_ERROR("Animation: " + _name + " has no animation frames");
         return false;
     }
+    _animationFrames.Set(std::move(frames), sharedKey);
 
     _currentAnimationFrame = _animationFrames[0];
 
@@ -145,7 +190,7 @@ bool Animation::Initialize(const std::vector<AnimationFrame> &animFrames, const 
 
     _name = animationName;
     m_pOwner = owner;
-    _animationFrames = animFrames;
+    _animationFrames.Set(std::vector<AnimationFrame>(animFrames), "");
 
     _currentAnimationFrame = _animationFrames[0];
 
@@ -154,8 +199,11 @@ bool Animation::Initialize(const std::vector<AnimationFrame> &animFrames, const 
 
 bool Animation::Initialize(int numAnimFrames, int animFrameTime, const char* animName, AnimationComponent* owner)
 {
-    _animationFrames.reserve(numAnimFrames);
-    for (int frameIdx = 0; frameIdx < numAnimFrames; ++frameIdx)
+    const std::string sharedKey = "cycle|" + std::to_string(numAnimFrames) + "|" + std::to_string(animFrameTime);
+    const bool shared = _animationFrames.UseShared(sharedKey);
+    std::vector<AnimationFrame> frames;
+    if (!shared) frames.reserve(numAnimFrames);
+    for (int frameIdx = 0; !shared && frameIdx < numAnimFrames; ++frameIdx)
     {
         AnimationFrame animFrame;
         animFrame.idx = frameIdx;
@@ -165,8 +213,9 @@ bool Animation::Initialize(int numAnimFrames, int animFrameTime, const char* ani
         animFrame.hasEvent = false;
         animFrame.eventName = "";
 
-        _animationFrames.push_back(animFrame);
+        frames.push_back(animFrame);
     }
+    if (!shared) _animationFrames.Set(std::move(frames), sharedKey);
     _name = animName;
     m_pOwner = owner;
 
@@ -275,7 +324,8 @@ void Animation::SetNextFrame()
     int32 delta = 0;
     _isBeingReversed ? delta-- : delta++;
 
-    AnimationFrame* lastAnimFrame = &_animationFrames[_currentAnimationFrame.idx];
+    // (observers only read it)
+    AnimationFrame* lastAnimFrame = const_cast<AnimationFrame*>(&_animationFrames[_currentAnimationFrame.idx]);
     _currentAnimationFrame = _animationFrames[(_currentAnimationFrame.idx + delta) % countAnimationFrames];    
 
     m_pOwner->OnAnimationFrameStarted(&_currentAnimationFrame);

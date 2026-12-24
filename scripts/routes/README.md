@@ -1,6 +1,6 @@
 # Trasy ze zbieraniem skarbów
 
-`tests/treasure/*.txt` – przejścia poziomów 2–6 od startu do bossa / kawałka mapy, ze skarbami po drodze.
+`tests/treasure/*.txt` – przejścia poziomów 1–6 od startu do bossa / kawałka mapy, ze skarbami po drodze (1 i 5: wszystkie).
 W nagłówku każdej: ile skarbów ma zebrać (`# expect treasure N of M`).
 
 Sprawdzenie wszystkich (Linux, zwykły build):
@@ -25,3 +25,13 @@ ostatniego zapisu, `--only-finish` – od niego prosto do końca poziomu. Zajmuj
 - `RouteSearch.cpp` – gra jako drzewo procesów (fork): każdy to jeden stan gry, ruch = kopia, która gra klawisze.
 - `levelmap.py`, `reach.c` – mapa poziomu i koszt dojścia; tylko podpowiada, co próbować.
 - `find_route.py` – wybiera skarb, szuka ruchów w grze, zapisuje klawisze.
+
+## Komplet skarbów (poziom 1)
+
+Sam automat zbiera ok. 90 %. Reszta to kolejność, którą trzeba mu podpowiedzieć (numery obiektów: `dump.txt` w folderze `--work`):
+
+- `--next 1107,888,0,606` – najpierw te, po kolei; `0` = poczekaj, aż skończy się kocimiętka; `A:B` – B dopiero po A
+  (albo po wejściu w teleport A); `-ID` – skrzynia lub wróg; `10000000+ID` – kocimiętka (jeśli po niej jest `kocimiętka:skarb`,
+  automat bierze ją tak, żeby zdążyć); `!` na końcu – bez utraty innych.
+- `--hold "524:538"` – nie ruszaj 524, dopóki nie ma 538.
+- Co 1500 kroków zostaje `OUT.stateN`: skopiowany na `OUT.state` i `--resume` pozwala poprawić samą końcówkę.

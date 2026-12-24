@@ -49,16 +49,14 @@ You lost! = Porażka
 Try again! = Spróbuj jeszcze raz!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
-Shaders = Shadery
-No effects = Bez efektów
-CRT effect = Efekt CRT
-CRT: scanlines and darker corners, like an old TV. = CRT: linie i ciemniejsze rogi, jak w starym telewizorze.
 Resolution = Rozdzielczość
-Default = Domyślna
-Changes at once; the view of the level stays the same. = Zmienia się od razu, widok planszy zostaje ten sam.
 The game starts at this resolution next time. = Gra uruchomi się w tej rozdzielczości przy następnym starcie.
 Preparing the music = Przygotowanie muzyki
 only at the first start = tylko przy pierwszym uruchomieniu
+
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Gra nie została zapisana, bo oszukujesz!
+Your game has been saved = Gra została zapisana
 
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Język
@@ -100,7 +98,7 @@ You lose! = Przegrałeś!
 " wins the round" = " wygrywa rundę"
 Shoot when the gap crosses the gold line = Strzelaj, gdy szczelina mija złotą linię
 "Health " = "Zdrowie "
-"Lives " = "Жизни "
+"Lives " = "Życia "
 Waiting for the opponent... = Czekam na rywala...
 Go! = Start!
 
@@ -260,6 +258,8 @@ End Game = Zakończ grę
 Defeat = Pokonaj
 This level does not say which game level its graphics come from = Nie wiadomo, z którego poziomu gry ten poziom bierze grafiki
 (no LEVELx paths in the .WWD file). = (brak ścieżek LEVELx w pliku .WWD).
+This level's file is damaged = Plik tego poziomu jest uszkodzony
+and cannot be loaded. = i nie da się go wczytać.
 There is only one version of the game = Jest tylko jedna wersja gry
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Inny język: włóż jego CLAW.REZ (i CLAW.FEC z filmami)
 "into " = "do folderu "
@@ -274,6 +274,12 @@ Loading... = Wczytywanie...
 Battle = Bitwa
 Duel = Pojedynek
 Race = Wyścig
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Język audio
+Skip = Pomiń
+Subtitles = Napisy
+no file = brak pliku
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = KODY
@@ -300,7 +306,10 @@ SMOOTHING: ON = WYGŁADZANIE: TAK
 SMOOTHING: OFF = WYGŁADZANIE: NIE
 ASPECT: WIDESCREEN = PROPORCJE: PANORAMICZNE
 ASPECT: CLASSIC = PROPORCJE: KLASYCZNE
-SHADERS = SHADERY
+CRT EFFECT: ON = EFEKT CRT: TAK
+CRT EFFECT: OFF = EFEKT CRT: NIE
+FILTER: NONE = FILTR: BRAK
+FILTER = FILTR
 FPS COUNTER: ON = LICZNIK FPS: TAK
 FPS COUNTER: OFF = LICZNIK FPS: NIE
 FRONT PLANE: ON = PIERWSZY PLAN: TAK
@@ -309,6 +318,7 @@ FONT: CLASSIC = FONT: KLASYCZNY
 FONT: SHADED = FONT: CIENIOWANY
 FONT: RECLAW = FONT: RECLAW
 TV PICTURE = OBRAZ TV
+RESOLUTION: DEFAULT = ROZDZIELCZOŚĆ: DOMYŚLNA
 RESOLUTION = ROZDZIELCZOŚĆ
 FULLSCREEN: ON = PEŁNY EKRAN: TAK
 FULLSCREEN: OFF = PEŁNY EKRAN: NIE

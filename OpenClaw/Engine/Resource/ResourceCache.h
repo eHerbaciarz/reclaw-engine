@@ -70,6 +70,9 @@ public:
     virtual std::string VGetResourceName(int32 num) const = 0;
     virtual bool VIsUsingDevelopmentDIrectories() const = 0;
     virtual std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath) = 0;
+    // The names of all the files under a folder ("/claw/anis"), its folders'
+    // included, in VGetResourceName's order. False: not supported here.
+    virtual bool VGetFilesUnder(const std::string& directory, std::vector<std::string>& out) { return false; }
     virtual ~IResourceFile() { }
 };
 
@@ -102,6 +105,7 @@ public:
     virtual std::string VGetResourceName(int32 num) const;
     virtual bool VIsUsingDevelopmentDIrectories() const { return false; }
     virtual std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath);
+    virtual bool VGetFilesUnder(const std::string& directory, std::vector<std::string>& out) override;
 
 private:
     RezArchive* _rezArchive;
@@ -190,6 +194,8 @@ public:
     std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath);
 
     void Flush();
+    // Files under known names are other ones now: nothing loaded so far stays
+    void FilesChanged();
 #if defined(RECLAW_LOWMEM)
     // One resource out of the cache now (with what was made from it); read
     // again when next asked for

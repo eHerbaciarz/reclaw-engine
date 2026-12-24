@@ -21,6 +21,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEYS = [(1, "Left"), (2, "Right"), (4, "Up"), (8, "Down"), (16, "Space"), (32, "Left Ctrl"),
         (64, "Left Alt"), (128, "Left Shift")]
 L, R, UP, DOWN, JUMP, HIT, THROW, AMMO = (k for k, _ in KEYS)
+SWORDS = [(256, "cmd firesword"), (512, "cmd frostsword")]      # console commands, for Omar's rings
 FIRST = 51            # step of the first move ("explore" runs at 50)
 CELL = 8              # px of the collision map
 ROPE = 15             # ClawState_HoldingRope
@@ -127,6 +128,7 @@ def lines(moves, release=True):
     for keys, steps in list(moves) + ([[0, 0]] if release else []):
         ev += [(t, 0, "up " + n) for b, n in KEYS if held & b and not keys & b]
         ev += [(t, 1, "down " + n) for b, n in KEYS if keys & b and not held & b]
+        ev += [(t, 1, c) for b, c in SWORDS if keys & b and not held & b]
         held = keys
         t += steps
     ev += [(s, 2, "cmd invulnerable") for s in range(1500, t, 1500)]
@@ -164,7 +166,7 @@ class Game:
         self.out = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
         env = dict(os.environ, SDL_VIDEODRIVER="offscreen", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software",
                    SDL_FRAMEBUFFER_ACCELERATION="0", LP_NUM_THREADS="0",       # no driver threads: they are not forked
-                   RECLAW_FAST="1", RECLAW_NO_SOUNDS="1", RECLAW_WINDOW="320x180@0.25", RECLAW_PHYSICS="tiles5",
+                   RECLAW_FAST="1", RECLAW_NO_SOUNDS="1", RECLAW_NO_SAVES="1", RECLAW_WINDOW="320x180@0.25", RECLAW_PHYSICS="tiles5",
                    RECLAW_AUTOPLAY=script,
                    RECLAW_EXPLORE=self.key, RECLAW_EXPLORE_WATCH=boss, LD_PRELOAD=shim)
         self.proc = subprocess.Popen([os.path.abspath(os.path.join(folder, exe))], cwd=folder, env=env,
@@ -229,9 +231,11 @@ class Game:
 
 
 # ---- walking to waypoints --------------------------------------------------
-def walk_moves(n, waits):
+def walk_moves(n, waits, hops=False):
     r, pick, num = random.random(), random.choice, random.randint
     d = pick((L, R))
+    if hops and n.ground and random.random() < .6:      # short jumps from peg to peg
+        return [(d, num(1, 4)), (d | JUMP, num(6, 18)), (d, num(2, 24)), (0, num(1, 5))]
     if n.state == ROPE:                     # wait for the swing, then off it
         t = num(1, 130)
         if random.random() < .3:
@@ -284,8 +288,8 @@ def one_waypoint(g, grid, first, rope, goal, a):
     """From the states "first" to the goal: up to 12 that got there (at different moments, for pegs and lifts) and the first / best."""
     far = Distance(grid, goal, (first[0].x, first[0].y))
     cell = lambda n: (int(n.x // 32), int(n.y // 32), n.climb, 1 if n.ground else 2 if n.state == ROPE else 0,
-                      n.step % a.phase // 32 if a.phase else 0)
-    rank = lambda n: n.h + n.tries * 60
+                      n.step % a.phase // (12 if a.speed else 32) if a.phase else 0)
+    rank = lambda n: n.h + n.tries * 60 + (n.step - first[0].step) * a.speed
     for n in first:
         n.h, n.tries = far(n.x, n.y), 0
     live, seen, best, t0, told = list(first), set(map(cell, first)), min(first, key=rank), time.time(), 0
@@ -294,7 +298,7 @@ def one_waypoint(g, grid, first, rope, goal, a):
         while len(g.flying) < a.jobs and live:
             n = random.choice(heapq.nsmallest(25, live, key=rank)) if random.random() < .75 else \
                 min(random.sample(live, min(len(live), 60)), key=lambda n: n.tries * 3 + n.h / 4000)
-            if not g.play(n, walk_moves(n, a.waits)):
+            if not g.play(n, walk_moves(n, a.waits, a.speed > 0)):
                 live.remove(n)
         s = g.result()
         if s is None:
@@ -329,7 +333,9 @@ def one_waypoint(g, grid, first, rope, goal, a):
 
 
 # ---- a boss ----------------------------------------------------------------
-def boss_moves(n, throws):
+def boss_moves(n, throws, swords=False):
+    if swords and random.random() < .35:
+        return [(random.choice((256, 512)), 1), (0, 1)] + boss_moves(n, throws)
     r, pick = random.random(), random.choice
     t = R if n.bx > n.x else L              # towards the boss
     o = L + R - t
@@ -361,12 +367,18 @@ def boss(a):
         while best.boss_hp > 0 and time.time() - t0 < a.time:
             while len(g.flying) < a.jobs:
                 n = random.choice(heapq.nsmallest(12, live, key=rank) if random.random() < .85 else live)
-                if not g.play(n, boss_moves(n, a.throws)):
+                if not g.play(n, boss_moves(n, a.throws, a.swords)):
                     live.remove(n)
             s = g.result()
             if s is None:
                 continue
             s.boss_hp = max(0, s.boss_hp)   # (gone: dead)
+            if s.boss_hp > s.parent.boss_hp + 30 and not s.ground:
+                s.boss_hp = s.parent.boss_hp    # (Claw may be falling into the lava: only from firm ground)
+            elif s.boss_hp > s.parent.boss_hp + 30:
+                g.save(s, a.out)            # Omar, health back: the second half of the fight is elsewhere
+                print("%s: health back to %d at step %d, he is at %.0f,%.0f" % (a.actor, s.boss_hp, s.step, s.bx, s.by))
+                return
             if time.time() - told > 30:
                 told = time.time()
                 print("%4ds runs %d live %d dead %d, last at step %d x %.0f, boss %.0f" %
@@ -395,7 +407,7 @@ def write(a):
     notes = sorted((int(n.split(":", 1)[0]), n.split(":", 1)[1]) for n in a.notes)
     out = ["# " + a.title,
            "# Assisted run: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.",
-           "# RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5",
+           "# RECLAW_NO_SAVES=1 RECLAW_NO_SOUNDS=1 RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5",
            "# The keys were found by a search (branches of the running game), so some moves look odd.",
            head(a.level) + "@50 log 50"]
     for step, line in ls:
@@ -416,10 +428,12 @@ def main():
     w.add_argument("--waits", type=float, default=.2, help="how often to wait first (toggling pegs, lifts: 0.3)")
     w.add_argument("--phase", type=int, default=0, help="period (steps) of pegs that come and go (192): the same place counts "
                    "as new in another part of it")
+    w.add_argument("--speed", type=float, default=0, help="px that a step of time costs (1: where pegs must be passed quickly)")
     w.add_argument("--more", type=float, default=6, help="seconds to look for other ways to a waypoint once there")
     b.add_argument("actor"); b.add_argument("start"); b.add_argument("out")
     b.add_argument("--throws", type=float, default=0, help="how often to throw dynamite (Aquatis: 0.4)")
     b.add_argument("--reach", type=int, default=60, help="px from the boss to keep to (Aquatis: 250)")
+    b.add_argument("--swords", action="store_true", help="fire and ice swords from the console (Omar)")
     b.add_argument("--hurry", type=float, default=12, help="steps that weigh as much as 1 px (more: waits for longer)")
     o.add_argument("start"); o.add_argument("out"); o.add_argument("title"); o.add_argument("notes", nargs="*")
     for p in (w, b):

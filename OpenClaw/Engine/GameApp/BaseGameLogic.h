@@ -27,6 +27,9 @@ public:
     virtual ~BaseGameLogic();
 
     bool Initialize();
+    // Levels reached on harder difficulties are unlocked on this one too
+    // (not the other way round). Returns true when something was added.
+    bool UnlockFromHarder();
     // Options > Difficulty: load the saves file of the chosen difficulty
     bool ReloadSaves();
 
@@ -242,6 +245,8 @@ public:
     const std::string& GetCustomWwdPath() const { return m_CustomWwdPath; }
 
     const PickupMap* GetLootedItems() { return &m_LootedPickupsMap; }
+    // (scripts of custom levels: treasure they will give)
+    void AddTotalPickups(PickupType type, int count) { m_TotalPickupsMap[type] += count; }
 
 private:
     std::string m_LevelName;

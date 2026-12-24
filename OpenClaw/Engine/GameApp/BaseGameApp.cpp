@@ -1,4 +1,3 @@
-#include "../Graphics2D/PixelFilters.h"
 #include "../Util/Autoplay.h"
 #include "../Util/InputRecorder.h"
 
@@ -489,6 +488,7 @@ void BaseGameApp::Terminate() {
 
   SAFE_DELETE(m_pGame);
   SDL_DestroyRenderer(m_pRenderer);
+  Image::OnRendererDestroyed();
   SDL_DestroyWindow(m_pWindow);
   SAFE_DELETE(m_pAudio);
   SAFE_DELETE(m_pTouchManager);
@@ -803,7 +803,12 @@ void BaseGameApp::StepLoop() {
           const Uint64 stepT1 = SDL_GetPerformanceCounter();
           const double k = 1000.0 / perfFreq;
           const double stepMs = (stepT1 - stepT0) * k, evMs = (stepT0 - perfEv0) * k;
-          if (stepMs + evMs >= 40.0) {
+#if defined(RECLAW_DREAMCAST)
+          const double slowStepMs = 300.0;   // (each line of the serial log takes 20 ms)
+#else
+          const double slowStepMs = 40.0;
+#endif
+          if (stepMs + evMs >= slowStepMs) {
             char slow[300];
             snprintf(slow, sizeof(slow), "slow step: %.0f ms (state %d -> %d): events %.0f, processes %.0f, physics %.0f, views %.0f, actors %.0f, other %.0f ms",
                      stepMs + evMs, stepState, (int)m_pGame->GetGameState(), evMs,
@@ -1181,7 +1186,17 @@ bool BaseGameApp::IsMenuActive() const {
 
 bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
   TiXmlDocument m_XmlConfiguration;
-  if (!m_XmlConfiguration.LoadFile(inConfigFile)) {
+  bool loaded = m_XmlConfiguration.LoadFile(inConfigFile);
+#if !defined(__EMSCRIPTEN__)
+  // The player's copy could not be made (e.g. nowhere to write): the one
+  // that comes with the game
+  if (!loaded && Platform::IsConsole()) {
+    const std::string bundled = Platform::BundlePath("config.xml");
+    loaded = bundled != inConfigFile && m_XmlConfiguration.LoadFile(bundled.c_str());
+    if (loaded) LOG_WARNING("Configuration file: " + std::string(inConfigFile) + " not found - using " + bundled);
+  }
+#endif
+  if (!loaded) {
     LOG_WARNING("Configuration file: " + std::string(inConfigFile) +
                 " not found - creating default configuration");
     m_XmlConfiguration = CreateAndReturnDefaultConfig(inConfigFile);
@@ -1443,6 +1458,9 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
     ParseValueFromXmlElem(
         &m_GlobalOptions.physicsEngine,
         pGlobalOptionsRootElem->FirstChildElement("PhysicsEngine"));
+    // The tile physics is the default since 23.12: "box2d" in a config.xml
+    // saved before was the old default, not a choice ("box2d-old" is one)
+    if (m_GlobalOptions.physicsEngine == "box2d") m_GlobalOptions.physicsEngine = "tiles5";
     ParseValueFromXmlElem(
         &m_GlobalOptions.recordInput,
         pGlobalOptionsRootElem->FirstChildElement("RecordInput"));
@@ -1574,6 +1592,15 @@ void BaseGameApp::GetMouseState(int *x, int *y) {
   }
   if (x) *x = mx;
   if (y) *y = my;
+}
+
+void BaseGameApp::WarpMouse(int x, int y) {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  if (m_pWindow && !IsFullscreen())
+    SDL_WarpMouseInWindow(m_pWindow, (int)std::lround(x / s_PixelDensity), (int)std::lround(y / s_PixelDensity));
+#else
+  (void)x; (void)y;
+#endif
 }
 
 #if defined(RECLAW_GPU)
@@ -1708,67 +1735,36 @@ static const std::vector<const char*>& ResolutionSizes(bool classic) {
 }
 #endif
 
-// Options > Graphics > Shaders: the CRT effect and, with filters_test=1 in
-// port_settings.txt, the pixel filters; at once, the list stays open.
-void BaseGameApp::RunShaderMenu() {
-#ifndef __EMSCRIPTEN__
-  const bool filters = PortSettings::GetInt("filters_test", 0) != 0;
-  int selected = -1;
-  for (;;) {
-    const int filter = Filter();
-    const bool crt = CrtEffect::IsOn();
-    RaceUi::ListScreen s;
-    s.title = Lang::Tr("Shadery", "Shaders");
-    auto add = [&](const std::string& name, bool on) {
-      if (on && selected < 0) selected = (int)s.items.size();
-      s.items.push_back(on ? "> " + name + " <" : name);
-    };
-    add(Lang::Tr("Bez efektów", "No effects"), !crt && filter == 0);
-    add(Lang::Tr("Efekt CRT", "CRT effect"), crt);
-    if (filters)
-      for (int k = 1; k < PixelFilters::Count; ++k) add(PixelFilters::Name((PixelFilters::Kind)k), filter == k);
-    s.selected = std::max(0, selected);
-    s.footer.push_back(Lang::Tr("CRT: linie i ciemniejsze rogi, jak w starym telewizorze.",
-                                "CRT: scanlines and darker corners, like an old TV."));
-    s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
-    const int choice = RaceUi::Run(m_pRenderer, s);
-    if (choice < 0) return;
-    selected = choice;
-    if (choice == 0) {
-      CrtEffect::SetOn(false);
-      if (filter != 0) SetFilter(0);
-    } else if (choice == 1) {
-      CrtEffect::SetOn(!crt);
-    } else {
-      SetFilter(filter == choice - 1 ? 0 : choice - 1);
-    }
-  }
+bool BaseGameApp::ResolutionSupported() {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  return true;
+#else
+  return false;
 #endif
 }
 
-void BaseGameApp::RunResolutionMenu() {
+std::string BaseGameApp::ListedResolution() {
 #if defined(RECLAW_DESKTOP_FULLSCREEN)
-  const std::vector<const char*>& kSizes = ResolutionSizes(AspectClassic());
   const std::string current = Resolution();
-  const std::string configSize = ToStr(m_ConfigWindowWidth) + "x" + ToStr(m_ConfigWindowHeight);
-  RaceUi::ListScreen s;
-  s.title = Lang::Tr("Rozdzielczość", "Resolution");
+  for (const char* v : ResolutionSizes(AspectClassic())) if (current == v) return current;
+#endif
+  return "";
+}
+
+void BaseGameApp::NextResolution() {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // Default (config.xml's size), then the list of the aspect, and round again
   std::vector<std::string> values = { "" };
-  s.items.push_back(std::string(Lang::Tr("Domyślna", "Default")) + " (" + configSize + ")");
-  for (const char* v : kSizes) { values.push_back(v); s.items.push_back(v); }
-  for (size_t i = 0; i < values.size(); ++i)
-    if (values[i] == current) { s.items[i] = "> " + s.items[i] + " <"; s.selected = (int)i; }
-  s.footer.push_back(Lang::Tr("Zmienia się od razu, widok planszy zostaje ten sam.",
-                              "Changes at once; the view of the level stays the same."));
-  s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
-  const int choice = RaceUi::Run(m_pRenderer, s);
-  if (choice < 0 || choice >= (int)values.size() || values[choice] == current) return;
+  for (const char* v : ResolutionSizes(AspectClassic())) values.push_back(v);
+  const size_t now = std::find(values.begin(), values.end(), ListedResolution()) - values.begin();
+  const std::string next = values[(now + 1) % values.size()];
   int w = m_ConfigWindowWidth, h = m_ConfigWindowHeight;
-  if (!values[choice].empty()) sscanf(values[choice].c_str(), "%dx%d", &w, &h);
-  PortSettings::SetString("resolution", values[choice]);
-  LOG_WARNING("Resolution: " + (values[choice].empty() ? configSize + " (config.xml)" : values[choice]));
+  if (!next.empty()) sscanf(next.c_str(), "%dx%d", &w, &h);
+  const std::string size = ToStr(w) + "x" + ToStr(h);
+  PortSettings::SetString("resolution", next);
+  LOG_WARNING("Resolution: " + size + (next.empty() ? " (config.xml)" : ""));
   if (!ApplyResolutionNow(w, h))
-    RaceUi::ShowMessage(m_pRenderer, s.title + ": " + ToStr(w) + "x" + ToStr(h),
+    RaceUi::ShowMessage(m_pRenderer, std::string(Lang::Tr("Rozdzielczość", "Resolution")) + ": " + size,
         { Lang::Tr("Gra uruchomi się w tej rozdzielczości przy następnym starcie.",
                    "The game starts at this resolution next time.") });
 #endif
@@ -1871,10 +1867,18 @@ void BaseGameApp::SetAspectClassic(bool classic) {
 #endif
 }
 
+bool BaseGameApp::FilterSupported() {
+#if defined(RECLAW_PIXEL_FILTERS)
+  return true;
+#elif defined(__EMSCRIPTEN__)
+  return false;
+#else
+  return PortSettings::GetInt("filters_test", 0) != 0;   // (too little memory; for trying)
+#endif
+}
+
 int BaseGameApp::Filter() {
-  // Pixel filters: hidden from the menu until they are tuned; filters_test=1
-  // in port_settings.txt turns them on for trying (filter=1..3).
-  if (PortSettings::GetInt("filters_test", 0) == 0) return 0;
+  if (!FilterSupported()) return 0;
   const int k = PortSettings::GetInt("filter", 0);
   return (k >= 0 && k <= 3) ? k : 0;
 }
@@ -1911,6 +1915,12 @@ static const int kViewZooms[] = { 70, 80, 90, 100, 120, 140 };
 static const int kViewZooms[] = { 70, 80, 90, 100 };
 #endif
 
+std::vector<int> BaseGameApp::ViewZooms() {
+  std::vector<int> all(std::begin(kViewZooms), std::end(kViewZooms));
+  std::reverse(all.begin(), all.end());
+  return all;
+}
+
 int BaseGameApp::ViewZoom() {
   // the step nearest to the saved value
   const int z = PortSettings::GetInt("view_zoom", 100);
@@ -1943,7 +1953,11 @@ void BaseGameApp::SetViewZoom(int percent) {
     // (also into the game's own picture: fullscreen on PC, Android)
     bool setNow = !m_pRenderTarget;
 #if defined(RECLAW_SDL_VIEW_ZOOM)
-    setNow = setNow || SDL_GetRenderTarget(m_pRenderer) == m_pRenderTarget;
+    // Not "== m_pRenderTarget": a picture in a format the GPU does not have
+    // (RGBA8888 in OpenGL ES) is drawn through SDL's own copy of it, and SDL
+    // gives that copy back. The level kept its old scale under a camera of the
+    // new size: black strips at the right and the bottom (Android).
+    setNow = setNow || SDL_GetRenderTarget(m_pRenderer) != NULL;
 #endif
     if (setNow)
       SDL_RenderSetScale(m_pRenderer, (float)m_GameOptions.scale, (float)m_GameOptions.scale);
@@ -2445,6 +2459,7 @@ bool BaseGameApp::InitializeResources(GameOptions &gameOptions) {
   } else {
     rezArchive = new ResourceRezArchive(rezArchivePath);
   }
+  rezArchive = new ResourceWithLevelFolder(rezArchive);   // (custom levels' own files)
   std::shared_ptr<ResourceCache> m_pResourceCache{new ResourceCache(
       gameOptions.resourceCacheSize, rezArchive, ORIGINAL_RESOURCE)};
   if (!m_pResourceCache->Init()) {
@@ -3411,6 +3426,8 @@ TiXmlElement *CreateDefaultAssetsConfig() {
   TiXmlElement *assets = new TiXmlElement("Assets");
 
   XML_ADD_TEXT_ELEMENT("RezArchive", "CLAW.REZ", assets);
+  // (LoadGameOptions requires it: the default config stopped the game with an abort)
+  XML_ADD_TEXT_ELEMENT("CustomArchive", "ASSETS.ZIP", assets);
   XML_ADD_TEXT_ELEMENT("ResourceCacheSize", "50", assets);
   XML_ADD_TEXT_ELEMENT("TempDir", ".", assets);
   XML_ADD_TEXT_ELEMENT("SavesFile", "SAVES.XML", assets);

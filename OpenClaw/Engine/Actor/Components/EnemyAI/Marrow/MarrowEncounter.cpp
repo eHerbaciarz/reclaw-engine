@@ -1,4 +1,6 @@
 #include "MarrowEncounter.h"
+#include <algorithm>
+#include <vector>
 #include "../EnemyAIComponent.h"
 #include "../../../Actor.h"
 #include "../../AnimationComponent.h"
@@ -23,6 +25,16 @@
 
 const char* MarrowAIStateComponent::g_Name = "MarrowAIStateComponent";
 const char* MarrowParrotAIStateComponent::g_Name = "MarrowParrotAIStateComponent";
+
+// Marrow, the parrot and the floors know each other by plain pointers, and each of them
+// may go first (Marrow dies, the parrot of a custom level too)
+static std::vector<const void*> s_LiveComponents;
+static bool IsLive(const void* p) { return p && std::find(s_LiveComponents.begin(), s_LiveComponents.end(), p) != s_LiveComponents.end(); }
+static void SetLive(const void* p, bool live)
+{
+    s_LiveComponents.erase(std::remove(s_LiveComponents.begin(), s_LiveComponents.end(), p), s_LiveComponents.end());
+    if (live) s_LiveComponents.push_back(p);
+}
 const char* MarrowFloorComponent::g_Name = "MarrowFloorComponent";
 
 //=====================================================================================================================
@@ -38,6 +50,7 @@ MarrowAIStateComponent::MarrowAIStateComponent()
 
 MarrowAIStateComponent::~MarrowAIStateComponent()
 {
+    SetLive(this, false);
 
 }
 
@@ -53,6 +66,7 @@ bool MarrowAIStateComponent::VDelegateInit(TiXmlElement* pData)
 
 void MarrowAIStateComponent::VPostInit()
 {
+    SetLive(this, true);
     BaseBossAIStateComponennt::VPostInit();
 
     m_pAnimationComponent = m_pOwner->GetRawComponent<AnimationComponent>(true);
@@ -62,12 +76,10 @@ void MarrowAIStateComponent::VPostInit()
 void MarrowAIStateComponent::VOnWorldFinishedLoading()
 {
     StrongActorPtr pParrotActor = g_pApp->GetGameLogic()->FindActorByName("Level10_MarrowParrot", true);
-    assert(pParrotActor != nullptr);
-
-    m_pParrot = pParrotActor->GetRawComponent<MarrowParrotAIStateComponent>(true);
+    // (custom levels may have Marrow without his parrot)
+    m_pParrot = pParrotActor ? pParrotActor->GetRawComponent<MarrowParrotAIStateComponent>(true) : nullptr;
 
     m_MarrowFloorActorList = g_pApp->GetGameLogic()->FindActorByName("Level10_MarrowFloor");
-    assert(m_MarrowFloorActorList.size() == 2);
 }
 
 static const char* MW_SOUNDS = "/LEVEL10/SOUNDS/MARROW/";
@@ -232,7 +244,7 @@ void MarrowAIStateComponent::VOnBossFightStarted()
         pMoves->SetEnabled(true);
     }
     m_pOwner->GetRawComponent<EnemyAIComponent>(true)->EnterBestState(true);
-    if (m_pParrot)
+    if (IsLive(m_pParrot))
     {
         m_pParrot->StartFight();
     }
@@ -250,7 +262,7 @@ void MarrowAIStateComponent::VOnBossFightEnded(bool isBossDead)
     m_bFloorsOpen = false;
     m_pEnemyAIComponent->SetPhased(false);
     g_pApp->GetGameLogic()->VGetGamePhysics()->VSetGravityScale(m_pOwner->GetGUID(), 1.0f);
-    if (m_pParrot)
+    if (IsLive(m_pParrot))
     {
         m_pParrot->Reset();
     }
@@ -291,6 +303,7 @@ MarrowParrotAIStateComponent::MarrowParrotAIStateComponent()
 
 MarrowParrotAIStateComponent::~MarrowParrotAIStateComponent()
 {
+    SetLive(this, false);
 }
 
 bool MarrowParrotAIStateComponent::VDelegateInit(TiXmlElement* pData)
@@ -301,6 +314,7 @@ bool MarrowParrotAIStateComponent::VDelegateInit(TiXmlElement* pData)
 
 void MarrowParrotAIStateComponent::VPostInit()
 {
+    SetLive(this, true);
     BaseEnemyAIStateComponent::VPostInit();
     m_pAnimationComponent = m_pOwner->GetRawComponent<AnimationComponent>(true);
     m_pAnimationComponent->AddObserver(this);
@@ -313,8 +327,7 @@ void MarrowParrotAIStateComponent::VPostInit()
 void MarrowParrotAIStateComponent::VOnWorldFinishedLoading()
 {
     StrongActorPtr pMarrowActor = g_pApp->GetGameLogic()->FindActorByName("Level10_Marrow", true);
-    assert(pMarrowActor != nullptr);
-    m_pMarrow = pMarrowActor->GetRawComponent<MarrowAIStateComponent>(true);
+    m_pMarrow = pMarrowActor ? pMarrowActor->GetRawComponent<MarrowAIStateComponent>(true) : nullptr;
 }
 
 void MarrowParrotAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
@@ -358,7 +371,7 @@ void MarrowParrotAIStateComponent::SetMode(Mode mode)
         case Mode_Perched:
             // 0x4688e0: on the perch; the floors close again
             m_pAnimationComponent->SetAnimation(m_IdleAnim);
-            if (m_pMarrow) m_pMarrow->SetFloorsOpen(false);
+            if (IsLive(m_pMarrow)) m_pMarrow->SetFloorsOpen(false);
             break;
         case Mode_FlyAbout:
             m_pAnimationComponent->SetAnimation("fly");
@@ -441,7 +454,7 @@ void MarrowParrotAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
 
 void MarrowParrotAIStateComponent::VUpdate(uint32 msDiff)
 {
-    if (!m_pMarrow)
+    if (!IsLive(m_pMarrow))
     {
         return;
     }
@@ -501,7 +514,7 @@ void MarrowParrotAIStateComponent::VUpdate(uint32 msDiff)
                 m_Velocity.y = 0;
                 pos.y = m_Target.y;
             }
-            pos.x = std::max(m_MinX, std::min(m_MaxX, pos.x));
+            pos.x = std::max<double>(m_MinX, std::min<double>(m_MaxX, pos.x));
             MwMove(m_pOwner.get(), pos);
             if ((m_StrikeTick -= msDiff) <= 0)
             {
@@ -603,7 +616,8 @@ void MarrowFloorComponent::VUpdate(uint32 msDiff)
         return;
     }
     // ES_OPENING / ES_CLOSING at 300 px/s (0x45cd00 / 0x45cd80)
-    const bool wantOpen = m_pMarrow->AreFloorsOpen();
+    // (they close when he is gone)
+    const bool wantOpen = IsLive(m_pMarrow) && m_pMarrow->AreFloorsOpen();
     const double target = wantOpen ? m_OpenX : m_HomeX;
     const double x = m_pOwner->GetPositionComponent()->GetX();
     if (fabs(x - target) < 0.5)

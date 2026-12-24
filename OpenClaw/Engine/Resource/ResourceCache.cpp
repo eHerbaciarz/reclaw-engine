@@ -35,6 +35,17 @@ static void CacheFree(char* p) { delete[] p; }
 #endif
 #include "../Util/StringUtil.h"
 
+static std::string RezFilePath(RezFile* file)
+{
+#if defined(RECLAW_LOWMEM)
+    char path[512];
+    WAP_GetRezFileFullPath(file, path, sizeof(path));
+    return path;
+#else
+    return file->fullPathAndName;
+#endif
+}
+
 //
 // Resource::Resource
 //
@@ -139,7 +150,7 @@ std::string ResourceRezArchive::VGetResourceName(int32 num) const
         return "NOT_FOUND";
     }
 
-    return rezFile->fullPathAndName;
+    return RezFilePath(rezFile);
 }
 
 std::vector<std::string> ResourceRezArchive::GetAllFilesInDirectory(const char* directoryPath)
@@ -156,10 +167,31 @@ std::vector<std::string> ResourceRezArchive::GetAllFilesInDirectory(const char* 
     uint32 filesCount = pDirectoryContents->rezFilesCount;
     for (uint32 fileIdx = 0; fileIdx < filesCount; ++fileIdx)
     {
-        filesInDirectory.push_back(pDirectoryContents->rezFiles[fileIdx]->fullPathAndName);
+        filesInDirectory.push_back(RezFilePath(pDirectoryContents->rezFiles[fileIdx]));
     }
 
     return filesInDirectory;
+}
+
+static void FilesUnder(RezDirectory* dir, const std::string& path, std::vector<std::string>& out)
+{
+    if (dir == NULL || dir->directoryContents == NULL) return;
+    const RezDirectoryContents* c = dir->directoryContents;
+    for (uint32 i = 0; i < c->rezFilesCount; ++i)
+    {
+        const RezFile* f = c->rezFiles[i];
+        out.push_back(path + "/" + f->name + "." + f->extension);
+    }
+    for (uint32 i = 0; i < c->rezDirectoriesCount; ++i)
+    {
+        FilesUnder(c->rezDirectories[i], path + "/" + c->rezDirectories[i]->name, out);
+    }
+}
+
+bool ResourceRezArchive::VGetFilesUnder(const std::string& directory, std::vector<std::string>& out)
+{
+    FilesUnder(WAP_GetRezDirectoryFromRezArchive(_rezArchive, directory.c_str()), directory, out);
+    return true;
 }
 
 //=================================================================================================
@@ -337,7 +369,12 @@ std::shared_ptr<ResourceHandle> ResourceCache::GetHandle(Resource* r)
         g_PerfFrameLoadTicks += ticks;
         ++g_PerfLoads;
         const Uint32 ms = (Uint32)(ticks * 1000 / SDL_GetPerformanceFrequency());
-        if (ms >= 15) LOG_WARNING("slow load: " + r->GetName() + " " + std::to_string(ms) + " ms");
+#if defined(RECLAW_DREAMCAST)
+        const Uint32 slowMs = 500;   // (the disc; the log itself is slow there)
+#else
+        const Uint32 slowMs = 15;
+#endif
+        if (ms >= slowMs) LOG_WARNING("slow load: " + r->GetName() + " " + std::to_string(ms) + " ms");
 #else
         handle = Load(r);
 #endif
@@ -543,6 +580,15 @@ void ResourceCache::FreeOneResource()
     _resourceMap.erase(handle->GetName());
 }
 
+void ResourceCache::FilesChanged()
+{
+    ClearKeptFiles();
+    Flush();
+#if defined(RECLAW_LOWMEM)
+    _matchCache.clear();
+#endif
+}
+
 void ResourceCache::Flush()
 {
     while (!_lruList.empty())
@@ -630,6 +676,23 @@ std::vector<std::string> ResourceCache::Match(const std::string pattern)
 #endif
 
     uint32 numFiles = _resourceFile->VGetNumResources();
+#if defined(RECLAW_LOWMEM)
+    // Only the folder the pattern names, not all 13000 files of CLAW.REZ (0.3 s
+    // on the Dreamcast, for every new animation, sound or picture folder)
+    if (!patternCopy.empty() && patternCopy[0] == '/')
+    {
+        const size_t slash = patternCopy.rfind('/', patternCopy.find_first_of("*?"));
+        std::vector<std::string> names;
+        if (slash != std::string::npos && slash > 0 && _resourceFile->VGetFilesUnder(patternCopy.substr(0, slash), names))
+        {
+            for (std::string& name : names)
+            {
+                if (WildcardMatch(patternCopy.c_str(), name.c_str())) matchingNames.push_back(name);
+            }
+            numFiles = 0;
+        }
+    }
+#endif
     for (uint32 fileIdx = 0; fileIdx < numFiles; ++fileIdx)
     {
         std::string fileNamePath = _resourceFile->VGetResourceName(fileIdx);

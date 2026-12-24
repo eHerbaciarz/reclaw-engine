@@ -75,6 +75,14 @@ function(openclaw_add_game target)
     openclaw_link_ffmpeg(${target})
 endfunction()
 
+# openclaw_add_lua(<target>): scripts of custom levels (OpenClaw/Engine/Lua/LuaLevel.h),
+# Lua 5.1 from ThirdParty/lua51. Desktop only for now; needs std::filesystem.
+function(openclaw_add_lua target)
+    file(GLOB lua_sources CONFIGURE_DEPENDS "${OPENCLAW_REPO}/ThirdParty/lua51/*.c")
+    target_sources(${target} PRIVATE ${lua_sources})
+    target_compile_definitions(${target} PRIVATE RECLAW_LUA=1)
+endfunction()
+
 # Remastered movies: movies/movie_XX.mpg (MPEG-1, pl_mpeg) always; movie_XX.mp4
 # (H.264 + AAC) and movie_XX.avi (Xvid + MP3) when RECLAW_FFMPEG points to a static FFmpeg made by
 # scripts/build_ffmpeg_min.sh (or the environment variable RECLAW_FFMPEG).

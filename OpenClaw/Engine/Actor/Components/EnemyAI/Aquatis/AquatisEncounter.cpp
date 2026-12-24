@@ -817,6 +817,12 @@ void AquatisStalactiteComponent::VUpdate(uint32 msDiff)
         return;
     }
 
+    // (his head: 3530 in level 12, where he sits at 3600)
+    if (AquatisAIStateComponent* pAquatis = AquatisAIStateComponent::Get())
+    {
+        m_TargetY = std::max((int)m_HomePosition.y + 1, (int)pAquatis->GetDefaultPosition().y - 70);
+    }
+
     double dt = msDiff / 1000.0;
     m_Speed += 2000.0 * dt;
     Point pos = m_pOwner->GetPositionComponent()->GetPosition();
@@ -931,6 +937,7 @@ bool FallingStalactiteComponent::VInit(TiXmlElement* pData)
         pArea->Attribute("bottom", &m_Bottom);
     }
     ParseValueFromXmlElem(&m_Damage, pData->FirstChildElement("Damage"));
+    ParseValueFromXmlElem(&m_bOwnPicture, pData->FirstChildElement("OwnPicture"));
     return true;
 }
 
@@ -939,12 +946,19 @@ void FallingStalactiteComponent::VPostInit()
     m_pAnimationComponent = m_pOwner->GetRawComponent<AnimationComponent>(true);
     m_pRenderComponent = m_pOwner->GetRawComponent<ActorRenderComponent>(true);
     m_pAnimationComponent->AddObserver(this);
-    m_pAnimationComponent->SetAnimation("home");
+    if (!m_bOwnPicture) m_pAnimationComponent->SetAnimation("home");
+    m_bShown = m_pRenderComponent->IsVisible();     // (custom levels have hidden ones)
     m_Home = m_pOwner->GetPositionComponent()->GetPosition();
 }
 
 void FallingStalactiteComponent::Crumble()
 {
+    if (m_bOwnPicture)   // (other levels: no such animation nor sound there)
+    {
+        m_State = State_Gone;
+        m_pRenderComponent->SetVisible(false);
+        return;
+    }
     // ES_DEAD: crumble with STALACTITEHIT2
     m_State = State_Crumbling;
     m_pAnimationComponent->SetAnimation("crumble");
@@ -966,7 +980,7 @@ void FallingStalactiteComponent::VUpdate(uint32 msDiff)
         {
             m_State = State_Falling;
             m_Speed = 0;
-            Util::PlaySimpleSound(AQ_SOUND_ICICLE_SNAP);
+            if (!m_bOwnPicture) Util::PlaySimpleSound(AQ_SOUND_ICICLE_SNAP);
         }
         return;
     }
@@ -1024,7 +1038,7 @@ void FallingStalactiteComponent::ClawRespawnedDelegate(IEventDataPtr pEvent)
     }
     m_State = State_Hanging;
     m_Speed = 0;
-    m_pRenderComponent->SetVisible(true);
-    m_pAnimationComponent->SetAnimation("home");
+    m_pRenderComponent->SetVisible(m_bShown);
+    if (!m_bOwnPicture) m_pAnimationComponent->SetAnimation("home");
     AqMoveActor(m_pOwner.get(), m_Home);
 }

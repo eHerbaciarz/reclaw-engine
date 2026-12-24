@@ -243,6 +243,8 @@ private:
     State m_State = State_Hanging;
     double m_Speed = 0;
     Point m_Home;
+    bool m_bOwnPicture = false;     // custom levels: the map's picture, no crumbling
+    bool m_bShown = true;
     AnimationComponent* m_pAnimationComponent = nullptr;
     ActorRenderComponent* m_pRenderComponent = nullptr;
 };

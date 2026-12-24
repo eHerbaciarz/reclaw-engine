@@ -4,7 +4,6 @@
 #include "RenderComponent.h"
 #include "AnimationComponent.h"
 #include "ControllerComponents/HealthComponent.h"
-#include "EnemyAI/EnemyAIComponent.h"
 
 #include "../../GameApp/BaseGameApp.h"
 #include "../../GameApp/BaseGameLogic.h"
@@ -19,11 +18,10 @@ namespace
     // Measured on the original (La Roca): the keg goes ~100 px above Claw's
     // hands and lands ~180 px away after ~0.8 s - a high, short arc.
     const float kThrownGravityScale = 2.2f;
-    // Minimum flight time before hitting something counts (the keg starts
-    // right next to Claw and may touch the floor he stands on).
+    // Minimum flight time before landing counts.
     const int kArmTimeMs = 60;
-    // A sudden change of velocity this big (relative to the throw speed)
-    // means the keg hit something solid.
+    // A sudden change of the upward speed this big (relative to the throw
+    // speed) means the keg hit a ceiling.
     const double kImpactFactor = 0.45;
     const int kMaxFlightTimeMs = 5000;
 }
@@ -99,7 +97,7 @@ void PowderKegComponent::OnLifted(uint32 carrierId)
     FollowCarrier(true);
 }
 
-void PowderKegComponent::Throw(const Point& position, const Point& velocity, float gravityScale)
+void PowderKegComponent::LetFly(const Point& position, const Point& velocity, float gravityScale)
 {
     shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
     MoveTo(position);
@@ -109,14 +107,21 @@ void PowderKegComponent::Throw(const Point& position, const Point& velocity, flo
     // one reached ~15 px above the picture and caught ceilings the keg in
     // CLAW.EXE flies under (MK's recording 07.12, level 1).
     pPhysics->VSetBoxSize(m_pOwner->GetGUID(), Point(44, 40));
+    m_bLowBox = true;
     pPhysics->VSetGravityScale(m_pOwner->GetGUID(), gravityScale >= 0.0f ? gravityScale : kThrownGravityScale);
     pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), velocity);
 
-    m_State = KegState_Thrown;
     m_FlightTime = 0;
     m_ThrowVelocity = velocity;
     m_LastVelocity = velocity;
+    m_PrevVelocity = velocity;
     m_CeilingBounces = 0;
+}
+
+void PowderKegComponent::Throw(const Point& position, const Point& velocity, float gravityScale)
+{
+    LetFly(position, velocity, gravityScale);
+    m_State = KegState_Thrown;
     // (turned to the way it flies, as it was in his hands)
     if (auto pRender = MakeStrongPtr(m_pOwner->GetComponent<ActorRenderComponent>()))
     {
@@ -126,14 +131,10 @@ void PowderKegComponent::Throw(const Point& position, const Point& velocity, flo
 
 void PowderKegComponent::Drop(const Point& position)
 {
-    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
-    MoveTo(position);
-    pPhysics->VActivate(m_pOwner->GetGUID());
-    pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
-
-    m_State = KegState_Idle;
-    m_CarrierId = 0;
-    ShowFrame(1);
+    // (the objects' gravity, 2000 px/s2)
+    LetFly(position, Point(0, 0), (float)(2000.0 / (9.8 * 75.0)));
+    m_State = KegState_Dropped;
+    ShowFrame(14);
 }
 
 bool PowderKegComponent::CarrierCrouches()
@@ -210,7 +211,7 @@ void PowderKegComponent::VUpdate(uint32 msDiff)
         static const int kSpin[] = { 14, 16, 15, 17 };
         ShowFrame(kSpin[(m_FlightTime / 150) % 4]);
     }
-    if (m_State != KegState_Thrown)
+    if (m_State != KegState_Thrown && m_State != KegState_Dropped)
     {
         return;
     }
@@ -219,7 +220,6 @@ void PowderKegComponent::VUpdate(uint32 msDiff)
     m_FlightTime += msDiff;
 
     Point velocity = pPhysics->VGetVelocity(m_pOwner->GetGUID());
-    Point change(velocity.x - m_LastVelocity.x, velocity.y - m_LastVelocity.y);
     m_PrevVelocity = m_LastVelocity;
     m_LastVelocity = velocity;
 
@@ -231,9 +231,9 @@ void PowderKegComponent::VUpdate(uint32 msDiff)
     double throwSpeed = std::max(1.0, (double)m_ThrowVelocity.Length());
     // A ceiling: it was going up and now does not, its sideways speed kept.
     // CLAW.EXE bounces the keg off it (it flies on, downwards) - it blows up
-    // on the floor, a wall or an enemy (MK's recording 07.12).
+    // on the floor (MK's recording 07.12).
     if (m_PrevVelocity.y < -0.05 * throwSpeed && velocity.y > m_PrevVelocity.y + kImpactFactor * throwSpeed * 0.5 &&
-        fabs(velocity.x - m_PrevVelocity.x) < 0.25 * std::max(0.05 * throwSpeed, fabs(m_PrevVelocity.x)) &&
+        fabs(velocity.x - m_PrevVelocity.x) < 0.25 * std::max<double>(0.05 * throwSpeed, fabs(m_PrevVelocity.x)) &&
         m_CeilingBounces < 3)
     {
         ++m_CeilingBounces;
@@ -242,34 +242,14 @@ void PowderKegComponent::VUpdate(uint32 msDiff)
         m_LastVelocity = bounced;
         return;
     }
-    if (change.Length() > kImpactFactor * throwSpeed ||
-        velocity.Length() < 0.05 * throwSpeed ||
-        m_FlightTime > kMaxFlightTimeMs)
+    // CLAW.EXE 0x4717d0: it explodes when it stands on something. A wall only
+    // stops it sideways (it drops down along it), enemies it flies past - the
+    // blast on the floor gets them.
+    const bool landed = m_PrevVelocity.y > 0.6 && velocity.y < 0.3 * m_PrevVelocity.y;
+    const bool resting = fabs(m_PrevVelocity.y) < 0.02 && fabs(velocity.y) < 0.02;
+    if (landed || resting || m_FlightTime > kMaxFlightTimeMs)
     {
         Explode();
-        return;
-    }
-
-    // Enemies do not collide with kegs in the physics world, so check them here.
-    SDL_Rect keg = pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
-    for (const auto& kv : g_pApp->GetGameLogic()->GetActorMap())
-    {
-        const StrongActorPtr& pActor = kv.second;
-        if (!pActor || pActor.get() == m_pOwner.get())
-        {
-            continue;
-        }
-        shared_ptr<EnemyAIComponent> pEnemy = MakeStrongPtr(pActor->GetComponent<EnemyAIComponent>(EnemyAIComponent::g_Name));
-        if (!pEnemy || pEnemy->IsDead())
-        {
-            continue;
-        }
-        SDL_Rect enemy = pPhysics->VGetAABB(pActor->GetGUID(), true);
-        if (SDL_HasIntersection(&keg, &enemy))
-        {
-            Explode();
-            return;
-        }
     }
 }
 

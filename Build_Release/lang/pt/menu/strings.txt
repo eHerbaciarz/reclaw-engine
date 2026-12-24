@@ -49,16 +49,14 @@ You lost! = Você perdeu!
 Try again! = Tente de novo!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
-Shaders = Shaders
-No effects = Sem efeitos
-CRT effect = Efeito CRT
-CRT: scanlines and darker corners, like an old TV. = CRT: linhas e cantos mais escuros, como uma TV antiga.
 Resolution = Resolução
-Default = Predefinida
-Changes at once; the view of the level stays the same. = Muda de imediato; a vista do nível fica igual.
 The game starts at this resolution next time. = O jogo começa com esta resolução da próxima vez.
 Preparing the music = Preparando a música
 only at the first start = só na primeira vez
+
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = O seu jogo não foi salvo porque você trapaceou!
+Your game has been saved = O seu jogo foi salvo
 
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Idioma
@@ -260,6 +258,8 @@ End Game = Encerrar jogo
 Defeat = Derrote
 This level does not say which game level its graphics come from = Esta fase não diz de qual fase do jogo vêm os gráficos
 (no LEVELx paths in the .WWD file). = (nenhum caminho LEVELx no arquivo .WWD).
+This level's file is damaged =
+and cannot be loaded. =
 There is only one version of the game = Há apenas uma versão do jogo
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Outro idioma: coloca o seu CLAW.REZ (e CLAW.FEC com os filmes)
 "into " = "em "
@@ -274,6 +274,12 @@ Loading... = Carregando...
 Battle =
 Duel =
 Race = Corrida
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Idioma do áudio
+Skip = Saltar
+Subtitles = Legendas
+no file = sem ficheiro
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = Trapaças
@@ -300,7 +306,10 @@ SMOOTHING: ON = Suavização: sim
 SMOOTHING: OFF = Suavização: não
 ASPECT: WIDESCREEN = Proporção: widescreen
 ASPECT: CLASSIC = Proporção: clássica
-SHADERS = Shaders
+CRT EFFECT: ON = Efeito CRT: sim
+CRT EFFECT: OFF = Efeito CRT: não
+FILTER: NONE = Filtro: nenhum
+FILTER = Filtro
 FPS COUNTER: ON = Contador FPS: sim
 FPS COUNTER: OFF = Contador FPS: não
 FRONT PLANE: ON = Primeiro plano: sim
@@ -309,6 +318,7 @@ FONT: CLASSIC = Fonte: clássica
 FONT: SHADED = Fonte: sombreada
 FONT: RECLAW = Fonte: ReClaw
 TV PICTURE = IMAGEM DA TV
+RESOLUTION: DEFAULT = Resolução: predefinida
 RESOLUTION = Resolução
 FULLSCREEN: ON = Tela cheia: sim
 FULLSCREEN: OFF = Tela cheia: não
