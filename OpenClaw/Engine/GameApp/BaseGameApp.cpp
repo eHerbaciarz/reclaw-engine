@@ -2455,6 +2455,7 @@ bool BaseGameApp::InitializeResources(GameOptions &gameOptions) {
   } else {
     rezArchive = new ResourceRezArchive(rezArchivePath);
   }
+  rezArchive = new ResourceWithLevelFolder(rezArchive);   // (custom levels' own files)
   std::shared_ptr<ResourceCache> m_pResourceCache{new ResourceCache(
       gameOptions.resourceCacheSize, rezArchive, ORIGINAL_RESOURCE)};
   if (!m_pResourceCache->Init()) {

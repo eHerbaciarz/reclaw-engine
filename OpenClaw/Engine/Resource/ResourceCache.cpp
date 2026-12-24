@@ -543,6 +543,15 @@ void ResourceCache::FreeOneResource()
     _resourceMap.erase(handle->GetName());
 }
 
+void ResourceCache::FilesChanged()
+{
+    ClearKeptFiles();
+    Flush();
+#if defined(RECLAW_LOWMEM)
+    _matchCache.clear();
+#endif
+}
+
 void ResourceCache::Flush()
 {
     while (!_lruList.empty())

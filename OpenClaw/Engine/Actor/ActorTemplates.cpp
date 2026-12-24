@@ -351,6 +351,12 @@ namespace ActorTemplates
 
     void ImageSetToWildcardImagePath(std::string& imageSet)
     {
+        if (imageSet.compare(0, 7, "CUSTOM_") == 0)
+        {
+            imageSet = "/CUSTOM/IMAGES/" + imageSet.substr(7) + "/*.PID";
+            return;
+        }
+
         std::replace(imageSet.begin(), imageSet.end(), '_', '/');
         if (imageSet.find("GAME/") != std::string::npos)
         {
@@ -645,6 +651,11 @@ namespace ActorTemplates
             soundName.replace(soundName.begin(), soundName.begin() + strlen("LEVEL/"), 
                 "/" + levelName + "/SOUNDS/");
             soundName += ".WAV";
+        }
+        else if (soundName.compare(0, 7, "CUSTOM/") == 0)
+        {
+            // (from the folder of a custom level)
+            soundName = "/CUSTOM/SOUNDS/" + soundName.substr(7) + ".WAV";
         }
         else
         {

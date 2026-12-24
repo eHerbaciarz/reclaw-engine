@@ -190,6 +190,8 @@ public:
     std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath);
 
     void Flush();
+    // Files under known names are other ones now: nothing loaded so far stays
+    void FilesChanged();
 #if defined(RECLAW_LOWMEM)
     // One resource out of the cache now (with what was made from it); read
     // again when next asked for

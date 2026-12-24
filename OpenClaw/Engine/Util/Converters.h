@@ -8,6 +8,7 @@
 #include "../GameApp/BaseGameApp.h"
 #include "../Resource/ResourceCache.h"
 #include "ClawLevelUtil.h"
+#include "../Resource/ResourceCache.h"
 
 //
 //
@@ -220,7 +221,9 @@ inline void WwdUseOwnPicture(TiXmlElement* pActorElem, const std::string& ownPic
 inline std::string PictureOfUnprefixedImageSet(const std::string& imageSet, int i, int levelNumber)
 {
     if (i <= 0) { i = 1; }
-    if (imageSet == "ACTION" || imageSet == "FRONT" || imageSet == "BACK")
+    if (imageSet == "ACTION" || imageSet == "FRONT" || imageSet == "BACK" ||
+        (!imageSet.empty() && imageSet.find('/') == std::string::npos && imageSet.compare(0, 7, "CUSTOM_") != 0 &&
+         !g_pApp->GetResourceCache()->GetAllFilesInDirectory(("/LEVEL" + ToStr(levelNumber) + "/TILES/" + imageSet).c_str()).empty()))
     {
         char name[16];
         // (level 1 names one tile "74" and not "074")
@@ -321,6 +324,14 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         std::replace(tmpImageSet.begin(), tmpImageSet.end(), '_', '/');
         imageSetValid = true;
 
+    }
+    else if (tmpImageSet.compare(0, 7, "CUSTOM_") == 0 &&
+             !g_pApp->GetResourceCache()->GetAllFilesInDirectory(("/CUSTOM/IMAGES/" + tmpImageSet.substr(7)).c_str()).empty())
+    {
+        // (from the folder of a custom level)
+        tmpImageSet.erase(0, strlen("CUSTOM_"));
+        tmpImagesRootPath = "/CUSTOM/IMAGES/";
+        imageSetValid = true;
     }
     else
     {

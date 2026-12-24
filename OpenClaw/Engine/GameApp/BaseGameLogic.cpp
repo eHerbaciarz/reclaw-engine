@@ -17,6 +17,7 @@
 #include "../Resource/Loaders/PcxLoader.h"
 #include "../Resource/Loaders/PidLoader.h"
 #include "../Resource/Loaders/WavLoader.h"
+#include "../Resource/ResourceDirectory.h"
 #include "../Events/EventMgr.h"
 #include "../Graphics2D/Image.h"
 #include "../Audio/Audio.h"
@@ -712,6 +713,14 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     g_pApp->GetAudio()->StopAllSounds();
 
     m_pPhysics.reset(CreateClawPhysics());
+
+    // A custom level's own pictures, tiles and sounds (the folder next to its .WWD)
+    if (ResourceWithLevelFolder::Use(m_pCurrentLevel->GetCustomWwdPath(), (int)m_pCurrentLevel->GetLevelNumber()))
+    {
+        PidResourceLoader::ClearKept();
+        WavResourceLoader::ClearKept();
+        g_pApp->GetResourceCache()->FilesChanged();
+    }
 
     {
         // Options > Graphics > filter changed: the pictures made again
