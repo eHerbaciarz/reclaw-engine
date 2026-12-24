@@ -10,8 +10,11 @@
 #include <vector>
 #include <cstring>
 #include "PixelFilters.h"
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#define RECLAW_PALETTED 1   // 8-bit textures with palettes
+#endif
 #include "../../../platform/common/reclaw_bleed.h"
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PALETTED)
 #include "../GameApp/BaseGameApp.h"
 #include "../Logger/Logger.h"
 #endif
@@ -264,14 +267,20 @@ static SDL_Surface* ScaleDown(SDL_Surface* src, float scale)
 }
 #endif
 
-#if defined(RECLAW_PS2)
-// PS2: the game's pictures as 8-bit textures with a palette (CLUT) - half the
+#if defined(RECLAW_PALETTED)
+// PS2, Dreamcast: the game's pictures as 8-bit textures with a palette (CLUT) - half the
 // memory of 16-bit ones and the original's exact colours. libwap gives the
 // pixels as colours: they are matched back to the level's palette (all the
 // level's pictures then share one CLUT); a picture with colours of its own
 // (embedded palette) gets a palette made from them. NULL: not possible here
 // (16-bit then).
+#if defined(RECLAW_DREAMCAST)
+// (platform/deps/patches/SDLdc-textures.patch; the PVR holds four palettes)
+extern "C" int SDL_DC_SetTexturePalette(SDL_Texture* texture, const SDL_Color* colors, int ncolors);
+#define SDL_PS2_SetTexturePalette SDL_DC_SetTexturePalette
+#else
 extern "C" int SDL_PS2_SetTexturePalette(SDL_Texture* texture, const SDL_Color* colors, int ncolors);
+#endif
 
 namespace
 {
@@ -466,7 +475,7 @@ SDL_Texture* Image::GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
     uint32_t width = pid->width;
     uint32_t height = pid->height;
 
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PALETTED)
     if (SDL_Texture* paletted = PalettedTextureFromPid(pid, renderer))
     {
         return paletted;
@@ -857,7 +866,7 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
 
     LOWMEM_TRACE("pcx: texture");
     SDL_Texture* pTexture = NULL;
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PALETTED)
     pTexture = PalettedTextureFromSurface(pSurface, renderer);   // (half the memory)
 #endif
     if (!pTexture) pTexture = SDL_CreateTextureFromSurface(renderer, pSurface);

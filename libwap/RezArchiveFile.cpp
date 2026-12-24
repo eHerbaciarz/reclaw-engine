@@ -13,6 +13,9 @@
 #include "libwap.h"
 #include "WapIO.h"
 #include <iostream>
+#if defined(RECLAW_DREAMCAST)
+#include <malloc.h>
+#endif
 
 using namespace std;
 
@@ -60,6 +63,7 @@ public:
         if (!m_File || n == 0) return 0;
         if (m_Pos + (long long)n > m_Size) n = m_Pos < m_Size ? (size_t)(m_Size - m_Pos) : 0;
         size_t done = 0;
+#if !defined(RECLAW_DREAMCAST)   // (there: only into the blocks, see BlockData)
         if (n >= kBlock)
         {
             // big piece (a picture, a sound): straight from the file
@@ -68,6 +72,7 @@ public:
             m_Pos += done;
             return done;
         }
+#endif
         while (done < n)
         {
             long long index = m_Pos / kBlock;
@@ -92,7 +97,27 @@ private:
 #else
     static const size_t kBlocks = 64;
 #endif
-    struct Block { long long index = -1; size_t len = 0; unsigned long long used = 0; std::vector<char> data; };
+    // Dreamcast: on a 32-byte boundary - KallistiOS then reads the whole block
+    // by DMA in one go; anywhere else it asks the drive for each 2 KB sector
+    // (16 ms each: a quarter of a second for every block of CLAW.REZ).
+    struct BlockData
+    {
+#if defined(RECLAW_DREAMCAST)
+        ~BlockData() { free(p); }
+        bool empty() const { return !p; }
+        void resize(size_t n) { if (!p) p = (char*)memalign(32, n); }
+        char* data() { return p; }
+        const char* data() const { return p; }
+        char* p = NULL;
+#else
+        bool empty() const { return v.empty(); }
+        void resize(size_t n) { v.resize(n); }
+        char* data() { return v.data(); }
+        const char* data() const { return v.data(); }
+        std::vector<char> v;
+#endif
+    };
+    struct Block { long long index = -1; size_t len = 0; unsigned long long used = 0; BlockData data; };
 
     const Block* Get(long long index)
     {
@@ -505,6 +530,13 @@ static std::string GetRezFileFullPath(RezFile* rezFile)
     return fullPath;
 }
 
+void WAP_GetRezFileFullPath(RezFile* rezFile, char* out, uint32_t outSize)
+{
+    if (out == NULL || outSize == 0) return;
+    const std::string path = GetRezFileFullPath(rezFile);
+    snprintf(out, outSize, "%s", path.c_str());
+}
+
 void FillRezFileMapWithDirectoryFiles(RezFileVec*& rezFileVec, RezDirectory* rezDirectory)
 {
     if (rezDirectory->directoryContents == NULL)
@@ -538,6 +570,9 @@ static void CreateRezArchiveFileMap(RezArchive* rezArchive)
     RezDirectory* rootDirectory = rezArchive->rootDirectory;
     
     FillRezFileMapWithDirectoryFiles(rezFileVec, rootDirectory);
+#if defined(RECLAW_LOWMEM)
+    rezFileVec->shrink_to_fit();
+#endif
 }
 
 void DestroyRezArchiveFileMap(RezArchive* rezArchive)
@@ -652,8 +687,12 @@ static void ReadRezDirectory(RezArchive*& rezArchive, RezDirectory* rezDirectory
 
             FileRead(&(newRezFile->offset), fileStream, currentOffset + 4);
             FileRead(&(newRezFile->size), fileStream, currentOffset + 8);
+#if defined(RECLAW_LOWMEM)
+            fileStream->seekg(currentOffset + 20, std::ios::beg);
+#else
             FileRead(&(newRezFile->dateAndTime), fileStream, currentOffset + 12);
             FileRead(&(newRezFile->fileId), fileStream, currentOffset + 16);
+#endif
             // Extension in reverse order
             fileStream->read(newRezFile->extension, 4);
             std::reverse(newRezFile->extension, newRezFile->extension + strlen(newRezFile->extension));
@@ -675,9 +714,11 @@ static void ReadRezDirectory(RezArchive*& rezArchive, RezDirectory* rezDirectory
             // Bare file name
             newRezFile->name = StdStringToCharArray(fileName);
 
+#if !defined(RECLAW_LOWMEM)
             // Full filename with path, name and file extension
             std::string fileFullPath = GetRezFileFullPath(newRezFile);
             newRezFile->fullPathAndName = StdStringToCharArray(fileFullPath);
+#endif
 
             // Random NULL char
             char c = fileStream->get();
@@ -689,7 +730,9 @@ static void ReadRezDirectory(RezArchive*& rezArchive, RezDirectory* rezDirectory
             // Convert everything to lower case to maintain consistency
             ToLower(newRezFile->name);
             ToLower(newRezFile->extension);
+#if !defined(RECLAW_LOWMEM)
             ToLower(newRezFile->fullPathAndName);
+#endif
         }
     }
 
@@ -710,6 +753,30 @@ static void ReadRezDirectory(RezArchive*& rezArchive, RezDirectory* rezDirectory
         rezDirectory->directoryContents->rezDirectories[i] = rezDirectoryIter;
         i++;
     }
+
+#if defined(RECLAW_LOWMEM)
+    // Memory: a folder's files in one block and their names in another
+    // (13000 files with a few allocations each took ~1 MB more)
+    if (!loadedRezFiles.empty())
+    {
+        size_t nameBytes = 0;
+        for (RezFile* f : loadedRezFiles) nameBytes += strlen(f->name) + 1;
+        RezFile* block = new RezFile[loadedRezFiles.size()];
+        char* names = new char[nameBytes];
+        for (size_t n = 0; n < loadedRezFiles.size(); ++n)
+        {
+            RezFile* f = loadedRezFiles[n];
+            const size_t len = strlen(f->name) + 1;
+            memcpy(names, f->name, len);
+            delete[] f->name;
+            block[n] = *f;
+            block[n].name = names;
+            names += len;
+            delete f;
+            loadedRezFiles[n] = &block[n];
+        }
+    }
+#endif
 
     // Allocate memory for loaded rez files
     rezDirectory->directoryContents->rezFilesCount = loadedRezFiles.size();
@@ -797,10 +864,19 @@ static void DestroyRezDirectory(RezDirectory* rezDirectory)
     for (int i = 0; i < rezDirectory->directoryContents->rezFilesCount; i++)
     {
         WAP_FreeFileData(rezDirectory->directoryContents->rezFiles[i]);
+#if !defined(RECLAW_LOWMEM)
         delete[] rezDirectory->directoryContents->rezFiles[i]->fullPathAndName;
         delete[] rezDirectory->directoryContents->rezFiles[i]->name;
         delete rezDirectory->directoryContents->rezFiles[i];
+#endif
     }
+#if defined(RECLAW_LOWMEM)
+    if (rezDirectory->directoryContents->rezFilesCount > 0)
+    {
+        delete[] rezDirectory->directoryContents->rezFiles[0]->name;   // (all the names)
+        delete[] rezDirectory->directoryContents->rezFiles[0];         // (all the files)
+    }
+#endif
     delete[] rezDirectory->directoryContents->rezFiles;
 
     // Delete directory contents metadata

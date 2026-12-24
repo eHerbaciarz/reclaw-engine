@@ -329,12 +329,16 @@ void ClawPhysics::VSyncVisibleScene()
         //assert(pGameActor);
         auto pGameActor = static_cast<Actor*>(pActorBody->GetUserData());
         assert(pGameActor && pGameActor->GetGUID() == actorId);
+#if defined(RECLAW_DREAMCAST)
+        // (waiting far from the screen, its body switched off: it stays where it is)
+        if (pGameActor && pGameActor->m_bPausedFar) continue;
+#endif
 
         if (pGameActor && pActorBody)
         {
             /*shared_ptr<PositionComponent> pPositionComponent = MakeStrongPtr(pGameActor->GetComponent<PositionComponent>(PositionComponent::g_Name));*/
 
-            shared_ptr<PositionComponent> pPositionComponent = pGameActor->GetPositionComponent();
+            const shared_ptr<PositionComponent>& pPositionComponent = pGameActor->GetPositionComponent();
             assert(pPositionComponent);
 
             Point bodyPixelPosition = b2Vec2ToPoint(MetersToPixels(pActorBody->GetPosition()));
@@ -2486,6 +2490,10 @@ void ClawPhysics::RefreshLiteLists()
     for (std::vector<LitePeer>& v : m_LiteBits) v.clear();
     for (auto& lp : m_Lite)
     {
+#if defined(RECLAW_DREAMCAST)
+        // (switched off far from the screen: nothing meets them)
+        if (!lp.first->IsActive()) continue;
+#endif
         const LiteShape& L = lp.second;
         m_LiteCatsAll |= L.category;
         m_LiteMasksAll |= L.mask;

@@ -178,7 +178,7 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem, std::strin
 
     std::string imagePath = pElem->GetText();
 #if defined(RECLAW_LOWMEM)
-    STARTUP_TRACE("menu:       picture " + imagePath);
+    LOWMEM_TRACE("menu:       picture " + imagePath);
 #endif
     // Length has to be atleast 5: A.BCD - one char for name, dot and 3 chars extension
     if (imagePath.length() <= 5)
@@ -1645,7 +1645,7 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
             ParseValueFromXmlElem(&traceName, pMenuItemElem->FirstChildElement("Name"));
             char sp[32];
             snprintf(sp, sizeof(sp), ", sp %p", __builtin_frame_address(0));
-            STARTUP_TRACE("menu:   item " + traceName + ", " + MemStats::Report() + sp);
+            LOWMEM_TRACE("menu:   item " + traceName + ", " + MemStats::Report() + sp);
         }
 #endif
         bool itemOk = false;
@@ -1662,7 +1662,7 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
             LOG_ERROR("Unknown exception while building a menu item");
         }
 #if defined(RECLAW_LOWMEM)
-        STARTUP_TRACE(std::string("menu:   item ") + (itemOk ? "ok" : "FAILED"));
+        LOWMEM_TRACE(std::string("menu:   item ") + (itemOk ? "ok" : "FAILED"));
 #endif
         if (!itemOk)
         {
@@ -2438,7 +2438,7 @@ bool ScreenElementMenuItem::VOnEvent(SDL_Event& evt)
 
 #if defined(RECLAW_LOWMEM)
 // (PS2: building one menu item ends the menu without an error - where)
-#define ITEM_STEP(what) STARTUP_TRACE(std::string("menu:     ") + (what))
+#define ITEM_STEP(what) LOWMEM_TRACE(std::string("menu:     ") + (what))
 #else
 #define ITEM_STEP(what) do { } while (0)
 #endif

@@ -1,6 +1,8 @@
 #ifndef ANIMATION_H_
 #define ANIMATION_H_
 
+#include <memory>
+#include <string>
 #include <vector>
 
 #include "../../SharedDefines.h"
@@ -32,6 +34,25 @@ struct AnimationFrame
     int32 offsetX, offsetY;
 };
 
+// The frames of an animation, never changed once made. Small consoles: shared
+// by all the actors that have it (300 coins with nine frames each - ~0.7 KB an actor).
+class AnimationFrameList
+{
+public:
+    typedef std::vector<AnimationFrame> Frames;
+    // key: what the frames were made from (empty: not shared)
+    void Set(Frames&& frames, const std::string& key);
+    bool UseShared(const std::string& key);
+    const Frames& Get() const { static const Frames s_None; return m_pFrames ? *m_pFrames : s_None; }
+    bool empty() const { return Get().empty(); }
+    size_t size() const { return Get().size(); }
+    const AnimationFrame& operator[](size_t i) const { return (*m_pFrames)[i]; }
+    void clear() { m_pFrames.reset(); }
+
+private:
+    std::shared_ptr<const Frames> m_pFrames;
+};
+
 // AnimationComponent and Animation are tightly coupled together
 class AnimationComponent;
 class Animation
@@ -59,7 +80,7 @@ public:
 
     void SetReverseAnim(bool reverse) { _reversed = reverse; }
 
-    const std::vector<AnimationFrame>& GetAnimFrames() const { return _animationFrames; }
+    const std::vector<AnimationFrame>& GetAnimFrames() const { return _animationFrames.Get(); }
     uint32 GetAnimFramesSize() const { return _animationFrames.size(); }
     bool IsAtLastAnimFrame() const { return _currentAnimationFrame.idx + 1 == _animationFrames.size(); }
     bool IsAtFirstAnimFrame() const { return _currentAnimationFrame.idx == 0; }
@@ -71,7 +92,6 @@ public:
     void SerializeState(StateArchive& ar);
 
 private:
-    void AddAnimationFrame(AnimationFrame& animFrame) { _animationFrames.push_back(animFrame); }
     void SetName(const char* name) { _name = name; }
     void SetOwner(AnimationComponent* owner) { assert(!m_pOwner && owner); m_pOwner = owner; }
 
@@ -91,7 +111,7 @@ private:
 
     AnimationComponent* m_pOwner;
 
-    std::vector<AnimationFrame> _animationFrames;
+    AnimationFrameList _animationFrames;
 };
 
 #endif

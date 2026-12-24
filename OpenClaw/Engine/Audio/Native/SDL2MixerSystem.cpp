@@ -1025,8 +1025,10 @@ int ReclawRenderMusic(const std::string &outDir, const std::string &rezPath, con
     for (uint32_t i = 0; i < count; ++i)
     {
         RezFile *pFile = WAP_GetRezFileFromFileIdx(pRez, i);
-        if (!pFile || !pFile->fullPathAndName) continue;
-        const std::string path = NormalizeRezPath(pFile->fullPathAndName);
+        if (!pFile) continue;
+        char fullPath[512];
+        WAP_GetRezFileFullPath(pFile, fullPath, sizeof(fullPath));
+        const std::string path = NormalizeRezPath(fullPath);
         const bool xmi = path.size() > 4 && path.compare(path.size() - 4, 4, ".XMI") == 0;
         const bool wavMusic = path == "STATES/MENU/SOUNDS/MENUBED.WAV" || path == "STATES/BOOTY/SOUNDS/MAPLOOP.WAV";
         if (!xmi && !wavMusic) continue;
