@@ -33,9 +33,15 @@ struct GameOptions {
   void SetDefaults() {
     windowWidth = 1280;
     windowHeight = 780;
-#if defined(__SWITCH__) || defined(__vita__) || defined(__WIIU__) || defined(__PS4__)
-    renderWidth = 854;  // same 480-line widescreen view as the web build
-    renderHeight = 480;
+#if defined(__vita__)
+    // The game's own picture; at the normal view it shows 480 rows of the
+    // level (InitializeDisplay). More rows than those 480 so that the zoomed
+    // out view (70 %: 686 rows of the level) keeps its details.
+    renderWidth = 960;
+    renderHeight = 544;
+#elif defined(__SWITCH__) || defined(__WIIU__) || defined(__PS4__)
+    renderWidth = 1280;
+    renderHeight = 720;
 #else
     renderWidth = 0;
     renderHeight = 0;
@@ -175,7 +181,7 @@ struct GlobalOptions {
     showPosition = true;
     gameLogicFps = 60;  // Game logic update rate (independent of display FPS)
     originalMovement = true;
-    physicsEngine = "box2d";
+    physicsEngine = "tiles5";
     recordInput = false;
   }
 
@@ -185,8 +191,9 @@ struct GlobalOptions {
   // a jump that rises on a curve and grows while the button is held
   // (PhysicsComponent). false = the old OpenClaw movement.
   bool originalMovement;
-  // <PhysicsEngine>: "box2d" (default) or "tiles" - the level's tiles out of
-  // Box2D, bodies moved against them by ClawPhysics (TileWorld.h)
+  // <PhysicsEngine>: "tiles5" (default) - the tile physics, no Box2D solver:
+  // bodies moved against the level's tiles by ClawPhysics (TileWorld.h);
+  // "box2d-old" - the physics before it, for comparing
   std::string physicsEngine;
   // <RecordInput>: write the keys / pad buttons pressed in levels to
   // save/rec_*.txt (and "[rec]" lines in the log) - a replay for the tester
@@ -322,7 +329,7 @@ public:
   // filter's Refilter tells levels apart by this pointer)
   void SetCurrentPalette(WapPal *palette)
   {
-#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(RECLAW_LOWMEM)
     m_pPalette = palette;
     return;
 #endif
@@ -359,6 +366,7 @@ public:
   // The pointer in the game's coordinates (the render target's when the game
   // renders at its own size, e.g. 3DS 480x288 shown on 400x240).
   void GetMouseState(int *x, int *y);
+  void WarpMouse(int x, int y);   // PC, in the window (not fullscreen): the pointer to a point of the picture
   void PresentFrame(bool present = true);  // false: only puts the frame on the window (3DS right eye)
   void SetWindowSize(int width, int height, double scale);
 
@@ -417,6 +425,10 @@ public:
   // 3DS (GPU drawing): how much of the level is seen, in percent of the
   // normal zoom (100, 90, 80, 70; port_settings.txt view_zoom=). Saved.
   static int ViewZoom();
+  static std::vector<int> ViewZooms();   // the steps, from the closest view
+  // The zoom one step closer / farther (the same one at the end of the range).
+  // Android: also 120 and 140 %, closer than the original's view.
+  static int NextViewZoom(bool closer);
   void SetViewZoom(int percent);
   // Options: how much of the level is seen (3DS / PS3 GPU drawing, Switch, Vita)
   static bool ViewZoomSupported();
@@ -428,14 +440,18 @@ public:
   static bool FrontPlane();
   // Options > Graphics > Resolution (PC): the size the game draws at (the window;
   // fullscreen fits it into the screen). port_settings.txt resolution=WxH, empty =
-  // the size from config.xml. RunResolutionMenu: the list - applied at once (the view
+  // the size from config.xml. NextResolution: the next one - applied at once (the view
   // of the level stays: the scale grows with the height) and saved for the next start.
   static std::string Resolution();
-  void RunResolutionMenu();
+  void RunShaderMenu();
+  static bool ResolutionSupported();       // PC only
+  static std::string ListedResolution();   // the saved one if the aspect's list has it, else ""
+  void NextResolution();
   // The game draws at w x h from now on (window or fullscreen picture), the view of the
   // level kept; false when it could not (e.g. no render target). Console: resolution WxH
   bool ApplyResolutionNow(int w, int h);
   static void SetFrontPlane(bool on);
+  static bool AspectSupported();   // (not on the 4:3 consoles)
   static bool AspectClassic();
   static void SetAspectClassic(bool classic);
   // Options > Graphics: pixel filter of the level's pictures (experimental;

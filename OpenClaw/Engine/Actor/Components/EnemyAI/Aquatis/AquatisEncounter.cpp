@@ -227,7 +227,12 @@ void AquatisAIStateComponent::SetAct(Act act)
             // 0x405220: idle1 or idle2, a taunt, a second before he may punch
             FaceClaw();
             m_pAnimationComponent->SetAnimation(Util::GetRandomNumber(0, 100) < 50 ? "idle1" : "idle2");
-            Util::PlaySimpleSound(AQ_SOUND_TAUNT[Util::GetRandomNumber(0, 2)]);
+            // (0x4900c0: no new word over the last one)
+            if (m_TauntMs >= 4000)
+            {
+                m_TauntMs = 0;
+                Util::PlaySimpleSound(AQ_SOUND_TAUNT[Util::GetRandomNumber(0, 2)]);
+            }
             break;
         case Act_HighPunch:
             FaceClaw();
@@ -347,7 +352,14 @@ void AquatisAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
     {
         return;
     }
-    if (m_Act == Act_Idle || m_Act == Act_Scared)
+    if (m_Act == Act_Idle)
+    {
+        // 0x405310: idle1 / idle2 over - LS_IDLE anew, with its second of waiting
+        // (idle2 is shorter than that: he never strikes out of it)
+        SetAct(Act_Idle);
+        return;
+    }
+    if (m_Act == Act_Scared)
     {
         return; // timed in VUpdate
     }
@@ -366,6 +378,7 @@ void AquatisAIStateComponent::VUpdate(uint32 msDiff)
     }
 
     m_ActTime += msDiff;
+    m_TauntMs = std::min(m_TauntMs + (int)msDiff, 100000);
     if (m_bFrenzy && m_Act != Act_StalactiteHit)
     {
         m_FrenzyLeft -= msDiff;
@@ -383,15 +396,12 @@ void AquatisAIStateComponent::VUpdate(uint32 msDiff)
 
     if (m_Act == Act_Idle && m_ActTime >= 1000)
     {
-        // 0x405310: Claw on his level - a punch, high or low
+        // 0x405310: Claw in his zones 2-4 (200 px to either side, 40 up / down) - a punch, high or low
         Actor* pClaw = AqClaw();
-        if (pClaw && fabs(pClaw->GetPositionComponent()->GetY() - GetPosition().y) <= 500)
+        if (pClaw && fabs(pClaw->GetPositionComponent()->GetX() - GetPosition().x) < 200 &&
+            fabs(pClaw->GetPositionComponent()->GetY() - GetPosition().y) < 40)
         {
             Punch(Util::GetRandomNumber(0, 1) == 0);
-        }
-        else
-        {
-            SetAct(Act_Idle);
         }
     }
     else if (m_Act == Act_Scared && m_ActTime >= 4000 && m_QuakeLeft <= 0)
@@ -921,6 +931,7 @@ bool FallingStalactiteComponent::VInit(TiXmlElement* pData)
         pArea->Attribute("bottom", &m_Bottom);
     }
     ParseValueFromXmlElem(&m_Damage, pData->FirstChildElement("Damage"));
+    ParseValueFromXmlElem(&m_bOwnPicture, pData->FirstChildElement("OwnPicture"));
     return true;
 }
 
@@ -929,12 +940,19 @@ void FallingStalactiteComponent::VPostInit()
     m_pAnimationComponent = m_pOwner->GetRawComponent<AnimationComponent>(true);
     m_pRenderComponent = m_pOwner->GetRawComponent<ActorRenderComponent>(true);
     m_pAnimationComponent->AddObserver(this);
-    m_pAnimationComponent->SetAnimation("home");
+    if (!m_bOwnPicture) m_pAnimationComponent->SetAnimation("home");
+    m_bShown = m_pRenderComponent->IsVisible();     // (custom levels have hidden ones)
     m_Home = m_pOwner->GetPositionComponent()->GetPosition();
 }
 
 void FallingStalactiteComponent::Crumble()
 {
+    if (m_bOwnPicture)   // (other levels: no such animation nor sound there)
+    {
+        m_State = State_Gone;
+        m_pRenderComponent->SetVisible(false);
+        return;
+    }
     // ES_DEAD: crumble with STALACTITEHIT2
     m_State = State_Crumbling;
     m_pAnimationComponent->SetAnimation("crumble");
@@ -956,7 +974,7 @@ void FallingStalactiteComponent::VUpdate(uint32 msDiff)
         {
             m_State = State_Falling;
             m_Speed = 0;
-            Util::PlaySimpleSound(AQ_SOUND_ICICLE_SNAP);
+            if (!m_bOwnPicture) Util::PlaySimpleSound(AQ_SOUND_ICICLE_SNAP);
         }
         return;
     }
@@ -1014,7 +1032,7 @@ void FallingStalactiteComponent::ClawRespawnedDelegate(IEventDataPtr pEvent)
     }
     m_State = State_Hanging;
     m_Speed = 0;
-    m_pRenderComponent->SetVisible(true);
-    m_pAnimationComponent->SetAnimation("home");
+    m_pRenderComponent->SetVisible(m_bShown);
+    if (!m_bOwnPicture) m_pAnimationComponent->SetAnimation("home");
     AqMoveActor(m_pOwner.get(), m_Home);
 }

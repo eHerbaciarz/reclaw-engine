@@ -64,7 +64,14 @@ void TogglePegAIComponent::VPostInit()
     }
 
     std::shared_ptr<Animation> pCurrentAnimation = m_pAnimationComponent->GetCurrentAnimation();
-    assert(pCurrentAnimation != NULL);
+    if (!pCurrentAnimation)
+    {
+        // Custom levels: a peg with a single picture. It never moves, but it holds Claw
+        // and lets him fall through in turn all the same
+        m_bOnePicture = !m_Properties.isAlwaysOn && m_Properties.timeOn + m_Properties.timeOff > 0;
+        m_OnePictureClock = -(int)m_Properties.delay;
+        return;
+    }
 
     int totalFrames = pCurrentAnimation->GetAnimFramesSize();
     // Assume that toggle pegs have cyclic anim
@@ -87,7 +94,14 @@ TiXmlElement* TogglePegAIComponent::VGenerateXml()
 
 void TogglePegAIComponent::VUpdate(uint32 msDiff)
 {
-    
+    if (!m_bOnePicture) return;
+    m_OnePictureClock += (int)msDiff;
+    const int cycle = (int)(m_Properties.timeOn + m_Properties.timeOff);
+    const bool isSolid = m_OnePictureClock < 0 || m_OnePictureClock % cycle < (int)m_Properties.timeOn;
+    if (isSolid == m_bOnePictureSolid) return;
+    m_bOnePictureSolid = isSolid;
+    if (isSolid) m_pPhysics->VActivate(m_pOwner->GetGUID());
+    else m_pPhysics->VDeactivate(m_pOwner->GetGUID());
 }
 
 //struct DelayEventInfo

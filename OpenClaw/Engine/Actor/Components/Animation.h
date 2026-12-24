@@ -18,6 +18,7 @@ struct AnimationFrame
         duration = 0;
         eventName = "";
         hasEvent = false;
+        offsetX = offsetY = 0;
     }
 
     uint32 imageId;
@@ -26,6 +27,9 @@ struct AnimationFrame
     uint32 duration;
     std::string eventName;
     bool hasEvent;
+    // From the .ANI (position mode 1): this frame's picture is drawn so far from
+    // the object's position (CLAW.EXE 0x4c8745, 0x4d3dfb; x the other way when mirrored)
+    int32 offsetX, offsetY;
 };
 
 // AnimationComponent and Animation are tightly coupled together

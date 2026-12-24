@@ -11,10 +11,11 @@
 		</SpecialAnimation>
 	</AnimationComponent>
 	<ProjectileAIComponent>
-		<Damage>20</Damage>
+		<!-- CLAW.EXE 0x415ab0, 0x414e10: 10, 500 px/s -->
+		<Damage>10</Damage>
 		<ProjectileType>DamageType_Bullet</ProjectileType>
 		<!-- CAN BE MODIFIED IN CODE -->
-		<ProjectileSpeed x="9.00000" y="0.000000" /> 
+		<ProjectileSpeed x="6.66667" y="0.000000" /> 
 	</ProjectileAIComponent>
 	<PhysicsComponent>
         <CollisionFlag>262144</CollisionFlag>

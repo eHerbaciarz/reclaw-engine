@@ -70,6 +70,16 @@
                 </AgroSensorFixture>
             </AttackAction>
         </Attacks>
+        <!-- CLAW.EXE 0x44c850: hides in its shell between snaps, sometimes for 1-3 s -->
+        <AttackPause>
+            <Animation>crouch4</Animation>
+            <Chance>60</Chance>
+            <MinMs>300</MinMs>
+            <MaxMs>600</MaxMs>
+            <LongChance>25</LongChance>
+            <LongMinMs>1000</LongMinMs>
+            <LongMaxMs>3000</LongMaxMs>
+        </AttackPause>
     </MeleeAttackAIStateComponent>
     <ParryEnemyAIStateComponent>
         <StatePriority>0</StatePriority>

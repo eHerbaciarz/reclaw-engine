@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "../../Util/MemStats.h"
 #include "../../PortFeatures.h"
 #include <cstring>
@@ -251,6 +252,14 @@ static std::map<std::string, shared_ptr<Mix_Chunk>>& KeptSounds()
 shared_ptr<Mix_Chunk> WavResourceLoader::LoadAndReturnSound(const char* resourceString)
 {
 #ifndef __EMSCRIPTEN__
+    // Test runs (scripts/routes.py): as with a CLAW.REZ that has no sounds. The
+    // speeches' lengths time the boss fights, so routes would differ between archives.
+    static const bool s_NoSounds = getenv("RECLAW_NO_SOUNDS") != NULL;
+    if (s_NoSounds)
+    {
+        LOG_WARNING("Sound not found, skipping: " + std::string(resourceString));
+        return NULL;
+    }
     // Releases that keep the sounds in a "Sounds" folder next to CLAW.REZ.
     // Decoded chunks are kept for the rest of the session: SDL_mixer may still
     // be playing one, so they must never be freed while channels reference them.

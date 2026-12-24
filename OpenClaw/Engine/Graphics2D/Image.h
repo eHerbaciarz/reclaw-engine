@@ -25,6 +25,8 @@ public:
     // Switch, Vita: the game's pictures (sprites, tiles) sampled smoothly or
     // as sharp pixels; applies to the loaded ones at once.
     static void SetSmooth(bool on);
+    // The renderer is gone and its textures with it: pictures freed later leave them alone
+    static void OnRendererDestroyed();
     // filterable: a picture of the level (sprites, tiles, HUD), made bigger by
     // the pixel filter of Options > Graphics when one is on
     static Image* CreateImage(WapPid* pid, SDL_Renderer* renderer, bool filterable = false,

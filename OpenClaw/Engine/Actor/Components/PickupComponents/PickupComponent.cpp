@@ -94,7 +94,7 @@ void PickupComponent::VOnActorEnteredTrigger(Actor* pActorWhoEntered, FixtureTyp
         // TODO: Is this necessary ?
         shared_ptr<TriggerComponent> pTriggerComponent =
             MakeStrongPtr(m_pOwner->GetComponent<TriggerComponent>(TriggerComponent::g_Name));
-        if (pTriggerComponent)
+        if (pTriggerComponent && !VStaysAfterUse())
         {
             //pTriggerComponent->Deactivate();
             pTriggerComponent->Destroy();
@@ -320,7 +320,8 @@ bool HealthPickupComponent::VOnApply(Actor* pActorWhoPickedThis)
 TeleportPickupComponent::TeleportPickupComponent()
     :
     m_Destination(Point(0, 0)),
-    m_bIsBossWarp(false)
+    m_bIsBossWarp(false),
+    m_bIsReusable(false)
 { }
 
 bool TeleportPickupComponent::VDelegateInit(TiXmlElement* data)
@@ -339,12 +340,7 @@ bool TeleportPickupComponent::VDelegateInit(TiXmlElement* data)
     }
 
     ParseValueFromXmlElem(&m_bIsBossWarp, data->FirstChildElement("IsBossWarp"));
-
-    if (m_Destination.x <= 0 || m_Destination.y <= 0)
-    {
-        LOG_ERROR("Teleport destination has invalid coordinates");
-        return false;
-    }
+    ParseValueFromXmlElem(&m_bIsReusable, data->FirstChildElement("IsReusable"));
 
     return true;
 }
@@ -356,6 +352,16 @@ void TeleportPickupComponent::VCreateInheritedXmlElements(TiXmlElement* pBaseEle
 
 bool TeleportPickupComponent::VOnApply(Actor* pActorWhoPickedThis)
 {
+    if (m_Destination.x <= 0 || m_Destination.y <= 0)
+    {
+        // CLAW.EXE 0x4205c8: a warp that leads nowhere is seen, and only goes away at the touch
+        if (!m_bIsReusable)
+        {
+            IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Destroy_Actor(m_pOwner->GetGUID())));
+        }
+        return false;
+    }
+
     shared_ptr<EventData_Teleport_Actor> pTeleportEvent(new EventData_Teleport_Actor(pActorWhoPickedThis->GetGUID(), m_Destination, true));
     IEventMgr::Get()->VQueueEvent(pTeleportEvent);
 
@@ -374,8 +380,12 @@ bool TeleportPickupComponent::VOnApply(Actor* pActorWhoPickedThis)
         IEventMgr::Get()->VTriggerEvent(pEvent);
     }
 
-    shared_ptr<EventData_Destroy_Actor> pEvent(new EventData_Destroy_Actor(m_pOwner->GetGUID()));
-    IEventMgr::Get()->VQueueEvent(pEvent);
+    // CLAW.EXE 0x4205f9: with "smarts" the warp stays for the next time
+    if (!m_bIsReusable)
+    {
+        shared_ptr<EventData_Destroy_Actor> pEvent(new EventData_Destroy_Actor(m_pOwner->GetGUID()));
+        IEventMgr::Get()->VQueueEvent(pEvent);
+    }
 
     /*SoundInfo soundInfo(SOUND_GAME_ENTER_WARP);
     IEventMgr::Get()->VTriggerEvent(IEventDataPtr(
@@ -541,7 +551,9 @@ void EndLevelPickupComponent::VUpdate(uint32 msDiff)
     {
         m_FlightState = 2;
         // only gems that appear during play on a boss level (the boss's)
-        if (s_BossGemTarget.x == 0 && s_BossGemTarget.y == 0)
+        // (a map piece or flag the level itself has stays where it is: custom levels with a boss)
+        if ((s_BossGemTarget.x == 0 && s_BossGemTarget.y == 0) ||
+            m_pOwner->GetName() == "GAME_MAPPIECE" || m_pOwner->GetName() == "GAME_CHECKEDFLAG")
         {
             return;
         }

@@ -28,10 +28,17 @@ namespace Subtitles
     // Text shown for `ms` milliseconds regardless of the option.
     void ShowText(const std::string& text, uint32_t ms);
 
+    // The original's line at the top of the level ("Your game has been saved",
+    // CLAW.EXE 0x42c780): plain white letters for 5 s of the game's time - it
+    // waits while the game is paused. A new message replaces the old one.
+    void ShowGameMessage(const std::string& text);
+
     // Starts the SRT track `name` (only when subtitles are on and the track
     // exists). Returns true when a track was started.
     bool StartTrack(const std::string& name);
     void StopTrack();
+    // The running track is at `ms` now (a paused movie, a movie started midway).
+    void SeekTrack(uint32_t ms);
 
     // Called for every sound effect / voice that starts playing.
     void OnSoundPlayed(const std::string& soundPath);

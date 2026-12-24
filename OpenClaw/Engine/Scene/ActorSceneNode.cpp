@@ -52,8 +52,11 @@ void SDL2ActorSceneNode::VRender(Scene* pScene)
     // For more info go to VGetPositionRect()'s definition.
     // const SDL_Rect actorWorldRect = arc->VGetPositionRect();
     const SDL_Rect cameraRect = pCamera->GetCameraRect();
-    int32 offsetX = arc->IsMirrored() ? -actorImage->GetOffsetX() : actorImage->GetOffsetX();
-    int32 offsetY = arc->IsInverted() ? -actorImage->GetOffsetY() : actorImage->GetOffsetY();
+    // (the picture's own offset and the one its animation frame has)
+    int32 offsetX = actorImage->GetOffsetX() + arc->GetFrameOffsetX();
+    int32 offsetY = actorImage->GetOffsetY() + arc->GetFrameOffsetY();
+    if (arc->IsMirrored()) offsetX = -offsetX;
+    if (arc->IsInverted()) offsetY = -offsetY;
     // Interpolate between the previous and current logic-tick position so motion is
     // smooth when the display refreshes faster than the fixed logic rate.
     const Point renderPos = m_Properties.GetInterpolatedPosition(g_pApp->GetInterpolationAlpha(), g_pApp->GetLogicTick());

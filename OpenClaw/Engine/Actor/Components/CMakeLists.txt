@@ -6,6 +6,8 @@ target_sources(openclaw
     ${CMAKE_CURRENT_SOURCE_DIR}/Animation.h
     ${CMAKE_CURRENT_SOURCE_DIR}/AreaDamageComponent.h
     ${CMAKE_CURRENT_SOURCE_DIR}/CheckpointComponent.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/BouncingGoodieComponent.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/StackedCrateComponent.h
     ${CMAKE_CURRENT_SOURCE_DIR}/CollisionComponent.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ControllableComponent.h
     ${CMAKE_CURRENT_SOURCE_DIR}/DestroyableComponent.h
@@ -25,6 +27,8 @@ target_sources(openclaw
     ${CMAKE_CURRENT_SOURCE_DIR}/Animation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/AreaDamageComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/CheckpointComponent.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BouncingGoodieComponent.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/StackedCrateComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/CollisionComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ControllableComponent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/DestroyableComponent.cpp

@@ -24,6 +24,7 @@ public:
     virtual void VOnActorEnteredTrigger(Actor* pActorWhoEntered, FixtureType triggerType) override;
 
     PickupType GetPickupType() { return m_PickupType; }
+    virtual bool VStaysAfterUse() const { return false; }
 
 protected:
     virtual bool VDelegateInit(TiXmlElement* data) { return true; }
@@ -119,6 +120,8 @@ class TeleportPickupComponent : public PickupComponent
 {
 public:
     TeleportPickupComponent();
+    const Point& GetDestination() const { return m_Destination; }   // (tester)
+    virtual bool VStaysAfterUse() const override { return m_bIsReusable; }
 
     static const char* g_Name;
     virtual const char* VGetName() const { return g_Name; }
@@ -132,6 +135,7 @@ protected:
 private:
 
     bool m_bIsBossWarp;
+    bool m_bIsReusable;     // stays after a use (WWD "smarts" not 0)
     Point m_Destination;
 };
 

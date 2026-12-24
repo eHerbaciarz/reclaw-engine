@@ -239,7 +239,13 @@ function pollGamepads() {
                     skipVideoIfPlaying();
                 }
 
-                if (inMenu) {
+                if (b === 11 && cppReady) {
+                    // Right stick press = left mouse button, in menus too
+                    try {
+                        if (pressed) Module._OnJSGamepadButtonDown(i, b, 1);
+                        else Module._OnJSGamepadButtonUp(i, b);
+                    } catch (e) { log('C++ call error: ' + e); }
+                } else if (inMenu) {
                     // Menu mode: simulate keyboard on press only
                     if (pressed && MENU_BUTTON_TO_KEY[b]) {
                         simulateKeyPress(MENU_BUTTON_TO_KEY[b]);
@@ -277,7 +283,7 @@ function pollGamepads() {
                 }
             }
 
-            if (inMenu) {
+            if (inMenu && a < 2) {
                 // Menu: single key press when crossing threshold
                 const threshold = 0.5;
                 const wasOver = Math.abs(prevValue) >= threshold;
@@ -289,8 +295,9 @@ function pollGamepads() {
                     triggerHaptic(i, 'light');
                 }
             } else if (cppReady) {
-                // In-game: send continuous axis values to C++
-                if (Math.abs(value - prevValue) > 0.01) {
+                // In-game: send continuous axis values to C++ (the right stick
+                // in menus too: it moves the mouse cursor)
+                if (Math.abs(value - prevValue) > 0.01 || (value === 0 && prevValue !== 0)) {
                     try { Module._OnJSGamepadAxis(i, a, value); } catch (e) { /* ignore */ }
                 }
             }

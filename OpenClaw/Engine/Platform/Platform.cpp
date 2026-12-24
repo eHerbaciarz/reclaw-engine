@@ -37,6 +37,8 @@ extern "C" { u32 __ctru_linear_heap_size = 56 * 1024 * 1024; }
 extern "C" { extern u32 __ctru_heap, __ctru_heap_size; }
 #elif defined(__WIIU__)
 #include <coreinit/debug.h>
+#elif defined(RECLAW_PSP)
+#include <psppower.h>
 #elif defined(__PS3__) || defined(__PSL1GHT__)
 #include <sys/file.h>
 // No SYS_PROCESS_PARAM: with it the program froze before main() on real
@@ -95,7 +97,7 @@ static bool Ps3CopyFile(const std::string& from, const std::string& to)
 
 #if !defined(_WIN32)
 #include <unistd.h>
-#if !defined(__vita__) && !defined(__3DS__) && !defined(__WIIU__) && !defined(__SWITCH__) && !defined(__PSL1GHT__) && !defined(__PS4__) && !defined(__ANDROID__) && !defined(__EMSCRIPTEN__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(__vita__) && !defined(__3DS__) && !defined(__WIIU__) && !defined(__SWITCH__) && !defined(__PSL1GHT__) && !defined(__PS4__) && !defined(__ANDROID__) && !defined(__EMSCRIPTEN__) && !defined(RECLAW_LOWMEM)
 #include <pwd.h>
 #endif
 #endif
@@ -119,6 +121,9 @@ extern "C" {
 
 namespace
 {
+#if defined(__APPLE__)
+    std::string g_MacAdjacent;
+#endif
     std::string g_RootDir;     // reclaw/
     std::string g_DataDir;     // reclaw/save/ (the player's own files)
     std::string g_BundleDir;
@@ -316,6 +321,12 @@ namespace Platform
         return "windows";
 #elif defined(__APPLE__)
         return "macos";
+#elif defined(RECLAW_PSP)
+        return "psp";
+#elif defined(RECLAW_WII)
+        return "wii";
+#elif defined(OPENCLAW_PSCLASSIC)
+        return "psclassic";
 #elif defined(RECLAW_PS2)
         return "ps2";
 #elif defined(RECLAW_DREAMCAST)
@@ -327,7 +338,7 @@ namespace Platform
 
     bool IsConsole()
     {
-#if defined(__SWITCH__) || defined(__vita__) || defined(__3DS__) || defined(__WIIU__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__3DS__) || defined(__WIIU__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_LOWMEM)
         return true;
 #elif defined(OPENCLAW_PORTMASTER) || defined(OPENCLAW_STEAMDECK)
         // Linux handhelds and the Steam Deck: full screen, a gamepad, no
@@ -352,6 +363,12 @@ namespace Platform
         // The rear touch pad is touched by accident while holding the Vita:
         // SDL ignores it (read before SDL_Init).
         SDL_setenv("VITA_DISABLE_TOUCH_BACK", "1", 1);
+#elif defined(RECLAW_PSP)
+        // Programs start at 222 MHz; the game needs the full 333 MHz.
+        scePowerSetClockFrequency(333, 333, 166);
+        // SDL_GetTicks counts from SDL's start; asked before it, it gave the time
+        // since the year 1 and then jumped back.
+        SDL_InitSubSystem(SDL_INIT_TIMER);
 #elif defined(__SWITCH__)
         // The touch screen works the menus as a mouse; BaseGameApp turns the
         // touches into mouse events itself (SDL's own ones were unreliable).
@@ -378,7 +395,7 @@ namespace Platform
         // top screen's coordinates).
         SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 #endif
-#if defined(__3DS__) || defined(__vita__) || defined(__PSL1GHT__) || defined(__SWITCH__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(__3DS__) || defined(__vita__) || defined(__PSL1GHT__) || defined(__SWITCH__) || defined(RECLAW_LOWMEM)
         // An uncaught exception (e.g. out of memory) ends the program without
         // a word, and on the 3DS the sound thread then crashes on the freed
         // memory. Write what happened to the log and stop the sound first.
@@ -457,6 +474,18 @@ namespace Platform
 #elif defined(__WIIU__)
         g_RootDir = "fs:/vol/external01/wiiu/apps/reclaw/";
         g_BundleDir = "fs:/vol/content/";   // the .wuhb's content folder
+#elif defined(RECLAW_WII)
+        // Homebrew Channel: everything in the folder of boot.dol (argv[0], e.g.
+        // sd:/apps/reclaw/boot.dol or usb:/apps/reclaw/boot.dol)
+        g_RootDir = "sd:/apps/reclaw/";
+        if (argc > 0 && argv && argv[0])
+        {
+            const std::string p = argv[0];
+            const size_t slash = p.rfind('/');
+            if (p.find(':') != std::string::npos && slash != std::string::npos) g_RootDir = p.substr(0, slash + 1);
+        }
+        g_BinaryDir = g_RootDir;
+        g_BundleDir = g_RootDir;
 #elif defined(RECLAW_DREAMCAST)
         // Dreamcast: everything on the disc (/cd/: data/pl/CLAW.REZ etc.);
         // saves and the log in the RAM disk (lost when switched off).
@@ -476,13 +505,16 @@ namespace Platform
             // USB and from file managers).
             const char* external = SDL_AndroidGetExternalStoragePath();
             const char* internal = SDL_AndroidGetInternalStoragePath();
-            g_RootDir = WithSlash(external ? external : (internal ? internal : "/sdcard/reclaw"));
+            const char* selected = getenv("RECLAW_ANDROID_FOLDER");
+            g_RootDir = WithSlash(selected && *selected ? selected :
+                (external ? external : (internal ? internal : "/sdcard/reclaw")));
             g_BundleDir = WithSlash(internal ? internal : g_RootDir.c_str()) + "bundle/";
             MakeDirs(g_BundleDir);
             ExtractAndroidBundle(g_BundleDir);
         }
-#elif defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(RECLAW_PS2)
-        // (PS2: everything in the folder of reclaw.elf, e.g. mass:/reclaw/)
+#elif defined(_WIN32) || defined(__EMSCRIPTEN__) || defined(RECLAW_PS2) || defined(RECLAW_PSP)
+        // (PS2: everything in the folder of reclaw.elf, e.g. mass:/reclaw/;
+        // PSP: next to EBOOT.PBP, e.g. ms0:/PSP/GAME/RECLAW/)
         g_RootDir = g_BinaryDir;
         g_BundleDir = g_BinaryDir;
 #elif defined(__APPLE__)
@@ -529,6 +561,22 @@ namespace Platform
         }
 #endif
         g_DataDir = g_RootDir + "save/";
+#if defined(__APPLE__)
+        // SDL points at .app/Contents/Resources. Never write into the signed app.
+        g_MacAdjacent.clear();
+        const std::string suffix = ".app/Contents/Resources/";
+        const size_t app = g_BinaryDir.rfind(suffix);
+        if (app != std::string::npos && app + suffix.size() == g_BinaryDir.size())
+        {
+            const size_t slash = g_BinaryDir.rfind('/', app);
+            if (slash != std::string::npos)
+            {
+                g_MacAdjacent = g_BinaryDir.substr(0, slash + 1);
+                const std::string saves = g_MacAdjacent + "save/";
+                if (access(saves.c_str(), W_OK | X_OK) == 0) g_DataDir = saves;
+            }
+        }
+#endif
 #if defined(RECLAW_DREAMCAST)
         g_DataDir = "/ram/save/";
 #endif
@@ -562,14 +610,29 @@ namespace Platform
             };
             BOOT_MARK("6 creating the folders");
             for (const char* d : kDirs) MakeDirs(g_RootDir + d);
+#if defined(__ANDROID__) || defined(__vita__) || defined(__PS3__) || defined(__PSL1GHT__) || defined(__PS4__)
+            // Installer-only users may not have copied the optional folder template.
+            const auto note = [](const char* relative, const char* text) {
+                const std::string path = g_RootDir + relative;
+                struct stat st;
+                if (stat(path.c_str(), &st) != 0)
+                    std::ofstream(path.c_str(), std::ios::app) << text << "\n";
+            };
+            note("data/README - COPY REZ HERE.txt", "Copy CLAW.REZ here or use pl/ or en/. Skopiuj tu CLAW.REZ lub wybierz pl/ albo en/.");
+            note("data/pl/README - COPY REZ HERE.txt", "Skopiuj tutaj CLAW.REZ z polskiej wersji gry.");
+            note("data/en/README - COPY REZ HERE.txt", "Copy CLAW.REZ from the English game here.");
+            note("movies/README.txt", "Movies / Filmy: movie_01.mp4, movie_02.mp4, ...");
+            note("save/README.txt", "Automatic game saves and settings. / Tu gra zapisuje postepy i ustawienia.");
+#endif
             BOOT_MARK("7 folders created");
         }
 #endif
 
         // Windows too: a GUI program has no console, so save/reclaw.log is
         // the only place its log can be read.
+        // (macOS: the same for an app started from Finder.)
         bool keepLogFile = IsConsole();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__APPLE__)
         keepLogFile = true;
 #endif
         if (keepLogFile)
@@ -666,8 +729,27 @@ namespace Platform
 
     std::string DataDir() { return g_DataDir; }
     std::string RootDir() { return g_RootDir; }
-    std::string GameDir() { return g_RootDir + "data/"; }
-    std::string MoviesDir() { return g_RootDir + "movies/"; }
+    std::string GameDir()
+    {
+#if defined(__APPLE__)
+        if (!g_MacAdjacent.empty())
+        {
+            const std::string data = g_MacAdjacent + "data/";
+            for (const char* sub : { "", "pl/", "en/" })
+                for (const char* name : { "CLAW.REZ", "claw.rez" })
+                    if (std::ifstream(data + sub + name).good()) return data;
+        }
+#endif
+        return g_RootDir + "data/";
+    }
+    std::string MoviesDir()
+    {
+#if defined(__APPLE__)
+        if (!g_MacAdjacent.empty() && access((g_MacAdjacent + "movies/").c_str(), R_OK | X_OK) == 0)
+            return g_MacAdjacent + "movies/";
+#endif
+        return g_RootDir + "movies/";
+    }
     std::string LangDir(const std::string& code) { return g_RootDir + "lang/" + code + "/"; }
     std::string BundleDir() { return g_BundleDir; }
     std::string BundlePath(const std::string& file) { return g_BundleDir + file; }
@@ -723,9 +805,9 @@ namespace Platform
 
     ButtonLabels Buttons()
     {
-#if defined(__SWITCH__) || defined(__3DS__) || defined(__WIIU__)
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__WIIU__) || defined(RECLAW_WII)
         return ButtonLabels::Nintendo;
-#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__)
+#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_PSP) || defined(RECLAW_PS2) || defined(OPENCLAW_PSCLASSIC)
         return ButtonLabels::PlayStation;
 #else
         return ButtonLabels::Xbox;
@@ -750,8 +832,12 @@ namespace Platform
         return "3ds";
 #elif defined(__WIIU__)
         return "wiiu";
-#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__)
+#elif defined(RECLAW_WII)
+        return "wii";
+#elif defined(__vita__) || defined(__PSL1GHT__) || defined(__PS3__) || defined(__PS4__) || defined(RECLAW_PSP) || defined(RECLAW_PS2) || defined(OPENCLAW_PSCLASSIC)
         return "playstation";
+#elif defined(RECLAW_DREAMCAST)
+        return "dreamcast";
 #elif defined(OPENCLAW_STEAMDECK)
         return "steamdeck";
 #elif defined(OPENCLAW_PORTMASTER)
@@ -832,7 +918,7 @@ namespace Platform
         // Alpha: save states and rewind are experimental (not tested enough);
         // on with experimental=1 in port_settings.txt / the cheats screen.
         // TODO(MK tests): always false on __vita__ / __3DS__ if too slow.
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_LOWMEM)
         // PS2 (MK's test, level 1): with experimental=1 every actor keeps its
         // XML and rewind keeps snapshots - 2-3 MB more, the heap (26 MB)
         // ran out right after loading and the game ended on a black screen.

@@ -72,6 +72,11 @@ bool Animation::Initialize(WapAni* wapAni, const char* animationName, const char
         animFrame.imageId = aniAnimFrames[frameIdx].imageFileId;
         animFrame.imageName = "frame" + Util::ConvertToThreeDigitsString(animFrame.imageId);
         animFrame.duration = aniAnimFrames[frameIdx].duration;
+        if (aniAnimFrames[frameIdx].unk2 == 1)
+        {
+            animFrame.offsetX = (int16_t)aniAnimFrames[frameIdx].unk4;
+            animFrame.offsetY = (int16_t)aniAnimFrames[frameIdx].unk5;
+        }
          
         // if pWapAni->unk0 == 1, then skip all sounds in this animation
         if (aniAnimFrames[frameIdx].eventFilePath != NULL &&

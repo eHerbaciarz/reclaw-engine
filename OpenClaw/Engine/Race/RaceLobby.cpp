@@ -74,6 +74,22 @@ namespace
         return true;
     }
 
+    bool SplitScreenDuelSetup(SDL_Renderer* r, Race::Setup& out)
+    {
+#ifdef __SWITCH__
+        if (!ConnectTwoControllers())
+        {
+            LOG_WARNING("Duel: controller screen did not confirm two players");
+        }
+#endif
+        int level = PickLevel(r, 1);
+        if (level == 0) return false;
+        out.mode = Race::Mode::Duel;
+        out.level = level;
+        out.host = true;
+        return true;
+    }
+
     bool HostNetworkRace(SDL_Renderer* r, Race::Setup& out)
     {
         int level = PickLevel(r, 1);
@@ -254,6 +270,22 @@ namespace
         }
     }
 
+    bool SplitScreenBattleSetup(SDL_Renderer* r, Race::Setup& out)
+    {
+#ifdef __SWITCH__
+        if (!ConnectTwoControllers())
+        {
+            LOG_WARNING("Battle: controller screen did not confirm two players");
+        }
+#endif
+        int level = PickLevel(r, 1);
+        if (level == 0) return false;
+        out.mode = Race::Mode::Battle;
+        out.level = level;
+        out.host = true;
+        return true;
+    }
+
     bool NetworkSetup(SDL_Renderer* r, Race::Setup& out)
     {
         RaceUi::ListScreen s;
@@ -278,20 +310,38 @@ namespace RaceLobby
     bool Run(SDL_Renderer* pRenderer, Race::Setup& out)
     {
         RaceUi::ListScreen s;
-        s.title = Lang::Tr("Wyścig", "Race");
-        s.items = { Lang::Tr("Podzielony ekran (jedna konsola)", "Split screen (one console)") };
+        s.title = Lang::Tr("Tryb wieloosobowy", "Multiplayer");
+        s.items = { Lang::Tr("Pojedynek VS (podzielony ekran)", "VS duel (split screen)"),
+                    Lang::Tr("Bitwa lokalna (podzielony ekran)", "Local battle (split screen)"),
+                    Lang::Tr("Wyścig (podzielony ekran)", "Split-screen race") };
 #ifndef __EMSCRIPTEN__
         s.items.push_back(Lang::Tr("Przez sieć (dwie konsole)", "Network (two consoles)"));
 #endif
         s.items.push_back(Lang::Tr("Powrót", "Back"));
-        s.footer = { Lang::Tr("Kto pierwszy dotrze do końca poziomu, wygrywa.", "First to reach the end of the level wins.") };
+        const std::string controls = Platform::IsConsole()
+            ? Lang::Tr("Gracz 1: strzał na padzie 1. Gracz 2: strzał na padzie 2.",
+                       "Player 1: fire on controller 1. Player 2: fire on controller 2.")
+            : Lang::Tr("Gracz 1: lewy Alt, mysz lub pad 1. Gracz 2: pad 2.",
+                       "Player 1: Left Alt, mouse or controller 1. Player 2: controller 2.");
+        s.footer = {
+            Lang::Tr("Pojedynek: kto pierwszy zdobędzie 3 rundy. Strzelaj przez ruchomą szczelinę.",
+                     "Duel: first to 3 rounds wins. Time shots through the moving gap."),
+            Lang::Tr("Bitwa: walcz na planszy, a odrodzisz się, póki masz życia.",
+                     "Battle: fight on the level and respawn while you have lives."),
+            controls };
 
         for (;;)
         {
             int choice = RaceUi::Run(pRenderer, s);
             int backIndex = (int)s.items.size() - 1;
             if (choice < 0 || choice == backIndex) return false;
-            bool ok = (choice == 0) ? SplitScreenSetup(pRenderer, out) : NetworkSetup(pRenderer, out);
+            bool ok = false;
+            if (choice == 0) ok = SplitScreenDuelSetup(pRenderer, out);
+            else if (choice == 1) ok = SplitScreenBattleSetup(pRenderer, out);
+            else if (choice == 2) ok = SplitScreenSetup(pRenderer, out);
+#ifndef __EMSCRIPTEN__
+            else if (choice == 3) ok = NetworkSetup(pRenderer, out);
+#endif
             if (ok) return true;
         }
     }

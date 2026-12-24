@@ -641,7 +641,8 @@ namespace BossModes
         std::string big, small;
         if (g_Phase == Phase::Won)
         {
-            big = Lang::Tr("Pokonany!", "Defeated!");
+            // Show which boss was defeated in both supported languages.
+            big = BossName(g_Level) + Lang::Tr(" pokonany!", " defeated!");
             small = FormatTime(g_Mode == Mode::Practice ? g_LastPracticeMs : g_RushTimes.back());
             if (!g_GemPicked) small += Lang::Tr(" - zbierz klejnot!", " - grab the gem!");
         }

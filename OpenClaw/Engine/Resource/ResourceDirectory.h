@@ -49,3 +49,36 @@ private:
     std::map<std::string, size_t> m_ByName;                     // name -> index
     std::map<std::string, std::vector<std::string>> m_ByDir;    // "/level1/tiles/action" -> names
 };
+
+// The game's files with the folder of a custom level laid over them.
+//
+// Levels made for CrazyHook bring their own files in a folder named like the
+// level ("Custom/Arcana v1.3/" next to "Custom/Arcana v1.3.wwd"). As there:
+//   TILES/   the level's tile sets, over those of the original level
+//   LEVEL/   its pictures, sounds and animations (LEVEL_...)
+//   IMAGES/, SOUNDS/, ANIS/   new ones, named CUSTOM_... : "/custom/images/..."
+//   PALETTES/MAIN.PAL
+// Its Lua scripts (LOGICS/), music and loading screen are not used.
+class ResourceWithLevelFolder : public IResourceFile
+{
+public:
+    // Takes `pBase` over.
+    explicit ResourceWithLevelFolder(IResourceFile* pBase);
+    virtual ~ResourceWithLevelFolder();
+
+    // The folder of `wwdPath` from now on (none for ""). True when the files
+    // under known names changed, so what was loaded before must go.
+    static bool Use(const std::string& wwdPath, int levelNumber);
+
+    virtual bool VOpen() { return m_pBase->VOpen(); }
+    virtual std::string VGetName() const { return m_pBase->VGetName(); }
+    virtual int32 VGetRawResourceSize(Resource* r);
+    virtual int32 VGetRawResource(Resource* r, char* outBuffer);
+    virtual int32 VGetNumResources() const;
+    virtual std::string VGetResourceName(int32 num) const;
+    virtual bool VIsUsingDevelopmentDIrectories() const { return m_pBase->VIsUsingDevelopmentDIrectories(); }
+    virtual std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath);
+
+private:
+    IResourceFile* m_pBase;
+};

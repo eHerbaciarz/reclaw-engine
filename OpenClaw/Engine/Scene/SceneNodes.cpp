@@ -5,6 +5,7 @@
 #include "../Actor/ActorComponent.h"
 #include "../Actor/Components/RenderComponent.h"
 #include "../GameApp/BaseGameApp.h"
+#include "../Util/Autoplay.h"
 
 //=================================================================================================
 // SceneNodeProperties Implementation
@@ -487,12 +488,18 @@ void CameraNode::SetViewPosition(Scene* pScene)
         Point scale = g_pApp->GetScale();
         Point cameraPos = targetPos - Point((m_Width / 2) / scale.x, (m_Height / 2) / scale.y);
         const uint32 now = SDL_GetTicks();
-        if (now < s_CameraShakeUntil)
+        if (now < s_CameraShakeUntil && !Autoplay::Active())     // (goes by the clock: tests would not repeat)
         {
             if (now >= m_NextShakeTick)
             {
-                m_ShakeOffset.Set(rand() % 13 - 6, rand() % 13 - 6);
-                m_NextShakeTick = now + rand() % 36;
+                // its own numbers: it goes by the clock (SDL_GetTicks), so drawn
+                // from rand() it took a different count of the game's numbers each
+                // run - the fights of the tests did not repeat
+                static uint32 s_Shake = 0x2545F491u;
+                auto next = [] { s_Shake = s_Shake * 1664525u + 1013904223u; return (int)(s_Shake >> 16); };
+                const int sx = next() % 13 - 6, sy = next() % 13 - 6;
+                m_ShakeOffset.Set(sx, sy);
+                m_NextShakeTick = now + next() % 36;
             }
             cameraPos = cameraPos + m_ShakeOffset;
         }

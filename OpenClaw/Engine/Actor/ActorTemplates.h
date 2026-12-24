@@ -182,7 +182,8 @@ namespace ActorTemplates
     TiXmlElement* CreateDamageAuraComponent(const DamageAuraComponentDef &aurDef);
 
     // Exposed Actor Xml data generating functions.
-    TiXmlElement* CreateXmlData_CrateActor(const std::string &imageSet, const Point& position, const std::vector<PickupType>& loot, uint32 health, int32 zCoord);
+    TiXmlElement* CreateXmlData_CrateActor(const std::string &imageSet, const Point& position, const std::vector<PickupType>& loot, uint32 health, int32 zCoord,
+        int stackId = -1, int stackIndex = 0, int stackBottomY = 0);
     TiXmlElement* CreateXmlData_PowderKegActor(const std::string &imageSet, const Point& position, int32 damage, int32 zCoord);
     TiXmlElement* CreateXmlData_CrumblingPeg(const std::string &imageSet, const Point& position, int32 zCoord);
     TiXmlElement* CreateXmlData_GlitterActor(const std::string &glitterType, const Point& position, zIndexes zCoord);
@@ -190,6 +191,9 @@ namespace ActorTemplates
     TiXmlElement* CreateXmlData_EnemyAIActor(const std::string &imageSet, const std::string &animationSet, const Point& position, const std::vector<PickupType>& loot, const std::string &logicName, int32 zCoord, int32 minPatrolX, int32 maxPatrolX);
     
     TiXmlElement* CreateXmlData_PickupActor(PickupType pickupType, const Point& position, bool isStatic, const ParamMap& paramMap = ParamMap());
+    // A pick-up of a level file: what it does comes from its logic, how much from its picture
+    TiXmlElement* CreateXmlData_LevelPickupActor(const std::string& logic, const std::string& imageSet, int levelNumber, const Point& position, const ParamMap& paramMap);
+    bool IsGemLevel(int levelNumber);
 
     TiXmlElement* CreateXmlData_SoundTriggerActor(const std::string& sound, const Point& position, const Point& size, int enterCount, bool activateDialog = false);
     TiXmlElement* CreateXmlData_SoundTriggerActor(const std::string& sound, const std::string& logicName, const Point& position, const SDL_Rect &presetPosition, int enterCount);
@@ -217,6 +221,8 @@ namespace ActorTemplates
 
     std::string GetSoundPathFromClawPath(const std::string& sound);
 
+    // The picture is in CLAW.EXE's table of items (0x4735d0)
+    bool IsKnownPickupImageSet(const std::string& pickupImageSet);
     PickupType StringToEnum_ImageSetToPickupType(const std::string& pickupImageSet);
     std::string EnumToString_PickupTypeToImageSet(PickupType pickupType);
 };

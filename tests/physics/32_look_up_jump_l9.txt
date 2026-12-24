@@ -1,0 +1,30 @@
+# L9: Up held for a second (Claw looks up) and a jump just then. A jump begun 58-60 steps
+# after pressing Up left him hanging at its top (y 7100.9, ground=0) until Up was let go;
+# now every mark must say y 7255.9, ground=1.
+wait 2000
+level 9
+waitplay
+@20 cmd godhits
+@30 cmd invulnerable
+@40 cmd teleport 2950 7250
+@120 down Up
+@177 tap Space 90
+@267 mark jump_after_57
+@272 up Up
+@340 down Up
+@398 tap Space 90
+@488 mark jump_after_58
+@493 up Up
+@560 down Up
+@619 tap Space 90
+@709 mark jump_after_59
+@714 up Up
+@780 down Up
+@840 tap Space 90
+@930 mark jump_after_60
+@935 up Up
+@1000 down Up
+@1061 tap Space 90
+@1151 mark jump_after_61
+@1156 up Up
+@1220 quit

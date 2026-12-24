@@ -48,6 +48,12 @@ namespace
     }
 }
 
+static bool g_RendererGone = false;
+void Image::OnRendererDestroyed()
+{
+    g_RendererGone = true;
+}
+
 void Image::SetSmooth(bool on)
 {
     g_Smooth = on;
@@ -96,6 +102,9 @@ Image::Image(SDL_Texture* pSDLTexture)
 
 Image::~Image()
 {
+#if !defined(RECLAW_GPU)
+    if (g_RendererGone) return;   // (quitting: SDL freed the textures with the renderer)
+#endif
     FilterSources().erase(this);
     RemoveSmoothTexture(m_pMirrored);
     RemoveSmoothTexture(m_pTexture);
@@ -522,10 +531,30 @@ SDL_Texture* Image::GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
     bool opaque = true;
     {
         uint32_t colorsCount = std::min<uint32_t>(pid->colorsCount, width * height);
+#if defined(RECLAW_SMOOTH_WHEN_ZOOMED)
+        // Smooth sampling (view zoomed out) mixes a sprite's edge with the
+        // see-through pixels next to it: they take an opaque neighbour's
+        // colour (no dark outlines) and stay see-through.
+        std::vector<uint32_t> argb, bled;
+        const uint32_t* prepared = nullptr;
+        if (pid->colorsCount == width * height)
+        {
+            argb.resize(colorsCount);
+            for (uint32_t i = 0; i < colorsCount; ++i)
+            {
+                const WAP_ColorRGBA& p = pid->colors[i];
+                argb[i] = ((uint32_t)(p.a >= 128 ? 255 : 0) << 24) | ((uint32_t)p.r << 16) | ((uint32_t)p.g << 8) | p.b;
+            }
+            prepared = ReclawBleedAlpha(argb.data(), (int)width, (int)width, (int)height, bled);
+        }
+#endif
         for (uint32_t i = 0; i < colorsCount; i++)
         {
             WAP_ColorRGBA c = pid->colors[i];
             Uint8 a = c.a >= 128 ? 255 : 0;
+#if defined(RECLAW_SMOOTH_WHEN_ZOOMED)
+            if (prepared) { c.r = (uint8_t)(prepared[i] >> 16); c.g = (uint8_t)(prepared[i] >> 8); c.b = (uint8_t)prepared[i]; }
+#endif
             if (!a) opaque = false;
             Uint16* row = (Uint16*)((Uint8*)surface->pixels + (i / width) * surface->pitch);
             row[i % width] = (Uint16)SDL_MapRGBA(surface->format, c.r, c.g, c.b, a);
@@ -693,7 +722,7 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
         delete pImage;
         return NULL;
     }
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     {
         char t[96];
         snprintf(t, sizeof(t), "pcx: %dx%d, %d bit", pSurface->w, pSurface->h, pSurface->format ? pSurface->format->BitsPerPixel : 0);

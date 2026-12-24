@@ -34,7 +34,9 @@ bool XmlResourceLoader::VLoadResource(char* rawBuffer, uint32 rawSize, std::shar
     }
 
     shared_ptr<XmlResourceExtraData> extraData = shared_ptr<XmlResourceExtraData>(new XmlResourceExtraData());
-    extraData->ParseXml(rawBuffer);
+    // (the resource's bytes have no 0 after them: the parser read on past the buffer)
+    std::string text(rawBuffer, rawSize);
+    extraData->ParseXml(&text[0]);
 
     handle->SetExtraData(extraData);
 

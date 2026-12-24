@@ -1,9 +1,9 @@
 #include "MemStats.h"
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST) || defined(__3DS__) || defined(__vita__) || defined(__SWITCH__) || (defined(__linux__) && !defined(__ANDROID__))
+#if defined(RECLAW_LOWMEM) || defined(__3DS__) || defined(__vita__) || defined(__SWITCH__) || (defined(__linux__) && !defined(__ANDROID__))
 #include <malloc.h>
 #define RECLAW_HAVE_MALLINFO 1
 #endif
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
 #include <unistd.h>
 #include <cstdlib>
 #endif
@@ -37,7 +37,7 @@ namespace MemStats
 #endif
         char heap[128] = "";
         if (heapKb >= 0) snprintf(heap, sizeof(heap), "heap %lld KB, ", heapKb);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         {
             // (the small consoles: how much the heap has taken from the system;
             // ps2sdk's sbrk does not stop at the stack, so no probing here)

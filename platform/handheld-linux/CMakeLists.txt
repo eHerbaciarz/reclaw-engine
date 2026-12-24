@@ -10,13 +10,16 @@
 #   cmake --build build-portmaster -j
 #   platform/handheld-linux/package-portmaster.sh build-portmaster <out dir>
 #
+# PlayStation Classic: ZIG_TARGET=arm-linux-gnueabihf.2.23 (32-bit ARM, glibc
+# 2.23), -DRECLAW_TARGET=psclassic, platform/handheld-linux/package-psclassic.sh.
+#
 # Steam Deck: ZIG_TARGET=x86_64-linux-gnu.2.31, -DRECLAW_TARGET=steamdeck,
 # platform/handheld-linux/package-steamdeck.sh.
 
 cmake_minimum_required(VERSION 3.16)
 project(ReClawHandheldLinux C CXX)
 
-set(RECLAW_TARGET "portmaster" CACHE STRING "portmaster or steamdeck")
+set(RECLAW_TARGET "portmaster" CACHE STRING "portmaster, steamdeck or psclassic")
 
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/OpenClawGame.cmake")
 
@@ -25,6 +28,13 @@ openclaw_link_sdl(openclaw NO_GFX)
 target_link_libraries(openclaw PRIVATE pthread m dl)
 if (RECLAW_TARGET STREQUAL "steamdeck")
     target_compile_definitions(openclaw PRIVATE OPENCLAW_STEAMDECK=1)
+elseif (RECLAW_TARGET STREQUAL "psclassic")
+    # PlayStation Classic: a PortMaster-like handheld build with the console's
+    # own SDL2, which is 2.0.5: what the game uses from newer versions is in
+    # psc_sdl_compat.c
+    target_compile_definitions(openclaw PRIVATE OPENCLAW_PORTMASTER=1 OPENCLAW_PSCLASSIC=1)
+    target_compile_options(openclaw PRIVATE -mcpu=cortex_a35)
+    target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/psc_sdl_compat.c")
 else()
     target_compile_definitions(openclaw PRIVATE OPENCLAW_PORTMASTER=1)
 endif()
