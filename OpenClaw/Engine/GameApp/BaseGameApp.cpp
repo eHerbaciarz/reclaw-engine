@@ -1957,7 +1957,11 @@ void BaseGameApp::SetViewZoom(int percent) {
     // (also into the game's own picture: fullscreen on PC, Android)
     bool setNow = !m_pRenderTarget;
 #if defined(RECLAW_SDL_VIEW_ZOOM)
-    setNow = setNow || SDL_GetRenderTarget(m_pRenderer) == m_pRenderTarget;
+    // Not "== m_pRenderTarget": a picture in a format the GPU does not have
+    // (RGBA8888 in OpenGL ES) is drawn through SDL's own copy of it, and SDL
+    // gives that copy back. The level kept its old scale under a camera of the
+    // new size: black strips at the right and the bottom (Android).
+    setNow = setNow || SDL_GetRenderTarget(m_pRenderer) != NULL;
 #endif
     if (setNow)
       SDL_RenderSetScale(m_pRenderer, (float)m_GameOptions.scale, (float)m_GameOptions.scale);
