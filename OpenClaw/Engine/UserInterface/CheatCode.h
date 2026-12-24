@@ -27,6 +27,14 @@ namespace CheatCode
     // How many presses of the code have been made so far (0: none).
     int Progress();
 
+    // A cheat that helps in the game was used since it was started or loaded
+    // from the menu, or one is on now. The flags that save the game then do not
+    // (CLAW.EXE 0x46f64a, 0x46ea93); a finished level is still saved. The code
+    // itself, the bosses and the experimental modes do not count.
+    bool HasCheated();
+    // Back in the main menu: the next game starts clean.
+    void ForgetCheating();
+
     // The "Cheats" screen: toggles and one-off cheats for the current game.
     void RunCheatsScreen(SDL_Renderer* pRenderer);
     // Cheats page items: is a cheat on ("invincible", "ammo", "jump",

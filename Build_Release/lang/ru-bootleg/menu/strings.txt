@@ -61,6 +61,7 @@ Preparing the music = Подготовка музыки
 only at the first start = только при первом запуске
 
 # OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Игра не сохранена: вы жульничали!
 Your game has been saved = Игра сохранена
 
 # OpenClaw/Engine/GameApp/GameLanguages.cpp

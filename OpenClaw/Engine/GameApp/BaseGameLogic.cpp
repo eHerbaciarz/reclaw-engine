@@ -9,6 +9,7 @@
 #include "../Actor/Components/PowderKegComponent.h"
 #include "../Actor/ActorFactory.h"
 #include "../UserInterface/HumanView.h"
+#include "../UserInterface/CheatCode.h"
 #include "../UserInterface/Lang.h"
 #include "../UserInterface/Subtitles.h"
 #include "../Util/StartupTrace.h"
@@ -1897,6 +1898,9 @@ void BaseGameLogic::VChangeState(GameState newState)
     {
         // Unload level if applicable
         UnloadLevel();
+#ifndef __EMSCRIPTEN__
+        CheatCode::ForgetCheating();
+#endif
 #if defined(__3DS__) || defined(RECLAW_LOWMEM)
         // 3DS (PS2, Dreamcast: memory): the level's pictures (textures in the GPU's memory) and files
         // leave the caches before the menu's are made (going back to the menu
@@ -2408,6 +2412,16 @@ void BaseGameLogic::CheckpointReachedDelegate(IEventDataPtr pEventData)
         LOG_WARNING("CheckpointReachedDelegate: No current level");
         return;
     }
+
+#ifndef __EMSCRIPTEN__
+    // CLAW.EXE 0x4247de: no save for a cheat (Claw still comes back here)
+    if (CheatCode::HasCheated()) {
+        Subtitles::ShowGameMessage(Lang::Tr("Gra nie została zapisana, bo oszukujesz!",
+                                            "Your game was not saved because you cheated!"));
+        LOG("Checkpoint not saved: cheats were used");
+        return;
+    }
+#endif
 
     uint32 levelNumber = m_pCurrentLevel->GetLevelNumber();
     uint32 checkpointNumber = pCastEventData->GetSaveCheckpointNumber();

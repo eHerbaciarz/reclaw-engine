@@ -61,6 +61,7 @@ Preparing the music = Przygotowanie muzyki
 only at the first start = tylko przy pierwszym uruchomieniu
 
 # OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Gra nie została zapisana, bo oszukujesz!
 Your game has been saved = Gra została zapisana
 
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
