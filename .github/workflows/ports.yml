@@ -291,6 +291,9 @@ jobs:
           mkdir -p /tmp/kos-env && cp "$KOS_BASE"/environ*.sh /tmp/kos-env/ && ls /tmp/kos-env
           rm -rf /tmp/kos-new && git clone -q --depth 1 https://github.com/KallistiOS/KallistiOS /tmp/kos-new
           git -C /tmp/kos-new log -1 --format="KallistiOS %h %ad"
+          # (reading a file from the disc failed at random: "Previous DMA request is in progress";
+          # if this stops the build, KallistiOS has changed: remake or drop the patch)
+          git -C /tmp/kos-new apply "$PWD/platform/deps/patches/KOS-cdrom-dma.patch"
           ls /tmp/kos-new/environ* /tmp/kos-new/doc/environ* 2>/dev/null || true
           rm -rf "$KOS_BASE" && mv /tmp/kos-new "$KOS_BASE" && cp /tmp/kos-env/environ*.sh "$KOS_BASE/"
           source "$ENV"
