@@ -13,7 +13,8 @@ AnimationComponent::AnimationComponent()
     :
     _currentAnimation(nullptr),
     m_PauseOnStart(false),
-    m_PauseOnEnd(false)
+    m_PauseOnEnd(false),
+    m_FramePictureSet(false)
 { }
 
 AnimationComponent::~AnimationComponent()
@@ -244,6 +245,13 @@ bool AnimationComponent::SetAnimation(const std::string& animationName)
     if (_currentAnimation && animationName == _currentAnimation->GetName())
     {
         //LOG("Trying to set the same animation: " + animationName);
+        if (!m_FramePictureSet)
+        {
+            // It is already the current one only because it is the first in the list:
+            // until its first frame ended, the actor had its folder's first picture
+            // (level 4's springy ferns: 001 for 2 s instead of 004)
+            OnAnimationFrameStarted(_currentAnimation->GetCurrentAnimationFrame());
+        }
         return true;
     }
     //LOG("Setting animation: " + animationName);
@@ -323,6 +331,8 @@ void AnimationComponent::OnAnimationFrameStarted(AnimationFrame* frame)
     //{
         // Raise event
     //}
+
+    m_FramePictureSet = true;
 
     // Notify render component to change frame image
     shared_ptr<ActorRenderComponent> renderComponent = MakeStrongPtr(m_pActorRenderComponent);

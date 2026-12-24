@@ -109,6 +109,7 @@ private:
 
     bool m_PauseOnStart;
     bool m_PauseOnEnd;
+    bool m_FramePictureSet;     // the picture of an animation frame was drawn already
 
     // Animation events
     void OnAnimationFrameFinished(AnimationFrame* frame);
