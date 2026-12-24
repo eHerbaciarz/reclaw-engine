@@ -5,7 +5,7 @@ import numpy as np
 
 SOLID, SUP, LAD, NODOWN, SPRING, SLOW, FROM, TO = 1, 2, 4, 8, 16, 32, 64, 128
 C = 16
-KJ, K = 9, 40           # cells a jump rises; levels of rise kept (springboards need more)
+KJ, RISE, K = 9, 40, 59      # cells a jump rises; levels of rise kept (springboards need more); with those of the fall (reach.c)
 FOOT = 56               # centre to feet
 INF = 0x3fffffff
 
@@ -45,6 +45,7 @@ class LevelMap:
         moving = moving or {}
         self.jump = np.zeros((self.H, self.W), np.uint8)         # springs: cells they throw Claw up
         self.rides, self.paths = [], []
+        self.brittle = np.zeros((self.H, self.W), bool)          # what gives way under him
         self.pegs = {}                                           # crumbling: {id: its cells}
         for k, i, l, t, r, b, kind, name in bodies:
             if k == 4: self._mark(l + 6, t - FOOT, r - 6, b + 28, LAD)
@@ -72,8 +73,10 @@ class LevelMap:
                     ax, ay = self.actors[i][:2]
                     for x, y in moving[i]: self._floor(l + x - ax, r + x - ax, t + y - ay, SUP | SLOW)
                 elif "Crumbling" in name:
-                    before = self.fl.copy(); self._floor(l, r, t, SUP); self.pegs[i] = np.nonzero(self.fl != before)
-                elif "Peg" in name or "Stepping" in name: self._floor(l, r, t, SUP)      # (gone after a moment: he falls on)
+                    before = self.fl.copy(); self._floor(l, r, t, SUP); self.pegs[i] = np.nonzero(self.fl != before); self.brittle |= self.fl != before
+                elif "Peg" in name or "Stepping" in name:
+                    before = self.fl.copy(); self._floor(l, r, t, SUP)
+                    if "Stepping" in name: self.brittle |= self.fl != before
                 else: self._floor(l, r, t, SUP | NODOWN)
         for x, y, name in self.actors.values():
             if name == "Base_BaseRope":                          # its end (RopeComponent.cpp): Claw hangs on it
@@ -84,7 +87,7 @@ class LevelMap:
             cx, cy = self.cell(x, y)
             for b in range(-7, 5):
                 for a in range(-2, 3):
-                    if 0 <= cy + b < self.H and self.fl[cy + b, cx + a] & SUP: self.fl[cy + b, cx + a] |= SPRING; self.jump[cy + b, cx + a] = min(K - 1, max(h, 145) // C)
+                    if 0 <= cy + b < self.H and self.fl[cy + b, cx + a] & SUP: self.fl[cy + b, cx + a] |= SPRING; self.jump[cy + b, cx + a] = min(RISE - 1, max(h, 145) // C)
         self.fl[self.fl & SOLID > 0] = SOLID
         for px, py, hw, sp in self.paths:                        # a lift under a wall: he ducks there
             for x, y in zip(px, py):
@@ -201,7 +204,7 @@ class LevelMap:
         for cy in range(int((t - 56) // C), int((b + 40) // C) + 1):
             for cx in range(int((l - 14) // C), int((r + 14) // C) + 1):
                 px, py = cx * C + 8, cy * C + 8
-                if l - 18 < px < r + 18 and t - 52 < py < b + 38 and 0 <= cx < self.W and 0 <= cy < self.H and not self.fl[cy, cx] & SOLID: out.append((cx, cy))
+                if l - 18 < px < r + 18 and t - 52 < py < b + 42 and 0 <= cx < self.W and 0 <= cy < self.H and not self.fl[cy, cx] & SOLID: out.append((cx, cy))
         return out
 
 

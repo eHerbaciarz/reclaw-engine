@@ -3561,6 +3561,9 @@ void ClawPhysics::UpdateAttachedSensors()
                 const b2Vec2 op = pOther->GetPosition();
                 Core oc{};
                 oc.l = op.x * METERS_TO_PIXELS + L.l + kSensorSkin; oc.t = op.y * METERS_TO_PIXELS + L.t + kSensorSkin;
+                // CLAW.EXE 0x473149: Claw's blow meets the whole picture of a crate, 56 px high; its body here is 40
+                // (some stand half sunk in the floor: he could not break them)
+                if (L.type == FixtureType_Crate && (s.category & CollisionFlag_ClawAttack)) oc.t -= 16.0f;
                 oc.r = op.x * METERS_TO_PIXELS + L.r - kSensorSkin; oc.b = op.y * METERS_TO_PIXELS + L.b - kSensorSkin;
                 oc.radius = kSensorSkin;
                 if (!CoresTouch(sc, oc)) continue;

@@ -13,15 +13,16 @@ Progress is saved after each treasure (OUT.state), --resume goes on from there.
 import argparse, heapq, itertools, json, os, socket, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from levelmap import LevelMap, RunField, INF
+from levelmap import LevelMap, RunField, INF, RISE, K
 
 INVULNERABLE = 1500     # steps between the "invulnerable" cheats (they last 30 s)
+SPOT = 5 * 10 ** 7       # (a place to stand on, from --next: @X/Y)
 NIP = 10 ** 7            # catnip: its number + this
 KEY = {-1: "Left", 1: "Right"}
 
 
 class Node:
-    __slots__ = "id step x y vx vy air climb ground st hp score picked new path held parent events cheat moves run left gone end hits loot drops nips cat".split()
+    __slots__ = "id step x y vx vy air climb ground st hp score picked new path held parent events cheat moves run left gone end hits loot drops nips cat hops".split()
 
     def mode(self): return 1 if self.climb else 0 if self.ground else 2
 
@@ -107,7 +108,7 @@ class Search:
         c = {"Left Ctrl"} if m.get("hit") else set()
         # On a ladder the game takes a jump only once Up / Down is let go, and a new
         # press only after the last one: Space goes down two steps later then.
-        j0 = 2 if m["jump"] and (node.climb or held & {"Space", "Up", "Down"}) else 0
+        j0 = max(m.get("lead", 0), 2 if m["jump"] and (node.climb or held & {"Space", "Up", "Down"}) else 0)
         marks = {0}
         if m["t1"] < m["steps"]: marks.add(m["t1"])
         if m["jump"]: marks |= {j0, j0 + m["jump"]} | ({j0 + 12} if node.climb and m["up"] else set())
@@ -226,10 +227,14 @@ class Search:
         if not n.ground or not (0 <= cy < self.map.H and 0 <= cx < self.map.W): return False
         v = int(self.map.fl[cy, cx]); return not v & 6 or bool(v & 32) or bool(self.map.toggle[cy, cx])
 
+    @staticmethod
+    def falling(n): return 0 if n.vy < 4 else min(RISE + 15, RISE - 1 + max(1, int(n.vy * n.vy / 1.24 / 16)))
+
     def cost_at(self, f, n):
         """cost from a node to the field's target, in steps"""
         cx, cy = self.map.cell(n.x, n.y); best = INF
         k = 0 if n.ground or n.climb or n.vy >= 0 else 6 if n.vy > -7 or isinstance(f, RunField) else 22
+        if n.vy > 0 and not (n.ground or n.climb or isinstance(f, RunField)): k = self.falling(n)
         if self.on_lift(n): k = 8                        # (no waiting for it any more)
         for a in (-1, 0, 1):
             for b in (-1, 0, 1):
@@ -241,8 +246,13 @@ class Search:
                     best = min(best, (f.at(a, b, 8, n.run) if isinstance(f, RunField) else int(f[b, a, 8])) + int(way * 10))
         return best / 10
 
+    def gone_for(self, n):
+        """the pegs that fell, and the one he stands on, which is about to"""
+        cx, cy = self.map.cell(n.x, n.y)
+        return frozenset(i for i in self.map.pegs if i in n.gone) | {i for i, (a, b) in self.map.pegs.items() if len(a) and abs(a[0] - cy) < 3 and b.min() - 1 <= cx <= b.max() + 1}
+
     def reach_from(self, n):
-        up = (11 if self.map.cat else 8) if n.ground or n.climb or n.st == 15 else 0
+        up = (11 if self.map.cat else 8) if n.ground or n.climb or n.st == 15 else self.falling(n) if n.vy > 0 else 0
         s = [self.map.state(x, y, up) for x, y in self.map.near(n.x, n.y)]
         cx, cy = self.map.cell(n.x, n.y)                 # (the peg he stands on is about to fall)
         gone = n.gone | {i for i, (a, b) in self.map.pegs.items() if len(a) and abs(a[0] - cy) < 3 and b.min() - 1 <= cx <= b.max() + 1}
@@ -252,6 +262,64 @@ class Search:
         return min((int(dm[y, x]) for x, y in self.cells[t]), default=INF)
 
     fight, nip, by_nip = False, 0, {}
+
+    def gets_away(self, n):
+        """a peg or a stone that is about to give way: can he still leave it? (after a long fall he stands stunned)"""
+        cx, cy = self.map.cell(n.x, n.y)
+        if not n.ground and n.mode() == 2 or not self.map.brittle[max(cy - 1, 0):cy + 2, max(cx - 1, 0):cx + 2].any(): return True
+        stay = lambda k: dict(d1=0, t1=999, d2=0, jump=0, up=0, steps=k, stop="n", hit=0)
+        for wait in (0, 14, 28, 42):
+            q = self.run(n, stay(wait)) if wait else n
+            if q is None or q.end: return False
+            ok = False
+            for d in (1, -1):
+                a = self.run(q, dict(d1=d, t1=999, d2=0, jump=30, up=0, steps=420, stop="gc", hit=0))
+                if a is not None:
+                    ok |= not a.end and a.mode() != 2 and abs(a.x - n.x) > 40
+                    if not a.end: self.kill(a)
+                if ok: break
+            if q is not n: self.kill(q)
+            if ok: return True
+        return False
+
+    def hop(self, root, goal, cells, wide=12):
+        """from peg to peg one way without letting go of the key: the steps on the ground add up to a run-up.
+        On each peg a few ways to go on are kept, those with more of a run first."""
+        gx = cells[0][0] * 16; d = 1 if gx > root.x else -1
+        front = [root]
+        root.hops = 0
+        def one(a):                                      # (what is of no use goes at once: each is a process)
+            q = self.run(*a)
+            if q is None or q.end or goal(q) or q.ground and (q.x - q.parent.x) * d >= 40 and q.y < q.parent.y + 100: return q
+            if a[0].hops >= 99: print("       miss from %d run %d lead %d jump %d: %d,%d" % (a[0].x, a[0].run, a[1]["lead"], a[1]["jump"], q.x, q.y), flush=True)
+            self.kill(q); return None
+        for level in range(14):
+            new = {}
+            jobs = [(n, dict(d1=d, t1=999, d2=0, jump=j, up=0, steps=140, stop="gc", hit=0, lead=lead)) for n in front for lead in (0, 3, 6, 9, 12, 15, 18, 22) + ((30, 38, 46) if n is root else ()) for j in (5, 12, 24, 32)]
+            if level > 5: jobs += [(n, dict(d1=d, t1=lead + t, d2=0, jump=32, up=0, steps=140, stop="gc", hit=0, lead=lead)) for n in front for lead in (0, 4, 8) for t in (12, 16, 20, 24, 28)]
+            with ThreadPoolExecutor(self.a.jobs) as pool: got = list(pool.map(one, jobs))
+            for q in got:
+                if q is None or q.end: continue
+                if goal(q) and len(q.picked) >= max(len(o.picked) for o in got if o is not None and not o.end and goal(o)):
+                    for o in got:
+                        if o is not None and not o.end and o is not q: self.kill(o)
+                    return q, 0
+                new.setdefault((int(q.x // 12), int(q.y // 50)), []).append(q)
+            keep, known = [], set()
+            for k, v in new.items():
+                v.sort(key=lambda q: (-len(q.picked), -min(abs(q.run), 100), q.step)); some = []
+                for q in v:
+                    sig = (round(q.x), round(q.run), q.step)
+                    if sig in known or len(some) >= 1: self.kill(q)
+                    else: known.add(sig); some.append(q)
+                keep += some
+            keep.sort(key=lambda q: -(60 * len(q.picked) + min(abs(q.run), 100) + q.x * d / 100))
+            for q in keep[wide:]: self.kill(q)
+            front = keep[:wide]
+            for q in front: q.hops = level + 1
+            print("    hop %d: %s" % (level + 1, " ".join("%d,%d/%d+%d" % (q.x, q.y, abs(q.run), len(q.picked - root.picked)) for q in front[:8])), flush=True)
+            if not front: break
+        return None, 0
 
     def go(self, root, goal, cells, keep, max_runs, w=1.6, run=False, then=None):
         """best-first search from root until goal(node); keep: treasure that must stay reachable;
@@ -263,7 +331,7 @@ class Search:
         if run:
             f = self.map.run_field(cells, root.x, root.y, root.gone)
             if not f.ok or self.cost_at(f, root) >= INF / 10: return None, 0
-        else: f = self.map.field([self.map.state(x, y, k) for x, y in cells for k in range(12)], False, gone=root.gone)
+        else: f = self.map.field([self.map.state(x, y, k) for x, y in cells for k in (*range(12), *range(RISE, K))], False, gone=root.gone)
         heap, cnt, seen, alive, found = [], itertools.count(), {}, [], None
         best_lost, spare, start_runs = 10 ** 9, 0, self.runs
         near, h0, self.partial = None, self.cost_at(f, root), None
@@ -301,6 +369,13 @@ class Search:
                 if p > 1e6: p = w * self.cost_at(f, n) + m["steps"] + 150
                 if m["steps"] <= 60 and not m["d1"] and not m["jump"] and not m["up"]: p += 5
                 heapq.heappush(heap, (g + p, next(cnt), n, m, 0))
+            if run and n.ground:                         # some steps on the ground first: only those count for the run-up
+                for d in (-1, 1):
+                    for lead in (5, 9, 13, 17):
+                        for j in (24, 12):
+                            mm = dict(d1=d, t1=999, d2=0, jump=j, up=0, steps=140, stop="gc", hit=0, lead=lead)
+                            p, _ = self.map.predict(f, n.x + 4.5 * lead * d, n.y, n.mode(), n.vy, n.run + lead * d if n.run * d >= 0 else lead * d, mm, w)
+                            if p < 1e7: heapq.heappush(heap, (g + lead + p / 10, next(cnt), n, mm, 0))
         home, visits = self.cost_at(f, root), {}
         push(root)
         while heap and self.runs - start_runs < max_runs:
@@ -344,6 +419,7 @@ class Search:
                             if q and not q.end: self.kill(q)
                         else: continue
                         n = q; alive.append(n)
+                    if not n.end and not self.gets_away(n): continue
                     if keep:
                         dm = self.reach_from(n)
                         lost = sum(1 for t in keep if t not in n.picked and self.cost_to(dm, t) >= INF)
@@ -383,8 +459,8 @@ class Search:
     def save(self, node, base, mark=None):
         L = base + self.lines(node)
         if mark is not None:                             # finished: the count before the last way, the state stays at it
-            K = sorted(L + ["@%d treasure" % mark], key=lambda l: int(l[1:].split()[0]))
-            open(self.a.out, "w").write("\n".join(self.header(node) + K) + "\n@%d quit\n" % (node.step + 300))
+            keys = sorted(L + ["@%d treasure" % mark], key=lambda l: int(l[1:].split()[0]))
+            open(self.a.out, "w").write("\n".join(self.header(node) + keys) + "\n@%d quit\n" % (node.step + 300))
             return
         with open(self.a.out, "w") as f:
             f.write("\n".join(self.header(node) + L) + "\n@%d treasure\n@%d quit\n" % (node.step + 60, node.step + 120))
@@ -456,17 +532,26 @@ class Search:
             by_nip[i] = {t for t in only if self.cost_to(dm, t) < (17000 if self.map.actors.get(i, ("",) * 3)[2].endswith("2") else 8500)}
             print("catnip at %d,%d: %d of them" % (x, y, len(by_nip[i])), flush=True)
         self.map.boost(False)
-        reach, self.only = {}, only
+        reach, self.only, gone_now = {}, only, [frozenset()]
         def reach_of(t):
             if t not in reach:
-                dm = self.map.nearest([self.map.state(x, y) for x, y in self.cells[t]], True)
+                dm = self.map.nearest([self.map.state(x, y) for x, y in self.cells[t]], True, gone=gone_now[0])
                 reach[t] = {u for u in self.placed if self.cost_to(dm, u) < INF}
             return reach[t]
         parts, two = {}, ThreadPoolExecutor(2)
         budget, tried, hard, here, self.slack = 1, {}, self.failed, 0, 1
         again = {}
-        nexts = [(int(e.split(":")[0]) if ":" in e else None, int(e.split(":")[-1])) for e in self.a.next.replace("!", "").split(",") if e]
-        exact = {int(e.split(":")[-1][:-1]) for e in self.a.next.split(",") if e.endswith("!")}
+        def number(e):
+            e = e.strip("!~")
+            if e[0] != "@": return int(e)
+            x, y = (int(v) // 16 for v in e[1:].split("/")); return SPOT + x * 10000 + y
+        nexts = [(number(e.split(":")[0]) if ":" in e else None, number(e.split(":")[-1])) for e in self.a.next.split(",") if e]
+        force = {number(e.split(":")[-1]) for e in self.a.next.split(",") if e and "~" in e.split(":")[-1]}
+        for _, t in nexts:
+            if t > SPOT:
+                x, y = (t - SPOT) // 10000, (t - SPOT) % 10000
+                self.cells[t] = [(x + c, y + d) for d in (-1, 0, 1) for c in (-3, -2, -1, 0, 1, 2, 3)]; self.map.treasure[t] = (x * 16 + 8, y * 16 + 8)
+        exact = {number(e.split(":")[-1]) for e in self.a.next.split(",") if e.endswith("!")}
         while time.time() - self.t0 < self.a.minutes * 60 and not self.a.only_finish:
             nexts = [e for e in nexts if e[1] not in node.picked]
             if nexts and nexts[0] == (None, 0) and not node.drops:          # stand until the catnip ends
@@ -475,9 +560,11 @@ class Search:
                 else: nexts.pop(0); self.save(node, base)
                 continue
             if self.map.cat != (node.cat > 90): self.map.boost(node.cat > 90); reach.clear()
+            g = self.gone_for(node)
+            if g != gone_now[0]: gone_now[0] = g; reach.clear()
             left = self.placed - node.picked | set(node.drops)
             if self.a.hold:                              # (what would be in the way of something else)
-                left -= {int(i) for h in self.a.hold.split() for i in h.split(":")[0].split(",") if int(h.split(":")[1]) not in node.picked}
+                left -= {int(i) for h in self.a.hold.split() for i in h.split(":")[0].split(",") if any(int(w) not in node.picked for w in h.split(":")[1].split("+"))}
             for i, p in node.nips.items():
                 if by_nip.get(i, set()) - node.picked and not self.map.cat:
                     t = NIP + i; left.add(t); self.map.treasure[t] = p; self.cells[t] = self.map.pick_cells(t, p)
@@ -506,7 +593,7 @@ class Search:
             near = sorted(cand, key=base_of.get)
             for i in range(0, min(len(near), 100), 2):
                 if len(first) == 4 and base_of[near[i]] >= score[first[-1]]: break
-                for t, u in zip(near[i:i + 2], two.map(reach_of, near[i:i + 2])): lost[t] = len(worth - u); score[t] = base_of[t] + 25 * lost[t]
+                for t, u in zip(near[i:i + 2], two.map(reach_of, near[i:i + 2])): lost[t] = len(worth - u); score[t] = base_of[t] + 120 * lost[t]
                 first = sorted(score, key=score.get)[:4]
             todo = [t for t in first if tried.get(t, 0) < budget]
             if not todo:                                 # all of them failed from here: look longer, then leave them
@@ -516,24 +603,26 @@ class Search:
                     budget = 1
                 continue
             t = todo[0]
-            nxt = [e for e in nexts if e[1] in now and (e[0] is None or e[0] in node.picked or e[0] in node.gone)]
+            nxt = [e for e in nexts if (e[1] in now or e[1] in force or e[1] > SPOT) and (e[0] is None or e[0] in node.picked or e[0] in node.gone)]
             near_by = [u for u in node.drops if u in now and cost[u] < 45 and hard.get(u, 0) == 0 and tried.get(u, 0) == 0]
             if nxt and near_by: nxt = []; t = min(near_by, key=lambda u: cost[u]); lost.setdefault(t, len(worth - reach_of(t)))      # (what just fell out first)
             then = None
-            if nxt and nxt[0][1] > NIP: then = next((e[1] for e in nexts if e[0] == nxt[0][1]), None)
+            if nxt and NIP < nxt[0][1] < SPOT: then = next((e[1] for e in nexts if e[0] == nxt[0][1]), None)
             strict = bool(nxt) and nxt[0][1] in exact
             if nxt: nexts.remove(nxt[0]); again[nxt[0]] = again.get(nxt[0], 0) + 1; t = nxt[0][1]; parts[t] = 2; lost[t] = len(worth - reach_of(t))
             self.allow_lost = 0 if strict else lost[t]
-            self.nip = t - NIP if t > NIP else 0
+            self.nip = t - NIP if NIP < t < SPOT else 0
             self.fight = t < 0 and "CRATES" not in self.map.actors[-t][2]
             r0, t0 = self.runs, time.time()
             keep = worth
-            goal = lambda n: t in n.picked
+            goal = (lambda n: t in n.picked) if t < SPOT else lambda n: n.ground and self.map.cell(n.x, n.y) in self.cells[t]
+            if t not in cost: cost[t] = self.cost_to(dm, t) / 10
             n = None                                     # sent to and fro before: a run-up is what it takes, maybe
-            if parts.get(t, 0) >= 2: n, l = self.go(node, goal, self.cells[t], keep, 3 * self.a.runs * budget, run=True, then=then)
+            if t in force: n, l = self.hop(node, goal, self.cells[t])
+            if n is None and parts.get(t, 0) >= 2: n, l = self.go(node, goal, self.cells[t], keep, 3 * self.a.runs * budget, run=True, then=then)
             if n is None: n, l = self.go(node, goal, self.cells[t], keep, self.a.runs * budget, then=then)
             if n is None and self.partial is None: n, l = self.go(node, goal, self.cells[t], keep, self.a.runs * budget, run=True, then=then)
-            part = n is None and self.partial is not None and here < 25
+            part = n is None and self.partial is not None and here < 25 and t not in force          # (what is forced: all of the way or nothing)
             if n is None and self.partial is not None and not part: self.kill(self.partial)
             if n is None and not part:
                 x, y = self.map.treasure[t]              # its neighbours would fail the same way
@@ -550,6 +639,7 @@ class Search:
                 if p.id is not None: self.kill(p)
                 p.id = None
             node, budget = n, 1
+            if t > SPOT and not part: self.before = self.before | {t}; node.picked = node.picked | {t}
             parts[t] = parts.get(t, 0) + 1
             if part and parts[t] > 3: tried[t] = 99; hard[t] = hard.get(t, 0) + 1
             if not part: parts, tried = {}, {}                      # (else two of them could send him to and fro for ever)
@@ -571,8 +661,8 @@ if __name__ == "__main__":
     ap.add_argument("--jobs", type=int, default=os.cpu_count()); ap.add_argument("--alive", type=int, default=100, help="game processes kept at a time"); ap.add_argument("--runs", type=int, default=200, help="moves tried for one treasure")
     ap.add_argument("--spread", type=float, default=3); ap.add_argument("--effort", type=int, default=9, help="how many times longer to look when nothing else is left")
     ap.add_argument("--minutes", type=float, default=60); ap.add_argument("--end", type=int, default=0, help="warp to the boss (its number in the dump); without it: the piece of the map")
-    ap.add_argument("--next", default="", help="treasure to go for as soon as there is a way, before all the rest, with a run-up: ID,ID ... (A:ID - only when A is picked up or that warp is used; ! at the end: without losing any other; 0: wait until the catnip ends; -ID: a crate or an enemy, %d + ID: a catnip)" % NIP)
-    ap.add_argument("--hold", default="", help="(as in --next) what to leave alone until another is picked up: ID,ID:OTHER ...")
+    ap.add_argument("--next", default="", help="treasure to go for as soon as there is a way, before all the rest, with a run-up: ID,ID ... (A:ID - only when A is picked up or that warp is used; ! at the end: without losing any other; ~ID: though the map sees no way; @X/Y: a place to stand on; 0: wait until the catnip ends; -ID: a crate or an enemy, %d + ID: a catnip)" % NIP)
+    ap.add_argument("--hold", default="", help="(as in --next) what to leave alone until others are picked up: ID,ID:OTHER+OTHER ...")
     ap.add_argument("--top", type=float, default=45, help="among falling pegs: how much each treasure higher up counts (steps); try others if some are lost there")
     ap.add_argument("--only-finish", action="store_true"); ap.add_argument("--resume", action="store_true")
     Search(ap.parse_args()).main()
