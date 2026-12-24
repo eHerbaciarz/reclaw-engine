@@ -152,9 +152,9 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
                 position.x += 64;
             }
         }
-        else if (levelNumber == 12 &&
-            (logic == "AquatisCrack" || logic == "AquatisDynamite" ||
-             logic == "Tentacle" || logic == "AquatisStalactite"))
+        // (on any level: custom levels put Aquatis elsewhere too)
+        else if (logic == "AquatisCrack" || logic == "AquatisDynamite" ||
+             logic == "Tentacle" || logic == "AquatisStalactite")
         {
             // Aquatis encounter (AquatisEncounter.cpp)
             ActorPrototype aqProto = ActorPrototype_Level12_AquatisCrack;
@@ -180,10 +180,6 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
             {
                 root->LinkEndChild(pAqElem);
             }
-            continue;
-        }
-        else if (logic == "AquatisCrack")
-        {
             continue;
         }
         else if (logic == "Shake")   // (custom levels use it on any level)
