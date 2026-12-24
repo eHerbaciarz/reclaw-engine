@@ -26,6 +26,9 @@
 #include "ZipFile.h"
 
 #include "Miniz.h"
+#if defined(RECLAW_DREAMCAST)
+#include <malloc.h>
+#endif
 #include <string.h>
 
 // Windows...
@@ -169,6 +172,10 @@ bool ZipFile::Init(const std::string &resFileName)
     //_wfopen_s(&m_pFile, resFileName.c_str(), "rb"));
     if (!m_pFile)
         return false;
+#if defined(RECLAW_DREAMCAST)
+    // (on a 32-byte boundary the disc is read by DMA in one go, not sector by sector)
+    if (char* buffer = (char*)memalign(32, 16 * 1024)) setvbuf(m_pFile, buffer, _IOFBF, 16 * 1024);
+#endif
 
     // Assuming no extra comment at the end, read the whole end record.
     TZipDirHeader dh;

@@ -804,7 +804,12 @@ void BaseGameApp::StepLoop() {
           const Uint64 stepT1 = SDL_GetPerformanceCounter();
           const double k = 1000.0 / perfFreq;
           const double stepMs = (stepT1 - stepT0) * k, evMs = (stepT0 - perfEv0) * k;
-          if (stepMs + evMs >= 40.0) {
+#if defined(RECLAW_DREAMCAST)
+          const double slowStepMs = 300.0;   // (each line of the serial log takes 20 ms)
+#else
+          const double slowStepMs = 40.0;
+#endif
+          if (stepMs + evMs >= slowStepMs) {
             char slow[300];
             snprintf(slow, sizeof(slow), "slow step: %.0f ms (state %d -> %d): events %.0f, processes %.0f, physics %.0f, views %.0f, actors %.0f, other %.0f ms",
                      stepMs + evMs, stepState, (int)m_pGame->GetGameState(), evMs,

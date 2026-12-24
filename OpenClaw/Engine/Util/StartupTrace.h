@@ -42,7 +42,9 @@ inline unsigned StartupTraceFreeKB()
 
 // Finer steps traced only on the small consoles (PS2, Dreamcast), where the
 // game can stop without an error while loading pictures.
-#if defined(OPENCLAW_STARTUP_TRACE) && defined(RECLAW_LOWMEM)
+// Not on the Dreamcast: its log is a 57600 baud serial line, and two lines a
+// picture took a minute of a level's loading.
+#if defined(OPENCLAW_STARTUP_TRACE) && defined(RECLAW_LOWMEM) && !defined(RECLAW_DREAMCAST)
 #define LOWMEM_TRACE(msg) STARTUP_TRACE(msg)
 #else
 #define LOWMEM_TRACE(msg) do {} while (0)

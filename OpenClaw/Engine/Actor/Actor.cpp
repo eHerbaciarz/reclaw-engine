@@ -171,6 +171,10 @@ bool Actor::IsPausableWhenFar()
             "StackedCrateComponent",
             "DestroyableComponent", "ConcreteComponent",
             "HealthComponent", "SingleAnimationComponent",   // statues, barrels, one-shot effects
+#if defined(RECLAW_DREAMCAST)
+            // (kegs and crumbling pegs do something only next to Claw)
+            "PowderKegComponent", "ExplodeableComponent", "CrumblingPegAIComponent",
+#endif
         };
         bool ok = !_components.empty();
         for (auto &component : _components)

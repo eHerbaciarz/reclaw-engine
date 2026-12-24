@@ -660,10 +660,14 @@ public:
 
     // The level's boss (the last one made), for the boss stager's camera
     static uint32 GetBossActorId() { return s_BossActorId; }
+    const Point& GetDefaultPosition() const { return m_DefaultPosition; }
 
 private:
     void ActorEnteredBossAreaDelegate(IEventDataPtr pEvent);
     static uint32 s_BossActorId;
+    static std::vector<BaseBossAIStateComponennt*> s_Bosses;
+    // The nearest boss to one of the level's stagers
+    bool HasStager() const;
     void BossFightStartedDelegate(IEventDataPtr pEvent);
     void BossFightEndedDelegate(IEventDataPtr pEvent);
 
@@ -679,6 +683,8 @@ protected:
     // (-1: only when the fight starts, after the title); VUpdate calls UpdateIntroStart
     // (every boss: it also runs the wait after the intro, kStartGraceMs)
     virtual int VIntroStartDelay() { return -1; }
+    // CLAW.EXE: does not wait for the stager's flag
+    virtual bool VFightsWithoutStager() const { return false; }
     void UpdateIntroStart(uint32 msDiff);
     int m_IntroLeft = -1;
     bool m_bStartedInIntro = false;
@@ -717,6 +723,7 @@ public:
 
 protected:
     virtual int VIntroStartDelay() override;
+    virtual bool VFightsWithoutStager() const override { return true; }
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };
@@ -746,6 +753,7 @@ public:
 
 protected:
     virtual int VIntroStartDelay() override;
+    virtual bool VFightsWithoutStager() const override { return true; }
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };
@@ -775,6 +783,7 @@ public:
 
 protected:
     virtual int VIntroStartDelay() override;
+    virtual bool VFightsWithoutStager() const override { return true; }
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };

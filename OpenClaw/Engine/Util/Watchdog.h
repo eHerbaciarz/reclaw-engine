@@ -26,7 +26,11 @@ namespace Watchdog
     inline void Phase(const char* phase) { g_Phase = phase; }
     inline void Actor(const std::string& name)
     {
+#if defined(RECLAW_DREAMCAST)
+        (void)name;   // (a copy for each of 1700 actors a step: 6 % of the time)
+#else
         strncpy(g_Actor, name.c_str(), sizeof(g_Actor) - 1);
+#endif
     }
     inline void File(const std::string& name)
     {

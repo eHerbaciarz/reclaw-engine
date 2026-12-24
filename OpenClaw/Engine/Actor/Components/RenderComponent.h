@@ -7,6 +7,40 @@
 class Image;
 typedef std::map<std::string, shared_ptr<Image>> ImageMap;
 
+// An actor's pictures by name. Small consoles: actors with the same pictures
+// (300 coins...) share one map once it is made (Share); a change makes a copy.
+class SharedImageMap
+{
+public:
+    typedef ImageMap::const_iterator const_iterator;
+    const ImageMap& Get() const { static const ImageMap s_None; return m_pMap ? *m_pMap : s_None; }
+    operator const ImageMap&() const { return Get(); }
+    const_iterator begin() const { return Get().begin(); }
+    const_iterator end() const { return Get().end(); }
+    const_iterator find(const std::string& name) const { return Get().find(name); }
+    size_t count(const std::string& name) const { return Get().count(name); }
+    size_t size() const { return Get().size(); }
+    bool empty() const { return Get().empty(); }
+    shared_ptr<Image> operator[](const std::string& name) const
+    {
+        auto it = find(name);
+        return it != end() ? it->second : shared_ptr<Image>();
+    }
+    void insert(const ImageMap::value_type& v) { Own().insert(v); }
+    void clear() { m_pMap.reset(); }
+    SharedImageMap& operator=(const ImageMap& map) { m_pMap = std::make_shared<ImageMap>(map); return *this; }
+    void Share();
+
+private:
+    ImageMap& Own()
+    {
+        if (!m_pMap) m_pMap = std::make_shared<ImageMap>();
+        else if (m_pMap.use_count() > 1) m_pMap = std::make_shared<ImageMap>(*m_pMap);
+        return *m_pMap;
+    }
+    std::shared_ptr<ImageMap> m_pMap;
+};
+
 //=================================================================================================
 // BaseRenderComponent Declaration
 //
@@ -42,7 +76,7 @@ protected:
     virtual TiXmlElement* VCreateBaseElement(void) { return NULL; /*return new TiXmlElement(VGetName());*/ }
     virtual void VCreateInheritedXmlElements(TiXmlElement* pBaseElement) = 0;
 
-    ImageMap m_ImageMap;
+    SharedImageMap m_ImageMap;
     bool m_HasImagePathElements;
     bool m_AllImageDirsEmpty;
 

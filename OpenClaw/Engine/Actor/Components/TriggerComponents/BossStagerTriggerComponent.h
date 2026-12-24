@@ -33,6 +33,10 @@ public:
     virtual ~BossStagerTriggerComponent();
 
     static const char* g_Name;
+
+    // Where the level's stagers are
+    static std::vector<Point> GetPositions();
+    static std::vector<BossStagerTriggerComponent*> s_Stagers;
     virtual const char* VGetName() const override { return g_Name; }
 
     virtual bool VInit(TiXmlElement* data) override;

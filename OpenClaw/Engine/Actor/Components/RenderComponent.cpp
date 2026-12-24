@@ -158,7 +158,29 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
         LOG(it.first);
     }*/
 
-    return VDelegateInit(pXmlData);
+    const bool ok = VDelegateInit(pXmlData);
+    m_ImageMap.Share();
+    return ok;
+}
+
+void SharedImageMap::Share()
+{
+#if defined(RECLAW_LOWMEM)
+    if (!m_pMap || m_pMap->empty()) return;
+    // by the first picture: maps that start with it
+    static auto* s_Maps = new std::multimap<const Image*, std::weak_ptr<ImageMap>>;
+    const Image* key = m_pMap->begin()->second.get();
+    auto range = s_Maps->equal_range(key);
+    for (auto it = range.first; it != range.second; )
+    {
+        std::shared_ptr<ImageMap> map = it->second.lock();
+        if (!map) { it = s_Maps->erase(it); continue; }
+        if (map == m_pMap) return;
+        if (*map == *m_pMap) { m_pMap = map; return; }
+        ++it;
+    }
+    s_Maps->insert(std::make_pair(key, std::weak_ptr<ImageMap>(m_pMap)));
+#endif
 }
 
 TiXmlElement* BaseRenderComponent::VGenerateXml()

@@ -31,13 +31,17 @@ typedef struct RezDirectory RezDirectory;
 
 typedef struct
 {
+#if !defined(RECLAW_LOWMEM)   // (small consoles: 13000 files - WAP_GetRezFileFullPath makes it when asked)
     char* fullPathAndName;
+#endif
     char* name;
     char extension[4];
     uint32_t size;
     uint32_t offset;
+#if !defined(RECLAW_LOWMEM)
     uint32_t dateAndTime;
     uint32_t fileId;
+#endif
 
     RezDirectory* parent;
     RezArchive* owner;
@@ -80,6 +84,9 @@ typedef struct RezArchive
  * @return Returns pointer to RezArchive struct or NULL upon failure
  */
 LIBWAP_API RezArchive* WAP_LoadRezArchive(const char* rezFilePath);
+
+/* Path of the file in the archive, /LEVEL1/..., lower case (returned string: in a buffer of the caller) */
+LIBWAP_API void WAP_GetRezFileFullPath(RezFile* rezFile, char* out, uint32_t outSize);
 
 /**
  * @brief Destroys RezArchive structure and thus frees memory

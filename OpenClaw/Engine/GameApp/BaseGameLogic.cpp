@@ -1852,16 +1852,25 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
 #endif
         }
         auto isFar = [&](Actor* pActor) {
-            shared_ptr<PositionComponent> pPos = pActor->GetPositionComponent();
+            const shared_ptr<PositionComponent>& pPos = pActor->GetPositionComponent();
             if (!pPos) return false;
             const Point& p = pPos->GetPosition();
             return p.x < nearRect.x || p.y < nearRect.y || p.x > nearRect.x + nearRect.w || p.y > nearRect.y + nearRect.h;
         };
 #endif
+#if defined(RECLAW_DREAMCAST)
+        static uint32 s_FarStep = 0;
+        ++s_FarStep;
+#endif
         for (auto &actorIter : m_ActorMap)
         {
 #if defined(RECLAW_PAUSE_FAR_SCENERY)
             Actor* pActor = actorIter.second.get();
+#if defined(RECLAW_DREAMCAST)
+            // (one that waits: looked at every 4th step - half a screen of
+            // margin is much more than the view moves in the meantime)
+            if (pActor->m_bPausedFar && pCam && ((actorIter.first + s_FarStep) & 3)) continue;
+#endif
             bool pausable = pCam && pActor->IsPausableWhenFar();
 #if defined(RECLAW_PAUSE_FAR_ENEMIES)
             // (enemies: their bodies switched off too, or a walking one would
