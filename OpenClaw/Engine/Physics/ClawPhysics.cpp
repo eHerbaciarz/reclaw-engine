@@ -329,7 +329,7 @@ void ClawPhysics::VSyncVisibleScene()
         //assert(pGameActor);
         auto pGameActor = static_cast<Actor*>(pActorBody->GetUserData());
         assert(pGameActor && pGameActor->GetGUID() == actorId);
-#if defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_PAUSE_FAR_MORE)
         // (waiting far from the screen, its body switched off: it stays where it is)
         if (pGameActor && pGameActor->m_bPausedFar) continue;
 #endif
@@ -355,7 +355,7 @@ void ClawPhysics::VSyncVisibleScene()
                 bool wasJumping = pPhysicsComponent->IsJumping();
                 // Set jumping / falling properties
                 //if ((uint32)bodyPixelPosition.y != (uint32)actorPixelPosition.y)
-                if (fabs(bodyPixelPosition.y - actorPixelPosition.y) > DBL_EPSILON)
+                if (fabs(bodyPixelPosition.y - actorPixelPosition.y) > (PointCoord)DBL_EPSILON)
                 {
                     // He might be on platform
                     if (pPhysicsComponent->IsOnGround())
@@ -369,7 +369,7 @@ void ClawPhysics::VSyncVisibleScene()
                         }
                     }
                     // Falling
-                    else if ((bodyPixelPosition.y - actorPixelPosition.y) > DBL_EPSILON)
+                    else if ((bodyPixelPosition.y - actorPixelPosition.y) > (PointCoord)DBL_EPSILON)
                     {
                         // TODO: Some unknown stuff is making claw cancel jump
                         /*if (pGameActor->GetName() == "Claw")
@@ -421,7 +421,7 @@ void ClawPhysics::VSyncVisibleScene()
                 {
                     // TODO: Check this. This causes animation glitches on connected ground platforms
                     // Should be fixed when all consecutive tiles are joined, but anyway, keep this in mind
-                    if (!pPhysicsComponent->IsOnGround() && (bodyPixelPosition.y - actorPixelPosition.y) > DBL_EPSILON)
+                    if (!pPhysicsComponent->IsOnGround() && (bodyPixelPosition.y - actorPixelPosition.y) > (PointCoord)DBL_EPSILON)
                     {
                         //LOG("!pPhysicsComponent->IsOnGround()");
                         pPhysicsComponent->SetFalling(true);
@@ -455,8 +455,8 @@ void ClawPhysics::VSyncVisibleScene()
             }
 
             // Body moved by some portion
-            if ((fabs(bodyPixelPosition.x - actorPixelPosition.x)) > DBL_EPSILON ||
-                (fabs(bodyPixelPosition.y - actorPixelPosition.y)) > DBL_EPSILON)
+            if ((fabs(bodyPixelPosition.x - actorPixelPosition.x)) > (PointCoord)DBL_EPSILON ||
+                (fabs(bodyPixelPosition.y - actorPixelPosition.y)) > (PointCoord)DBL_EPSILON)
             {
                 // Box2D has moved the physics object. Update actor's position and notify subsystems which care
                 pPositionComponent->SetPosition(bodyPixelPosition);
@@ -1665,7 +1665,7 @@ void ClawPhysics::VSetLinearSpeed(uint32_t actorId, const Point& speed)
             //pBody->SetLinearVelocity(b2Vec2(speed.x, speed.y));
             //pBody->SetLinearVelocity(b2Vec2(50, grav.y));
             //pBody->SetGravityScale(0.0f);
-            if (fabs(speed.x) > DBL_EPSILON)
+            if (fabs(speed.x) > (PointCoord)DBL_EPSILON)
             {
                 pBody->SetLinearVelocity(b2Vec2(speed.x < 0 ? -5 : 5, grav.y));
             }
@@ -2490,7 +2490,7 @@ void ClawPhysics::RefreshLiteLists()
     for (std::vector<LitePeer>& v : m_LiteBits) v.clear();
     for (auto& lp : m_Lite)
     {
-#if defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_PAUSE_FAR_MORE)
         // (switched off far from the screen: nothing meets them)
         if (!lp.first->IsActive()) continue;
 #endif

@@ -514,7 +514,7 @@ void MarrowParrotAIStateComponent::VUpdate(uint32 msDiff)
                 m_Velocity.y = 0;
                 pos.y = m_Target.y;
             }
-            pos.x = std::max(m_MinX, std::min(m_MaxX, pos.x));
+            pos.x = std::max<double>(m_MinX, std::min<double>(m_MaxX, pos.x));
             MwMove(m_pOwner.get(), pos);
             if ((m_StrikeTick -= msDiff) <= 0)
             {

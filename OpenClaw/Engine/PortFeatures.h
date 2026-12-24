@@ -14,6 +14,12 @@
 #define RECLAW_PAUSE_FAR_ENEMIES 1
 #endif
 
+// More of it on the two slowest: kegs and crumbling pegs wait too, waiting
+// actors are looked at every 4th step, their bodies left out of the lists.
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#define RECLAW_PAUSE_FAR_MORE 1
+#endif
+
 // Own WAV decoder (SDL's resampler took 15-225 ms a sound on these CPUs),
 // decoded sizes estimated from the header, slow file loads logged. PS2 too:
 // SDL_mixer kept a buffer 4x the WAV for every 8-bit sound (twice the PCM).

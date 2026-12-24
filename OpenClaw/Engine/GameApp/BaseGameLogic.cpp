@@ -1858,18 +1858,24 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
             return p.x < nearRect.x || p.y < nearRect.y || p.x > nearRect.x + nearRect.w || p.y > nearRect.y + nearRect.h;
         };
 #endif
-#if defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_PAUSE_FAR_MORE)
         static uint32 s_FarStep = 0;
+        static int s_NearX = 0, s_NearY = 0;
         ++s_FarStep;
+        // (the view jumped - back at a checkpoint, a warp: everything is looked
+        // at now, or what stands there would come to life some steps too late)
+        const bool lookAtAll = abs(nearRect.x - s_NearX) > 40 || abs(nearRect.y - s_NearY) > 40;
+        s_NearX = nearRect.x;
+        s_NearY = nearRect.y;
 #endif
         for (auto &actorIter : m_ActorMap)
         {
 #if defined(RECLAW_PAUSE_FAR_SCENERY)
             Actor* pActor = actorIter.second.get();
-#if defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_PAUSE_FAR_MORE)
             // (one that waits: looked at every 4th step - half a screen of
             // margin is much more than the view moves in the meantime)
-            if (pActor->m_bPausedFar && pCam && ((actorIter.first + s_FarStep) & 3)) continue;
+            if (pActor->m_bPausedFar && pCam && !lookAtAll && ((actorIter.first + s_FarStep) & 3)) continue;
 #endif
             bool pausable = pCam && pActor->IsPausableWhenFar();
 #if defined(RECLAW_PAUSE_FAR_ENEMIES)
