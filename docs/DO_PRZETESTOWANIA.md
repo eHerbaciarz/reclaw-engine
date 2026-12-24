@@ -26,6 +26,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 
 | Funkcja | Co sprawdzić | Stan |
 |---|---|---|
+| Foldery własnych poziomów (24.12, 413b6d20) | folder poziomu skopiowany obok jego .wwd (City in the Depth, Autumn v1.2, Arcana v1.3, 10+3): ściany, ozdoby, dźwięki i wrogowie z folderu; po wyjściu zwykły poziom wygląda jak zawsze. Na konsolach: czas wczytywania i pamięć | City in the Depth na Linuksie z częścią plików: podłogi i ściany są |
 | Własne poziomy: kafelki jako obiekty, teleporty, przedmioty (24.12, 827c70b0) | Wreckage, Haunted House, Climber: ściany i belki na miejscu, tajne przejścia zasłonięte; Easter (3191, 3452) albo Autumn v1.2 (5147, 6294): teleport działa kolejny raz; Catacombs: klejnot kończy poziom; jedzenie leczy do 100. Na konsolach: płynność i pamięć w Wreckage (8 tys. takich obiektów) | sprawdzone w automacie na Linuksie |
 | Ilość kul i punkty naszyjnika (24.12, dc7beb52) | poziomy 1–14: mała sakiewka +5, średnia +10, naszyjnik 2500 | liczby z tabeli w CLAW.EXE |
 | Menu w trakcie filmu (23.12) | każda konsola, film z CLAW.FEC i zremasterowany (.mp4 / .avi): Start / A otwiera menu, dźwięk staje i rusza równo z obrazem; Pomiń; Język audio przy dwóch wersjach (np. data/pl i data/en z CLAW.FEC) – ten sam moment filmu, ile trwa „Wczytywanie…” na 3DS / PS2 / Vicie; napisy wł./wył. i ich język; dotyk na Vicie, Androidzie i Switchu; czytelność na 3DS | sprawdzone tylko na Linuksie na sztucznych filmach (.smk, .mpg) |

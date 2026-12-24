@@ -15,6 +15,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Własne poziomy z własnym folderem (np. `Custom\City in the Depth\` obok pliku .wwd, jak w CrazyHook; 53 z 640 poziomów): gra bierze z niego kafelki, obrazki, dźwięki, animacje i paletę – wcześniej ściany i podłogi były tam niewidzialne. Skrypty Lua (`LOGICS`), muzyka i ekran ładowania z folderu nie są używane | 413b6d20 |
+| [ ] | [wspólne] Własne poziomy: kafelki „wypełnione kolorem” rysowane na każdej warstwie, nie tylko na tle i akcji (ok. 80 warstw, np. Adventure in Winter Land, Assassin) | ded05cd2 |
 | [ ] | [wspólne] Własne poziomy: widać obiekty zrobione z kafelków poziomu (`ACTION`, `FRONT`, `BACK`) i z klatek Clawa – ściany, belki, zasłony tajnych przejść, windy; było ich niewidocznych ok. 59 tys. w prawie 100 poziomach (np. Wreckage, Haunted House, Climber). `BehindCandy` / `FrontCandy` pokazują klatkę wybraną w poziomie, a nie zawsze pierwszą | 827c70b0 |
 | [ ] | [wspólne] Własne poziomy: teleport wielokrotnego użytku („smarts” ≠ 0; ok. 3000 w 640 poziomach) zostaje po użyciu, zamiast znikać; teleport bez celu widać i nic nie robi | 827c70b0 |
 | [ ] | [wspólne] Własne poziomy: przedmioty jak w CLAW.EXE – działanie z logiki, ilość z obrazka. Jedzenie (ryba, mleko, owoce…) leczy do pełna, `LEVEL_GEM` jako `SpecialPowerup` kończy poziom (53 poziomy), `GAME_MAGICCLAW` daje 35 magii, skarb z dowolnym obrazkiem 100 punktów, dynamit tyle, ile podaje poziom, `GlitterlessPowerup` nie błyszczy, łup nr 61 to jedzenie za 20 zdrowia | 827c70b0 |
