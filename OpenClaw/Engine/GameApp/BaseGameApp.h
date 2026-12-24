@@ -366,6 +366,7 @@ public:
   // The pointer in the game's coordinates (the render target's when the game
   // renders at its own size, e.g. 3DS 480x288 shown on 400x240).
   void GetMouseState(int *x, int *y);
+  void WarpMouse(int x, int y);   // PC, in the window (not fullscreen): the pointer to a point of the picture
   void PresentFrame(bool present = true);  // false: only puts the frame on the window (3DS right eye)
   void SetWindowSize(int width, int height, double scale);
 
@@ -439,11 +440,13 @@ public:
   static bool FrontPlane();
   // Options > Graphics > Resolution (PC): the size the game draws at (the window;
   // fullscreen fits it into the screen). port_settings.txt resolution=WxH, empty =
-  // the size from config.xml. RunResolutionMenu: the list - applied at once (the view
+  // the size from config.xml. NextResolution: the next one - applied at once (the view
   // of the level stays: the scale grows with the height) and saved for the next start.
   static std::string Resolution();
   void RunShaderMenu();
-  void RunResolutionMenu();
+  static bool ResolutionSupported();       // PC only
+  static std::string ListedResolution();   // the saved one if the aspect's list has it, else ""
+  void NextResolution();
   // The game draws at w x h from now on (window or fullscreen picture), the view of the
   // level kept; false when it could not (e.g. no render target). Console: resolution WxH
   bool ApplyResolutionNow(int w, int h);
