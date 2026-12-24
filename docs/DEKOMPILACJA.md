@@ -178,7 +178,9 @@ ReClaw robi tryb 1. Tryb 2 mają tylko `POINTS`, `FLOAT` i `RAUX/LIFTED`. Ostatn
 
 Biały Arial 12 × 8 px (0x423310), u góry na środku, 5 s, licznik stoi w pauzie. „Your game has been saved” tylko przy
 `FirstSuperCheckpoint` / `SecondSuperCheckpoint` (0x42481e); po użyciu kodów oryginał nie zapisuje i pisze „Your game was not saved because you cheated!”
-(0x4247de) – w ReClaw gra zapisuje się także z kodami.
+(0x4247de) – tak samo ReClaw.
+Blokada (0x46f64a) dotyczy tylko flag; koniec poziomu zapisuje się zawsze. Na dalszych poziomach tej samej gry (0x46ea93, 0x46f632) oryginał nie zapisuje
+bez żadnego napisu, ReClaw pokazuje go i tam. Kody z bitem 1 (0x424431) się nie liczą.
 
 ## Własne poziomy
 
