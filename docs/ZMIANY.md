@@ -19,6 +19,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Klejnot po bossie nie ginie już na kolcach, nad którymi leci (Black Marsh, Captain Claw and the Petrified Forest, Wanted Claw: poziomu nie dało się skończyć) | 14604447 |
+| [ ] | [wspólne] Własne poziomy: pęknięcie, sople, dynamit i macki Aquatisa działają na każdym poziomie, nie tylko na 12 (Blackout v2.0, RocaEscape, Tropical Docks at Morning: boss był nie do pokonania) | 14604447 |
+| [ ] | [wspólne] Własne poziomy: bossowie i obiekty z innych poziomów mają własne kolory (Aquatis był kolorowym szumem, LaRaux miał złe barwy) | 14604447 |
 | [ ] | [wspólne] Wywalenia gry: po śmierci Marrow papuga i ruchome podłogi czytały jego zwolnioną pamięć (także zwykły poziom 10); łup, którego gra nie umie zrobić (klątwa), jest pomijany (Blood Ravine, Prehistoric Cliffs, Skulls' Coast, Update Dog Women) | c610f35a |
 | [ ] | [wspólne] Własne poziomy: LaRaux, Katherine i Wolvington walczą też bez `BossStager` (40 poziomów, stali nieruchomo), jak w CLAW.EXE (0x53b0f8). Przy kilku bossach w poziomie śmierć jednego nie zatrzymuje reszty, a klejnot leci do miejsca swojego bossa (38 poziomów) | dace88f0 |
 | [ ] | [wspólne] Własne poziomy: piraci Gabriela skaczą przy jego miejscu, a sople Aquatisa spadają na jego głowę, gdy boss stoi gdzie indziej niż na poziomach 8 i 12 | c610f35a |
