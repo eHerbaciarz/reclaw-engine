@@ -161,6 +161,8 @@ public:
     // Focus the shown item whose name starts with namePrefix (a switch of
     // several items, one per value, after its value changed).
     void FocusVisibleItem(const std::string& namePrefix);
+    // The window has another size now (Resolution): the focused item stays focused.
+    void HoldFocusAfterResize();
     void SetMenuItemVisibleOnAllPages(const std::string& menuItemName, bool visible);
 private:
     void ModifyMenuItemVisibilityDelegate(IEventDataPtr pEventData);
@@ -235,6 +237,9 @@ public:
     const MenuItemList& GetMenuItems() const { return m_MenuItems; }
     // Focus one item (by its index in GetMenuItems()).
     bool FocusItem(int idx) { return FocusMenuItemAtIdx(idx, false); }
+    // For a moment the pointer does not choose items (the window moved under it);
+    // used with the mouse it is put back on the focused item.
+    void HoldFocus();
 
 private:
     void DeactivateAllMenuItems();
@@ -268,6 +273,7 @@ private:
     // Last mouse position used to detect real movement vs SDL noise
     int m_LastMouseX;
     int m_LastMouseY;
+    uint32 m_HoldFocusUntil = 0;   // SDL_GetTicks(), see HoldFocus()
 
     // Volume-slider mouse/pen dragging. When a slider is grabbed, the pointer's X
     // sets the volume directly (and keeps updating while dragged), instead of the

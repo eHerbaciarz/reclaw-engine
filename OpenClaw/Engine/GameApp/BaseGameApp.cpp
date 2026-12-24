@@ -1595,6 +1595,15 @@ void BaseGameApp::GetMouseState(int *x, int *y) {
   if (y) *y = my;
 }
 
+void BaseGameApp::WarpMouse(int x, int y) {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  if (m_pWindow && !IsFullscreen())
+    SDL_WarpMouseInWindow(m_pWindow, (int)std::lround(x / s_PixelDensity), (int)std::lround(y / s_PixelDensity));
+#else
+  (void)x; (void)y;
+#endif
+}
+
 #if defined(RECLAW_GPU)
 // The level's scale at the normal zoom when the GPU draws: 3DS: the game's
 // 480x288 on the 400x240 screen; PS3: the software picture's size (960x540
@@ -1727,8 +1736,9 @@ static const std::vector<const char*>& ResolutionSizes(bool classic) {
 }
 #endif
 
-// Options > Graphics > Shaders: the CRT effect and, with filters_test=1 in
-// port_settings.txt, the pixel filters; at once, the list stays open.
+// Options > Graphics > Shaders, only with filters_test=1 in port_settings.txt: the
+// CRT effect and the pixel filters; at once, the list stays open. (Without it the
+// menu has a plain CRT on / off switch.)
 void BaseGameApp::RunShaderMenu() {
 #ifndef __EMSCRIPTEN__
   const bool filters = PortSettings::GetInt("filters_test", 0) != 0;
@@ -1765,29 +1775,36 @@ void BaseGameApp::RunShaderMenu() {
 #endif
 }
 
-void BaseGameApp::RunResolutionMenu() {
+bool BaseGameApp::ResolutionSupported() {
 #if defined(RECLAW_DESKTOP_FULLSCREEN)
-  const std::vector<const char*>& kSizes = ResolutionSizes(AspectClassic());
+  return true;
+#else
+  return false;
+#endif
+}
+
+std::string BaseGameApp::ListedResolution() {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
   const std::string current = Resolution();
-  const std::string configSize = ToStr(m_ConfigWindowWidth) + "x" + ToStr(m_ConfigWindowHeight);
-  RaceUi::ListScreen s;
-  s.title = Lang::Tr("Rozdzielczość", "Resolution");
+  for (const char* v : ResolutionSizes(AspectClassic())) if (current == v) return current;
+#endif
+  return "";
+}
+
+void BaseGameApp::NextResolution() {
+#if defined(RECLAW_DESKTOP_FULLSCREEN)
+  // Default (config.xml's size), then the list of the aspect, and round again
   std::vector<std::string> values = { "" };
-  s.items.push_back(std::string(Lang::Tr("Domyślna", "Default")) + " (" + configSize + ")");
-  for (const char* v : kSizes) { values.push_back(v); s.items.push_back(v); }
-  for (size_t i = 0; i < values.size(); ++i)
-    if (values[i] == current) { s.items[i] = "> " + s.items[i] + " <"; s.selected = (int)i; }
-  s.footer.push_back(Lang::Tr("Zmienia się od razu, widok planszy zostaje ten sam.",
-                              "Changes at once; the view of the level stays the same."));
-  s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
-  const int choice = RaceUi::Run(m_pRenderer, s);
-  if (choice < 0 || choice >= (int)values.size() || values[choice] == current) return;
+  for (const char* v : ResolutionSizes(AspectClassic())) values.push_back(v);
+  const size_t now = std::find(values.begin(), values.end(), ListedResolution()) - values.begin();
+  const std::string next = values[(now + 1) % values.size()];
   int w = m_ConfigWindowWidth, h = m_ConfigWindowHeight;
-  if (!values[choice].empty()) sscanf(values[choice].c_str(), "%dx%d", &w, &h);
-  PortSettings::SetString("resolution", values[choice]);
-  LOG_WARNING("Resolution: " + (values[choice].empty() ? configSize + " (config.xml)" : values[choice]));
+  if (!next.empty()) sscanf(next.c_str(), "%dx%d", &w, &h);
+  const std::string size = ToStr(w) + "x" + ToStr(h);
+  PortSettings::SetString("resolution", next);
+  LOG_WARNING("Resolution: " + size + (next.empty() ? " (config.xml)" : ""));
   if (!ApplyResolutionNow(w, h))
-    RaceUi::ShowMessage(m_pRenderer, s.title + ": " + ToStr(w) + "x" + ToStr(h),
+    RaceUi::ShowMessage(m_pRenderer, std::string(Lang::Tr("Rozdzielczość", "Resolution")) + ": " + size,
         { Lang::Tr("Gra uruchomi się w tej rozdzielczości przy następnym starcie.",
                    "The game starts at this resolution next time.") });
 #endif
