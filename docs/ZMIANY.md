@@ -15,6 +15,11 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Własne poziomy: widać obiekty zrobione z kafelków poziomu (`ACTION`, `FRONT`, `BACK`) i z klatek Clawa – ściany, belki, zasłony tajnych przejść, windy; było ich niewidocznych ok. 59 tys. w prawie 100 poziomach (np. Wreckage, Haunted House, Climber). `BehindCandy` / `FrontCandy` pokazują klatkę wybraną w poziomie, a nie zawsze pierwszą | 827c70b0 |
+| [ ] | [wspólne] Własne poziomy: teleport wielokrotnego użytku („smarts” ≠ 0; ok. 3000 w 640 poziomach) zostaje po użyciu, zamiast znikać; teleport bez celu widać i nic nie robi | 827c70b0 |
+| [ ] | [wspólne] Własne poziomy: przedmioty jak w CLAW.EXE – działanie z logiki, ilość z obrazka. Jedzenie (ryba, mleko, owoce…) leczy do pełna, `LEVEL_GEM` jako `SpecialPowerup` kończy poziom (53 poziomy), `GAME_MAGICCLAW` daje 35 magii, skarb z dowolnym obrazkiem 100 punktów, dynamit tyle, ile podaje poziom, `GlitterlessPowerup` nie błyszczy, łup nr 61 to jedzenie za 20 zdrowia | 827c70b0 |
+| [ ] | [wspólne] Własne poziomy: skrzynie i checkpointy nie znikają przez nietypowe nazwy obrazków (Adventurer, Assassin, A Little Bit Off, Big Town's Secrets) | 827c70b0 |
+| [ ] | [wspólne] Ilości jak w CLAW.EXE, także na poziomach 1–14: mała sakiewka 5 kul (było 10), średnia 10 (było 15), naszyjnik 2500 punktów (było 10000) | dc7beb52 |
 | [ ] | [wspólne] Własne poziomy: jedzenie i inne przedmioty z obrazkiem spoza zwykłej gry (ryba, winogrona, grzyb, mleko…) działają jak w CLAW.EXE: jedzenie leczy do 100, skarb daje 100 punktów (ReClaw brał przypadkowy przedmiot); 122 z 623 poziomów paczki | — (oczekuje na commit) |
 | [ ] | [wspólne] Własne poziomy: `GAME_MAGICCLAW` daje 35 magii (jak w CLAW.EXE), jest widoczny i podnosi się; klejnot poziomu (`LEVEL_GEM`) kończy poziom jak mapa | — (oczekuje na commit) |
 | [ ] | [wspólne] Własne poziomy: obiekty ukryte przez autora mapy (kołki, dmuchawy, kamienie, taśmy) są niewidoczne, a odbite i odwrócone – odbite i odwrócone; kołki, kamienie i posągi mają obrazek z mapy, a nie z pożyczonego poziomu | — (oczekuje na commit) |
