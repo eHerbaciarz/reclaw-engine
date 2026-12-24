@@ -9,6 +9,8 @@
 #include "../Actor/Components/PowderKegComponent.h"
 #include "../Actor/ActorFactory.h"
 #include "../UserInterface/HumanView.h"
+#include "../UserInterface/Lang.h"
+#include "../UserInterface/Subtitles.h"
 #include "../Util/StartupTrace.h"
 #include "../Util/PortSettings.h"
 #include "../Events/Events.h"
@@ -2313,6 +2315,9 @@ ActorList BaseGameLogic::FindActorByName(const std::string& name)
 
 void BaseGameLogic::UnloadLevel()
 {
+#ifndef __EMSCRIPTEN__
+    Subtitles::ShowGameMessage("");   // (not into the next level)
+#endif
     SaveStateManager::Get()->Reset();
 
     // We cannot do this inside event update loop
@@ -2451,6 +2456,8 @@ void BaseGameLogic::CheckpointReachedDelegate(IEventDataPtr pEventData)
         std::string savesFilePath = g_pApp->GetGameConfig()->userDirectory + Difficulty::SavesFile(g_pApp->GetGameConfig()->savesFile);
         WriteSavesFile(saveGamesDoc, savesFilePath);
         LOG("Checkpoint saved to file");
+        // CLAW.EXE 0x42481e, only at the flags that save the game
+        Subtitles::ShowGameMessage(Lang::Tr("Gra została zapisana", "Your game has been saved"));
 #endif
     }
 }

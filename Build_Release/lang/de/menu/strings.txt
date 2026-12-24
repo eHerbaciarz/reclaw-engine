@@ -60,6 +60,9 @@ The game starts at this resolution next time. = Das Spiel startet beim nächsten
 Preparing the music = Musik wird vorbereitet
 only at the first start = nur beim ersten Start
 
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game has been saved = Dein Spiel wurde gespeichert
+
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Sprache
 The game starts in the chosen language next time. = Das Spiel startet beim nächsten Mal in der gewählten Sprache.
@@ -260,6 +263,8 @@ End Game = Spiel beenden
 Defeat = Besiege
 This level does not say which game level its graphics come from = Dieses Level gibt nicht an, aus welchem Spiellevel seine Grafiken stammen
 (no LEVELx paths in the .WWD file). = (keine LEVELx-Pfade in der .WWD-Datei).
+This level's file is damaged =
+and cannot be loaded. =
 Font = Schrift
 FONT: CLASSIC = SCHRIFT: KLASSISCH
 FONT: SHADED = SCHRIFT: SCHATTIERT
