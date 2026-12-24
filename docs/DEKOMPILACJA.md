@@ -75,6 +75,13 @@ pustych pól, więc skarb z pola `powerup` leci dalej w prawo; ReClaw rozkłada 
 
 Stos (`FrontStackedCrates`, `BackStackedCrates`, 0x490b20): po jednej skrzynce na `powerup` i każde
 niezerowe pole `userRect1`, `userRect2` (left, top, right, bottom), od dołu. `height` nie jest używane.
+Skrzynki stoją co 40 px od `y` obiektu w górę i nie opierają się o podłogę. Skrzynka `Crate` (0x434c30, 0x435990) rusza
+się tylko, gdy niższa zaczyna się rozbijać (0x4358b0): przyspieszenie 2000 px/s², najwyżej 500 px/s, do 40 px nad
+następną albo do `y` obiektu; przy prędkości ponad 200 px/s odbija się raz z połową prędkości. Pojedyncze skrzynki
+(`FrontCrate`, `BehindCrate`) nie ruszają się wcale.
+
+Pułapki ognia na poziomie 14 (`LAUNCHLEFT`, `LAUNCHRIGHT`): obrazek w czasie strzału przesuwa się w oryginale o 1–2 px
+(przesunięcia z .ANI); ReClaw od f8d5c062 ma to samo, klatka po klatce.
 
 ## Które obiekty się ruszają (0x42c680, 0x4d5cf0)
 
