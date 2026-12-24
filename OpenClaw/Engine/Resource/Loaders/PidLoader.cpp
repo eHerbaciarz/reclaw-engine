@@ -1,9 +1,11 @@
 #include "PidLoader.h"
+#include "PalLoader.h"
 #include <cctype>
 #include <string>
 
 #include "../../Graphics2D/Image.h"
 #include "../../GameApp/BaseGameApp.h"
+#include "../../GameApp/BaseGameLogic.h"
 #include "ResourceCorrection.h"
 
 //=================================================================================================
@@ -103,6 +105,47 @@ size_t PidResourceLoader::KeptCount()
 #endif
 }
 
+// Copies, one a level: the cache may drop the palette while pictures still use it
+static const int NUM_LEVEL_PALETTES = 15;
+static std::unique_ptr<WapPal> s_LevelPalettes[NUM_LEVEL_PALETTES];
+
+static bool IsLevelPalette(const WapPal* palette)
+{
+    for (const std::unique_ptr<WapPal>& p : s_LevelPalettes)
+    {
+        if (p && p.get() == palette) return true;
+    }
+    return false;
+}
+
+WapPal* PidResourceLoader::GetPaletteFor(const std::string& imageDir, WapPal* palette)
+{
+    int level = 0;
+    {
+        std::string dir = imageDir;
+        for (char& c : dir) c = (c == '\\') ? '/' : (char)tolower((unsigned char)c);
+        if (dir.compare(0, 6, "/level") != 0) return palette;
+        size_t pos = 6;
+        while (pos < dir.size() && isdigit((unsigned char)dir[pos]) && pos < 9)
+        {
+            level = level * 10 + (dir[pos++] - '0');
+        }
+        if (level < 1 || level >= NUM_LEVEL_PALETTES || pos >= dir.size() || dir[pos] != '/') return palette;
+    }
+    shared_ptr<LevelData> pLevel = g_pApp->GetGameLogic() ? g_pApp->GetGameLogic()->GetCurrentLevelData() : nullptr;
+    if (!pLevel || (int)pLevel->GetLevelNumber() == level) return palette;
+
+    if (!s_LevelPalettes[level])
+    {
+        const std::string palDir = "/level" + ToStr(level) + "/palettes";
+        if (g_pApp->GetResourceCache()->GetAllFilesInDirectory(palDir.c_str()).empty()) return palette;
+        WapPal* own = PalResourceLoader::LoadAndReturnPal((palDir + "/main.pal").c_str());
+        if (!own) return palette;
+        s_LevelPalettes[level].reset(new WapPal(*own));
+    }
+    return s_LevelPalettes[level].get();
+}
+
 static shared_ptr<Image> LoadImageUncached(const char* resourceString, WapPal* palette);
 
 shared_ptr<Image> PidResourceLoader::LoadAndReturnImage(const char* resourceString, WapPal* palette)
@@ -177,7 +220,7 @@ void PidResourceLoader::Refilter(void (*progress)(int done, int total))
     {
         ++done;
         // (pictures of an earlier level, with its palette gone: left alone)
-        if (src.palette != g_pApp->GetCurrentPalette()) continue;
+        if (src.palette != g_pApp->GetCurrentPalette() && !IsLevelPalette(src.palette)) continue;
         if (g_pApp->GetResourceCache()->ReadRaw(src.path, raw) && !raw.empty())
         {
             if (WapPid* pid = WAP_PidLoadFromData(raw.data(), (uint32_t)raw.size(), src.palette))

@@ -194,17 +194,21 @@ bool ZipFile::Init(const std::string &resFileName)
     // Go to the beginning of the directory.
     fseek(m_pFile, dhOffset - dh.dirSize, SEEK_SET);
 
+    // The pointers after the directory start at a multiple of 8 (SH4 and MIPS
+    // stop on a pointer written at an odd address).
+    const size_t dirDataSize = (dh.dirSize + 7u) & ~(size_t)7;
+
     // Allocate the data buffer, and read the whole thing.
-    m_pDirData = new /*(std::nothrow)*/ char[dh.dirSize + dh.nDirEntries*sizeof(*m_papDir)];
+    m_pDirData = new /*(std::nothrow)*/ char[dirDataSize + dh.nDirEntries*sizeof(*m_papDir)];
     if (!m_pDirData)
         return false;
-    memset(m_pDirData, 0, dh.dirSize + dh.nDirEntries*sizeof(*m_papDir));
+    memset(m_pDirData, 0, dirDataSize + dh.nDirEntries*sizeof(*m_papDir));
     if (fread(m_pDirData, dh.dirSize, 1, m_pFile) != 1)
         return false;
 
     // Now process each entry.
     char *pfh = m_pDirData;
-    m_papDir = (const TZipDirFileHeader **)(m_pDirData + dh.dirSize);
+    m_papDir = (const TZipDirFileHeader **)(m_pDirData + dirDataSize);
 
     bool success = true;
 

@@ -532,22 +532,12 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
         // Options > Graphics > TV picture (PS2, Dreamcast)
         pEventData.reset(new EventData_Menu_Open_Language("videomode"));
     }
-    else if (eventType == "OpenChoice")
+    else if (eventType == "NextChoice")
     {
-        // <Setting>font / view / difficulty</Setting>: the list of its values
+        // <Setting>font / view / filter / difficulty / resolution</Setting>: its next value
         std::string setting;
         ParseValueFromXmlElem(&setting, pElem->FirstChildElement("Setting"));
         pEventData.reset(new EventData_Menu_Open_Language("choice:" + setting));
-    }
-    else if (eventType == "OpenShaders")
-    {
-        // Options > Graphics > Shaders: the list (through the Language delegate)
-        pEventData.reset(new EventData_Menu_Open_Language("shaders"));
-    }
-    else if (eventType == "OpenResolution")
-    {
-        // Options > Graphics > Resolution (PC): the list (through the Language delegate)
-        pEventData.reset(new EventData_Menu_Open_Language("resolution"));
     }
     else if (eventType == "CycleLanguage")
     {
@@ -1212,6 +1202,16 @@ void ScreenElementMenu::FocusVisibleItem(const std::string& namePrefix)
     }
 }
 
+void ScreenElementMenu::HoldFocusAfterResize()
+{
+    if (m_pActiveMenuPage) m_pActiveMenuPage->HoldFocus();
+}
+
+void ScreenElementMenuPage::HoldFocus()
+{
+    m_HoldFocusUntil = SDL_GetTicks() + 300;
+}
+
 void ScreenElementMenu::SetMenuItemVisibleOnAllPages(const std::string& menuItemName, bool visible)
 {
     for (auto& kv : m_MenuPageMap)
@@ -1355,8 +1355,25 @@ void ScreenElementMenuPage::VOnRender(uint32 msDiff)
         }
     }
 
-    // Draw spinning coins flanking the active menu item
     shared_ptr<ScreenElementMenuItem> pActive = GetActiveMenuItem();
+    if (m_HoldFocusUntil != 0)
+    {
+        int mouseX = 0, mouseY = 0;
+        g_pApp->GetMouseState(&mouseX, &mouseY);
+        if (m_bMouseMode && pActive)
+        {
+            const SDL_Rect r = pActive->GetMenuItemRect();
+            const SDL_Point at = { (int)((mouseX - g_MenuOffset.x) / g_MenuScale.x), (int)((mouseY - g_MenuOffset.y) / g_MenuScale.y) };
+            if (!SDL_PointInRect(&at, &r))
+                g_pApp->WarpMouse((int)(g_MenuOffset.x + (r.x + r.w / 2) * g_MenuScale.x),
+                                  (int)(g_MenuOffset.y + (r.y + r.h / 2) * g_MenuScale.y));
+        }
+        m_LastMouseX = mouseX;
+        m_LastMouseY = mouseY;
+        if ((int32)(SDL_GetTicks() - m_HoldFocusUntil) >= 0) m_HoldFocusUntil = 0;
+    }
+
+    // Draw spinning coins flanking the active menu item
     if (pActive && pActive->VIsVisible() && !m_CoinFrames.empty())
     {
         SDL_Rect itemRect = pActive->GetMenuItemRect();
@@ -1488,6 +1505,8 @@ bool ScreenElementMenuPage::VOnEvent(SDL_Event& evt)
             m_LastMouseY = mouseY;
             return true;
         }
+
+        if (m_HoldFocusUntil != 0) return true;   // (see HoldFocus())
 
         if (mouseX != m_LastMouseX || mouseY != m_LastMouseY)
         {
@@ -1632,7 +1651,7 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
         // without on-screen controls (not made at all elsewhere: no memory taken)
         std::string only;
         if (ParseValueFromXmlElem(&only, pMenuItemElem->FirstChildElement("Only")) &&
-            (only == "touch") != TouchPad::HasScreen())
+            (only == "pc" ? !BaseGameApp::ResolutionSupported() : only == "filters" ? !BaseGameApp::FilterSupported() : (only == "touch") != TouchPad::HasScreen()))
         {
             continue;
         }
@@ -1985,6 +2004,9 @@ void ScreenElementMenuPage::ApplyAutoLayout()
     if (rows.size() > 1 && top + step * (int)(rows.size() - 1) > bottom)
     {
         step = std::max(32, (bottom - top) / (int)(rows.size() - 1)); // letters ~30 px tall: never closer
+        // (too many rows even so: the first ones higher, so the last stays on the screen)
+        const int last = 440;
+        if (top + step * (int)(rows.size() - 1) > last) top = std::max(100, last - step * (int)(rows.size() - 1));
     }
     std::map<double, double> newY;
     for (size_t i = 0; i < rows.size(); ++i) newY[rows[i]] = top + step * (double)i;
@@ -2596,7 +2618,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr == "GraphicsOptions" || conditionTypeStr == "AspectWide" || conditionTypeStr == "AspectClassic" ||
                  conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff" ||
-                 conditionTypeStr == "PcOnly" || conditionTypeStr == "PcResolution" || conditionTypeStr == "Shaders" || conditionTypeStr == "VideoModes")
+                 conditionTypeStr == "PcOnly" || conditionTypeStr.compare(0, 11, "Resolution:") == 0 || conditionTypeStr == "VideoModes")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -2762,6 +2784,13 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             fontText = pFontElem->Attribute("en");
             if (fontText && Lang::Code() != "en") fontText = (translated = Lang::Tr(fontText, fontText)).c_str();
         }
+        // <GameFontValue>1280x720</GameFontValue>: after the text, the same in every language
+        std::string value;
+        if (fontText && ParseValueFromXmlElem(&value, pElem->FirstChildElement("GameFontValue")))
+        {
+            std::transform(value.begin(), value.end(), value.begin(), ::toupper);
+            fontText = (translated = std::string(fontText) + ": " + value).c_str();
+        }
         // no text in this language (no en="..."): the picture's text
         if (!fontText && !pictureText.empty()) fontText = pictureText.c_str();
         if (fontText && GameFont::Available())
@@ -2854,6 +2883,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             const char* t = polish ? pFontElem->GetText() : pFontElem->Attribute("en");
             if (t && !polish && code != "en") t = Lang::Tr(t, t);
             if (t) m_ReclawText = MenuFont::Prettify(t, sentenceCase);
+            std::string value;
+            if (t && ParseValueFromXmlElem(&value, pElem->FirstChildElement("GameFontValue"))) m_ReclawText += ": " + value;
         }
         // The Japanese release's quit question and its Yes / No are in
         // Japanese ("終了しますか？", "はい(Y)", "いいえ(N)"): those pictures
@@ -3224,14 +3255,11 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         m_bVisible = false;
 #endif
     }
-    else if (m_VisibilityConditionType == "PcResolution")
+    else if (m_VisibilityConditionType.compare(0, 11, "Resolution:") == 0)
     {
-        // Options > Graphics > Resolution: PC only
-#if defined(RECLAW_DESKTOP_FULLSCREEN)
-        m_bVisible = true;
-#else
-        m_bVisible = false;
-#endif
+        // Options > Graphics > Resolution (PC only): "Resolution:1280x720", "Resolution:" = default
+        m_bVisible = BaseGameApp::ResolutionSupported() &&
+                     m_VisibilityConditionType.substr(11) == BaseGameApp::ListedResolution();
     }
     else if (m_VisibilityConditionType == "VideoModes")
     {
@@ -3256,12 +3284,6 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     {
         m_bVisible = CrtEffect::FpsCounterOn() == (m_VisibilityConditionType == "FpsOn");
     }
-    else if (m_VisibilityConditionType == "Shaders")
-    {
-#ifndef __EMSCRIPTEN__
-        m_bVisible = true;
-#endif
-    }
     else if (m_VisibilityConditionType == "CrtOn" || m_VisibilityConditionType == "CrtOff")
     {
 #ifndef __EMSCRIPTEN__
@@ -3271,7 +3293,7 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     else if (m_VisibilityConditionType.compare(0, 7, "Filter:") == 0)
     {
 #ifndef __EMSCRIPTEN__
-        m_bVisible = atoi(m_VisibilityConditionType.c_str() + 7) == BaseGameApp::Filter();
+        m_bVisible = BaseGameApp::FilterSupported() && atoi(m_VisibilityConditionType.c_str() + 7) == BaseGameApp::Filter();
 #endif
     }
     else if (m_VisibilityConditionType == "AspectWide" || m_VisibilityConditionType == "AspectClassic")

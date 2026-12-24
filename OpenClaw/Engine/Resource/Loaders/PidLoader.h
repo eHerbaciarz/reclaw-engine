@@ -35,6 +35,9 @@ public:
 
     static WapPid* LoadAndReturnPid(const char* resourceString, WapPal* palette);
     static shared_ptr<Image> LoadAndReturnImage(const char* resourceString, WapPal* palette);
+    // The palette the pictures of a directory were drawn for: another level's own
+    // (/LEVEL12/IMAGES/... in a custom level made from level 5), else the one given.
+    static WapPal* GetPaletteFor(const std::string& imageDir, WapPal* palette);
     // Options > Graphics > filter changed: the level's pictures made again
     // (progress(done, total) now and then, for a loading bar).
     static void Refilter(void (*progress)(int done, int total));

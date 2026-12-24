@@ -77,3 +77,9 @@
 #define RECLAW_VIEW_ZOOM_KEYS 1
 #endif
 #endif
+// Options > Graphics > Filter (Scale2x, 2xSaI, xBR): the pictures twice as big each
+// way, 4x the memory. Not on 3DS, PS3, PS2, Dreamcast, PSP and Wii (filters_test=1 in
+// port_settings.txt shows it there too, for trying) nor in the browser.
+#if defined(RECLAW_SDL_SMOOTH)
+#define RECLAW_PIXEL_FILTERS 1
+#endif

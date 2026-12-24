@@ -32,6 +32,7 @@
 #include "../Resource/Loaders/XmlLoader.h"
 #include "../Resource/Loaders/PcxLoader.h"
 #include "../Graphics2D/Image.h"
+#include "../Graphics2D/PixelFilters.h"
 #include "../Util/PrimeSearch.h"
 #include "ScoreScreen/EndLevelScoreScreen.h"
 #include "../Race/Race.h"
@@ -2032,6 +2033,8 @@ void HumanView::SetAspectDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Set_Aspect> pCast = static_pointer_cast<EventData_Menu_Set_Aspect>(pEventData);
     if (pCast) BaseGameApp::SetAspectClassic(pCast->IsClassic());
+    // (the resolution may have moved to the other aspect's list: its item too)
+    if (shared_ptr<ScreenElementMenu> pMenu = GetActiveMenu()) pMenu->RefreshActivePageVisibility();
 }
 
 void HumanView::SetFilterDelegate(IEventDataPtr pEventData)
@@ -2121,81 +2124,60 @@ void HumanView::BossModesDelegate(IEventDataPtr pEventData)
     StartModeLevel(level);
 }
 
-// Options > Graphics > Font, View and Options > Difficulty: the list of the
-// values. The menu has one item per value (the one of the current is shown).
-void HumanView::OpenChoice(const std::string& setting)
+// Options > Graphics > Font, View, Filter, Resolution and Options > Difficulty: the next
+// value, in place. The menu has one item per value (the one of the current is shown).
+void HumanView::NextChoice(const std::string& setting)
 {
-    struct Value { int value; std::string name; };
-    std::vector<Value> values;
-    std::string title, prefix, note;
-    auto add = [&](int value, const char* text) { values.push_back({ value, MenuFont::ValueName(text) }); };
-    if (setting == "font")
+    std::string prefix;
+    if (setting == "resolution")
     {
-        title = Lang::Tr("Font", "Font");
-        prefix = "FONT_";
-        add(0, Lang::Tr("FONT: KLASYCZNY", "FONT: CLASSIC"));
-        add(1, Lang::Tr("FONT: CIENIOWANY", "FONT: SHADED"));
-        add(2, Lang::Tr("FONT: RECLAW", "FONT: RECLAW"));
+        prefix = "PC_RESOLUTION_";
+        g_pApp->NextResolution();
     }
-    else if (setting == "view")
+    else
     {
-        title = Lang::Tr("Widok", "View");
-        prefix = "VIEW_ZOOM_";
-        for (int zoom : BaseGameApp::ViewZooms())
+        std::vector<int> values;
+        int now = 0;
+        if (setting == "font")
         {
-            switch (zoom)
-            {
-                case 140: add(zoom, Lang::Tr("WIDOK: NAJBLIŻSZY", "VIEW: CLOSEST")); break;
-                case 120: add(zoom, Lang::Tr("WIDOK: BLISKI", "VIEW: CLOSE")); break;
-                case 100: add(zoom, Lang::Tr("WIDOK: NORMALNY", "VIEW: NORMAL")); break;
-                case 90: add(zoom, Lang::Tr("WIDOK: SZEROKI", "VIEW: WIDE")); break;
-                case 80: add(zoom, Lang::Tr("WIDOK: SZERSZY", "VIEW: WIDER")); break;
-                case 70: add(zoom, Lang::Tr("WIDOK: NAJSZERSZY", "VIEW: WIDEST")); break;
-            }
+            prefix = "FONT_";
+            values = { 0, 1, 2 };   // Classic, Shaded, ReClaw
+            now = MenuFont::Current();
         }
-    }
-    else if (setting == "difficulty")
-    {
-        title = Lang::Tr("Poziom trudności", "Difficulty");
-        prefix = "DIFFICULTY_";
-        note = Lang::Tr("Postęp liczy się też na łatwiejszych poziomach.", "Progress also counts on the easier ones.");
-        add(Difficulty::SuperEasy, Lang::Tr("POZIOM TRUDNOŚCI: SUPER ŁATWY", "DIFFICULTY: SUPER EASY"));
-        add(Difficulty::Easy, Lang::Tr("POZIOM TRUDNOŚCI: ŁATWY", "DIFFICULTY: EASY"));
-        add(Difficulty::Normal, Lang::Tr("POZIOM TRUDNOŚCI: NORMALNY", "DIFFICULTY: NORMAL"));
-        add(Difficulty::Hard, Lang::Tr("POZIOM TRUDNOŚCI: TRUDNY", "DIFFICULTY: HARD"));
-    }
-    if (values.empty()) return;
+        else if (setting == "view")
+        {
+            prefix = "VIEW_ZOOM_";
+            values = BaseGameApp::ViewZooms();
+            now = BaseGameApp::ViewZoom();
+        }
+        else if (setting == "difficulty")
+        {
+            prefix = "DIFFICULTY_";
+            values = { Difficulty::SuperEasy, Difficulty::Easy, Difficulty::Normal, Difficulty::Hard };
+            now = Difficulty::Get();
+        }
+        else if (setting == "filter")
+        {
+            prefix = "FILTER_";
+            values = { PixelFilters::None, PixelFilters::Scale2x, PixelFilters::Sai2x, PixelFilters::Xbr2x };
+            now = BaseGameApp::Filter();
+        }
+        if (values.empty()) return;
 
-    for (;;)
-    {
-        const int now = setting == "font" ? MenuFont::Current() : setting == "view" ? BaseGameApp::ViewZoom() : Difficulty::Get();
-        RaceUi::ListScreen s;
-        s.title = title;
-        for (size_t i = 0; i < values.size(); ++i)
-        {
-            const bool on = values[i].value == now;
-            s.items.push_back(on ? "> " + values[i].name + " <" : values[i].name);
-            if (on) s.selected = (int)i;
-        }
-        if (!note.empty()) s.footer.push_back(note);
-        s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
-        const int choice = RaceUi::Run(g_pApp->GetRenderer(), s);
-        if (choice < 0 || choice >= (int)values.size()) break;
-        const int value = values[choice].value;
-        if (value != now)
-        {
-            IEventDataPtr pEvent;
-            if (setting == "font") pEvent.reset(new EventData_Menu_Set_Menu_Font(value == 2, value == 1));
-            else if (setting == "view") pEvent.reset(new EventData_Menu_Set_View_Zoom(value));
-            else pEvent.reset(new EventData_Menu_Set_Difficulty(value));
-            IEventMgr::Get()->VTriggerEvent(pEvent);
-        }
-        if (setting != "font") break;   // (font: the list stays, written in the new one)
+        auto it = std::find(values.begin(), values.end(), now);
+        const int value = (it == values.end() || it + 1 == values.end()) ? values.front() : *(it + 1);
+        IEventDataPtr pEvent;
+        if (setting == "font") pEvent.reset(new EventData_Menu_Set_Menu_Font(value == 2, value == 1));
+        else if (setting == "view") pEvent.reset(new EventData_Menu_Set_View_Zoom(value));
+        else if (setting == "filter") pEvent.reset(new EventData_Menu_Set_Filter(value));
+        else pEvent.reset(new EventData_Menu_Set_Difficulty(value));
+        IEventMgr::Get()->VTriggerEvent(pEvent);
     }
     if (shared_ptr<ScreenElementMenu> pMenu = GetActiveMenu())
     {
         pMenu->RefreshActivePageVisibility();
         pMenu->FocusVisibleItem(prefix);
+        if (setting == "resolution") pMenu->HoldFocusAfterResize();
     }
 }
 
@@ -2211,17 +2193,7 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
     }
     if (pEvent->GetCode().compare(0, 7, "choice:") == 0)
     {
-        OpenChoice(pEvent->GetCode().substr(7));
-        return;
-    }
-    if (pEvent->GetCode() == "shaders")
-    {
-        g_pApp->RunShaderMenu();
-        return;
-    }
-    if (pEvent->GetCode() == "resolution")
-    {
-        g_pApp->RunResolutionMenu();
+        NextChoice(pEvent->GetCode().substr(7));
         return;
     }
     if (pEvent->GetCode().compare(0, 6, "cycle:") == 0)

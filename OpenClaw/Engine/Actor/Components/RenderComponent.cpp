@@ -69,6 +69,9 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
 
         m_AllImageDirsEmpty = false;
 
+        // (custom levels: another level's boss or object keeps its own colours)
+        WapPal* dirPalette = PidResourceLoader::GetPaletteFor(imageDir, palette);
+
         // Remove all images which dont conform to the given pattern
         // This affects probably only object with "DoNothing" logic
         // Compute everything in lowercase to assure compatibility with everything in the engine
@@ -95,7 +98,7 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
                 continue;
             }
 
-            shared_ptr<Image> image = PidResourceLoader::LoadAndReturnImage(imagePath.c_str(), palette);
+            shared_ptr<Image> image = PidResourceLoader::LoadAndReturnImage(imagePath.c_str(), dirPalette);
             if (!image)
             {
                 // One bad picture (e.g. a damaged file in an unpacked Assets

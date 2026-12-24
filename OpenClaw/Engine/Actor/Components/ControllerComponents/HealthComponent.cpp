@@ -1,5 +1,6 @@
 #include "HealthComponent.h"
 #include "../ControllableComponent.h"
+#include "../PickupComponents/PickupComponent.h"
 #include "../../Actor.h"
 
 #include "../../../Events/EventMgr.h"
@@ -52,6 +53,14 @@ TiXmlElement* HealthComponent::VGenerateXml()
 
 void HealthComponent::AddHealth(int32 health, DamageType damageType, Point impactPoint, int sourceActorId)
 {
+    // A beaten boss's gem flies over (or hangs by) spikes on its way to its place: it must
+    // stay, the level cannot be ended without it
+    if (health < 0 && damageType == DamageType_DeathTile &&
+        MakeStrongPtr(m_pOwner->GetComponent<EndLevelPickupComponent>(EndLevelPickupComponent::g_Name)))
+    {
+        return;
+    }
+
     if ((m_bInvulnerable && health < 0) && (damageType != DamageType_DeathTile))
     {
         return;
