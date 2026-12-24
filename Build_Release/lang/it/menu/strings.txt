@@ -49,10 +49,6 @@ You lost! = Hai perso!
 Try again! = Riprova!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
-Shaders = Shader
-No effects = Nessun effetto
-CRT effect = Effetto CRT
-CRT: scanlines and darker corners, like an old TV. = CRT: linee e angoli più scuri, come un vecchio televisore.
 Resolution = Risoluzione
 The game starts at this resolution next time. = Il gioco partirà con questa risoluzione la prossima volta.
 Preparing the music = Preparazione della musica
@@ -312,7 +308,8 @@ ASPECT: WIDESCREEN = FORMATO: PANORAMICO
 ASPECT: CLASSIC = FORMATO: CLASSICO
 CRT EFFECT: ON = EFFETTO CRT: SÌ
 CRT EFFECT: OFF = EFFETTO CRT: NO
-SHADERS = SHADER
+FILTER: NONE = FILTRO: NESSUNO
+FILTER = FILTRO
 FPS COUNTER: ON = CONTATORE FPS: SÌ
 FPS COUNTER: OFF = CONTATORE FPS: NO
 FRONT PLANE: ON = PRIMO PIANO: SÌ

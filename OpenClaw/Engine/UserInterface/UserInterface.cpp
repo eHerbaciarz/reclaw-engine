@@ -534,15 +534,10 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
     }
     else if (eventType == "NextChoice")
     {
-        // <Setting>font / view / difficulty / resolution</Setting>: its next value
+        // <Setting>font / view / filter / difficulty / resolution</Setting>: its next value
         std::string setting;
         ParseValueFromXmlElem(&setting, pElem->FirstChildElement("Setting"));
         pEventData.reset(new EventData_Menu_Open_Language("choice:" + setting));
-    }
-    else if (eventType == "OpenShaders")
-    {
-        // Options > Graphics > Shaders: the list (through the Language delegate)
-        pEventData.reset(new EventData_Menu_Open_Language("shaders"));
     }
     else if (eventType == "CycleLanguage")
     {
@@ -1656,7 +1651,7 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
         // without on-screen controls (not made at all elsewhere: no memory taken)
         std::string only;
         if (ParseValueFromXmlElem(&only, pMenuItemElem->FirstChildElement("Only")) &&
-            (only == "pc" ? !BaseGameApp::ResolutionSupported() : (only == "touch") != TouchPad::HasScreen()))
+            (only == "pc" ? !BaseGameApp::ResolutionSupported() : only == "filters" ? !BaseGameApp::FilterSupported() : (only == "touch") != TouchPad::HasScreen()))
         {
             continue;
         }
@@ -2009,6 +2004,9 @@ void ScreenElementMenuPage::ApplyAutoLayout()
     if (rows.size() > 1 && top + step * (int)(rows.size() - 1) > bottom)
     {
         step = std::max(32, (bottom - top) / (int)(rows.size() - 1)); // letters ~30 px tall: never closer
+        // (too many rows even so: the first ones higher, so the last stays on the screen)
+        const int last = 440;
+        if (top + step * (int)(rows.size() - 1) > last) top = std::max(100, last - step * (int)(rows.size() - 1));
     }
     std::map<double, double> newY;
     for (size_t i = 0; i < rows.size(); ++i) newY[rows[i]] = top + step * (double)i;
@@ -2620,7 +2618,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr == "GraphicsOptions" || conditionTypeStr == "AspectWide" || conditionTypeStr == "AspectClassic" ||
                  conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff" ||
-                 conditionTypeStr == "PcOnly" || conditionTypeStr.compare(0, 11, "Resolution:") == 0 || conditionTypeStr == "Shaders" || conditionTypeStr == "VideoModes")
+                 conditionTypeStr == "PcOnly" || conditionTypeStr.compare(0, 11, "Resolution:") == 0 || conditionTypeStr == "VideoModes")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -3286,24 +3284,16 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     {
         m_bVisible = CrtEffect::FpsCounterOn() == (m_VisibilityConditionType == "FpsOn");
     }
-    else if (m_VisibilityConditionType == "Shaders")
-    {
-        // the list with the pixel filters, only while they are being tried out
-#ifndef __EMSCRIPTEN__
-        m_bVisible = PortSettings::GetInt("filters_test", 0) != 0;
-#endif
-    }
     else if (m_VisibilityConditionType == "CrtOn" || m_VisibilityConditionType == "CrtOff")
     {
 #ifndef __EMSCRIPTEN__
-        m_bVisible = PortSettings::GetInt("filters_test", 0) == 0 &&
-                     CrtEffect::IsOn() == (m_VisibilityConditionType == "CrtOn");
+        m_bVisible = CrtEffect::IsOn() == (m_VisibilityConditionType == "CrtOn");
 #endif
     }
     else if (m_VisibilityConditionType.compare(0, 7, "Filter:") == 0)
     {
 #ifndef __EMSCRIPTEN__
-        m_bVisible = atoi(m_VisibilityConditionType.c_str() + 7) == BaseGameApp::Filter();
+        m_bVisible = BaseGameApp::FilterSupported() && atoi(m_VisibilityConditionType.c_str() + 7) == BaseGameApp::Filter();
 #endif
     }
     else if (m_VisibilityConditionType == "AspectWide" || m_VisibilityConditionType == "AspectClassic")

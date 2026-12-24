@@ -1,4 +1,3 @@
-#include "../Graphics2D/PixelFilters.h"
 #include "../Util/Autoplay.h"
 #include "../Util/InputRecorder.h"
 
@@ -1736,45 +1735,6 @@ static const std::vector<const char*>& ResolutionSizes(bool classic) {
 }
 #endif
 
-// Options > Graphics > Shaders, only with filters_test=1 in port_settings.txt: the
-// CRT effect and the pixel filters; at once, the list stays open. (Without it the
-// menu has a plain CRT on / off switch.)
-void BaseGameApp::RunShaderMenu() {
-#ifndef __EMSCRIPTEN__
-  const bool filters = PortSettings::GetInt("filters_test", 0) != 0;
-  int selected = -1;
-  for (;;) {
-    const int filter = Filter();
-    const bool crt = CrtEffect::IsOn();
-    RaceUi::ListScreen s;
-    s.title = Lang::Tr("Shadery", "Shaders");
-    auto add = [&](const std::string& name, bool on) {
-      if (on && selected < 0) selected = (int)s.items.size();
-      s.items.push_back(on ? "> " + name + " <" : name);
-    };
-    add(Lang::Tr("Bez efektów", "No effects"), !crt && filter == 0);
-    add(Lang::Tr("Efekt CRT", "CRT effect"), crt);
-    if (filters)
-      for (int k = 1; k < PixelFilters::Count; ++k) add(PixelFilters::Name((PixelFilters::Kind)k), filter == k);
-    s.selected = std::max(0, selected);
-    s.footer.push_back(Lang::Tr("CRT: linie i ciemniejsze rogi, jak w starym telewizorze.",
-                                "CRT: scanlines and darker corners, like an old TV."));
-    s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
-    const int choice = RaceUi::Run(m_pRenderer, s);
-    if (choice < 0) return;
-    selected = choice;
-    if (choice == 0) {
-      CrtEffect::SetOn(false);
-      if (filter != 0) SetFilter(0);
-    } else if (choice == 1) {
-      CrtEffect::SetOn(!crt);
-    } else {
-      SetFilter(filter == choice - 1 ? 0 : choice - 1);
-    }
-  }
-#endif
-}
-
 bool BaseGameApp::ResolutionSupported() {
 #if defined(RECLAW_DESKTOP_FULLSCREEN)
   return true;
@@ -1907,10 +1867,18 @@ void BaseGameApp::SetAspectClassic(bool classic) {
 #endif
 }
 
+bool BaseGameApp::FilterSupported() {
+#if defined(RECLAW_PIXEL_FILTERS)
+  return true;
+#elif defined(__EMSCRIPTEN__)
+  return false;
+#else
+  return PortSettings::GetInt("filters_test", 0) != 0;   // (too little memory; for trying)
+#endif
+}
+
 int BaseGameApp::Filter() {
-  // Pixel filters: hidden from the menu until they are tuned; filters_test=1
-  // in port_settings.txt turns them on for trying (filter=1..3).
-  if (PortSettings::GetInt("filters_test", 0) == 0) return 0;
+  if (!FilterSupported()) return 0;
   const int k = PortSettings::GetInt("filter", 0);
   return (k >= 0 && k <= 3) ? k : 0;
 }

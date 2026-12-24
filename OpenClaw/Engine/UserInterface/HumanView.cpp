@@ -32,6 +32,7 @@
 #include "../Resource/Loaders/XmlLoader.h"
 #include "../Resource/Loaders/PcxLoader.h"
 #include "../Graphics2D/Image.h"
+#include "../Graphics2D/PixelFilters.h"
 #include "../Util/PrimeSearch.h"
 #include "ScoreScreen/EndLevelScoreScreen.h"
 #include "../Race/Race.h"
@@ -2123,7 +2124,7 @@ void HumanView::BossModesDelegate(IEventDataPtr pEventData)
     StartModeLevel(level);
 }
 
-// Options > Graphics > Font, View, Resolution and Options > Difficulty: the next
+// Options > Graphics > Font, View, Filter, Resolution and Options > Difficulty: the next
 // value, in place. The menu has one item per value (the one of the current is shown).
 void HumanView::NextChoice(const std::string& setting)
 {
@@ -2155,6 +2156,12 @@ void HumanView::NextChoice(const std::string& setting)
             values = { Difficulty::SuperEasy, Difficulty::Easy, Difficulty::Normal, Difficulty::Hard };
             now = Difficulty::Get();
         }
+        else if (setting == "filter")
+        {
+            prefix = "FILTER_";
+            values = { PixelFilters::None, PixelFilters::Scale2x, PixelFilters::Sai2x, PixelFilters::Xbr2x };
+            now = BaseGameApp::Filter();
+        }
         if (values.empty()) return;
 
         auto it = std::find(values.begin(), values.end(), now);
@@ -2162,6 +2169,7 @@ void HumanView::NextChoice(const std::string& setting)
         IEventDataPtr pEvent;
         if (setting == "font") pEvent.reset(new EventData_Menu_Set_Menu_Font(value == 2, value == 1));
         else if (setting == "view") pEvent.reset(new EventData_Menu_Set_View_Zoom(value));
+        else if (setting == "filter") pEvent.reset(new EventData_Menu_Set_Filter(value));
         else pEvent.reset(new EventData_Menu_Set_Difficulty(value));
         IEventMgr::Get()->VTriggerEvent(pEvent);
     }
@@ -2186,11 +2194,6 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
     if (pEvent->GetCode().compare(0, 7, "choice:") == 0)
     {
         NextChoice(pEvent->GetCode().substr(7));
-        return;
-    }
-    if (pEvent->GetCode() == "shaders")
-    {
-        g_pApp->RunShaderMenu();
         return;
     }
     if (pEvent->GetCode().compare(0, 6, "cycle:") == 0)

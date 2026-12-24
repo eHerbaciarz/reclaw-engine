@@ -443,7 +443,6 @@ public:
   // the size from config.xml. NextResolution: the next one - applied at once (the view
   // of the level stays: the scale grows with the height) and saved for the next start.
   static std::string Resolution();
-  void RunShaderMenu();
   static bool ResolutionSupported();       // PC only
   static std::string ListedResolution();   // the saved one if the aspect's list has it, else ""
   void NextResolution();
@@ -456,6 +455,7 @@ public:
   static void SetAspectClassic(bool classic);
   // Options > Graphics: pixel filter of the level's pictures (experimental;
   // from the next level loaded)
+  static bool FilterSupported();
   static int Filter();
   static void SetFilter(int kind);
   void SetSmooth(bool on);
