@@ -1,5 +1,6 @@
 #include "../Util/Autoplay.h"
 #include "ActorTemplates.h"
+#include "../Resource/ResourceCache.h"
 #include "../GameApp/BaseGameApp.h"
 #include "../GameApp/BaseGameLogic.h"
 #include "../Race/Race.h"
@@ -90,6 +91,7 @@ namespace ActorTemplates
         { PickupType_Powerup_FrostSword,        &CreateXmlData_PowerupPickupActor },
         { PickupType_BossWarp,                  &CreateXmlData_WarpPickupActor },
         { PickupType_Level2_Gem,                &CreateXmlData_MappiecePickupActor },
+        { PickupType_Health_20,                 &CreateXmlData_HealthPickupActor },
         { PickupType_Max,                       NULL },
     };
 
@@ -128,7 +130,8 @@ namespace ActorTemplates
             { "GAME_HEALTH_POTION2", PickupType_Health_15 },
             { "GAME_MAGIC_GLOW", PickupType_Ammo_Magic_5 },
             { "GAME_MAGIC_STARGLOW", PickupType_Ammo_Magic_10 },
-            { "GAME_MAGICCLAW", PickupType_Ammo_Magic_25 },
+            { "GAME_MAGIC_MAGICCLAW", PickupType_Ammo_Magic_25 },
+            { "GAME_MAGICCLAW", PickupType_Ammo_Magic_25 },      // (the name in CLAW.EXE)
             { "GAME_MAPPIECE", PickupType_Mappiece },
             { "GAME_WARP", PickupType_Warp },
             { "GAME_VERTWARP", PickupType_Warp },
@@ -159,6 +162,7 @@ namespace ActorTemplates
             { "GAME_POWERUPS_FIRESWORD", PickupType_Powerup_FireSword }, 
             { "GAME_POWERUPS_ICESWORD", PickupType_Powerup_FrostSword },
             { "GAME_BOSSWARP", PickupType_BossWarp },
+            { "LEVEL_GEM", PickupType_Level2_Gem },
         };
         return s_ImageSetToPickupTypeMap;
     }
@@ -174,9 +178,8 @@ namespace ActorTemplates
         auto findIt = ImageSetToPickupTypeMap().find(pickupImageSet);
         if (findIt == ImageSetToPickupTypeMap().end())
         {
-            LOG_ERROR("Could not find requested enum. Offending key: " + pickupImageSet);
-            assert(false);
-            return PickupType_Default;
+            // (no pick-up of this name: the caller handles it)
+            return PickupType_None;
         }
 
         return findIt->second;
@@ -247,6 +250,7 @@ namespace ActorTemplates
             { PickupType_Powerup_FrostSword,        "GAME_POWERUPS_ICESWORD" },
             { PickupType_BossWarp,                  "GAME_BOSSWARP" },
             { PickupType_Level2_Gem,                "LEVEL_GEM" },
+            { PickupType_Health_20,                 "LEVEL_HEALTH" },
         };
 
         auto findIt = s_PickupTypeToImageSetMap.find(pickupType);
@@ -322,6 +326,7 @@ namespace ActorTemplates
         { PickupType_Powerup_FrostSword,        SOUND_CLAW_PICKUP_FROST_SWORD },
         { PickupType_BossWarp,                  SOUND_GAME_ENTER_WARP },
         { PickupType_Level2_Gem,                SOUND_GAME_MAPPIECE },
+        { PickupType_Health_20,                 SOUND_GAME_PICKUP_FOODITEM },
     };
 
     //=====================================================================================================================
@@ -424,7 +429,7 @@ namespace ActorTemplates
         else if (imageSet == "GAME_AMMO_DEATHBAG") return std::make_pair("Pistol", 25);
         else if (imageSet == "GAME_MAGIC_GLOW") return std::make_pair("Magic", 5);
         else if (imageSet == "GAME_MAGIC_STARGLOW") return std::make_pair("Magic", 10);
-        else if (imageSet == "GAME_MAGICCLAW") return std::make_pair("Magic", 35);    // CLAW.EXE 0x4735d0
+        else if (imageSet == "GAME_MAGIC_MAGICCLAW" || imageSet == "GAME_MAGICCLAW") return std::make_pair("Magic", 35);
         else if (imageSet == "GAME_DYNAMITE") return std::make_pair("Dynamite", 5);
         else
         {
@@ -1309,6 +1314,10 @@ namespace ActorTemplates
         TiXmlElement* pAmmoPickupComponent = new TiXmlElement("AmmoPickupComponent");
         AddXmlTextElement("PickupType", (int)pickupType, pAmmoPickupComponent);
         std::pair<std::string, uint32> ammoPair = GetAmmoCountAndTypeFromImageset(imageSet);
+        if (IsKeyInMap(std::string("AmmoCount"), paramMap))
+        {
+            ammoPair.second = std::strtoul(StrictFindValueInMap(std::string("AmmoCount"), paramMap).c_str(), NULL, 10);
+        }
         XML_ADD_2_PARAM_ELEMENT("Ammo", "ammoType", ammoPair.first.c_str(), "ammoCount", ammoPair.second, pAmmoPickupComponent);
         XML_ADD_TEXT_ELEMENT("PickupSound", pickupSound.c_str(), pAmmoPickupComponent);
         pActor->LinkEndChild(pAmmoPickupComponent);
@@ -1335,7 +1344,7 @@ namespace ActorTemplates
 
         TiXmlElement* pHealthPickupComponent = new TiXmlElement("HealthPickupComponent");
         AddXmlTextElement("PickupType", (int)pickupType, pHealthPickupComponent);
-        XML_ADD_TEXT_ELEMENT("Health", ToStr(GetHealthCountFromImageSet(imageSet)).c_str(), pHealthPickupComponent);
+        XML_ADD_TEXT_ELEMENT("Health", ToStr(pickupType == PickupType_Health_20 ? 20u : GetHealthCountFromImageSet(imageSet)).c_str(), pHealthPickupComponent);
         XML_ADD_TEXT_ELEMENT("PickupSound", pickupSound.c_str(), pHealthPickupComponent);
         pActor->LinkEndChild(pHealthPickupComponent);
 
@@ -1378,6 +1387,7 @@ namespace ActorTemplates
         AddXmlTextElement("PickupType", (int)pickupType, pWarpPickupComponent);
         AddXmlTextElement("IsBossWarp", pickupType == PickupType_BossWarp, pWarpPickupComponent);
         XML_ADD_2_PARAM_ELEMENT("Destination", "x", destinationX.c_str(), "y", destinationY.c_str(), pWarpPickupComponent);
+        AddXmlTextElement("IsReusable", TryGetValueFromMap(std::string("IsReusable"), paramMap, std::string("")) == "true", pWarpPickupComponent);
         XML_ADD_TEXT_ELEMENT("PickupSound", pickupSound.c_str(), pWarpPickupComponent);
         pActor->LinkEndChild(pWarpPickupComponent);
 
@@ -2532,6 +2542,120 @@ namespace ActorTemplates
         pActorElem->LinkEndChild(pSingleAnimComponentElem);
 
         return CreateAndReturnActor(pActorElem);
+    }
+
+    // Value of a pick-up picture in CLAW.EXE's table (0x536a34 / 0x53671c);
+    // a picture that is not there is worth 100
+    static int OriginalPickupValue(const std::string& imageSet, int levelNumber)
+    {
+        static const std::map<std::string, int> s_values =
+        {
+            { "GAME_CATNIPS_NIP1", 15000 }, { "GAME_CATNIPS_NIP2", 30000 },
+            { "LEVEL_HEALTH", 5 }, { "GAME_HEALTH_POTION1", 10 }, { "GAME_HEALTH_POTION2", 15 }, { "GAME_HEALTH_POTION3", 25 },
+            { "GAME_WARP", 9902 }, { "GAME_VERTWARP", 9902 }, { "GAME_DYNAMITE", 9904 },
+            { "GAME_CURSES_AMMO", 9905 }, { "GAME_CURSES_MAGIC", 9906 }, { "GAME_CURSES_HEALTH", 9907 },
+            { "GAME_CURSES_LIFE", 9908 }, { "GAME_CURSES_TREASURE", 9909 }, { "GAME_CURSES_FREEZE", 9910 },
+            { "GAME_POWERUPS_GHOST", 9911 }, { "GAME_POWERUPS_FIRESWORD", 9912 }, { "GAME_POWERUPS_LIGHTNINGSWORD", 9913 },
+            { "GAME_POWERUPS_ICESWORD", 9914 }, { "GAME_POWERUPS_PLASMASWORD", 9915 },
+            { "GAME_POWERUPS_INVULNERABLE", 9917 }, { "GAME_POWERUPS_EXTRALIFE", 9918 },
+        };
+        auto it = s_values.find(imageSet);
+        if (it != s_values.end()) { return it->second; }
+        // The end of level is the map piece in odd levels, the gem in even ones and in 13
+        if (imageSet == (IsGemLevel(levelNumber) ? "LEVEL_GEM" : "GAME_MAPPIECE")) { return 9901; }
+        const PickupType type = IsKnownPickupImageSet(imageSet) ? StringToEnum_ImageSetToPickupType(imageSet) : PickupType_None;
+        if (type == PickupType_None) { return 100; }
+        if (g_PickupCreationTable[type].creationFunction == &CreateXmlData_AmmoPickupActor) { return (int)GetAmmoCountAndTypeFromImageset(imageSet).second; }
+        if (g_PickupCreationTable[type].creationFunction == &CreateXmlData_TreasurePickupActor) { return (int)GetScorePointsFromImageSet(imageSet); }
+        return 100;
+    }
+
+    bool IsGemLevel(int levelNumber) { return levelNumber % 2 == 0 || levelNumber == 13; }
+
+    TiXmlElement* CreateXmlData_LevelPickupActor(const std::string& objectLogic, const std::string& imageSet, int levelNumber, const Point& position, const ParamMap& paramMap)
+    {
+        // In CLAW.EXE the logic says what a pick-up does (0x471900 treasure, 0x4728d0
+        // health, 0x472ac0 magic, 0x472cb0 ammo, 0x472000 special) and the picture only
+        // how much of it. Custom levels use this: food pictures as full health and so on.
+        const std::string logic = objectLogic == "SuperPowerup" ? "HealthPowerup" : objectLogic;
+        const PickupType type = IsKnownPickupImageSet(imageSet) ? StringToEnum_ImageSetToPickupType(imageSet) : PickupType_None;
+        const PickupCreationFunction fn =
+            (type == PickupType_None) ? NULL : g_PickupCreationTable[type].creationFunction;
+        const bool isTreasure = fn == &CreateXmlData_TreasurePickupActor;
+        const bool isHealth = fn == &CreateXmlData_HealthPickupActor || type == PickupType_Powerup_Catnip_1 || type == PickupType_Powerup_Catnip_2;
+        const bool isDynamite = type == PickupType_Ammo_Dynamite;
+        const bool isMagic = type == PickupType_Ammo_Magic_5 || type == PickupType_Ammo_Magic_10 || type == PickupType_Ammo_Magic_25;
+        const bool isEnd = type == PickupType_Mappiece || type == PickupType_Level2_Gem;
+
+        ParamMap params = paramMap;
+        if (logic == "GlitterlessPowerup") { params["IsGlitter"] = "false"; }
+
+        bool usual = false;
+        if (logic == "TreasurePowerup" || logic == "GlitterlessPowerup") { usual = isTreasure; }
+        else if (logic == "HealthPowerup") { usual = isHealth; }
+        else if (logic == "MagicPowerup") { usual = isMagic; }
+        else if (logic == "AmmoPowerup") { usual = fn == &CreateXmlData_AmmoPickupActor && !isMagic; }
+        else if (logic == "SpecialPowerup")
+        {
+            usual = isEnd ? OriginalPickupValue(imageSet, levelNumber) == 9901
+                          : (fn != NULL && !isTreasure && !isHealth && !isMagic && (isDynamite || fn != &CreateXmlData_AmmoPickupActor));
+        }
+        else { usual = fn != NULL; }
+        if (usual) { return CreateXmlData_PickupActor(type, position, true, params); }
+
+        const int value = OriginalPickupValue(imageSet, levelNumber);
+        const std::string sound = (type != PickupType_None) ? g_PickupTypeToPickupSoundMap[type] : std::string();
+        auto finish = [&](TiXmlElement* pActor, const char* component, PickupType pickupType)
+        {
+            TiXmlElement* pComponent = new TiXmlElement(component);
+            AddXmlTextElement("PickupType", (int)pickupType, pComponent);
+            if (!sound.empty()) { XML_ADD_TEXT_ELEMENT("PickupSound", sound.c_str(), pComponent); }
+            pActor->LinkEndChild(pComponent);
+            return pComponent;
+        };
+
+        // (a picture the game does not have cannot be touched)
+        std::string folder = imageSet;
+        ImageSetToWildcardImagePath(folder);
+        const bool isThere = !g_pApp->GetResourceCache()->GetAllFilesInDirectory(folder.substr(0, folder.find_last_of('/')).c_str()).empty();
+
+        TiXmlElement* pActor = NULL;
+        if (isThere && (logic == "TreasurePowerup" || logic == "GlitterlessPowerup"))
+        {
+            pActor = CreateXmlData_GeneralPickupActor(imageSet, position, zIndexes::Treasure, true, params);
+            XML_ADD_TEXT_ELEMENT("ScorePoints", ToStr(value).c_str(), finish(pActor, "TreasurePickupComponent", PickupType_Default));
+        }
+        else if (isThere && logic == "HealthPowerup" && value <= 100)
+        {
+            pActor = CreateXmlData_GeneralPickupActor(imageSet, position, zIndexes::HealthPickup, true, params);
+            XML_ADD_TEXT_ELEMENT("Health", ToStr(value).c_str(), finish(pActor, "HealthPickupComponent", PickupType_Health_25));
+        }
+        else if (isThere && logic == "HealthPowerup")
+        {
+            // Over 100 it is catnip for so many milliseconds (0x41e429)
+            pActor = CreateXmlData_GeneralPickupActor(imageSet, position, zIndexes::PowerupPickup, true, params);
+            TiXmlElement* pComponent = finish(pActor, "PowerupPickupComponent", PickupType_Powerup_Catnip_1);
+            XML_ADD_TEXT_ELEMENT("Type", "Catnip", pComponent);
+            XML_ADD_TEXT_ELEMENT("Duration", TryGetValueFromMap(std::string("PowerupDuration"), params, ToStr(value)).c_str(), pComponent);
+        }
+        else if (isThere && (logic == "MagicPowerup" || logic == "AmmoPowerup"))
+        {
+            // Claw holds 99 at most (0x41e54c, 0x41e589)
+            pActor = CreateXmlData_GeneralPickupActor(imageSet, position, zIndexes::AmmoPickup, true, params);
+            XML_ADD_2_PARAM_ELEMENT("Ammo", "ammoType", logic == "MagicPowerup" ? "Magic" : "Pistol", "ammoCount", std::min(value, 99),
+                finish(pActor, "AmmoPickupComponent", PickupType_None));
+        }
+        else
+        {
+            // Nothing happens at the touch (0x420230): only its picture is there
+            pActor = new TiXmlElement("Actor");
+            pActor->SetAttribute("Type", imageSet.c_str());
+            pActor->LinkEndChild(CreatePositionComponent(position.x, position.y));
+            pActor->LinkEndChild(CreateActorRenderComponent(std::vector<std::string>(1, folder), (int32)zIndexes::PowerupPickup, true,
+                TryGetValueFromMap(std::string("IsMirrored"), params, std::string("")) == "true",
+                TryGetValueFromMap(std::string("IsInverted"), params, std::string("")) == "true"));
+        }
+        return pActor;
     }
 
     TiXmlElement* CreateXmlData_PickupActor(PickupType pickupType, const Point& position, bool isStatic, const ParamMap& paramMap)

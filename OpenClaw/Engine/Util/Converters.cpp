@@ -55,10 +55,6 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
             imageSetValid = true;
 
         }
-        else
-        {
-            LOG_WARNING("Unknown actor image path: " + std::string(wwdObject->imageSet));
-        }
 
 
         if (imageSetValid)
@@ -84,20 +80,22 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
         {
             // CLAW.EXE 0x490b20: one crate for each item set in the object, from the
             // bottom up; the height some levels give is not used
-            std::vector<PickupType> items;
+            std::vector<int> items;
             for (int item : { (int)wwdObject->powerup,
                               (int)wwdObject->userRect1.left, (int)wwdObject->userRect1.top,
                               (int)wwdObject->userRect1.right, (int)wwdObject->userRect1.bottom,
                               (int)wwdObject->userRect2.left, (int)wwdObject->userRect2.top,
                               (int)wwdObject->userRect2.right, (int)wwdObject->userRect2.bottom })
             {
-                if (item > 0) { items.push_back(PickupType(item)); }
+                if (item > 0) { items.push_back(item); }
             }
             if (items.empty()) { items.push_back(PickupType_Default); }
 
             for (int crateIdx = 0; crateIdx < (int)items.size(); crateIdx++)
             {
-                std::vector<PickupType> loot(1, items[crateIdx]);
+                std::vector<PickupType> loot;
+                if (items[crateIdx] == PickupType_Default) { loot.push_back(PickupType_Default); }
+                AddWwdLoot(loot, items[crateIdx]);
 
                 int positionOffset = -(crateIdx * 60);
 

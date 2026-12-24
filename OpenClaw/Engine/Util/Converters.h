@@ -215,6 +215,32 @@ inline void WwdUseOwnPicture(TiXmlElement* pActorElem, const std::string& ownPic
     }
 }
 
+// Picture of an object whose image set has neither GAME_ nor LEVEL_ in front:
+// frame "i" of the level's tiles or of Claw. Empty when there is no such set.
+inline std::string PictureOfUnprefixedImageSet(const std::string& imageSet, int i, int levelNumber)
+{
+    if (i <= 0) { i = 1; }
+    if (imageSet == "ACTION" || imageSet == "FRONT" || imageSet == "BACK")
+    {
+        char name[16];
+        // (level 1 names one tile "74" and not "074")
+        snprintf(name, sizeof(name), (levelNumber == 1 && i == 74) ? "%d.PID" : "%03d.PID", i);
+        return "/LEVEL" + ToStr(levelNumber) + "/TILES/" + imageSet + "/" + name;
+    }
+    if (imageSet == "CLAW") { return "/CLAW/IMAGES/*" + ToStr(i) + ".PID"; }
+    if (imageSet == "CLAW_RACER") { return "/CLAW/IMAGES/RACER/*" + ToStr(i) + ".PID"; }
+    return std::string();
+}
+
+// Loot number of a level file. CLAW.EXE (0x40fb70) drops nothing for a number
+// from outside of its table of 62; a warp without a destination (32, 60) and the
+// plasma sword (59) have no use here, and 59 / 60 mean something else in PickupType
+inline void AddWwdLoot(std::vector<PickupType>& loot, int number)
+{
+    if (number <= 0 || number > 61 || number == 32 || number == 59 || number == 60) { return; }
+    loot.push_back(PickupType(number));
+}
+
 inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRootPath, int levelNumber)
 {
     TiXmlElement* pActorElem = new TiXmlElement("Actor");
@@ -298,9 +324,19 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
     }
     else
     {
-        LOG_WARNING("Unknown actor image path: " + std::string(wwdObject->imageSet));
+        // The level's own tile sets (ACTION, FRONT, BACK) and Claw's pictures are image
+        // sets like any other in CLAW.EXE: custom levels cover secret passages, make
+        // lifts and scenery with single tiles
+        const std::string tilePicture = PictureOfUnprefixedImageSet(tmpImageSet, wwdObject->i, levelNumber);
+        if (!tilePicture.empty())
+        {
+            tmpImageSet = tilePicture;
+        }
+        else
+        {
+            LOG_WARNING("Unknown actor image path: " + std::string(wwdObject->imageSet));
+        }
     }
-    
 
     if (imageSetValid)
     {
@@ -312,7 +348,15 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
     // DoNothing logic only has one single frame which has to be assigned
     // We cant use general wildcard here
     // Example: We want "/LEVEL1/IMAGES/ARCHESFRONT/*1.PID"
-    if (logic == "DoNothing" || logic == "DoNothingNormal")
+    if (!imageSetValid)
+    {
+        // (already one picture)
+    }
+    else if ((logic == "BehindCandy" || logic == "FrontCandy") && wwdObject->i > 0)
+    {
+        tmpImageSet += ToStr(wwdObject->i) + ".PID";
+    }
+    else if (logic == "DoNothing" || logic == "DoNothingNormal")
     {
         // Unfortunately, this hack IS NOT ENOUGH, index "i" == -1 means "i" should be 1
         // I really have no clue how could Claw's level parsing code should be sane by any
@@ -553,17 +597,17 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
     {
         std::vector<PickupType> loot;
         // CLAW.EXE 0x473370: only the powerup
-        if (wwdObject->powerup > 0) { loot.push_back(PickupType(wwdObject->powerup)); }
+        if (wwdObject->powerup > 0) { AddWwdLoot(loot, wwdObject->powerup); }
         else
         {
-            if (wwdObject->userRect1.left > 0) { loot.push_back(PickupType(wwdObject->userRect1.left)); }
-            if (wwdObject->userRect1.right > 0) { loot.push_back(PickupType(wwdObject->userRect1.right)); }
-            if (wwdObject->userRect1.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
-            if (wwdObject->userRect1.top > 0) { loot.push_back(PickupType(wwdObject->userRect1.top)); }
-            if (wwdObject->userRect2.left > 0) { loot.push_back(PickupType(wwdObject->userRect2.left)); }
-            if (wwdObject->userRect2.right > 0) { loot.push_back(PickupType(wwdObject->userRect2.right)); }
-            if (wwdObject->userRect2.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect2.bottom)); }
-            if (wwdObject->userRect2.top > 0) { loot.push_back(PickupType(wwdObject->userRect2.top)); }
+            if (wwdObject->userRect1.left > 0) { AddWwdLoot(loot, wwdObject->userRect1.left); }
+            if (wwdObject->userRect1.right > 0) { AddWwdLoot(loot, wwdObject->userRect1.right); }
+            if (wwdObject->userRect1.bottom > 0) { AddWwdLoot(loot, wwdObject->userRect1.bottom); }
+            if (wwdObject->userRect1.top > 0) { AddWwdLoot(loot, wwdObject->userRect1.top); }
+            if (wwdObject->userRect2.left > 0) { AddWwdLoot(loot, wwdObject->userRect2.left); }
+            if (wwdObject->userRect2.right > 0) { AddWwdLoot(loot, wwdObject->userRect2.right); }
+            if (wwdObject->userRect2.bottom > 0) { AddWwdLoot(loot, wwdObject->userRect2.bottom); }
+            if (wwdObject->userRect2.top > 0) { AddWwdLoot(loot, wwdObject->userRect2.top); }
         }
 
         SAFE_DELETE(pActorElem);
@@ -578,15 +622,15 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         }
 
         std::vector<PickupType> loot;
-        if (wwdObject->powerup > 0) { loot.push_back(PickupType(wwdObject->powerup)); }
-        if (wwdObject->userRect1.left > 0) { loot.push_back(PickupType(wwdObject->userRect1.left)); }
-        if (wwdObject->userRect1.right > 0) { loot.push_back(PickupType(wwdObject->userRect1.right)); }
-        if (wwdObject->userRect1.top > 0) { loot.push_back(PickupType(wwdObject->userRect1.top)); }
-        if (wwdObject->userRect1.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
-        if (wwdObject->userRect2.left > 0) { loot.push_back(PickupType(wwdObject->userRect2.left)); }
-        if (wwdObject->userRect2.right > 0) { loot.push_back(PickupType(wwdObject->userRect2.right)); }
-        if (wwdObject->userRect2.top > 0) { loot.push_back(PickupType(wwdObject->userRect2.top)); }
-        if (wwdObject->userRect2.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect2.bottom)); }
+        if (wwdObject->powerup > 0) { AddWwdLoot(loot, wwdObject->powerup); }
+        if (wwdObject->userRect1.left > 0) { AddWwdLoot(loot, wwdObject->userRect1.left); }
+        if (wwdObject->userRect1.right > 0) { AddWwdLoot(loot, wwdObject->userRect1.right); }
+        if (wwdObject->userRect1.top > 0) { AddWwdLoot(loot, wwdObject->userRect1.top); }
+        if (wwdObject->userRect1.bottom > 0) { AddWwdLoot(loot, wwdObject->userRect1.bottom); }
+        if (wwdObject->userRect2.left > 0) { AddWwdLoot(loot, wwdObject->userRect2.left); }
+        if (wwdObject->userRect2.right > 0) { AddWwdLoot(loot, wwdObject->userRect2.right); }
+        if (wwdObject->userRect2.top > 0) { AddWwdLoot(loot, wwdObject->userRect2.top); }
+        if (wwdObject->userRect2.bottom > 0) { AddWwdLoot(loot, wwdObject->userRect2.bottom); }
 
         TiXmlElement* pStatueElem = ActorTemplates::CreateXmlData_LootContainer(
             ActorPrototype_Level5_LootStatue, 
@@ -880,11 +924,11 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         }
 
         std::vector<PickupType> loot;
-        if (wwdObject->powerup > 0) { loot.push_back(PickupType(wwdObject->powerup)); }
-        if (wwdObject->userRect1.left > 0) { loot.push_back(PickupType(wwdObject->userRect1.left)); }
-        if (wwdObject->userRect1.right > 0) { loot.push_back(PickupType(wwdObject->userRect1.right)); }
-        if (wwdObject->userRect1.bottom > 0) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
-        if (wwdObject->userRect1.top > 0) { loot.push_back(PickupType(wwdObject->userRect1.top)); }
+        if (wwdObject->powerup > 0) { AddWwdLoot(loot, wwdObject->powerup); }
+        if (wwdObject->userRect1.left > 0) { AddWwdLoot(loot, wwdObject->userRect1.left); }
+        if (wwdObject->userRect1.right > 0) { AddWwdLoot(loot, wwdObject->userRect1.right); }
+        if (wwdObject->userRect1.bottom > 0) { AddWwdLoot(loot, wwdObject->userRect1.bottom); }
+        if (wwdObject->userRect1.top > 0) { AddWwdLoot(loot, wwdObject->userRect1.top); }
 
         return ActorTemplates::CreateXmlData_EnemyAIActor(
             actorProto,
@@ -1027,6 +1071,12 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             paramMap["IsGlitter"] = "false";
             paramMap["DestinationX"] = ToStr(wwdObject->speedX);
             paramMap["DestinationY"] = ToStr(wwdObject->speedY);
+            if (wwdObject->smarts != 0 && logic == "SpecialPowerup") { paramMap["IsReusable"] = "true"; }
+        }
+
+        if (imageSet == "GAME_DYNAMITE" && wwdObject->smarts > 0)
+        {
+            paramMap["AmmoCount"] = ToStr(wwdObject->smarts);      // (CLAW.EXE 0x4203a9; 5 otherwise)
         }
 
         if (imageSet == "GAME_TREASURE_COINS")
@@ -1046,8 +1096,7 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         // Custom levels end on a checked flag (EndOfLevelPowerup with GAME_CHECKEDFLAG):
         // CLAW.EXE takes any picture for the end-of-level pickup, so it is the map
         // piece's pickup drawn with the level's own picture
-        if (logic == "EndOfLevelPowerup" && imageSet != "GAME_MAPPIECE" &&
-            (imageSet.compare(0, 5, "GAME_") == 0 || imageSet.compare(0, 6, "LEVEL_") == 0))
+        if (logic == "EndOfLevelPowerup" && imageSet != "GAME_MAPPIECE" && imageSetValid)
         {
             TiXmlElement* pFlagElem = ActorTemplates::CreateXmlData_PickupActor(PickupType_Mappiece, Point(wwdObject->x, wwdObject->y), true, paramMap);
             if (pFlagElem)
@@ -1058,46 +1107,11 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
                     if (TiXmlElement* pPath = pRender->FirstChildElement("ImagePath"))
                     {
                         pPath->Clear();
-                        std::string dir = imageSet.compare(0, 5, "GAME_") == 0 ? "/GAME/IMAGES/" + imageSet.substr(5)
-                                                                               : "/LEVEL" + ToStr(levelNumber) + "/IMAGES/" + imageSet.substr(6);
-                        std::replace(dir.begin() + 1, dir.end(), '_', '/');
-                        pPath->LinkEndChild(new TiXmlText((dir + "/*.PID").c_str()));
+                        pPath->LinkEndChild(new TiXmlText(tmpImageSet.c_str()));
                     }
                 }
             }
             return pFlagElem;
-        }
-
-        // A picture CLAW.EXE's table (0x4735d0) does not have: the item keeps it, the logic
-        // decides what it gives and the amount is always 100 - food (fish, grapes, mushroom...)
-        // heals Claw fully, a treasure is 100 points
-        if (isCustomLevel && imageSetValid && !ActorTemplates::IsKnownPickupImageSet(imageSet))
-        {
-            const bool isHealth = logic == "HealthPowerup" || logic == "SuperPowerup";
-            const bool isTreasure = logic == "TreasurePowerup" || logic == "GlitterlessPowerup";
-            const bool isAmmo = logic == "AmmoPowerup" || logic == "MagicPowerup";
-            if ((!isHealth && !isTreasure && !isAmmo) || g_pApp->GetResourceCache()->Match(tmpImageSet).empty())
-            {
-                // SpecialPowerup: a picture nobody can take
-                TiXmlElement* pPlain = new TiXmlElement("Actor");
-                pPlain->SetAttribute("Type", wwdObject->imageSet);
-                INSERT_POSITION_COMPONENT(wwdObject->x, wwdObject->y, pPlain);
-                pPlain->LinkEndChild(CreateActorRenderComponent(tmpImageSet.c_str(), wwdObject->z));
-                return pPlain;
-            }
-            const PickupType like = isHealth ? PickupType_Health_Breadwater : isTreasure ? PickupType_Treasure_Coins :
-                logic == "MagicPowerup" ? PickupType_Ammo_Magic_10 : PickupType_Ammo_Shot;
-            TiXmlElement* pItem = ActorTemplates::CreateXmlData_PickupActor(like, actorPosition, true, paramMap);
-            if (!pItem) { return NULL; }
-            pItem->SetAttribute("Type", wwdObject->imageSet);
-            SetTiXmlNodeValue(pItem, "Actor.ActorRenderComponent.ImagePath", tmpImageSet);
-            if (isHealth) { SetTiXmlNodeValue(pItem, "Actor.HealthPickupComponent.Health", 100); }
-            else if (isTreasure) { SetTiXmlNodeValue(pItem, "Actor.TreasurePickupComponent.ScorePoints", 100); }
-            else if (TiXmlElement* pAmmoComp = pItem->FirstChildElement("AmmoPickupComponent"))
-            {
-                if (TiXmlElement* pAmmo = pAmmoComp->FirstChildElement("Ammo")) { pAmmo->SetAttribute("ammoCount", 99); }
-            }
-            return pItem;
         }
 
         PickupType pickupType = ActorTemplates::StringToEnum_ImageSetToPickupType(wwdObject->imageSet);
@@ -1113,7 +1127,7 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
             return ActorTemplates::CreateXmlData_Actor(ActorPrototype_Level14_OmarSwordSpawner, spawnerOverrides);
         }
 
-        return ActorTemplates::CreateXmlData_PickupActor(pickupType, Point(wwdObject->x, wwdObject->y), true, paramMap);
+        return ActorTemplates::CreateXmlData_LevelPickupActor(logic, imageSet, levelNumber, Point(wwdObject->x, wwdObject->y), paramMap);
     }
     else if (logic == "TowerCannonLeft")
     {

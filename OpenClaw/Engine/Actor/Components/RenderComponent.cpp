@@ -129,10 +129,11 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
                 std::string(pXmlData->Parent()->ToElement()->Attribute("Type")) == "GAME_CHECKPOINTFLAG")
             {
                 std::string tmp = imageNameKey;
-                tmp.erase(std::remove_if(tmp.begin(), tmp.end(), (int(*)(int))std::isalpha), tmp.end());
+                // (only the digits: names of custom levels' pictures can hold anything)
+                tmp.erase(std::remove_if(tmp.begin(), tmp.end(), [](unsigned char c) { return !std::isdigit(c); }), tmp.end());
                 if (!tmp.empty())
                 {
-                    int imageNum = std::stoi(tmp);
+                    int imageNum = std::atoi(tmp.c_str());
                     imageNameKey = "frame" + Util::ConvertToThreeDigitsString(imageNum);
                 }
                 else

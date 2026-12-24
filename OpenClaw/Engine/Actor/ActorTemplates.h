@@ -190,6 +190,9 @@ namespace ActorTemplates
     TiXmlElement* CreateXmlData_EnemyAIActor(const std::string &imageSet, const std::string &animationSet, const Point& position, const std::vector<PickupType>& loot, const std::string &logicName, int32 zCoord, int32 minPatrolX, int32 maxPatrolX);
     
     TiXmlElement* CreateXmlData_PickupActor(PickupType pickupType, const Point& position, bool isStatic, const ParamMap& paramMap = ParamMap());
+    // A pick-up of a level file: what it does comes from its logic, how much from its picture
+    TiXmlElement* CreateXmlData_LevelPickupActor(const std::string& logic, const std::string& imageSet, int levelNumber, const Point& position, const ParamMap& paramMap);
+    bool IsGemLevel(int levelNumber);
 
     TiXmlElement* CreateXmlData_SoundTriggerActor(const std::string& sound, const Point& position, const Point& size, int enterCount, bool activateDialog = false);
     TiXmlElement* CreateXmlData_SoundTriggerActor(const std::string& sound, const std::string& logicName, const Point& position, const SDL_Rect &presetPosition, int enterCount);
