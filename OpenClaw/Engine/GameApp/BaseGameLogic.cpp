@@ -932,10 +932,10 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             {
                 // CLAW.EXE asks about a point inside a tile, so what a rectangle has outside
                 // it never counts (a broken size must not become a wall over the whole level)
-                tileDesc.rect.left = std::max(0, std::min(tileDesc.rect.left, tileDesc.width - 1));
-                tileDesc.rect.top = std::max(0, std::min(tileDesc.rect.top, tileDesc.height - 1));
-                tileDesc.rect.right = std::max(0, std::min(tileDesc.rect.right, tileDesc.width - 1));
-                tileDesc.rect.bottom = std::max(0, std::min(tileDesc.rect.bottom, tileDesc.height - 1));
+                tileDesc.rect.left = std::max<int32>(0, std::min<int32>(tileDesc.rect.left, tileDesc.width - 1));
+                tileDesc.rect.top = std::max<int32>(0, std::min<int32>(tileDesc.rect.top, tileDesc.height - 1));
+                tileDesc.rect.right = std::max<int32>(0, std::min<int32>(tileDesc.rect.right, tileDesc.width - 1));
+                tileDesc.rect.bottom = std::max<int32>(0, std::min<int32>(tileDesc.rect.bottom, tileDesc.height - 1));
             }
 
             m_pCurrentLevel->m_TileDescriptionMap.insert(std::make_pair(tileDesc.tileId, tileDesc));

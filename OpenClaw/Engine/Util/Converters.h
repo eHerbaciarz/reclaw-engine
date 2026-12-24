@@ -8,7 +8,6 @@
 #include "../GameApp/BaseGameApp.h"
 #include "../Resource/ResourceCache.h"
 #include "ClawLevelUtil.h"
-#include "../Resource/ResourceCache.h"
 
 //
 //
