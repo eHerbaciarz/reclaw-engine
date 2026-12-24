@@ -652,6 +652,11 @@ namespace ActorTemplates
                 "/" + levelName + "/SOUNDS/");
             soundName += ".WAV";
         }
+        else if (soundName.compare(0, 5, "CLAW/") == 0)
+        {
+            // (Claw's own lines, said at a place of a custom level)
+            soundName = "/CLAW/SOUNDS/" + soundName.substr(5) + ".WAV";
+        }
         else if (soundName.compare(0, 7, "CUSTOM/") == 0)
         {
             // (from the folder of a custom level)

@@ -268,7 +268,7 @@ bool ActorRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     }
     if (TiXmlElement* pElem = pXmlData->FirstChildElement("ZCoord"))
     {
-        m_ZCoord = std::stoi(pElem->GetText());
+        m_ZCoord = (int32)std::strtoul(pElem->GetText(), NULL, 10);     // (custom levels: Z below 0 comes as 4294967295)
     }
 
     if (!m_IsVisible)
