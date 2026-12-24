@@ -2721,7 +2721,9 @@ namespace ActorTemplates
 
     StrongActorPtr CreateActorPickup(PickupType pickupType, const Point& position, bool isStatic)
     {
-        return CreateAndReturnActor(CreateXmlData_PickupActor(pickupType, position, isStatic));
+        // (curses and the like: nothing to make)
+        TiXmlElement* pData = CreateXmlData_PickupActor(pickupType, position, isStatic);
+        return pData ? CreateAndReturnActor(pData) : StrongActorPtr();
     }
 
     StrongActorPtr CreateRenderedActor(const Point& position, const std::string& imageSet, const std::string& animPath, zIndexes zCoord)

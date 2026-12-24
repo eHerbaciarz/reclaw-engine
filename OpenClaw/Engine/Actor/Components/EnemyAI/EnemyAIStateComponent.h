@@ -660,6 +660,7 @@ public:
 
     // The level's boss (the last one made), for the boss stager's camera
     static uint32 GetBossActorId() { return s_BossActorId; }
+    const Point& GetDefaultPosition() const { return m_DefaultPosition; }
 
 private:
     void ActorEnteredBossAreaDelegate(IEventDataPtr pEvent);
