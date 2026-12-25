@@ -162,6 +162,10 @@ namespace
         for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())
             if (kv.second && kv.second->GetName().find("CATNIP") != std::string::npos && kv.second->GetPositionComponent())
             { snprintf(b, sizeof(b), " %u:%.0f:%.0f", (unsigned)kv.first, kv.second->GetPositionComponent()->GetX(), kv.second->GetPositionComponent()->GetY()); s += b; }
+        s += "\nlifts";                                 // where the lifts that go round are now
+        for (const auto &kv : g_pApp->GetGameLogic()->GetActorMap())
+            if (kv.second && kv.second->GetName().find("PathElevator") != std::string::npos && kv.second->GetPositionComponent())
+            { snprintf(b, sizeof(b), " %u:%.1f:%.1f", (unsigned)kv.first, kv.second->GetPositionComponent()->GetX(), kv.second->GetPositionComponent()->GetY()); s += b; }
         s += "\n";
         return s;
     }

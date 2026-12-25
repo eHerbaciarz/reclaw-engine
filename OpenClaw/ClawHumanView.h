@@ -19,6 +19,7 @@ public:
     virtual void VSetControlledActor(uint32 actorId) override;
 
     virtual bool VLoadGameDelegate(TiXmlElement* pLevelXmlElem, LevelData* pLevelData) override;
+    virtual void VPrepareLevelMenu() override;
 
 protected:
     // Split-screen race: player 2's controller (second pad).
@@ -28,6 +29,8 @@ protected:
 private:
     void RegisterAllDelegates();
     void RemoveAllDelegates();
+
+    bool m_IngameMenuPrepared = false;
 
     shared_ptr<MovementController> m_pFreeCameraController;
     shared_ptr<ActorController> m_pActorController;

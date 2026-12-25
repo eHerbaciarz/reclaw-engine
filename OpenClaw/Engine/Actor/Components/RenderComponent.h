@@ -177,7 +177,36 @@ enum TilePlaneRenderPosition
     TilePlaneRenderPosition_Foreground
 };
 
+#if defined(RECLAW_LOWMEM)
+// Small consoles: two bytes a tile (a number in the list of the plane's
+// pictures) instead of a pointer - 0.5 to 0.8 MB less in a level.
+class TileImageList
+{
+public:
+    void push_back(Image* image)
+    {
+        if (m_Last >= m_Images.size() || m_Images[m_Last] != image)
+        {
+            m_Last = 0;
+            while (m_Last < m_Images.size() && m_Images[m_Last] != image) ++m_Last;
+            if (m_Last == m_Images.size()) m_Images.push_back(image);
+        }
+        m_Tiles.push_back((uint16_t)m_Last);
+    }
+    Image* operator[](size_t i) const { return m_Images[m_Tiles[i]]; }
+    void reserve(size_t n) { m_Tiles.reserve(n); }
+    void shrink_to_fit() { m_Tiles.shrink_to_fit(); m_Images.shrink_to_fit(); }
+    bool empty() const { return m_Tiles.empty(); }
+    size_t Bytes() const { return m_Tiles.capacity() * sizeof(uint16_t); }
+
+private:
+    std::vector<uint16_t> m_Tiles;
+    std::vector<Image*> m_Images;
+    size_t m_Last = 0;
+};
+#else
 typedef std::vector<Image*> TileImageList;
+#endif
 
 struct TilePlaneProperties
 {

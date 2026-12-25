@@ -1,3 +1,16 @@
+diff --git a/src/SDL_internal.h b/src/SDL_internal.h
+index 2ccc384..a3c8eb9 100644
+--- a/src/SDL_internal.h
++++ b/src/SDL_internal.h
+@@ -188,7 +188,7 @@
+ #endif /* SDL_RENDER_DISABLED */
+ 
+ #define SDL_HAS_RENDER_DRIVER \
+-       (SDL_VIDEO_RENDER_SW       | \
++       (SDL_VIDEO_RENDER_SW       | SDL_VIDEO_RENDER_DREAMCAST_PVR | \
+         SDL_VIDEO_RENDER_D3D      | \
+         SDL_VIDEO_RENDER_D3D11    | \
+         SDL_VIDEO_RENDER_D3D12    | \
 diff --git a/src/joystick/dreamcast/SDL_sysjoystick.c b/src/joystick/dreamcast/SDL_sysjoystick.c
 index 07039eb..f14fc05 100644
 --- a/src/joystick/dreamcast/SDL_sysjoystick.c

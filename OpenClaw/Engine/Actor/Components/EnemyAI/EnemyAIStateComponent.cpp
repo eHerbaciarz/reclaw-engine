@@ -1369,7 +1369,7 @@ void BaseAttackAIStateComponent::VOnAnimationFrameChanged(
     }
 
     // Could be leftover from past state which changed just now
-    if (m_pAnimationComponent->GetCurrentAnimation()->GetCurrentAnimationFrame() != pNewFrame)
+    if (m_pAnimationComponent->GetCurrentAnimation().get() != pAnimation)
     {
         return;
     }

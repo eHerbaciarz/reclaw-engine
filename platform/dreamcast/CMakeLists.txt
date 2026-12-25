@@ -56,10 +56,24 @@ file(GLOB reclaw_fast_sources
     "${OPENCLAW_REPO}/libwap/PidFile.cpp"
     "${OPENCLAW_REPO}/Box2D/Box2D/Collision/*.cpp")
 set_source_files_properties(${reclaw_fast_sources} PROPERTIES COMPILE_OPTIONS "-O2")
+# Pictures: PNG, PCX, TGA and BMP only
+foreach(opt GIF JPG LBM PNM QOI SVG XCF XPM XV)
+    set(SDL2IMAGE_${opt} OFF CACHE BOOL "" FORCE)
+endforeach()
 openclaw_bundled_sdl(openclaw SDL_DIR "${RECLAW_DC_SDL}")
+# What this port never uses stays out of the program - the levels need the memory:
+# SDL's software renderer and its scaling / tinting copies made for speed (the plain
+# ones do the same), FreeType's readers of other fonts than TrueType.
+target_compile_definitions(SDL2-static PRIVATE SDL_VIDEO_RENDER_SW=0 SDL_HAVE_BLIT_AUTO=0 SDL_HAVE_RLE=0)
+target_compile_definitions(freetype PRIVATE "FT_CONFIG_MODULES_H=\"${CMAKE_CURRENT_LIST_DIR}/dc_ftmodule.h\"")
 file(GLOB reclaw_fast_sdl "${RECLAW_DC_SDL}/src/render/*.c" "${RECLAW_DC_SDL}/src/render/dreamcast/*.c" "${RECLAW_DC_SDL}/src/audio/SDL_mix.c")
 set_source_files_properties(${reclaw_fast_sdl} TARGET_DIRECTORY SDL2-static PROPERTIES COMPILE_OPTIONS "-O2")
 target_compile_definitions(openclaw PRIVATE RECLAW_DREAMCAST=1 RECLAW_LOWMEM=1 OPENCLAW_STARTUP_TRACE=1 RECLAW_TEXTURE_16BIT=1)
+# Positions in float: a third of the size of the actors' numbers (Util/Point.h)
+target_compile_definitions(openclaw PRIVATE RECLAW_POINT_FLOAT=1)
+# shared_ptr counts through the atomic functions, not with a mutex of 12 bytes
+# in every one of them (the SH4 compiler picks that by itself)
+target_compile_definitions(openclaw PRIVATE _GLIBCXX_HAVE_ATOMIC_LOCK_POLICY=1)
 target_compile_options(openclaw PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${CMAKE_CURRENT_LIST_DIR}/dc_cxx_compat.h>")
 
 find_package(ZLIB QUIET)

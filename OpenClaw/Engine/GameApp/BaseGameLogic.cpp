@@ -830,6 +830,10 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     // ============== LEVEL LOADING ==============
 
     WapWwd* pWwd = NULL;
+    // Holds the level file until its objects are made: the cache drops what was
+    // not asked for the longest when it is full, and that was this file in the
+    // middle of it (its memory was used on, and freed twice: a frozen Dreamcast)
+    shared_ptr<ResourceHandle> pWwdHandle;
     if (m_pCurrentLevel->IsCustomLevel())
     {
         // Custom level: the WWD comes from a file, the assets from the REZ.
@@ -856,6 +860,8 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     else
     {
         pWwd = WwdResourceLoader::LoadAndReturnWwd(xmlLevelResource);
+        Resource wwdResource(xmlLevelResource);
+        pWwdHandle = g_pApp->GetResourceCache()->GetHandle(&wwdResource);
     }
     assert(pWwd != NULL);
     TraceLevel(pWwd ? "WWD loaded" : "WWD FAILED");
@@ -867,6 +873,62 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     const bool streamObjects = false;
 #endif
     TiXmlElement* pXmlLevelRoot = WwdToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), !streamObjects);
+#if defined(RECLAW_LOWMEM)
+    // Memory: the planes' tiles are in the XML now; what is left of the file is
+    // needed until its objects are made (0.7 MB less while they are)
+    if (streamObjects && !m_pCurrentLevel->IsCustomLevel())
+    {
+        for (uint32_t i = 0; i < pWwd->planesCount; ++i)
+        {
+            delete[] pWwd->planes[i].tiles;
+            pWwd->planes[i].tiles = NULL;
+            pWwd->planes[i].tilesCount = 0;
+        }
+    }
+    // The objects in pieces, each freed when its actors exist (one block of
+    // 0.9 MB in level 9 stayed until the last of them)
+    struct ObjectPieces
+    {
+        enum { kPiece = 64 };
+        std::vector<WwdObject*> pieces;
+        uint32 count = 0;
+        void Free(size_t piece)
+        {
+            if (piece >= pieces.size() || !pieces[piece]) return;
+            for (uint32 i = 0; i < kPiece && piece * kPiece + i < count; ++i)
+            {
+                WwdObject& o = pieces[piece][i];
+                delete[] o.name; delete[] o.logic; delete[] o.imageSet; delete[] o.sound;
+            }
+            delete[] pieces[piece];
+            pieces[piece] = NULL;
+        }
+        ~ObjectPieces() { for (size_t i = 0; i < pieces.size(); ++i) Free(i); }
+    } objectPieces;
+    WwdPlane* pObjectPlane = NULL;
+    if (streamObjects && !m_pCurrentLevel->IsCustomLevel())
+    {
+        for (uint32_t i = 0; i < pWwd->planesCount && !pObjectPlane; ++i)
+        {
+            if (pWwd->planes[i].properties.flags & WAP_PLANE_FLAG_MAIN_PLANE) pObjectPlane = &pWwd->planes[i];
+        }
+        if (pObjectPlane && pObjectPlane->objects)
+        {
+            objectPieces.count = pObjectPlane->objectsCount;
+            for (uint32 first = 0; first < objectPieces.count; first += ObjectPieces::kPiece)
+            {
+                const uint32 n = std::min<uint32>(ObjectPieces::kPiece, objectPieces.count - first);
+                WwdObject* piece = new WwdObject[ObjectPieces::kPiece];
+                std::copy(pObjectPlane->objects + first, pObjectPlane->objects + first + n, piece);
+                objectPieces.pieces.push_back(piece);
+            }
+            delete[] pObjectPlane->objects;
+            pObjectPlane->objects = NULL;   // (the names belong to the pieces now)
+            pObjectPlane->objectsCount = 0;
+        }
+        else pObjectPlane = NULL;
+    }
+#endif
     TraceLevel("WWD converted");
     if (pXmlLevelRoot == NULL)
     {
@@ -973,7 +1035,11 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         pActorElem = pActorElem->NextSiblingElement("Actor"), numActors++);
     if (streamObjects)
     {
+#if defined(RECLAW_LOWMEM)
+        numActors += pObjectPlane ? (int)objectPieces.count : (int)WwdObjectCount(pWwd);
+#else
         numActors += (int)WwdObjectCount(pWwd);
+#endif
     }
 
     // Leave 90% for actor's processing
@@ -982,6 +1048,14 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     std::string palettePath = pLevelProperties->FirstChildElement("Palette")->GetText();
     std::replace(palettePath.begin(), palettePath.end(), '\\', '/');
     g_pApp->SetCurrentPalette(PalResourceLoader::LoadAndReturnPal(palettePath.c_str()));
+
+#if defined(RECLAW_LOWMEM)
+    for (auto pGameView : m_GameViews)
+    {
+        if (pGameView->VGetType() == GameView_Human) static_pointer_cast<HumanView>(pGameView)->VPrepareLevelMenu();
+    }
+    TraceLevel("in-game menu made");
+#endif
 
     uint32 clawId = -1;
     // Creates one actor from its XML; false: the level cannot be loaded
@@ -1067,17 +1141,43 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         {
             // The objects a few at a time: their XML made, the actors created,
             // the XML freed
+#if defined(RECLAW_LOWMEM)
+            const uint32 count = pObjectPlane ? objectPieces.count : WwdObjectCount(pWwd);
+#else
             const uint32 count = WwdObjectCount(pWwd);
+#endif
             const uint32 kChunk = 16;
             for (uint32 first = 0; first < count; first += kChunk)
             {
+#if defined(RECLAW_LOWMEM)
+                ResourceCache::KeepFree(512 * 1024);
+#endif
                 TiXmlElement chunk("Chunk");
+#if defined(RECLAW_LOWMEM)
+                if (pObjectPlane)
+                {
+                    // (the plane shows this chunk's piece only, at its own numbers)
+                    static_assert(ObjectPieces::kPiece % 16 == 0, "a chunk lies in one piece");
+                    const uint32 piece = first / ObjectPieces::kPiece;
+                    if (piece > 0) objectPieces.Free(piece - 1);
+                    pObjectPlane->objects = objectPieces.pieces[piece] - piece * ObjectPieces::kPiece;
+                    pObjectPlane->objectsCount = count;
+                }
+#endif
                 WwdObjectsToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), &chunk, first, std::min(count, first + kChunk));
                 for (TiXmlElement* pObj = chunk.FirstChildElement("Actor"); pObj; pObj = pObj->NextSiblingElement("Actor"))
                 {
                     if (!createActor(pObj)) return false;
                 }
             }
+#if defined(RECLAW_LOWMEM)
+            if (pObjectPlane)
+            {
+                pObjectPlane->objects = NULL;
+                pObjectPlane->objectsCount = 0;
+                for (size_t i = 0; i < objectPieces.pieces.size(); ++i) objectPieces.Free(i);
+            }
+#endif
             TraceLevel("objects created");
 #if defined(RECLAW_LOWMEM)
             // Memory: the level file (all planes' tiles, ~0.8 MB in level 1)
@@ -1085,6 +1185,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             if (!m_pCurrentLevel->IsCustomLevel())
             {
                 pWwd = NULL;
+                pWwdHandle.reset();
                 g_pApp->GetResourceCache()->Drop(xmlLevelResource);
                 TraceLevel("level file freed");
             }
@@ -1131,6 +1232,9 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 95.0f;
     TraceLevel("actors created");
+#if defined(RECLAW_LOWMEM)
+    ResourceCache::KeepFree(512 * 1024);
+#endif
     LoadStep("actors");
 #if defined(OPENCLAW_STARTUP_TRACE) && defined(RECLAW_LOWMEM)
     ActorMemByType::Report("all actors");
