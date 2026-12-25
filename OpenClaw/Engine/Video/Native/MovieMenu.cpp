@@ -16,6 +16,7 @@
 #include "../../Platform/Input/PadMouse.h"
 #include "../../Race/RaceUi.h"
 #include "../../UserInterface/Lang.h"
+#include "../../UserInterface/SecondScreen.h"
 #include "../../UserInterface/Subtitles.h"
 #include "../../Util/Watchdog.h"
 
@@ -379,8 +380,10 @@ namespace MovieMenu
 
             CrtEffect::BeforePresent(r);
             SDL_RenderPresent(r);
+            SecondScreen::MirrorNow();   // (3DS: the menu on the touch screen)
             SDL_Delay(10);
         }
+        SecondScreen::MirrorEnd();
         SDL_SetRenderDrawBlendMode(r, prevBlend);
         BlockingInput::Reset();   // (the closing press is not the movie's)
         return result;

@@ -18,12 +18,17 @@
 #include "../Actor/Components/ControllerComponents/PowerupComponent.h"
 #include "../Actor/Components/ControllerComponents/ScoreComponent.h"
 #include "../Platform/Platform.h"
+#include "../Platform/Input/PadMouse.h"
 #include "../Resource/ResourceCache.h"
 #include "../Race/Race.h"
 #include "Lang.h"
 #include "../Graphics2D/Image.h"
 #include "../Resource/ResourceMgr.h"
 #include "Minimap.h"
+
+#if defined(__WIIU__)
+extern "C" void ReclawWiiU_ShowOnGamepad(SDL_Window* window, int on);   // platform/wiiu/gamepad_window.c
+#endif
 
 namespace
 {
@@ -50,6 +55,25 @@ namespace
         if (!g_pApp || !g_pApp->GetGameLogic()) return false;
         return g_pApp->GetGameLogic()->GetGameState() == GameState_Menu || g_pApp->IsMenuActive();
     }
+
+    bool InScoreScreen()
+    {
+        return g_pApp && g_pApp->GetGameLogic() && g_pApp->GetGameLogic()->GetGameState() == GameState_ScoreScreen;
+    }
+
+#if defined(__WIIU__)
+    int g_Redraws = 0;   // the status drawn again a few times (the GamePad has two buffers)
+
+    // The game's picture on the GamePad too, instead of the status screen
+    void GameOnGamepad(bool on)
+    {
+        if (on == g_MirrorShown || !g_pApp || !g_pApp->GetWindow()) return;
+        ReclawWiiU_ShowOnGamepad(g_pApp->GetWindow(), on ? 1 : 0);
+        g_MirrorShown = on;
+        g_LastState.clear();
+        g_Redraws = on ? 0 : 2;
+    }
+#endif
 
     const SDL_Color kGold = { 246, 205, 86, 255 };
     const SDL_Color kCream = { 250, 236, 200, 255 };
@@ -640,10 +664,17 @@ namespace SecondScreen
     }
 
     // The menu as on the top screen (3DS), about 20 times a second.
-    bool UpdateMirror()
+    // (ownLoop: a screen with its own loop, whatever the game's state)
+    // Wii U: the TV's picture on the GamePad, by the GPU, also on the score screen.
+    bool UpdateMirror(bool ownLoop = false)
     {
-#if defined(__3DS__)
-        if (!InMenu())
+#if defined(__WIIU__)
+        (void)ownLoop;
+        const bool on = InMenu() || InScoreScreen();
+        GameOnGamepad(on);
+        return on;
+#elif defined(__3DS__)
+        if (!InMenu() && !ownLoop)
         {
             if (g_MirrorShown) { g_MirrorShown = false; g_LastState.clear(); }
             return false;
@@ -684,13 +715,44 @@ namespace SecondScreen
         g_MirrorShown = true;
         return true;
 #else
+        (void)ownLoop;
         return false;
+#endif
+    }
+
+    void MirrorNow()
+    {
+#if defined(__3DS__)
+        if (!g_pRenderer) return;
+        DrawGuard guard;
+        if (guard.ok) UpdateMirror(true);
+#endif
+    }
+
+    void MirrorEnd()
+    {
+#if defined(__3DS__)
+        if (g_pRenderer && !InMenu()) ShowBackgroundOnly();
+#endif
+    }
+
+    void TouchToGame(float& x, float& y)
+    {
+#if defined(__3DS__)
+        if (g_MirrorW > 0 && g_MirrorSrc.w > 0) x = (g_MirrorSrc.x + x * g_MirrorSrc.w) / g_MirrorW;
+        else x = 0.1f + x * 0.8f;   // (320 of the 400 pixels, in the middle)
+        (void)y;
+#else
+        (void)x; (void)y;
 #endif
     }
 
     void ShowBackgroundOnly()
     {
         if (!g_pRenderer) return;
+#if defined(__WIIU__)
+        GameOnGamepad(false);
+#endif
         DrawGuard guard;
         if (!guard.ok) return;
         LoadBackground();
@@ -768,7 +830,12 @@ namespace SecondScreen
         }
         std::string state = level + "|" + health + "|" + lives + "|" + score + "|" + ammo[0] + ammo[1] + ammo[2] +
                             "|" + ToStr(activeAmmo) + "|" + powerup + "|" + race + (g_pBackground ? "b" : "");
+#if defined(__WIIU__)
+        if (state == g_LastState && g_Redraws <= 0) return;
+        if (state == g_LastState) --g_Redraws;
+#else
         if (state == g_LastState) return;
+#endif
         g_LastState = state;
         g_LastDraw = SDL_GetTicks();
         if (!inGame)
@@ -797,20 +864,43 @@ namespace SecondScreen
 
     bool HandleTouch(const SDL_Event& evt)
     {
-#if defined(__3DS__)
+#if defined(__3DS__) || defined(__WIIU__)
         if (evt.type != SDL_FINGERDOWN && evt.type != SDL_FINGERUP && evt.type != SDL_FINGERMOTION) return false;
-        // Only the menu on the bottom screen takes touches.
-        if (!g_MirrorShown || !InMenu() || g_MirrorRect.w <= 0 || !g_pApp->GetWindow()) return true;
-        int px = (int)(evt.tfinger.x * g_Width), py = (int)(evt.tfinger.y * g_Height);
-        int wx = g_MirrorSrc.x + (px - g_MirrorRect.x) * g_MirrorSrc.w / g_MirrorRect.w;
-        int wy = g_MirrorSrc.y + (py - g_MirrorRect.y) * g_MirrorSrc.h / g_MirrorRect.h;
-        if (wx < 0 || wy < 0 || wx >= g_MirrorW || wy >= g_MirrorH) return true;
         SDL_Window* top = g_pApp->GetWindow();
-        // the frame (g_MirrorW x g_MirrorH) is shown shrunk to the top window
+        if (!top) return true;
+        const bool score = InScoreScreen();
+#if defined(__3DS__)
+        // Only the menu on the bottom screen takes touches (and the score
+        // screen: anywhere).
+        if (!score && (!g_MirrorShown || !InMenu())) return true;
+#else
+        if (!score && !InMenu()) return true;
+#endif
+        float gx = evt.tfinger.x, gy = evt.tfinger.y;
+        TouchToGame(gx, gy);
         int winW = 0, winH = 0;
         SDL_GetWindowSize(top, &winW, &winH);
-        if (winW <= 0 || winH <= 0) { winW = g_MirrorW; winH = g_MirrorH; }
-        SDL_WarpMouseInWindow(top, wx * winW / g_MirrorW, wy * winH / g_MirrorH);   // the sword cursor follows the finger
+        const int wx = std::max(0, std::min(winW - 1, (int)(gx * winW)));
+        const int wy = std::max(0, std::min(winH - 1, (int)(gy * winH)));
+        // the sword cursor follows the finger
+#if defined(__3DS__)
+        SDL_WarpMouseInWindow(top, wx, wy);
+#else
+        // (not SDL's mouse: it is kept inside the GamePad's 854x480 window)
+        PadMouse::SetPosition(wx, wy);
+        if (evt.type != SDL_FINGERUP)
+        {
+            // (before a press too, so that it lands on that item)
+            SDL_Event m;
+            SDL_zero(m);
+            m.type = SDL_MOUSEMOTION;
+            m.motion.windowID = SDL_GetWindowID(top);
+            m.motion.state = SDL_BUTTON_LMASK;
+            m.motion.x = wx;
+            m.motion.y = wy;
+            g_pApp->OnEvent(m);
+        }
+#endif
         if (evt.type != SDL_FINGERMOTION)
         {
             SDL_Event e;
@@ -822,7 +912,11 @@ namespace SecondScreen
             e.button.clicks = 1;
             e.button.x = wx;
             e.button.y = wy;
+#if defined(__3DS__)
             SDL_PushEvent(&e);
+#else
+            g_pApp->OnEvent(e);   // (from the queue it would take the cursor away from PadMouse)
+#endif
         }
         return true;
 #else

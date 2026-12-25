@@ -179,6 +179,13 @@ namespace PadMouse
             g_Active = false;
     }
 
+    void SetPosition(int x, int y)
+    {
+        g_X = (float)x;
+        g_Y = (float)y;
+        g_Active = g_EverMoved = true;
+    }
+
     void GetState(int* x, int* y)
     {
         int mx = 0, my = 0;

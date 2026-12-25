@@ -1,5 +1,7 @@
 #include "BlockingInput.h"
 #include "PadMouse.h"
+#include "../../GameApp/BaseGameApp.h"
+#include "../../UserInterface/SecondScreen.h"
 
 #ifndef __EMSCRIPTEN__
 
@@ -39,6 +41,20 @@ namespace
 
     bool g_Tapped = false;
     float g_TapX = 0.0f, g_TapY = 0.0f;
+
+    // The finger's place on the game's screen, 0..1. Where SDL makes no mouse
+    // of the touches (Switch, 3DS, Wii U) the sword cursor goes there too.
+    void FingerAt(const SDL_Event& e, float& x, float& y)
+    {
+        x = e.tfinger.x;
+        y = e.tfinger.y;
+        SecondScreen::TouchToGame(x, y);
+#if defined(__SWITCH__) || defined(__3DS__) || defined(__WIIU__)
+        int w = 0, h = 0;
+        if (g_pApp && g_pApp->GetWindow()) SDL_GetWindowSize(g_pApp->GetWindow(), &w, &h);
+        if (w > 0 && h > 0) PadMouse::SetPosition((int)(x * w), (int)(y * h));
+#endif
+    }
 
 #ifdef __SWITCH__
     PadState g_Pad;
@@ -153,8 +169,13 @@ namespace BlockingInput
         {
             result |= Accept;
             g_Tapped = true;
-            g_TapX = ev[n - 1].tfinger.x;
-            g_TapY = ev[n - 1].tfinger.y;
+            FingerAt(ev[n - 1], g_TapX, g_TapY);
+        }
+        n = SDL_PeepEvents(ev, 16, SDL_GETEVENT, SDL_FINGERMOTION, SDL_FINGERMOTION);
+        if (n > 0)
+        {
+            float x, y;
+            FingerAt(ev[n - 1], x, y);
         }
         if (SDL_PeepEvents(ev, 16, SDL_PEEKEVENT, SDL_QUIT, SDL_QUIT) > 0) result |= Quit;
         if (!AppAlive()) result |= Quit;

@@ -349,10 +349,6 @@ void HumanView::VOnRender(uint32 msDiff)
             // Self-corrects: moving the mouse brings it back on hybrid setups.
             if (!g_pApp->WasLastInputMouse()) showCursor = false;
     #endif
-    #if defined(__ANDROID__)
-            // A touch screen has no hovering pointer (a pad's right stick has).
-            if (!PadMouse::Active()) showCursor = false;
-    #endif
             if (showCursor && !m_CursorFrames.empty())
             {
                 int mouseX, mouseY;
@@ -362,10 +358,15 @@ void HumanView::VOnRender(uint32 msDiff)
     #else
                 g_pApp->GetMouseState(&mouseX, &mouseY);
     #endif
+    #if defined(__ANDROID__)
+                // The sword stays where the screen was touched last; nowhere
+                // before the first touch
+                if (mouseX <= 0 && mouseY <= 0 && !PadMouse::Active()) showCursor = false;
+    #endif
 
                 shared_ptr<Image> pCursor = m_CursorFrames[m_CursorFrameIdx];
                 SDL_Rect destRect = { mouseX, mouseY, pCursor->GetWidth(), pCursor->GetHeight() };
-                SDL_RenderCopy(renderer, pCursor->GetTexture(), NULL, &destRect);
+                if (showCursor) SDL_RenderCopy(renderer, pCursor->GetTexture(), NULL, &destRect);
             }
 
 #ifdef OPENCLAW_STARTUP_TRACE
