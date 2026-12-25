@@ -7,7 +7,7 @@ Warner Bros. The package contains no game data.
 1. Rozpakuj `reclaw-portmaster.zip` do folderu `ports/` na karcie (powstanie
    `ReClaw.sh` i folder `reclaw/`), albo zainstaluj przez PortMaster.
 2. Skopiuj `CLAW.REZ` (i `CLAW.FEC` z filmami) z własnej kopii gry do
-   `ports/reclaw/data/pl/` (polskie wydanie) lub `ports/reclaw/data/en/` (angielskie).
+   `ports/reclaw/data/`.
 3. Uruchom ReClaw z listy Ports.
 
 Wyjście z gry: Select + Start albo menu pauzy > Wyjście.
@@ -17,7 +17,7 @@ Ustawienia, zapisy i dziennik: `ports/reclaw/save/`, wyjście konsoli: `ports/re
 1. Extract `reclaw-portmaster.zip` into `ports/` on the card (you get
    `ReClaw.sh` and the `reclaw/` folder), or install it with PortMaster.
 2. Copy `CLAW.REZ` (and `CLAW.FEC` with the movies) from your own copy of the
-   game to `ports/reclaw/data/en/` (English release) or `ports/reclaw/data/pl/` (Polish).
+   game to `ports/reclaw/data/`.
 3. Start ReClaw from the Ports list.
 
 Quit: Select + Start or the pause menu. Settings, saves and the log are in

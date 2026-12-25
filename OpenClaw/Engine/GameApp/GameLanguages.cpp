@@ -121,7 +121,8 @@ namespace GameLanguages
                 std::string name = e->d_name;
                 if (name.empty() || name[0] == '.') continue;
                 std::string dir = base + name + "/";
-                if (!IsDir(dir) || Lower(name) == "assets") continue;
+                // (Sounds/ has a CLAW/ folder too, but it is not a language)
+                if (!IsDir(dir) || Lower(name) == "assets" || Lower(name) == "sounds") continue;
                 std::string data = FindData(dir);
                 if (!data.empty()) g_Languages.push_back(Entry{ GameLanguages::Canon(name), data });
             }
@@ -133,6 +134,14 @@ namespace GameLanguages
         if (g_Languages.empty() || !pOptions)
         {
             LOG("Languages: no data/<language>/ folders, using the data as found");
+            // The saved language may come from a data/<language>/ folder that is
+            // gone: these releases are told by their menu pictures (Lang::Detect)
+            if (pOptions)
+            {
+                const std::string saved = Canon(pOptions->language);
+                for (const char* known : { "pl", "en", "de", "ru", "ru-bootleg" })
+                    if (saved == known) { pOptions->language.clear(); break; }
+            }
             return;
         }
 

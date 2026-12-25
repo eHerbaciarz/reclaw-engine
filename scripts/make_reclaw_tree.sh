@@ -6,23 +6,26 @@
 set -e
 DIR="$1"
 [ -n "$DIR" ] || { echo "usage: $0 <dir>"; exit 1; }
-for d in data/pl data/en movies save; do mkdir -p "$DIR/$d"; done
+for d in data movies save; do mkdir -p "$DIR/$d"; done
 if [ "${2:-}" != portable ]; then
   mkdir -p "$DIR/custom"
   for l in pl en; do
     mkdir -p "$DIR/lang/$l/subtitles/movies" "$DIR/lang/$l/subtitles/dialogue" "$DIR/lang/$l/menu"
   done
 fi
-printf '%s\n' 'Skopiuj tutaj CLAW.REZ z polskiej wersji gry. Opcjonalnie dodaj CLAW.FEC.' > "$DIR/data/pl/README - COPY REZ HERE.txt"
-printf '%s\n' 'Copy CLAW.REZ from the English game here. CLAW.FEC is optional.' > "$DIR/data/en/README - COPY REZ HERE.txt"
 cat > "$DIR/data/README - COPY REZ HERE.txt" <<'EOF'
-For one language, copy CLAW.REZ here. / Dla jednego języka skopiuj tutaj CLAW.REZ.
-One folder per language of your copy of Claw (1997):
-  data/en/  CLAW.REZ (+ CLAW.FEC with the movies) of the English release
-  data/pl/  CLAW.REZ (+ CLAW.FEC) of the Polish release
-An unpacked "Assets" folder works instead of CLAW.REZ. With two languages
-choose one in Options > Language (applied on the next start).
-Jeden folder na każdy język: data/pl/ - polskie wydanie, data/en/ - angielskie.
+Copy CLAW.REZ from your copy of Claw (1997) here (about 100 MB).
+Optional: CLAW.FEC (the movies) here too.
+If your release has the game unpacked, copy its "Assets" folder here (and
+"Sounds", if there is one) instead. The game's language is recognised by itself.
+
+Skopiuj tutaj CLAW.REZ ze swojej kopii gry Claw (1997), około 100 MB.
+Opcjonalnie: tutaj też CLAW.FEC (filmy).
+Jeśli Twoje wydanie ma grę rozpakowaną, skopiuj tu folder "Assets" (i "Sounds",
+jeśli jest). Język gry rozpoznawany jest sam.
+
+Two languages of the game / dwa języki gry: data/en/CLAW.REZ, data/pl/CLAW.REZ
+(make the folders yourself / foldery załóż samodzielnie).
 EOF
 cat > "$DIR/movies/README.txt" <<'EOF'
 Remastered movies: movie_01.mp4 / .avi / .mpg here or in a language folder

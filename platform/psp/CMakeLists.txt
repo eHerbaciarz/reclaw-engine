@@ -12,7 +12,7 @@
 # EXPERIMENTAL. PSP-2000 / 3000 / Go / Street (64 MB of RAM), or a PS Vita with
 # Adrenaline; the PSP-1000's 32 MB are most likely not enough.
 # Install: the folder reclaw/ to ms0:/PSP/GAME/RECLAW/; CLAW.REZ from your copy
-# of the game to data/pl/ or data/en/ in it.
+# of the game to data/ in it.
 
 cmake_minimum_required(VERSION 3.16)
 project(ReClawPSP C CXX)

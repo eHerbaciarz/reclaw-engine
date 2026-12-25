@@ -271,7 +271,8 @@ int RunGameEngine(int argc, char** argv)
                 "",
                 "Some releases of Claw keep the game's files unpacked,",
                 "next to an empty CLAW.REZ. If your game has an \"Assets\"",
-                "folder (with CLAW, GAME, LEVEL1...), copy it to:",
+                "folder (with CLAW, GAME, LEVEL1...), copy it (and "
+                "\"Sounds\", if there is one) to:",
                 "    " + assets,
                 "Otherwise copy CLAW.REZ from your game's CD.",
                 "",

@@ -14,7 +14,7 @@
 # Install: reclaw_hen.pkg (finalized, Package Manager on HEN/CFW), reclaw.pkg
 # (debug package) or the .self in RPCS3. The first run creates the folders in
 # /dev_hdd0/game/RCLW00001/USRDIR/: CLAW.REZ and CLAW.FEC from your copy of the
-# game go to data/pl/ (Polish) or data/en/ (English); saves and log in save/.
+# game go to data/; saves and log in save/.
 
 cmake_minimum_required(VERSION 3.16)
 project(ClawPS3 C CXX)

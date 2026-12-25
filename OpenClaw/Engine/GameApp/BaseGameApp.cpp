@@ -2541,8 +2541,10 @@ bool BaseGameApp::InitializeResources(GameOptions &gameOptions) {
       roots.push_back(folder + "Assets");
     }
 #endif
-    // Data already comes from an unpacked folder: its sounds are served directly.
-    if (ResourceDirectory::LooksLikeAssetsFolder(rezArchivePath)) roots.clear();
+    // Data already comes from an unpacked folder: its sounds are served directly
+    // (the "Sounds" folder beside it is still used).
+    if (ResourceDirectory::LooksLikeAssetsFolder(rezArchivePath))
+      roots = {rezDir + "/Sounds", rezDir + "/SOUNDS", rezDir + "/sounds"};
     LooseSoundFiles::SetSearchRoots(roots);
 
     // Cutscenes: CLAW.FEC (or MOVIES/CLAW.FEC, MOVIES/*.SMK) next to the game data.

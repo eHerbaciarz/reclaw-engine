@@ -55,16 +55,16 @@ final class GameFolder {
 
     boolean prepare() throws IOException {
         DocumentFile data = directory(root, "data");
-        note(data, "CLAW.REZ: skopiuj tutaj albo do pl/ lub en/. Copy here or into pl/ or en/.");
-        note(directory(data, "pl"), "CLAW.REZ: polska wersja gry. Opcjonalnie CLAW.FEC.");
-        note(directory(data, "en"), "CLAW.REZ: English game files. CLAW.FEC is optional.");
+        note(data, "CLAW.REZ: copy it here (or the Assets and Sounds folders). / Skopiuj tutaj (albo foldery Assets i Sounds).");
         note(directory(root, "movies"), "Filmy / Movies: movie_01.mp4, movie_02.mp4, ...");
         note(directory(root, "save"), "Zapisy i ustawienia gry / Game saves and settings.");
         note(directory(root, "custom"), "Własne poziomy / Custom levels: .WWD");
         note(directory(root, "lang"), "Tłumaczenia i napisy / Translations and subtitles: pl/, en/.");
         boolean found = false;
         for (String name : new String[]{"data", "movies", "custom", "lang", "save"}) {
-            found |= pull(directory(root, name), new File(local, name), name, 0);
+            // (the game's files straight in Games/Reclaw work as well as in data/)
+            boolean inRoot = name.equals("data") && !gameHere(data) && gameHere(root);
+            found |= pull(inRoot ? root : directory(root, name), new File(local, name), inRoot ? "root" : name, 0);
         }
         return found;
     }
@@ -135,6 +135,15 @@ final class GameFolder {
             pullTree(DocumentsContract.buildDocumentUriUsingTree(dir, f[0]), new File(folder, f[1]), depth + 1, false);
     }
 
+    private static boolean gameHere(DocumentFile dir) {
+        for (DocumentFile f : dir.listFiles()) {
+            String n = f.getName();
+            if (n == null) continue;
+            if (f.isDirectory() ? n.equalsIgnoreCase("Assets") || n.equalsIgnoreCase("LEVEL1") : n.equalsIgnoreCase("CLAW.REZ")) return true;
+        }
+        return false;
+    }
+
     private static boolean safe(String n) {
         return n != null && !n.isEmpty() && !n.equals(".") && !n.equals("..") &&
             n.indexOf('/') < 0 && n.indexOf('\\') < 0 && n.indexOf(0) < 0;
@@ -150,10 +159,11 @@ final class GameFolder {
     private boolean pull(DocumentFile dir, File folder, String kind, int depth) throws IOException {
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException(folder.getName());
         boolean found = false;
-        Set<String> imported = new HashSet<>();
+        final boolean game = kind.equals("data") || kind.equals("root");
+        Set<String> imported = new HashSet<>(), subfolders = new HashSet<>(Arrays.asList("assets", "sounds"));
         DocumentFile assets = null, sounds = null;
         boolean unpackedHere = false;   // CLAW/, LEVEL1/... straight in this folder
-        final boolean dataFolder = kind.equals("data") && depth <= 1;   // data/, data/en/...
+        final boolean dataFolder = game && depth <= 1;   // data/, data/en/...
         DocumentFile[] files = dir.listFiles();
         if (dataFolder) {
             for (DocumentFile f : files) {
@@ -171,12 +181,14 @@ final class GameFolder {
             if (lower.startsWith("readme") || lower.startsWith(".")) continue;
             if (f.isDirectory()) {
                 if (dataFolder && (unpackedHere || lower.equals("assets") || lower.equals("sounds"))) continue;
+                if (kind.equals("root")) continue;
+                if (game) subfolders.add(lower);
                 if (depth < 6 && !kind.equals("save"))
-                    found |= pull(f, new File(folder, kind.equals("data") ? lower : name), kind, depth + 1);
+                    found |= pull(f, new File(folder, game ? lower : name), kind, depth + 1);
                 continue;
             }
             if (!f.isFile()) continue;
-            if (kind.equals("data")) {
+            if (game) {
                 if (!lower.equals("claw.rez") && !lower.equals("claw.fec")) continue;
                 name = name.toUpperCase(Locale.ROOT);
             }
@@ -194,7 +206,7 @@ final class GameFolder {
                     if (time > 0) dst.setLastModified(time);
                 } finally { tmp.delete(); }
             }
-            if (kind.equals("data") && name.equals("CLAW.REZ") && depth <= 1) {
+            if (game && name.equals("CLAW.REZ") && depth <= 1) {
                 if (goodRez(dst)) found = true;
                 else wrongRez = dst.length();
             }
@@ -207,9 +219,18 @@ final class GameFolder {
                 found = isAssets(target);
             } else if (target.isDirectory()) deleteTree(target);
             // (releases with the sounds beside CLAW.REZ)
-            if (sounds != null && !unpackedHere) pullTree(sounds.getUri(), new File(folder, "Sounds"), 0, false);
+            File soundsTarget = new File(folder, "Sounds");
+            if (sounds != null) pullTree(sounds.getUri(), soundsTarget, 0, false);
+            else if (soundsTarget.isDirectory()) deleteTree(soundsTarget);
         }
-        if (kind.equals("data")) {
+        if (game && depth == 0) {
+            // A language folder the player has removed (data/en/): its copy too,
+            // or the game would still be started from it
+            File[] old = folder.listFiles();
+            if (old != null) for (File f : old)
+                if (f.isDirectory() && !subfolders.contains(f.getName().toLowerCase(Locale.ROOT))) deleteTree(f);
+        }
+        if (game) {
             for (String n : new String[]{"CLAW.REZ", "CLAW.FEC"})
                 if (!imported.contains(n)) new File(folder, n).delete();
         }

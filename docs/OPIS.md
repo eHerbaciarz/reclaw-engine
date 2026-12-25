@@ -40,9 +40,8 @@ repozytorium podkreśla, że to silnik, a nie sama gra.
 Potrzebna jest przerobiona konsola z Homebrew Menu albo emulator (Ryujinx).
 
 1. Skopiuj `reclaw.nro` do folderu **`sd:/switch/reclaw/`**.
-2. Skopiuj **`CLAW.REZ`** ze swojej kopii gry do **`sd:/switch/reclaw/data/pl/`**
-   (wydanie polskie; angielskie do `data/en/`).
-   Zamiast `CLAW.REZ` może być rozpakowany folder `Assets`.
+2. Skopiuj **`CLAW.REZ`** ze swojej kopii gry do **`sd:/switch/reclaw/data/`**.
+   Zamiast `CLAW.REZ` mogą być rozpakowane foldery `Assets` i `Sounds`.
 3. Opcjonalnie: **`CLAW.FEC`** (filmy z płyty) do tego samego folderu.
 4. Uruchom „ReClaw” z Homebrew Menu. Najlepiej przez gierkę z trzymanym R
    (title override) – więcej pamięci niż z albumu.
@@ -57,9 +56,7 @@ trafiają do `save/`.
 ```
 reclaw/
 ├── reclaw.nro          (Switch; na PC ReClaw.exe / run.sh)
-├── data/
-│   ├── pl/             CLAW.REZ, CLAW.FEC polskiego wydania (albo rozpakowany Assets)
-│   └── en/             CLAW.REZ, CLAW.FEC angielskiego wydania
+├── data/               CLAW.REZ, CLAW.FEC (albo rozpakowane foldery Assets i Sounds)
 ├── movies/             zremasterowane filmy (jeszcze nieobsługiwane)
 ├── custom/             własne poziomy (.WWD)
 ├── lang/
@@ -73,12 +70,11 @@ reclaw/
 
 Gra tworzy te foldery przy pierwszym uruchomieniu.
 
-Każdy podfolder `data/` z CLAW.REZ to jeden język (nazwa folderu = kod
-języka, także `de/`, `fr/`…). Z jednym folderem gra uruchamia ten język,
-a „Język” w Opcjach jest wyłączony. Z kilkoma: pierwszy start po angielsku
-(`en`), potem język wybrany w **Opcje → Język** – zapisany w
-`save/config.xml`, zmienia się po ponownym uruchomieniu gry. CLAW.REZ
-wrzucony prosto do `data/` też działa (jako jedyny język).
+CLAW.REZ (albo foldery `Assets` i `Sounds`) trafia prosto do `data/`, a język
+gra rozpoznaje sama. Kilka wydań naraz: załóż w `data/` podfoldery nazwane
+kodem języka (`pl/`, `en/`, `de/`, `fr/`…). Pierwszy start jest wtedy po
+angielsku (`en`), potem w języku wybranym w **Opcje → Język** (zapisany
+w `save/config.xml`, zmienia się od razu).
 Rosyjski: `data/ru/` to oficjalne wydanie Russobit-M (menu z przyciskami
 300 px), `data/ru-bootleg/` (dawniej `data/ru-alt/`, dalej działa) – „Russian Bootleg” (rosyjskie menu z paczki
 Crazy Hook); bez folderu gra rozpoznaje oba po obrazkach menu.
@@ -168,9 +164,8 @@ the repository name makes clear that this is an engine, not the game itself.
 You need a modded console with the Homebrew Menu, or an emulator (Ryujinx).
 
 1. Copy `reclaw.nro` to **`sd:/switch/reclaw/`**.
-2. Copy **`CLAW.REZ`** from your copy of the game to **`sd:/switch/reclaw/data/en/`**
-   (English release; the Polish one goes to `data/pl/`).
-   An unpacked `Assets` folder works instead of `CLAW.REZ`.
+2. Copy **`CLAW.REZ`** from your copy of the game to **`sd:/switch/reclaw/data/`**.
+   The unpacked `Assets` and `Sounds` folders work instead of `CLAW.REZ`.
 3. Optional: **`CLAW.FEC`** (the CD movies) into the same folder.
 4. Start "ReClaw" from the Homebrew Menu, preferably through a game with R held
    (title override) – more memory than from the album.
@@ -184,9 +179,7 @@ below); settings, saves and the error log `reclaw.log` go to `save/`.
 ```
 reclaw/
 ├── reclaw.nro          (Switch; ReClaw.exe / run.sh on PC)
-├── data/
-│   ├── pl/             CLAW.REZ, CLAW.FEC of the Polish release (or an unpacked Assets)
-│   └── en/             CLAW.REZ, CLAW.FEC of the English release
+├── data/               CLAW.REZ, CLAW.FEC (or the unpacked Assets and Sounds folders)
 ├── movies/             remastered movies (movies/<LANG>/, CLAW0..8.avi)
 ├── custom/             custom levels (.WWD)
 ├── lang/
@@ -200,11 +193,11 @@ reclaw/
 
 The game creates these folders on its first start.
 
-Each sub-folder of `data/` with CLAW.REZ is one language (the folder name is
-the language code, `de/`, `fr/`... work too). With one folder the game uses
-that language and Options → Language is greyed out. With several: English
-(`en`) on the first start, then the language chosen in **Options →
-Language** – saved in `save/config.xml`, applied at once. CLAW.REZ put straight into `data/` also works (as the only language).
+CLAW.REZ (or the `Assets` and `Sounds` folders) goes straight into `data/`; the
+game's language is recognised by itself. Several releases at once: make
+sub-folders in `data/` named with the language code (`en/`, `pl/`, `de/`,
+`fr/`...). The first start is then in English (`en`), later in the language
+chosen in **Options → Language** (saved in `save/config.xml`, applied at once).
 
 The port's own texts (its menus, cheats, boss modes, race screens) come in
 Polish, English, German (`de`), French (`fr`), Spanish (`es`), Italian (`it`),
