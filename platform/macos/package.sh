@@ -4,7 +4,7 @@
 #   ReClaw.app/Contents/Frameworks/         SDL2 libraries (from Homebrew, relinked)
 #   ReClaw.app/Contents/Resources/          bundled files (ASSETS.ZIP, fonts, ...)
 # No game data: on its first start the game creates ~/Documents/ReClaw/ with
-# data/pl/, data/en/ ... for CLAW.REZ from the player's own copy.
+# data/ ... for CLAW.REZ from the player's own copy.
 # Usage: platform/macos/package.sh <build dir with openclaw> <out dir>
 # MACOSX_DEPLOYMENT_TARGET: oldest macOS of the package (default 14.0)
 # RECLAW_MAC_SUFFIX: e.g. "-legacy" -> reclaw-macos-legacy-<arch>.zip (SDL2 is
@@ -90,5 +90,5 @@ codesign --force --deep --sign - "$APP"
 
 sed "1s/macOS 14+/macOS ${MACOS_MIN%.0}+/" "$REPO/platform/macos/README.txt" > "$OUT/README.txt"
 "$REPO/scripts/make_reclaw_tree.sh" "$OUT" portable
-(cd "$OUT" && ditto -c -k --keepParent ReClaw.app "$NAME.zip" && zip -q "$NAME.zip" README.txt save/README.txt movies/README.txt data/"README - COPY REZ HERE.txt" data/{pl,en}/"README - COPY REZ HERE.txt")
+(cd "$OUT" && ditto -c -k --keepParent ReClaw.app "$NAME.zip" && zip -q "$NAME.zip" README.txt save/README.txt movies/README.txt data/"README - COPY REZ HERE.txt")
 echo "$OUT/$NAME.zip"

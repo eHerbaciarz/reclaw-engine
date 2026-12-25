@@ -47,7 +47,7 @@ public class SetupActivity extends Activity {
         return "This CLAW.REZ is not the game's data (" + (size < 10240 ? size + " bytes" : size / 1024 + " KB") +
             "; the real one is usually around 100 MB).\n" +
             "Some releases keep the game's files unpacked, next to an empty CLAW.REZ. If your game has an Assets folder " +
-            "(with CLAW, GAME, LEVEL1...), copy it to Games/Reclaw/data/en or data/pl";
+            "(with CLAW, GAME, LEVEL1...), copy it (and the Sounds folder, if there is one) to Games/Reclaw/data";
     }
 
     private void button(String label, View.OnClickListener action) {
@@ -82,7 +82,7 @@ public class SetupActivity extends Activity {
         status.setGravity(Gravity.CENTER);
         status.setPadding(8,16,8,16);
         status.setText("Select Games/Reclaw on your SD card or phone. If it does not exist, create and select Games.\n" +
-            "Copy CLAW.REZ from your game to data/pl or data/en. ReClaw keeps a local copy and backs up saves to the selected folder.");
+            "Copy CLAW.REZ from your game to Games/Reclaw/data. ReClaw keeps a local copy and backs up saves to the selected folder.");
         layout.addView(status);
         String saved = getSharedPreferences("storage", 0).getString("tree", null);
         if (saved != null) button("Play from Games/Reclaw", v -> openTree(Uri.parse(saved)));
@@ -111,7 +111,7 @@ public class SetupActivity extends Activity {
                     if (ready) startGame(true);
                     else {
                         status.setText(folder.wrongRez >= 0 ? wrongRez(folder.wrongRez) + ", then tap Retry."
-                            : "Folders created. Copy CLAW.REZ (or the Assets folder of an unpacked game) to Games/Reclaw/data/pl or data/en, then tap Retry.");
+                            : "Folders created. Copy CLAW.REZ (or the Assets and Sounds folders of an unpacked game) to Games/Reclaw/data, then tap Retry.");
                         busy(false);
                         if (retry == null) { retry = new Button(this); retry.setText("Retry"); layout.addView(retry); }
                         retry.setOnClickListener(v -> openTree(uri));

@@ -4,7 +4,7 @@
 #   reclaw/              the game folder: reclaw.aarch64, bundled files,
 #                        folder layout, port.json, gameinfo.xml, README.md
 # The player copies CLAW.REZ (from his own copy of the game) to
-# ports/reclaw/data/pl or data/en.
+# ports/reclaw/data/.
 # Usage: platform/handheld-linux/package-portmaster.sh <build dir> <out dir>
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -28,7 +28,7 @@ PY
 cat > "$STAGE/ReClaw.sh" <<'RUN'
 #!/bin/bash
 # ReClaw - an engine for Claw (1997). Needs CLAW.REZ from your copy of the game
-# in ports/reclaw/data/pl/ (Polish release) or data/en/ (English release).
+# in ports/reclaw/data/.
 
 XDG_DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 
@@ -72,7 +72,7 @@ cat > "$PKG/port.json" <<'JSON'
     "title": "ReClaw",
     "porter": ["Herbaciarz"],
     "desc": "Unofficial engine for Claw (1997), the pirate platformer by Monolith. Polish and English releases.",
-    "inst": "Copy CLAW.REZ (and CLAW.FEC for the movies) from your own copy of Claw (1997) to ports/reclaw/data/en/ (English release) or data/pl/ (Polish release).",
+    "inst": "Copy CLAW.REZ (and CLAW.FEC for the movies) from your own copy of Claw (1997) to ports/reclaw/data/.",
     "genres": ["platformer"],
     "image": {"screenshot": "screenshot.png"},
     "rtr": false,
@@ -90,7 +90,7 @@ cat > "$PKG/gameinfo.xml" <<'XML'
   <game>
     <path>./ReClaw.sh</path>
     <name>ReClaw</name>
-    <desc>Unofficial engine for Claw (1997), the pirate platformer by Monolith. Needs CLAW.REZ from your own copy of the game in ports/reclaw/data/en/ or data/pl/.</desc>
+    <desc>Unofficial engine for Claw (1997), the pirate platformer by Monolith. Needs CLAW.REZ from your own copy of the game in ports/reclaw/data/.</desc>
     <developer>Herbaciarz</developer>
     <genre>Platform</genre>
     <image>./reclaw/screenshot.png</image>

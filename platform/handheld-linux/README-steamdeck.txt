@@ -5,7 +5,7 @@ The package contains no game data.
 PL
 1. W trybie pulpitu rozpakuj folder ReClaw, np. do /home/deck/Games/ReClaw.
 2. Skopiuj CLAW.REZ (i CLAW.FEC z filmami) z własnej kopii gry do
-   data/pl/ (polskie wydanie) lub data/en/ (angielskie).
+   data/.
 3. Steam > Dodaj grę > Dodaj grę spoza Steam > Przeglądaj, typ plików
    "Wszystkie pliki", wybierz ReClaw.sh.
 4. Wróć do trybu gry i uruchom ReClaw z biblioteki (zakładka Spoza Steam).
@@ -16,7 +16,7 @@ Ustawienia, zapisy i dziennik (reclaw.log) są w folderze save/.
 EN
 1. In Desktop Mode extract the ReClaw folder, e.g. to /home/deck/Games/ReClaw.
 2. Copy CLAW.REZ (and CLAW.FEC with the movies) from your own copy of the
-   game to data/en/ (English release) or data/pl/ (Polish).
+   game to data/.
 3. Steam > Add a Game > Add a Non-Steam Game > Browse, file type
    "All Files", choose ReClaw.sh.
 4. Back in Gaming Mode start ReClaw from the library (Non-Steam tab).

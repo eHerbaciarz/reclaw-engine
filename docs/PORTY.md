@@ -22,16 +22,14 @@ CLAW.REZ (i CLAW.FEC) idzie do podfolderu `data/`.
 | PSP | `reclaw-psp.zip` (CFW, Adrenaline) | `ms0:/PSP/GAME/RECLAW/` |
 | Wii | `reclaw-wii.zip` (Homebrew Channel) | `sd:/apps/reclaw/` |
 | PS Classic | `reclaw-psclassic.zip` (Project Eris / AutoBleem) | `…/SUP/launchers/reclaw/` lub `Apps/reclaw/` |
-| Android | `ReClaw.apk` | `Android/data/org.reclaw.game/files/` (USB / menedżer plików) |
+| Android | `ReClaw.apk` | `Games/Reclaw/` w telefonie lub na karcie SD (**Choose folder** w grze) |
 
 ## Układ folderu ReClaw
 
 ```
 reclaw/
 ├── reclaw.nro          (Switch; na PC ReClaw.exe / run.sh)
-├── data/
-│   ├── pl/             CLAW.REZ, CLAW.FEC polskiego wydania (albo rozpakowany Assets)
-│   └── en/             CLAW.REZ, CLAW.FEC angielskiego wydania
+├── data/               CLAW.REZ, CLAW.FEC (albo rozpakowane foldery Assets i Sounds)
 ├── movies/             zremasterowane filmy (jeszcze nieobsługiwane)
 ├── custom/             własne poziomy (.WWD)
 ├── lang/
@@ -45,12 +43,11 @@ reclaw/
 
 Gra tworzy te foldery przy pierwszym uruchomieniu.
 
-Każdy podfolder `data/` z CLAW.REZ to jeden język (nazwa folderu = kod
-języka, także `de/`, `fr/`…). Z jednym folderem gra uruchamia ten język,
-a „Język” w Opcjach jest wyłączony. Z kilkoma: pierwszy start po angielsku
-(`en`), potem język wybrany w **Opcje → Język** – zapisany w
-`save/config.xml`, zmienia się po ponownym uruchomieniu gry. CLAW.REZ
-wrzucony prosto do `data/` też działa (jako jedyny język).
+CLAW.REZ (albo foldery `Assets` i `Sounds`) trafia prosto do `data/`, a język
+gra rozpoznaje sama. Kilka wydań naraz: załóż w `data/` podfoldery nazwane
+kodem języka (`pl/`, `en/`, `de/`, `fr/`…). Pierwszy start jest wtedy po
+angielsku (`en`), potem w języku wybranym w **Opcje → Język** (zapisany
+w `save/config.xml`, zmienia się od razu).
 
 ## Przyciski
 

@@ -20,8 +20,8 @@ See also [docs/OPIS.md](../../docs/OPIS.md) (Polish and English description).
 ## Installing
 
 1. Copy `reclaw.nro` to `/switch/reclaw/` on the SD card.
-2. Copy `CLAW.REZ` from your copy of the game to `/switch/reclaw/data/en/`
-   (or `data/pl/` for the Polish release; both = choice in Options > Language).
+2. Copy `CLAW.REZ` from your copy of the game to `/switch/reclaw/data/`
+   (or the `Assets` and `Sounds` folders of an unpacked release).
 3. Optional: copy `CLAW.FEC` (the CD movies) to the same folder.
 4. Launch "ReClaw" from the Homebrew Menu.
    Use title-override (hold R while starting a retail game) for full memory;

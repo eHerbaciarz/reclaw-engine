@@ -2,6 +2,7 @@
 
 // Language versions of the game data in the ReClaw folder:
 //
+//   data/CLAW.REZ (+ CLAW.FEC)      the usual place, one language (no folders)
 //   data/pl/CLAW.REZ (+ CLAW.FEC)   Polish release
 //   data/en/CLAW.REZ (+ CLAW.FEC)   English release
 //   data/<code>/...                 any other release (de, fr, ...)

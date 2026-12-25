@@ -10,7 +10,7 @@
 # EXPERIMENTAL: the PS2 has 32 MB of RAM; the engine was written for far more.
 # Install: reclaw.elf and the bundled files to mass:/reclaw/ (USB) and start it
 # with wLaunchELF; CLAW.REZ (+ CLAW.FEC) from your copy of the game goes to
-# data/pl/ or data/en/. Emulator: PCSX2 (host: folder or the USB image).
+# data/. Emulator: PCSX2 (host: folder or the USB image).
 
 cmake_minimum_required(VERSION 3.16)
 project(ReClawPS2 C CXX)

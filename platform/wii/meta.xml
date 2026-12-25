@@ -6,6 +6,6 @@
   <short_description>Unofficial engine for Claw (1997)</short_description>
   <long_description>Unofficial engine for Claw (1997), the pirate platformer by Monolith.
 
-Needs CLAW.REZ from your own copy of the game in apps/reclaw/data/en/ (English release) or apps/reclaw/data/pl/ (Polish release).</long_description>
+Needs CLAW.REZ from your own copy of the game in apps/reclaw/data/.</long_description>
   <ahb_access/>
 </app>

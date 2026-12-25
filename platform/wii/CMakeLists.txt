@@ -9,7 +9,7 @@
 #
 # EXPERIMENTAL. 24 + 64 MB of RAM: the small consoles' memory paths (LOWMEM).
 # Install (Homebrew Channel): the folder reclaw/ to sd:/apps/ (or usb:/apps/);
-# CLAW.REZ from your copy of the game to data/pl/ or data/en/ in it. The same
+# CLAW.REZ from your copy of the game to data/ in it. The same
 # boot.dol runs in Dolphin (with an SD card image or folder).
 
 cmake_minimum_required(VERSION 3.16)

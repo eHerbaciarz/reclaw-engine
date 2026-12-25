@@ -610,7 +610,8 @@ namespace Platform
 #endif
 
         // The folder layout (empty folders show the player where things go):
-        //   data/<xx>/ CLAW.REZ, CLAW.FEC (or an unpacked Assets folder) per language
+        //   data/      CLAW.REZ, CLAW.FEC (or the unpacked Assets and Sounds folders);
+        //              data/<xx>/ made by the player: several languages of the game
         //   movies/    remastered movies
         //   custom/    custom levels (.WWD)
         //   lang/<xx>/subtitles/movies, lang/<xx>/subtitles/dialogue, lang/<xx>/menu
@@ -618,7 +619,7 @@ namespace Platform
 #if !defined(__EMSCRIPTEN__)
         {
             static const char* kDirs[] = {
-                "data/", "data/pl/", "data/en/", "movies/", "custom/", "save/",
+                "data/", "movies/", "custom/", "save/",
                 "lang/pl/subtitles/movies/", "lang/pl/subtitles/dialogue/", "lang/pl/menu/",
                 "lang/en/subtitles/movies/", "lang/en/subtitles/dialogue/", "lang/en/menu/",
             };
@@ -632,9 +633,7 @@ namespace Platform
                 if (stat(path.c_str(), &st) != 0)
                     std::ofstream(path.c_str(), std::ios::app) << text << "\n";
             };
-            note("data/README - COPY REZ HERE.txt", "Copy CLAW.REZ here or use pl/ or en/. Skopiuj tu CLAW.REZ lub wybierz pl/ albo en/.");
-            note("data/pl/README - COPY REZ HERE.txt", "Skopiuj tutaj CLAW.REZ z polskiej wersji gry.");
-            note("data/en/README - COPY REZ HERE.txt", "Copy CLAW.REZ from the English game here.");
+            note("data/README - COPY REZ HERE.txt", "Copy CLAW.REZ (or the Assets and Sounds folders) here. / Skopiuj tu CLAW.REZ (albo foldery Assets i Sounds).");
             note("movies/README.txt", "Movies / Filmy: movie_01.mp4, movie_02.mp4, ...");
             note("save/README.txt", "Automatic game saves and settings. / Tu gra zapisuje postepy i ustawienia.");
 #endif
@@ -752,8 +751,11 @@ namespace Platform
         {
             const std::string data = g_MacAdjacent + "data/";
             for (const char* sub : { "", "pl/", "en/" })
-                for (const char* name : { "CLAW.REZ", "claw.rez" })
-                    if (std::ifstream(data + sub + name).good()) return data;
+                for (const char* name : { "CLAW.REZ", "claw.rez", "Assets", "ASSETS" })
+                {
+                    struct stat st;
+                    if (stat((data + sub + name).c_str(), &st) == 0) return data;
+                }
         }
 #endif
         return g_RootDir + "data/";

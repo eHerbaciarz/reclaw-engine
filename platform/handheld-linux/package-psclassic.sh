@@ -3,7 +3,7 @@
 # Project Eris on a USB stick: the zip's project_eris/ folder goes over the
 # one on the stick, ReClaw shows up among the launchers.
 # The player copies CLAW.REZ (from his own copy of the game) to
-# .../SUP/launchers/reclaw/data/pl or data/en.
+# .../SUP/launchers/reclaw/data/.
 # Usage: platform/handheld-linux/package-psclassic.sh <build dir> <out dir>
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"

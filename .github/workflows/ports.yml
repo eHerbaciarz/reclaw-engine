@@ -109,7 +109,7 @@ jobs:
           unzip -Z1 dist/reclaw-macos-*.zip > /tmp/reclaw-entries
           grep -Fx save/README.txt /tmp/reclaw-entries
           grep -Fx movies/README.txt /tmp/reclaw-entries
-          for dir in data data/pl data/en; do
+          for dir in data; do
             grep -Fx "$dir/README - COPY REZ HERE.txt" /tmp/reclaw-entries
           done
       - uses: actions/upload-artifact@v7
@@ -803,8 +803,8 @@ jobs:
       - name: Include user folder template
         run: |
           scripts/make_reclaw_tree.sh dist/Games/Reclaw
-          printf '%s\n' 'Install ReClaw.apk. Copy Games to your SD card or phone storage.' 'Place CLAW.REZ in Games/Reclaw/data/pl or data/en. Optional videos go in movies.' 'Launch ReClaw, tap Choose folder and select Games/Reclaw. Allow access.' 'The engine keeps a local copy. Saves are backed up to save when you pause the game.' 'Keep the card mounted. Back up existing saves before changing installations.' > dist/README.txt
-          for dir in data data/pl data/en save movies; do
+          printf '%s\n' 'Install ReClaw.apk. Copy Games to your SD card or phone storage.' 'Place CLAW.REZ (or the Assets and Sounds folders of an unpacked game) in Games/Reclaw/data. Optional videos go in movies.' 'Launch ReClaw, tap Choose folder and select Games/Reclaw. Allow access.' 'The engine keeps a local copy. Saves are backed up to save when you pause the game.' 'Keep the card mounted. Back up existing saves before changing installations.' > dist/README.txt
+          for dir in data save movies; do
             test -n "$(find "dist/Games/Reclaw/$dir" -maxdepth 1 -name "README*" -print -quit)"
           done
           test -s dist/ReClaw.apk
