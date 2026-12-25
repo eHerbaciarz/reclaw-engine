@@ -13,6 +13,14 @@ const uint32 STOPWATCH_NUMBERS_COUNT = 3;
 
 typedef std::map<std::string, shared_ptr<SDL2HUDSceneNode>> HUDElementsMap;
 
+// The columns of a digit's picture that hold the digit itself (x1: one past
+// the last). Empty = not known, the whole picture.
+struct DigitColumns
+{
+    int x0 = 0;
+    int x1 = 0;
+};
+
 class Image;
 class CameraNode;
 class ScreenElementHUD : public IScreenElement
@@ -34,7 +42,12 @@ public:
 
     virtual bool VOnEvent(SDL_Event& evt) override;
 
-    void AddHUDElement(const std::string& key, const shared_ptr<SDL2HUDSceneNode>& pHUDSceneNode) { m_HUDElementsMap[key] = pHUDSceneNode; }
+    void AddHUDElement(const std::string& key, const shared_ptr<SDL2HUDSceneNode>& pHUDSceneNode)
+    {
+        m_HUDElementsMap[key] = pHUDSceneNode;
+        // the same place as the red bar in VOnRender, at any zoom
+        if (key == "bossbar" && pHUDSceneNode) { pHUDSceneNode->SetScreenProportion(Point(0.5, 0.8)); }
+    }
 
     bool SetElementVisible(const std::string& element, bool visible);
     bool IsElementVisible(const std::string& element);
@@ -57,6 +70,10 @@ private:
     shared_ptr<Image> m_HealthNumbers[HEALTH_NUMBERS_COUNT];
     shared_ptr<Image> m_AmmoNumbers[AMMO_NUMBERS_COUNT];
     shared_ptr<Image> m_LivesNumbers[LIVES_NUMBERS_COUNT];
+
+    DigitColumns m_HealthColumns[HEALTH_NUMBERS_COUNT];
+    DigitColumns m_AmmoColumns[AMMO_NUMBERS_COUNT];
+    DigitColumns m_LivesColumns[LIVES_NUMBERS_COUNT];
     shared_ptr<Image> m_StopwatchNumbers[STOPWATCH_NUMBERS_COUNT];
 
     SDL_Renderer* m_pRenderer;
