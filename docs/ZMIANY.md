@@ -347,6 +347,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Dotyk i mysz: ekran wyników i GAME OVER przechodzi się stuknięciem (klikiem) w dowolnym miejscu; na ekranach-listach (Język, Shadery, Kody, bossowie, własne poziomy) wybierany jest wiersz pod palcem, a nie podświetlony, strzałki ^ / v przewijają, stuknięcie obok listy cofa (**w claw-main**: e393bc8e) | d30adac |
+| [ ] | Kursor-miecz widoczny także przy dotyku: stoi tam, gdzie ostatnio dotknięto ekranu | bda694c |
+| [ ] | [Switch] [3DS] [Wii U] Dotyk jak na Androidzie. Switch: kursor na listach idzie za palcem. 3DS: ekran wyników reaguje na dotyk, listy i menu filmu widać też na dolnym ekranie. Wii U: menu i ekran wyników także na GamePadzie, dotyk trafia tam, gdzie palec. Vita: bez osobnych zmian (działa przez zmianę wspólną) | bda694c |
 | [ ] | [Android] [PC] Lupy − / + na ekranie i klawisze + / − podczas gry zmieniają też skalę rysowania: znikają czarne pasy z prawej i u dołu po oddaleniu lub przybliżeniu. SDL podaje własną kopię obrazu gry zamiast niego samego, więc nowa skala nie była ustawiana, a kamera miała już nowy rozmiar (na PC dotyczy pełnego ekranu) | 8d48916d |
 | [ ] | Przybliżenie / oddalenie planszy jak na PC: Opcje → Grafika → Widok (menu pauzy), lupy − / + na ekranie, klawisze + / − klawiatury; dodatkowo widoki bliższe niż oryginał: 120 % i 140 %. Obraz gry rysowany w 720 liniach (było 480), wygładzanie do wyboru w Grafice (domyślnie włączone, jak na Switchu) | a0e3b492 |
 | [ ] | Ikony sterowania dotykowego: miecz = zbliżenie Clawa w pełnym pchnięciu szablą (klatka 27 z CLAW.REZ, wygładzona i z obrysem; wcześniej klatka, na której szabli prawie nie było widać); zmiana broni = broń w ręku (pistolet, magia, dynamit – wycięte z HUD) między dwiema strzałkami | a0e3b492, 94867e95, 014e7272 |
