@@ -165,20 +165,22 @@ index 04fc26f..ef563df 100644
                                const SDL_RenderCommand *cmd,
                                const void *vertices);
 diff --git a/src/render/dreamcast/SDL_render_dreamcast_pvr_data.h b/src/render/dreamcast/SDL_render_dreamcast_pvr_data.h
-index 207053a..cd5a301 100644
+index 207053a..42063be 100644
 --- a/src/render/dreamcast/SDL_render_dreamcast_pvr_data.h
 +++ b/src/render/dreamcast/SDL_render_dreamcast_pvr_data.h
-@@ -27,6 +27,18 @@ typedef struct DC_PVR_Vertex
+@@ -27,6 +27,20 @@ typedef struct DC_PVR_Vertex
      Uint32 color;
  } DC_PVR_Vertex;
  
-+/* ReClaw: 16 lines of a picture, cut to what is not see-through in them */
-+#define DC_PVR_STRIP_H 16
++/* ReClaw: some lines of a picture, cut to what is not see-through in them.
++ * 8 bytes: a level has 7000 of them. */
 +typedef struct DC_PVR_Strip
 +{
-+    struct DC_PVR_AtlasPage *page;
-+    Uint16 x, y, w, h;            /* in the picture */
-+    Uint16 page_x, page_y;
++    Uint8 x2, y2;                 /* in the picture, halves (they are even) */
++    Uint8 w1, h1;                 /* size - 1 */
++    Uint8 page_x, page_y;
++    Uint8 page;                   /* number of the page */
++    Uint8 unused;
 +} DC_PVR_Strip;
 +
 +/* video memory of a strip's page */
@@ -187,7 +189,7 @@ index 207053a..cd5a301 100644
  typedef enum DC_PVR_TextureLayout
  {
      DC_PVR_TEXTURE_LAYOUT_POT = 0,
-@@ -67,6 +79,13 @@ typedef struct DC_PVR_TextureData
+@@ -67,6 +81,13 @@ typedef struct DC_PVR_TextureData
      int rtt_stride_px;
      pvr_ptr_t vram_next;
      SDL_bool current_valid;
@@ -201,7 +203,7 @@ index 207053a..cd5a301 100644
  } DC_PVR_TextureData;
  
  typedef struct DC_PVR_DeferredVRAM
-@@ -95,6 +114,8 @@ typedef struct DC_PVR_RenderData
+@@ -95,6 +116,8 @@ typedef struct DC_PVR_RenderData
      SDL_Rect clip_rect;
      SDL_bool has_cliprect;
      SDL_Texture *header_texture;
@@ -211,7 +213,7 @@ index 207053a..cd5a301 100644
      pvr_txr_shading_mode_t header_texture_env;
      pvr_filter_mode_t header_filter;
 diff --git a/src/render/dreamcast/SDL_render_dreamcast_pvr_geometry.c b/src/render/dreamcast/SDL_render_dreamcast_pvr_geometry.c
-index d7badc3..0490d9c 100644
+index d7badc3..e8495f1 100644
 --- a/src/render/dreamcast/SDL_render_dreamcast_pvr_geometry.c
 +++ b/src/render/dreamcast/SDL_render_dreamcast_pvr_geometry.c
 @@ -656,8 +656,8 @@ int DC_PVR_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL_Tex
@@ -225,7 +227,7 @@ index d7badc3..0490d9c 100644
              if (!DC_PVR_FloatIsFinite(source_uv[0]) ||
                  !DC_PVR_FloatIsFinite(source_uv[1]) ||
                  !DC_PVR_FloatIsFinite(vertices[i].u) ||
-@@ -779,6 +779,267 @@ static int DC_PVR_EmitClippedQuad(const DC_PVR_Vertex quad[4],
+@@ -779,6 +779,270 @@ static int DC_PVR_EmitClippedQuad(const DC_PVR_Vertex quad[4],
  }
  
  
@@ -320,8 +322,11 @@ index d7badc3..0490d9c 100644
 +    packed = DC_PVR_PackColor(&color);
 +    *out = v;
 +    for (n = 0; n < t->strip_count; ++n, v += 4) {
-+        const DC_PVR_Strip *s = &t->strips[n];
-+        const int left = SDL_max((int)s->x, srcrect->x), top = SDL_max((int)s->y, srcrect->y);
++        const DC_PVR_Strip *strip = &t->strips[n];
++        const struct { int x, y, w, h, page_x, page_y; } where = {
++            strip->x2 * 2, strip->y2 * 2, strip->w1 + 1, strip->h1 + 1, strip->page_x, strip->page_y
++        }, *s = &where;
++        const int left = SDL_max(s->x, srcrect->x), top = SDL_max(s->y, srcrect->y);
 +        const int right = SDL_max(left, SDL_min(s->x + s->w, srcrect->x + srcrect->w));
 +        const int bottom = SDL_max(top, SDL_min(s->y + s->h, srcrect->y + srcrect->h));
 +        float dx0 = (float)(left - srcrect->x) * sx, dx1 = (float)(right - srcrect->x) * sx;
@@ -494,7 +499,7 @@ index d7badc3..0490d9c 100644
                                const SDL_RenderCommand *cmd, const void *vertices)
  {
 diff --git a/src/render/dreamcast/SDL_render_dreamcast_pvr_texture.c b/src/render/dreamcast/SDL_render_dreamcast_pvr_texture.c
-index b37aff6..d142a0f 100644
+index b37aff6..652b0e0 100644
 --- a/src/render/dreamcast/SDL_render_dreamcast_pvr_texture.c
 +++ b/src/render/dreamcast/SDL_render_dreamcast_pvr_texture.c
 @@ -82,7 +82,8 @@ static int DC_PVR_NextPowerOfTwo(int value)
@@ -507,7 +512,7 @@ index b37aff6..d142a0f 100644
  
      /* An allocation failure is not proof that no retired VRAM is reclaimable:
       * retired blocks only wait for a render to finish. Drain once and retry. */
-@@ -254,6 +255,508 @@ static void DC_PVR_UploadToVRAM(DC_PVR_TextureData *data, pvr_ptr_t dest,
+@@ -254,6 +255,609 @@ static void DC_PVR_UploadToVRAM(DC_PVR_TextureData *data, pvr_ptr_t dest,
      pvr_txr_load(data->pixels, dest, count);
  }
  
@@ -604,12 +609,14 @@ index b37aff6..d142a0f 100644
 +{
 +    struct DC_PVR_AtlasPage *next;
 +    pvr_ptr_t vram;
++    int id;
 +    int textures;
 +    int count;
 +    DC_PVR_FreeRect rects[DC_PVR_PAGE_RECTS];
 +} DC_PVR_AtlasPage;
 +
 +static DC_PVR_AtlasPage *DC_PVR_pages;
++static DC_PVR_AtlasPage *DC_PVR_page_of_id[128]; /* (8 MB are 128 pages) */
 +
 +static SDL_bool DC_PVR_RectInside(const DC_PVR_FreeRect *a, const DC_PVR_FreeRect *b)
 +{
@@ -713,6 +720,10 @@ index b37aff6..d142a0f 100644
 +            SDL_free(best_page);
 +            return NULL;
 +        }
++        for (i = 0; i < 127 && DC_PVR_page_of_id[i]; ++i) {
++        }
++        best_page->id = i;
++        DC_PVR_page_of_id[i] = best_page;
 +        best_page->count = 1;
 +        best_page->rects[0].w = best_page->rects[0].h = DC_PVR_PAGE;
 +        best_page->next = DC_PVR_pages;
@@ -748,7 +759,7 @@ index b37aff6..d142a0f 100644
 +
 +pvr_ptr_t DC_PVR_StripVRAM(const DC_PVR_Strip *strip)
 +{
-+    return strip->page->vram;
++    return DC_PVR_page_of_id[strip->page]->vram;
 +}
 +
 +static void DC_PVR_PageRelease(DC_PVR_AtlasPage *page, int x, int y, int w, int h)
@@ -761,6 +772,7 @@ index b37aff6..d142a0f 100644
 +            link = &(*link)->next;
 +        }
 +        *link = page->next;
++        DC_PVR_page_of_id[page->id] = NULL;
 +        pvr_mem_free(page->vram);
 +        SDL_free(page);
 +    }
@@ -776,7 +788,7 @@ index b37aff6..d142a0f 100644
 +    }
 +    for (i = 0; i < data->strip_count; ++i) {
 +        const DC_PVR_Strip *s = &data->strips[i];
-+        DC_PVR_PageRelease(s->page, s->page_x, s->page_y, s->w, s->h);
++        DC_PVR_PageRelease(DC_PVR_page_of_id[s->page], s->page_x, s->page_y, s->w1 + 1, s->h1 + 1);
 +    }
 +    SDL_free(data->strips);
 +    data->strips = NULL;
@@ -811,63 +823,157 @@ index b37aff6..d142a0f 100644
 +    }
 +}
 +
-+/* A picture that is mostly see-through (a rope: 180 x 180 with a line across,
-+ * 120 of them in a level) as strips. SDL_FALSE: not worth it, or no memory. */
++/* One piece of a picture in the next place of data->strips; SDL_FALSE: no video memory */
++static SDL_bool DC_PVR_AddStrip(SDL_Renderer *renderer, DC_PVR_TextureData *data, int x, int y, int w, int h,
++                                const Uint8 *source, int pitch)
++{
++    int px, py;
++    DC_PVR_Strip *s = &data->strips[data->strip_count];
++    DC_PVR_AtlasPage *page = DC_PVR_PagePlace(renderer, w, h, &px, &py);
++    if (!page) {
++        return SDL_FALSE;
++    }
++    s->x2 = (Uint8)(x >> 1);
++    s->y2 = (Uint8)(y >> 1);
++    s->w1 = (Uint8)(w - 1);
++    s->h1 = (Uint8)(h - 1);
++    s->page_x = (Uint8)px;
++    s->page_y = (Uint8)py;
++    s->page = (Uint8)page->id;
++    ++data->strip_count;
++    DC_PVR_PageUpload(page->vram, px, py, w, h, source + (size_t)y * pitch + x, pitch);
++    return SDL_TRUE;
++}
++
++/* A picture without its empty parts, in strips across: a rope is 180 x 180 with
++ * a line in it (120 of them in a level), Claw fills two thirds of his. The cuts
++ * are the ones that take the least memory, a strip counted as 64 bytes more so
++ * that there are not too many of them to draw. SDL_FALSE: not worth it, or no
++ * memory. */
++#define DC_PVR_STRIP_UNIT 4
 +static SDL_bool DC_PVR_StripsUpload(SDL_Renderer *renderer, DC_PVR_TextureData *data,
 +                                    const Uint8 *source, int pitch)
 +{
-+    static DC_PVR_Strip strips[64];
++    static Sint16 first[128], last[128]; /* of each 4 lines; last < 0: empty */
++    static int cost[129];
++    static Uint8 from[129];              /* the strip that ends here begins there; 255: empty */
 +    const Uint8 key = (Uint8)data->see_through;
 +    const int w = data->logical_w, h = data->logical_h;
-+    int count = 0, area = 0, x, y, line;
++    const int units = (h + DC_PVR_STRIP_UNIT - 1) / DC_PVR_STRIP_UNIT;
++    int count = 0, x, n, b;
 +
-+    if (data->see_through < 0 || w > DC_PVR_PAGE || h > DC_PVR_STRIP_H * 64) {
++    if (data->see_through < 0 || w > DC_PVR_PAGE || units > 128) {
 +        return SDL_FALSE;
 +    }
-+    for (y = 0; y < h; y += DC_PVR_STRIP_H) {
-+        const int lines = SDL_min(DC_PVR_STRIP_H, h - y);
-+        int first = w, last = -1;
-+        for (line = 0; line < lines; ++line) {
-+            const Uint8 *row = source + (size_t)(y + line) * pitch;
-+            for (x = 0; x < first && row[x] == key; ++x) {
++    for (n = 0; n < units; ++n) {
++        const int end = SDL_min(h, (n + 1) * DC_PVR_STRIP_UNIT);
++        int y, lo = w, hi = -1;
++        for (y = n * DC_PVR_STRIP_UNIT; y < end; ++y) {
++            const Uint8 *row = source + (size_t)y * pitch;
++            for (x = 0; x < lo && row[x] == key; ++x) {
 +            }
-+            first = SDL_min(first, x);
-+            for (x = w - 1; x > last && row[x] == key; --x) {
++            lo = SDL_min(lo, x);
++            for (x = w - 1; x > hi && row[x] == key; --x) {
 +            }
-+            last = SDL_max(last, x);
++            hi = SDL_max(hi, x);
 +        }
-+        if (last >= first) {
-+            strips[count].x = (Uint16)first;
-+            strips[count].y = (Uint16)y;
-+            strips[count].w = (Uint16)(last + 1 - first);
-+            strips[count].h = (Uint16)lines;
-+            area += (last + 1 - first) * lines;
-+            ++count;
++        first[n] = (Sint16)(lo & ~1);
++        last[n] = (Sint16)hi;
++    }
++    cost[0] = 0;
++    for (n = 1; n <= units; ++n) {
++        int lo = w, hi = -1;
++        if (last[n - 1] < 0) {
++            cost[n] = cost[n - 1];
++            from[n] = 255;
++            continue;
++        }
++        cost[n] = 0x7fffffff;
++        for (b = n - 1; b >= 0 && (n - b) * DC_PVR_STRIP_UNIT <= DC_PVR_PAGE; --b) {
++            int c;
++            if (last[b] >= 0) {
++                lo = SDL_min(lo, first[b]);
++                hi = SDL_max(hi, last[b]);
++            }
++            c = cost[b] + ((hi - lo + 2) & ~1) * (n - b) * DC_PVR_STRIP_UNIT + 64;
++            if (c < cost[n]) {
++                cost[n] = c;
++                from[n] = (Uint8)b;
++            }
 +        }
 +    }
-+    if (count == 0 || area > w * h * 6 / 10) {
++    if (h <= DC_PVR_PAGE && cost[units] >= w * h) {
 +        return SDL_FALSE;
 +    }
-+    data->strips = (DC_PVR_Strip *)SDL_malloc(count * sizeof(*strips));
-+    if (!data->strips) {
++    for (n = units; n > 0; n = (from[n] == 255) ? n - 1 : from[n]) {
++        count += (from[n] != 255);
++    }
++    if (count == 0) {
 +        return SDL_FALSE;
 +    }
 +    data->strip_count = 0;
-+    for (x = 0; x < count; ++x) {
-+        int px, py;
-+        DC_PVR_Strip *s = &data->strips[x];
-+        *s = strips[x];
-+        s->page = DC_PVR_PagePlace(renderer, s->w, s->h, &px, &py);
-+        if (!s->page) {
++    data->strips = (DC_PVR_Strip *)SDL_malloc(count * sizeof(*data->strips));
++    if (!data->strips) {
++        return SDL_FALSE;
++    }
++    for (n = units; n > 0;) {
++        int lo = w, hi = -1;
++        if (from[n] == 255) {
++            --n;
++            continue;
++        }
++        for (b = from[n]; b < n; ++b) {
++            if (last[b] >= 0) {
++                lo = SDL_min(lo, first[b]);
++                hi = SDL_max(hi, last[b]);
++            }
++        }
++        b = from[n] * DC_PVR_STRIP_UNIT;
++        if (!DC_PVR_AddStrip(renderer, data, lo, b, hi + 1 - lo,
++                             SDL_min(h, n * DC_PVR_STRIP_UNIT) - b, source, pitch)) {
 +            DC_PVR_FreePages(data);
 +            return SDL_FALSE;
 +        }
-+        s->page_x = (Uint16)px;
-+        s->page_y = (Uint16)py;
-+        ++data->strip_count;
-+        DC_PVR_PageUpload(s->page->vram, px, py, s->w, s->h, source + (size_t)s->y * pitch + s->x, pitch);
++        n = from[n];
 +    }
-+    data->vram = data->strips[0].page->vram;
++    data->vram = DC_PVR_StripVRAM(&data->strips[0]);
++    DC_PVR_UsePages(data);
++    return SDL_TRUE;
++}
++
++/* A picture larger than a page (a beach wave, 320 x 162, 15 of them in level 13)
++ * in pieces on the pages: memory of its own took 85 KB for its 51 KB. */
++static SDL_bool DC_PVR_InPieces(int w, int h)
++{
++    return ((w > DC_PVR_PAGE || h > DC_PVR_PAGE) && w <= 512 && h <= 512) ? SDL_TRUE : SDL_FALSE;
++}
++
++static SDL_bool DC_PVR_PiecesUpload(SDL_Renderer *renderer, DC_PVR_TextureData *data,
++                                    const Uint8 *source, int pitch)
++{
++    const int w = data->logical_w, h = data->logical_h;
++    const int piece_h = 64; /* (a page is filled better by low ones) */
++    int x, y;
++
++    if (!DC_PVR_InPieces(w, h)) {
++        return SDL_FALSE;
++    }
++    data->strip_count = 0;
++    data->strips = (DC_PVR_Strip *)SDL_malloc(((w + DC_PVR_PAGE - 1) / DC_PVR_PAGE) *
++                                              ((h + piece_h - 1) / piece_h) * sizeof(*data->strips));
++    if (!data->strips) {
++        return SDL_FALSE;
++    }
++    for (y = 0; y < h; y += piece_h) {
++        for (x = 0; x < w; x += DC_PVR_PAGE) {
++            if (!DC_PVR_AddStrip(renderer, data, x, y, SDL_min(DC_PVR_PAGE, w - x),
++                                 SDL_min(piece_h, h - y), source, pitch)) {
++                DC_PVR_FreePages(data);
++                return SDL_FALSE;
++            }
++        }
++    }
++    data->vram = DC_PVR_StripVRAM(&data->strips[0]);
 +    DC_PVR_UsePages(data);
 +    return SDL_TRUE;
 +}
@@ -1016,7 +1122,7 @@ index b37aff6..d142a0f 100644
  int DC_PVR_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
  {
      DC_PVR_RenderData *renderdata = (DC_PVR_RenderData *)renderer->driverdata;
-@@ -287,6 +790,12 @@ int DC_PVR_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+@@ -287,6 +891,12 @@ int DC_PVR_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
          case SDL_PIXELFORMAT_ARGB4444:
              pvr_format = PVR_TXRFMT_ARGB4444;
              break;
@@ -1029,7 +1135,7 @@ index b37aff6..d142a0f 100644
          default:
              return SDL_SetError("Dreamcast PVR texture format is not supported");
          }
-@@ -332,6 +841,34 @@ int DC_PVR_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+@@ -332,6 +942,35 @@ int DC_PVR_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
                            ? stride_px * 2 : data->backing_w * 2;
      data->vram_pitch = data->cpu_pitch;
      data->allocation_size = (size_t)data->vram_pitch * data->backing_h;
@@ -1045,9 +1151,10 @@ index b37aff6..d142a0f 100644
 +        data->see_through = DC_PVR_next_see_through;
 +        DC_PVR_next_see_through = -1;
 +    }
-+    /* (one with see-through parts gets its memory in DC_PVR_UpdateTexture) */
++    /* (one with see-through parts or in pieces gets its memory in DC_PVR_UpdateTexture) */
 +    if (texture->format == SDL_PIXELFORMAT_INDEX8 &&
-+        (data->see_through >= 0 || DC_PVR_PageAllocate(renderer, data))) {
++        (data->see_through >= 0 || DC_PVR_InPieces(texture->w, texture->h) ||
++         DC_PVR_PageAllocate(renderer, data))) {
 +        data->pvr_format = PVR_TXRFMT_PAL8BPP | PVR_TXRFMT_TWIDDLED;
 +        data->filter = PVR_FILTER_NEAREST;
 +        data->dirty = SDL_TRUE;
@@ -1064,7 +1171,7 @@ index b37aff6..d142a0f 100644
      data->filter = PVR_FILTER_NEAREST;
      data->dirty = SDL_TRUE;
      data->rtt_render_w = texture->w;
-@@ -349,6 +886,8 @@ int DC_PVR_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+@@ -349,6 +988,8 @@ int DC_PVR_CreateTexture(SDL_Renderer *renderer, SDL_Texture *texture)
              return SDL_SetError("Could not allocate target VRAM (next)");
          }
          data->vram_next = vram_next;
@@ -1073,7 +1180,7 @@ index b37aff6..d142a0f 100644
      } else {
  #if defined(DC_PVR_TEXTURE_FAILURE_INJECTION)
          if (DC_PVR_TestShouldFailAllocation(DC_PVR_TEST_ALLOC_STAGING)) {
-@@ -480,7 +1019,8 @@ int DC_PVR_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
+@@ -480,7 +1121,8 @@ int DC_PVR_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
      if (data && data->preformatted) {
          return SDL_SetError("Dreamcast .dt textures are immutable");
      }
@@ -1083,7 +1190,7 @@ index b37aff6..d142a0f 100644
          return SDL_SetError("Dreamcast PVR texture update has invalid backend state");
      }
      if (!pixels || !rect) {
-@@ -496,6 +1036,44 @@ int DC_PVR_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
+@@ -496,6 +1138,45 @@ int DC_PVR_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
          return SDL_SetError("Dreamcast PVR texture update is outside the logical texture");
      }
  
@@ -1095,7 +1202,8 @@ index b37aff6..d142a0f 100644
 +            return -1;
 +        }
 +        if (!data->vram && !DC_PVR_StripsUpload(renderer, data, source, pitch) &&
-+            !DC_PVR_PageAllocate(renderer, data)) {
++            !DC_PVR_PageAllocate(renderer, data) &&
++            !DC_PVR_PiecesUpload(renderer, data, source, pitch)) {
 +            /* (too large for a page: memory of its own) */
 +            const int backing_w = DC_PVR_NextPowerOfTwo(data->logical_w);
 +            const int backing_h = DC_PVR_NextPowerOfTwo(data->logical_h);
@@ -1128,7 +1236,7 @@ index b37aff6..d142a0f 100644
      row_bytes = (size_t)rect->w * 2;
      if (pitch < (int)row_bytes) {
          return SDL_SetError("Dreamcast PVR texture update pitch is too small");
-@@ -513,6 +1091,17 @@ int DC_PVR_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
+@@ -513,6 +1194,17 @@ int DC_PVR_UpdateTexture(SDL_Renderer *renderer, SDL_Texture *texture,
          }
      }
  
@@ -1146,7 +1254,7 @@ index b37aff6..d142a0f 100644
      destination = (Uint8 *)data->pixels + (size_t)rect->y * data->cpu_pitch + (size_t)rect->x * 2;
      for (row = 0; row < rect->h; ++row) {
          SDL_memcpy(destination, source, row_bytes);
-@@ -696,6 +1285,7 @@ void DC_PVR_DestroyTexture(SDL_Renderer *renderer, SDL_Texture *texture)
+@@ -696,6 +1388,7 @@ void DC_PVR_DestroyTexture(SDL_Renderer *renderer, SDL_Texture *texture)
          renderdata->header_valid = SDL_FALSE;
          renderdata->header_texture = NULL;
      }
@@ -1154,7 +1262,7 @@ index b37aff6..d142a0f 100644
      /* Retire rather than free: the allocation stays owned until the last scene
       * that sampled it is proven complete. A never-sampled texture is reclaimed
       * immediately by DC_PVR_ReclaimCompleted(). */
-@@ -709,7 +1299,11 @@ void DC_PVR_FreeTextureData(DC_PVR_TextureData *data, SDL_bool free_vram)
+@@ -709,7 +1402,11 @@ void DC_PVR_FreeTextureData(DC_PVR_TextureData *data, SDL_bool free_vram)
      if (!data) {
          return;
      }
