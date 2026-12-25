@@ -24,7 +24,7 @@ endif
 TARGET      := reclaw
 APP_TITLE   := ReClaw
 APP_AUTHOR  := OpenClaw, claw-web and ClawSwitch contributors
-APP_VERSION := 0.4-alpha
+APP_VERSION := 0.4.1-alpha
 ICON        := icon.jpg
 
 #---------------------------------------------------------------------------------

@@ -9,13 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag (e.g. v0.4-alpha)"
+        description: "Tag (e.g. v0.4.1-alpha)"
         required: true
-        default: v0.4-alpha
+        default: v0.4.1-alpha
       title:
         description: "Release title"
         required: true
-        default: ReClaw 0.4 alpha
+        default: ReClaw 0.4.1 alpha
       branch:
         description: "Branch whose head is released"
         required: true
@@ -23,7 +23,7 @@ on:
       notes:
         description: "Release notes file in the repository"
         required: true
-        default: docs/release/v0.4-alpha.md
+        default: docs/release/v0.4.1-alpha.md
       draft:
         description: "Draft (only you see it until you publish it)"
         type: boolean
