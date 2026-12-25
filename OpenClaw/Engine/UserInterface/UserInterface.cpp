@@ -1605,6 +1605,20 @@ bool ScreenElementMenuPage::VOnEvent(SDL_Event& evt)
                     }
                 }
             }
+
+            // A page with nothing to press (GAME OVER): a tap or a click
+            // anywhere does what Enter does there
+            bool anyButton = false;
+            for (shared_ptr<ScreenElementMenuItem> pMenuItem : m_MenuItems)
+            {
+                if (pMenuItem->CanBeFocused()) { anyButton = true; break; }
+            }
+            auto enterIt = m_KeyToEventMap.find(SDL_SCANCODE_RETURN);
+            if (!anyButton && enterIt != m_KeyToEventMap.end())
+            {
+                IEventMgr::Get()->VQueueEvent(enterIt->second);
+                return true;
+            }
         }
     }
     else if (evt.type == SDL_MOUSEBUTTONUP)

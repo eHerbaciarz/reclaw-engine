@@ -369,6 +369,8 @@ namespace RaceUi
 
         int result = -2;
         int scroll = 0;
+        const double top = 205, rowH = 32;   // (the rows, 640x480 units)
+        const int rows = 7;
         BlockingInput::Reset();
         while (result == -2)
         {
@@ -391,7 +393,39 @@ namespace RaceUi
                 PlayMenuSound("/STATES/MENU/SOUNDS/SELECT.WAV");
             }
             if ((in & BlockingInput::Back) && screen.backCancels) { result = -1; break; }
-            if ((in & BlockingInput::Accept) && count > 0)
+            bool accept = (in & BlockingInput::Accept) != 0;
+            float tapX = 0.0f, tapY = 0.0f;
+            if (BlockingInput::TakeTap(tapX, tapY) && count > 0 && !(count == 1 && screen.items[0].empty()))
+            {
+                // A finger or the mouse: the line under it, not the selected
+                // one; ^ and v turn the page; beside the list = Back. (A
+                // message, one empty item, closes with a tap anywhere.)
+                int outW = 0, outH = 0;
+                SDL_GetRendererOutputSize(pRenderer, &outW, &outH);
+                const double y = (tapY * outH - c.v.offY) / c.v.scale;
+                const int shown = std::min(rows, count - scroll);
+                const int row = (int)std::floor((y - (top - rowH / 2)) / rowH);
+                accept = false;
+                if (row >= 0 && row < shown)
+                {
+                    screen.selected = scroll + row;
+                    accept = true;
+                }
+                else if (row == -1 && scroll > 0)
+                {
+                    scroll = std::max(0, scroll - (rows - 1));
+                    screen.selected = scroll;
+                    PlayMenuSound("/STATES/MENU/SOUNDS/SELECT.WAV");
+                }
+                else if (row == shown && scroll + rows < count)
+                {
+                    scroll = std::min(count - rows, scroll + rows - 1);
+                    screen.selected = scroll + rows - 1;
+                    PlayMenuSound("/STATES/MENU/SOUNDS/SELECT.WAV");
+                }
+                else if (screen.backCancels && (row < -1 || row > shown)) { result = -1; break; }
+            }
+            if (accept && count > 0)
             {
                 PlayMenuSound("/STATES/MENU/SOUNDS/CLICK.WAV");
                 result = screen.selected;
@@ -412,8 +446,6 @@ namespace RaceUi
             if (traceDraw) STARTUP_TRACE("list screen: title");
             c.Line(c.title, screen.title, 150, kGold);
             if (traceDraw) STARTUP_TRACE("list screen: items");
-            const double top = 205, rowH = 32;
-            const int rows = 7;
             if (screen.selected < scroll) scroll = screen.selected;
             if (screen.selected >= scroll + rows) scroll = screen.selected - rows + 1;
             scroll = std::max(0, std::min(scroll, std::max(0, (int)screen.items.size() - rows)));
