@@ -779,8 +779,10 @@ waitplay
 @14804 down Up
 @14834 up Right
 @14864 up Up
-@14864 down Left
-@14865 down Space
+@14870 down Left
+@14876 up Left
+@14884 down Left
+@14884 down Space
 @14891 up Space
 @14904 up Left
 @15000 cmd invulnerable
@@ -1677,7 +1679,7 @@ waitplay
 @31342 up Left
 @31342 down Left Ctrl
 @31347 up Left Ctrl
-@31355 down Right
+@31359 down Right
 @31386 down Space
 @31410 up Space
 @31415 down Space
@@ -1694,8 +1696,8 @@ waitplay
 @31549 up Right
 @31549 down Left Ctrl
 @31554 up Left Ctrl
-@31562 down Left
-@31562 down Space
+@31566 down Left
+@31566 down Space
 @31582 up Space
 @31607 up Left
 @31607 down Right
