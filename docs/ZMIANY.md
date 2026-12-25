@@ -19,6 +19,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] LaRaux broni się przed serią ciosów: odskok, podskok albo przeskok nad Clawem losowany co 100 ms przez cały cios Clawa (było: tylko gdy początek ciosu trafił w takt zegara, ok. 1 na 6 ciosów, więc ginął bez reakcji) | b394263d |
 | [ ] | [wspólne] Klejnot po bossie nie ginie już na kolcach, nad którymi leci (Black Marsh, Captain Claw and the Petrified Forest, Wanted Claw: poziomu nie dało się skończyć) | 14604447 |
 | [ ] | [wspólne] Własne poziomy: pęknięcie, sople, dynamit i macki Aquatisa działają na każdym poziomie, nie tylko na 12 (Blackout v2.0, RocaEscape, Tropical Docks at Morning: boss był nie do pokonania) | 14604447 |
 | [ ] | [wspólne] Własne poziomy: bossowie i obiekty z innych poziomów mają własne kolory (Aquatis był kolorowym szumem, LaRaux miał złe barwy) | 14604447 |
@@ -254,6 +255,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] HUD: złota ramka paska bossa trzyma się czerwonego paska przy każdym zoomie, na 3DS jest na górnym ekranie razem z paskiem; cyfry amunicji, żyć i zdrowia nie nachodzą na siebie, bez kropki po dwójce | 1a030d44 |
 | [ ] | Drugi ekran (3DS, GamePad Wii U): po zmianie języka gry fonty otwierane od nowa – cyrylica dla rosyjskiego od razu, bez restartu | 5d25be41 |
 | [ ] | Opcje → Język: Język gry zmienia się od razu (bez restartu) – menu wczytuje się z danych wybranego języka i wraca na stronę Język; gdy danych nie da się otworzyć, nic się nie zmienia, a wybór działa po restarcie | 6a13c613 |
 | [ ] | Opcje → Język: trzy przełączniki – Język gry (foldery data/<kod>/, po ponownym uruchomieniu), Język napisów (jak gra / każdy język z napisami w lang/<kod>/subtitles/ lub movies/*_<kod>.srt) i Język filmów (jak gra / data/<kod>/ z CLAW.FEC lub movies/<kod>/ z odnowionymi filmami); napisy i filmy zmieniają się od razu; pozycja Język zawsze dostępna | 2c3fc8f9 |
