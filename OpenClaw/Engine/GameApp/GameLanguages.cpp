@@ -10,6 +10,8 @@
 #include "BaseGameApp.h"
 #include "../Platform/Platform.h"
 #include "../Race/RaceUi.h"
+#include "../Resource/GameDataCheck.h"
+#include "../Resource/ResourceDirectory.h"
 #include "../UserInterface/Lang.h"
 #include "../UserInterface/GameFont.h"
 #include "../UserInterface/Subtitles.h"
@@ -40,7 +42,9 @@ namespace
         return stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode);
     }
 
-    // The game data inside a language folder: CLAW.REZ (any case) or Assets.
+    // The game data inside a language folder: CLAW.REZ (any case), Assets, or
+    // its contents (CLAW/, GAME/, LEVEL1/...) put straight there. A CLAW.REZ
+    // that is not the game's data does not hide the unpacked files.
     std::string FindData(const std::string& dir)
     {
         std::string rez, assets;
@@ -50,11 +54,13 @@ namespace
         {
             std::string name = e->d_name;
             std::string low = Lower(name);
-            if (low == "claw.rez" && IsFile(dir + name)) rez = dir + name;
-            else if (low == "assets" && IsDir(dir + name)) assets = dir + name;
+            if (low == "claw.rez" && IsFile(dir + name)) { if (GameDataCheck::GoodRez(dir + name)) rez = dir + name; }
+            else if (low == "assets" && ResourceDirectory::LooksLikeAssetsFolder(dir + name)) assets = dir + name;
         }
         closedir(d);
-        return !rez.empty() ? rez : assets;
+        if (!rez.empty()) return rez;
+        if (!assets.empty()) return assets;
+        return ResourceDirectory::LooksLikeAssetsFolder(dir) ? dir : "";
     }
 
 }
@@ -273,6 +279,7 @@ namespace GameLanguages
         std::string EntryFolder(const Entry& e)
         {
             std::string p = e.data;
+            if (!p.empty() && p.back() == '/') return p;   // (unpacked straight into it)
             while (!p.empty() && p.back() == '/') p.pop_back();
             size_t slash = p.find_last_of('/');
             return slash == std::string::npos ? std::string() : p.substr(0, slash + 1);

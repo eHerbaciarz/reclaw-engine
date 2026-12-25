@@ -2,7 +2,9 @@ package org.openclaw.claw;
 
 import android.content.Context;
 import android.content.ContentResolver;
+import android.database.Cursor;
 import android.net.Uri;
+import android.provider.DocumentsContract;
 import androidx.documentfile.provider.DocumentFile;
 import java.io.*;
 import java.util.*;
@@ -15,6 +17,12 @@ final class GameFolder {
     private final ContentResolver resolver;
     private final DocumentFile root;
     final File local;
+    // A CLAW.REZ that is not the game's data was found (its size), else -1
+    long wrongRez = -1;
+    // Called from time to time with the number of unpacked game files copied
+    interface Progress { void files(int count); }
+    Progress progress;
+    private int assetFiles;
 
     GameFolder(Context context, Uri uri) throws IOException {
         resolver = context.getContentResolver();
@@ -61,6 +69,72 @@ final class GameFolder {
         return found;
     }
 
+    // Is it the game's data? Some releases have a CLAW.REZ of 168 bytes (a header
+    // with an empty directory) and the files unpacked in an "Assets" folder.
+    // (The engine looks closer: Engine/Resource/GameDataCheck.)
+    static boolean goodRez(File f) {
+        if (!f.isFile() || f.length() < 139) return false;
+        try (RandomAccessFile in = new RandomAccessFile(f, "r")) {
+            in.seek(131);
+            long offset = Integer.reverseBytes(in.readInt()) & 0xFFFFFFFFL;
+            long size = Integer.reverseBytes(in.readInt()) & 0xFFFFFFFFL;
+            return size > 0 && offset + size <= f.length();
+        } catch (IOException e) { return false; }
+    }
+
+    // CLAW.REZ unpacked: a folder with CLAW/ or LEVEL1/
+    static boolean isAssets(File dir) {
+        String[] names = dir.list();
+        if (names == null) return false;
+        for (String n : names)
+            if ((n.equalsIgnoreCase("CLAW") || n.equalsIgnoreCase("LEVEL1")) && new File(dir, n).isDirectory()) return true;
+        return false;
+    }
+
+    static void deleteTree(File f) {
+        File[] files = f.listFiles();
+        if (files != null) for (File c : files) deleteTree(c);
+        f.delete();
+    }
+
+    // The unpacked game: about 13000 small files. One question to the storage
+    // for each folder (DocumentFile asks several times for every file).
+    // onlyFolders: not the files of the first folder (CLAW.FEC beside CLAW/, LEVEL1/)
+    private void pullTree(Uri dir, File folder, int depth, boolean onlyFolders) throws IOException {
+        if (depth > 10) return;
+        if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException(folder.getName());
+        List<String[]> folders = new ArrayList<>();
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(dir, DocumentsContract.getDocumentId(dir));
+        try (Cursor c = resolver.query(children, new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
+            if (c == null) throw new IOException(folder.getName());
+            while (c.moveToNext()) {
+                String id = c.getString(0), name = c.getString(1);
+                if (!safe(name) || name.startsWith(".")) continue;
+                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2))) {
+                    folders.add(new String[]{id, name});
+                    continue;
+                }
+                if (onlyFolders) continue;
+                long size = c.getLong(3), time = c.getLong(4);
+                File dst = new File(folder, name);
+                if (++assetFiles % 100 == 0 && progress != null) progress.files(assetFiles);
+                if (dst.isFile() && time > 0 && dst.lastModified() == time && dst.length() == size) continue;
+                File tmp = new File(folder, name + ".part");
+                try {
+                    try (InputStream in = resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(dir, id));
+                         OutputStream out = new FileOutputStream(tmp)) { copy(in, out); }
+                    if ((size > 0 && tmp.length() != size) || !tmp.renameTo(dst)) throw new IOException(name);
+                    if (time > 0) dst.setLastModified(time);
+                } finally { tmp.delete(); }
+            }
+        }
+        for (String[] f : folders)
+            pullTree(DocumentsContract.buildDocumentUriUsingTree(dir, f[0]), new File(folder, f[1]), depth + 1, false);
+    }
+
     private static boolean safe(String n) {
         return n != null && !n.isEmpty() && !n.equals(".") && !n.equals("..") &&
             n.indexOf('/') < 0 && n.indexOf('\\') < 0 && n.indexOf(0) < 0;
@@ -77,12 +151,26 @@ final class GameFolder {
         if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException(folder.getName());
         boolean found = false;
         Set<String> imported = new HashSet<>();
-        for (DocumentFile f : dir.listFiles()) {
+        DocumentFile assets = null, sounds = null;
+        boolean unpackedHere = false;   // CLAW/, LEVEL1/... straight in this folder
+        final boolean dataFolder = kind.equals("data") && depth <= 1;   // data/, data/en/...
+        DocumentFile[] files = dir.listFiles();
+        if (dataFolder) {
+            for (DocumentFile f : files) {
+                String name = f.getName();
+                if (name == null || !f.isDirectory()) continue;
+                if (name.equalsIgnoreCase("Assets")) assets = f;
+                else if (name.equalsIgnoreCase("Sounds")) sounds = f;
+                else if (name.equalsIgnoreCase("LEVEL1") || name.equalsIgnoreCase("CLAW")) unpackedHere = true;
+            }
+        }
+        for (DocumentFile f : files) {
             String name = f.getName();
             if (!safe(name)) continue;
             String lower = name.toLowerCase(Locale.ROOT);
             if (lower.startsWith("readme") || lower.startsWith(".")) continue;
             if (f.isDirectory()) {
+                if (dataFolder && (unpackedHere || lower.equals("assets") || lower.equals("sounds"))) continue;
                 if (depth < 6 && !kind.equals("save"))
                     found |= pull(f, new File(folder, kind.equals("data") ? lower : name), kind, depth + 1);
                 continue;
@@ -106,7 +194,20 @@ final class GameFolder {
                     if (time > 0) dst.setLastModified(time);
                 } finally { tmp.delete(); }
             }
-            if (kind.equals("data") && name.equals("CLAW.REZ") && depth <= 1 && dst.length() > 0) found = true;
+            if (kind.equals("data") && name.equals("CLAW.REZ") && depth <= 1) {
+                if (goodRez(dst)) found = true;
+                else wrongRez = dst.length();
+            }
+        }
+        if (dataFolder) {
+            // The unpacked game, when there is no real CLAW.REZ beside it
+            File target = new File(folder, "Assets");
+            if (!found && (assets != null || unpackedHere)) {
+                pullTree((assets != null ? assets : dir).getUri(), target, 0, true);
+                found = isAssets(target);
+            } else if (target.isDirectory()) deleteTree(target);
+            // (releases with the sounds beside CLAW.REZ)
+            if (sounds != null && !unpackedHere) pullTree(sounds.getUri(), new File(folder, "Sounds"), 0, false);
         }
         if (kind.equals("data")) {
             for (String n : new String[]{"CLAW.REZ", "CLAW.FEC"})

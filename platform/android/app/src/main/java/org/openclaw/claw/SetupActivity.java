@@ -36,11 +36,18 @@ public class SetupActivity extends Activity {
             File[] files = new File(dataDir(), rel).listFiles();
             if (files == null) continue;
             for (File f : files) {
-                if (f.getName().equalsIgnoreCase("CLAW.REZ") && f.isFile() && f.length() > 0) return true;
-                if (f.getName().equalsIgnoreCase("Assets") && f.isDirectory()) return true;
+                if (f.getName().equalsIgnoreCase("CLAW.REZ") && GameFolder.goodRez(f)) return true;
+                if (f.getName().equalsIgnoreCase("Assets") && GameFolder.isAssets(f)) return true;
             }
         }
         return false;
+    }
+
+    private static String wrongRez(long size) {
+        return "This CLAW.REZ is not the game's data (" + (size < 10240 ? size + " bytes" : size / 1024 + " KB") +
+            "; the real one is usually around 100 MB).\n" +
+            "Some releases keep the game's files unpacked, next to an empty CLAW.REZ. If your game has an Assets folder " +
+            "(with CLAW, GAME, LEVEL1...), copy it to Games/Reclaw/data/en or data/pl";
     }
 
     private void button(String label, View.OnClickListener action) {
@@ -94,13 +101,17 @@ public class SetupActivity extends Activity {
         GameFolder.io.execute(() -> {
             try {
                 GameFolder folder = new GameFolder(this, uri);
+                folder.progress = n -> runOnUiThread(() -> {
+                    if (!isFinishing()) status.setText("Copying the game's files… " + n + "\nThe first time takes a few minutes. Please keep the storage connected.");
+                });
                 boolean ready = folder.prepare();
                 getSharedPreferences("storage", 0).edit().putString("tree", uri.toString()).putString("local", folder.local.getAbsolutePath()).commit();
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     if (ready) startGame(true);
                     else {
-                        status.setText("Folders created. Copy CLAW.REZ to Games/Reclaw/data/pl or data/en, then tap Retry.");
+                        status.setText(folder.wrongRez >= 0 ? wrongRez(folder.wrongRez) + ", then tap Retry."
+                            : "Folders created. Copy CLAW.REZ (or the Assets folder of an unpacked game) to Games/Reclaw/data/pl or data/en, then tap Retry.");
                         busy(false);
                         if (retry == null) { retry = new Button(this); retry.setText("Retry"); layout.addView(retry); }
                         retry.setOnClickListener(v -> openTree(uri));
@@ -182,6 +193,11 @@ public class SetupActivity extends Activity {
                 return "Copy failed: " + e.getMessage();
             }
             if (tmp.length() == 0) { tmp.delete(); return "The selected file is empty."; }
+            if (upper.equals("CLAW.REZ") && !GameFolder.goodRez(tmp)) {
+                long size = tmp.length();
+                tmp.delete();
+                return wrongRez(size) + " and use Choose folder.";
+            }
             if (!tmp.renameTo(out)) return "Cannot save " + upper;
         }
         return null;
