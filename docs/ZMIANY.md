@@ -21,6 +21,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 |---|---|---|
 | [ ] | [wspólne] LaRaux broni się przed serią ciosów: odskok, podskok albo przeskok nad Clawem losowany co 100 ms przez cały cios Clawa (było: tylko gdy początek ciosu trafił w takt zegara, ok. 1 na 6 ciosów, więc ginął bez reakcji) | b394263d |
 | [ ] | [wspólne] Połysk klejnotu po bossie leci razem z klejnotem (zostawał w powietrzu w połowie drogi) | 8cfb2c74 |
+| [ ] | [wspólne] Kolce znów widać, jak się wysuwają (poziomy 3, 4, 12, 13, 14; raniły, choć były narysowane schowane – błąd od c2aebd99); piły na poziomie 9 chowają się, gdy nie kręcą; powtarzane klatki gejzerów lawy mają właściwy obrazek | 29c1d69e |
 | [ ] | [wspólne] Klejnot po bossie nie ginie już na kolcach, nad którymi leci (Black Marsh, Captain Claw and the Petrified Forest, Wanted Claw: poziomu nie dało się skończyć) | 14604447 |
 | [ ] | [wspólne] Własne poziomy: pęknięcie, sople, dynamit i macki Aquatisa działają na każdym poziomie, nie tylko na 12 (Blackout v2.0, RocaEscape, Tropical Docks at Morning: boss był nie do pokonania) | 14604447 |
 | [ ] | [wspólne] Własne poziomy: bossowie i obiekty z innych poziomów mają własne kolory (Aquatis był kolorowym szumem, LaRaux miał złe barwy) | 14604447 |
