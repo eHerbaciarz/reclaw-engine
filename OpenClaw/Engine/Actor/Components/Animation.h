@@ -67,12 +67,13 @@ public:
 
     inline std::string GetName() const { return _name; }
 
-    AnimationFrame* GetCurrentAnimationFrame() { return &_currentAnimationFrame; }
+    // (one of the shared frames: only read it)
+    AnimationFrame* GetCurrentAnimationFrame() { return const_cast<AnimationFrame*>(_currentAnimationFrame); }
 
     void Update(uint32 msDiff);
     void Reset();
     void SetNextFrame();
-    void SetAnimationFrame(int idx) { assert(idx < (int)_animationFrames.size()); _currentAnimationFrame = _animationFrames[idx]; }
+    void SetAnimationFrame(int idx) { assert(idx < (int)_animationFrames.size()); _currentAnimationFrame = &_animationFrames[idx]; }
 
     void Pause() { _paused = true; }
     void Resume() { _paused = false; }
@@ -82,8 +83,8 @@ public:
 
     const std::vector<AnimationFrame>& GetAnimFrames() const { return _animationFrames.Get(); }
     uint32 GetAnimFramesSize() const { return _animationFrames.size(); }
-    bool IsAtLastAnimFrame() const { return _currentAnimationFrame.idx + 1 == _animationFrames.size(); }
-    bool IsAtFirstAnimFrame() const { return _currentAnimationFrame.idx == 0; }
+    bool IsAtLastAnimFrame() const { return _currentAnimationFrame->idx + 1 == _animationFrames.size(); }
+    bool IsAtFirstAnimFrame() const { return _currentAnimationFrame->idx == 0; }
     bool IsPaused() const { return _paused; }
 
     const AnimationComponent* GetOwnerComponent() const { return m_pOwner; }
@@ -102,7 +103,8 @@ private:
     void PlayFrameSound(const std::string& sound);
 
     std::string _name;
-    AnimationFrame _currentAnimationFrame;
+    const AnimationFrame* _currentAnimationFrame = NoFrame();   // (a copy took 72 bytes in every actor)
+    static const AnimationFrame* NoFrame() { static const AnimationFrame s_None; return &s_None; }
     int32 _currentTime;
     int32 _delay;
     bool _paused;

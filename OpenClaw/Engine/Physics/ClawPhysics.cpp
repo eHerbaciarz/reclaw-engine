@@ -1145,7 +1145,7 @@ void ClawPhysics::VAddStaticBody(WeakActorPtr pActor, const Point& bodySize, Col
     m_ActorIdAndBodyList.push_back(std::make_pair(pStrongActor->GetGUID(), pBody));
 }
 
-void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
+bool ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
 {
     //assert(actorBodyDef->collisionMask != 0x0);
     if (actorBodyDef->collisionMask == 0x0)
@@ -1161,20 +1161,20 @@ void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
     if (!pStrongActor)
     {
         assert(false && "Supplied invalid actor to create physics body from");
-        return;
+        return true;
     }
 
     // Tiles physics: an actor of sensor boxes only, standing still
     if (m_UseSensors && TryAddSensorActor(actorBodyDef))
     {
-        return;
+        return true;
     }
 
     // Cannot add bodies while the world is stepping, we need to schedule it
     if (m_pWorld->IsLocked())
     {
         m_ActorBodiesToBeCreated.push_back(actorBodyDef);
-        return;
+        return false;
     }
 
     // Convert pixel position and size to Box2D meters
@@ -1315,6 +1315,7 @@ void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
     {
         VApplyLinearImpulse(pStrongActor->GetGUID(), actorBodyDef->initialSpeed);
     }
+    return true;
 }
 
 void ClawPhysics::AddActorFixtureToBody(b2Body* pBody, const ActorFixtureDef* pFixtureDef)
@@ -3561,6 +3562,9 @@ void ClawPhysics::UpdateAttachedSensors()
                 const b2Vec2 op = pOther->GetPosition();
                 Core oc{};
                 oc.l = op.x * METERS_TO_PIXELS + L.l + kSensorSkin; oc.t = op.y * METERS_TO_PIXELS + L.t + kSensorSkin;
+                // CLAW.EXE 0x473149: Claw's blow meets the whole picture of a crate, 56 px high; its body here is 40
+                // (some stand half sunk in the floor: he could not break them)
+                if (L.type == FixtureType_Crate && (s.category & CollisionFlag_ClawAttack)) oc.t -= 16.0f;
                 oc.r = op.x * METERS_TO_PIXELS + L.r - kSensorSkin; oc.b = op.y * METERS_TO_PIXELS + L.b - kSensorSkin;
                 oc.radius = kSensorSkin;
                 if (!CoresTouch(sc, oc)) continue;

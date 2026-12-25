@@ -982,7 +982,13 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
     // This is hack for now
     if (backgroundImagePath == "IngameMenuBackground")
     {
+#if defined(RECLAW_LOWMEM)
+        // (one colour, stretched over the screen when drawn: 1.2 MB for a moment
+        // and 0.6 MB of the picture memory for a whole screen of it)
+        Point windowSize(8, 8);
+#else
         Point windowSize = g_pApp->GetWindowSize();
+#endif
         m_pBackground = shared_ptr<Image>(new Image(Util::CreateSDLTextureRect(
             (int)windowSize.x, (int)windowSize.y, COLOR_BLACK, m_pRenderer, 127)));
     }

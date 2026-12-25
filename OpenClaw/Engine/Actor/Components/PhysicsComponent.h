@@ -1,6 +1,7 @@
 #ifndef PHYSICSCOMPONENT_H_
 #define PHYSICSCOMPONENT_H_
 
+#include <memory>
 #include <Box2D/Box2D.h>
 #include "../../SharedDefines.h"
 #include "../ActorComponent.h"
@@ -48,9 +49,9 @@ public:
     float GetFriction() { return m_Friction; }
     float GetDensity() { return m_Density; }
 
-    Point GetBodySize() const { return m_ActorBodyDef.size; }
-    double GetBodyWidth() const { return m_ActorBodyDef.size.x; }
-    double GetBodyHeight() const { return m_ActorBodyDef.size.y; }
+    Point GetBodySize() const { return m_pActorBodyDef ? m_pActorBodyDef->size : m_MadeBodySize; }
+    double GetBodyWidth() const { return GetBodySize().x; }
+    double GetBodyHeight() const { return GetBodySize().y; }
 
     void SetCurrentSpeed(Point speed) { m_CurrentSpeed = speed; }
     void SetConstantSpeed(Point speed) { m_ConstantSpeed = speed; }
@@ -174,7 +175,8 @@ private:
     int m_DoNothingTimeout;
 
     // Actor body definition for physics body creation
-    ActorBodyDef m_ActorBodyDef;
+    std::unique_ptr<ActorBodyDef> m_pActorBodyDef{ new ActorBodyDef() };
+    Point m_MadeBodySize;           // (small consoles: all that is kept of it once the body exists)
     bool m_bClampToGround;
 
     // Spring caused us to go up

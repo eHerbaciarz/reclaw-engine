@@ -54,7 +54,7 @@ public:
     virtual void VAddStaticBody(WeakActorPtr pActor, const Point& bodySize, CollisionType collisionType) override;
     virtual void VRemoveActor(uint32_t actorId) override;
 
-    virtual void VAddActorBody(const ActorBodyDef* actorBodyDef) override;
+    virtual bool VAddActorBody(const ActorBodyDef* actorBodyDef) override;
     virtual void VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef* pFixtureDef) override;
 
     // Debugging
@@ -369,7 +369,7 @@ public:
     virtual void VAddStaticBody(WeakActorPtr pActor, const Point& bodySize, CollisionType collisionType) override { }
     virtual void VRemoveActor(uint32_t actorId) override { }
 
-    virtual void VAddActorBody(const ActorBodyDef* actorBodyDef) override { }
+    virtual bool VAddActorBody(const ActorBodyDef* actorBodyDef) override { return true; }
     virtual void VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef* pFixtureDef) override { }
 
     // Debugging

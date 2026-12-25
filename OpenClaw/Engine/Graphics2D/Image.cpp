@@ -4,10 +4,13 @@
 #include <assert.h>
 #include <SDL2/SDL_image.h>
 #include "Image.h"
+#include "../Resource/Loaders/ResourceCorrection.h"
 #include "../SharedDefines.h"
 #include <set>
 #include <map>
 #include <vector>
+#include <memory>
+#include <new>
 #include <cstring>
 #include "PixelFilters.h"
 #if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
@@ -724,6 +727,98 @@ SDL_Texture* Image::FilteredTextureFromPid(WapPid* pid, SDL_Renderer* renderer, 
     else if (texture) SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
     return texture;
 }
+
+#if defined(RECLAW_DREAMCAST)
+Image* Image::CreateImageFromPidData(const char* data, uint32_t size, const WapPal* palette, SDL_Renderer* renderer,
+                                     const char* resource)
+{
+    const WapPal* level = g_pApp ? g_pApp->GetCurrentPalette() : NULL;
+    if (!data || size <= 32 || !palette || !level || g_Filter != 0 || !PalettedTexturesSupported(renderer)) return NULL;
+    uint32_t head[8];
+    memcpy(head, data, sizeof(head));
+    const uint32_t flags = head[1], width = head[2], height = head[3];
+    if ((flags & WAP_PID_FLAG_EMBEDDED_PALETTE) || width == 0 || height == 0 || width > 1024 || height > 1024) return NULL;
+    if (palette != level && memcmp(palette->colors, level->colors, sizeof(g_LevelPalette.source)) != 0) return NULL;
+    if (!g_LevelPalette.valid || memcmp(g_LevelPalette.source, level->colors, sizeof(g_LevelPalette.source)) != 0)
+        g_LevelPalette.Build(level);
+    if (g_LevelPalette.transparent < 0) return NULL;
+
+    // (as WAP_PidLoadFromData reads them)
+    const Uint8* in = (const Uint8*)data + 32;
+    const Uint8* const end = (const Uint8*)data + size;
+    const uint32_t count = width * height;
+    const Uint8 clear = (Uint8)g_LevelPalette.transparent;
+    std::unique_ptr<Uint8[]> pixels(new (std::nothrow) Uint8[count]);
+    if (!pixels) return NULL;
+    bool opaque = true;
+    uint32_t at = 0;
+    while (at < count)
+    {
+        if (in >= end) return NULL;
+        uint32_t n = *in++;
+        if (flags & WAP_PID_FLAG_COMPRESSION)
+        {
+            if (n > 128)
+            {
+                n = std::min<uint32_t>(n - 128, count - at);
+                memset(&pixels[at], clear, n);
+                at += n;
+                opaque = false;
+                continue;
+            }
+            if ((uint32_t)(end - in) < std::min<uint32_t>(n, count - at)) return NULL;
+            for (; n > 0 && at < count; --n)
+            {
+                const Uint8 c = *in++;
+                const bool see = level->colors[c].a < 128;
+                if (see) opaque = false;
+                pixels[at++] = see ? clear : c;
+            }
+        }
+        else
+        {
+            uint32_t run = 1;
+            if (n > 192)
+            {
+                run = n - 192;
+                if (in >= end) return NULL;
+                n = *in++;
+            }
+            const bool see = level->colors[n].a < 128;
+            if (see) opaque = false;
+            run = std::min<uint32_t>(run, count - at);
+            memset(&pixels[at], see ? clear : (Uint8)n, run);
+            at += run;
+        }
+    }
+
+    if (!opaque) SDL_DC_SetSeeThroughIndex(clear);
+    SDL_Texture* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_INDEX8, SDL_TEXTUREACCESS_STATIC, (int)width, (int)height);
+    if (!texture) return NULL;
+    if (SDL_UpdateTexture(texture, NULL, pixels.get(), (int)width) != 0 ||
+        SDL_PS2_SetTexturePalette(texture, g_LevelPalette.colors, 256) != 0)
+    {
+        SDL_DestroyTexture(texture);
+        return NULL;
+    }
+    SDL_SetTextureBlendMode(texture, opaque ? SDL_BLENDMODE_NONE : SDL_BLENDMODE_BLEND);
+    ++g_Paletted;
+
+    WapPid offsets = {};
+    offsets.offsetX = (int32_t)head[4];
+    offsets.offsetY = (int32_t)head[5];
+    if (resource) OnPidLoaded(resource, &offsets);
+    Image* image = new Image();
+    image->m_Width = (int)width;
+    image->m_Height = (int)height;
+    image->m_OffsetX = offsets.offsetX;
+    image->m_OffsetY = offsets.offsetY;
+    image->m_pTexture = texture;
+    TrackTexture(texture, +1);
+    AddSmoothTexture(texture);
+    return image;
+}
+#endif
 
 Image* Image::CreateImage(WapPid* pid, SDL_Renderer* renderer, bool filterable,
                           const char* sourcePath, WapPal* sourcePalette)

@@ -33,6 +33,13 @@ void PidResourceExtraData::LoadPid(char* rawBuffer, uint32 size, WapPal* palette
 
 void PidResourceExtraData::LoadImage(char* rawBuffer, uint32 size, WapPal* palette, const char* resourceString)
 {
+#if defined(RECLAW_DREAMCAST)
+    if (_pid == NULL && _image == NULL)
+    {
+        _image = shared_ptr<Image>(Image::CreateImageFromPidData(rawBuffer, size, palette, g_pApp->GetRenderer(), resourceString));
+    }
+    if (_image) return;
+#endif
     if (_pid == NULL)
     {
         LoadPid(rawBuffer, size, palette, resourceString);

@@ -1,3 +1,4 @@
+#include "Engine/UserInterface/GameFont.h"
 #include "ClawHumanView.h"
 #include "ClawGameLogic.h"
 #include "ActorController.h"
@@ -114,6 +115,25 @@ void ClawHumanView::VDestroySecondController()
     m_pActorController2.reset();
 }
 
+static shared_ptr<ScreenElementMenu> CreateIngameMenu()
+{
+    TiXmlElement* pXmlIngameMenuRoot = XmlResourceLoader::LoadAndReturnRootXmlElement("INGAME_MENU.XML");
+    assert(pXmlIngameMenuRoot != NULL);
+
+    shared_ptr<ScreenElementMenu> pMenu(new ScreenElementMenu(g_pApp->GetRenderer()));
+    if (!pMenu->Initialize(pXmlIngameMenuRoot)) pMenu.reset();
+    return pMenu;
+}
+
+void ClawHumanView::VPrepareLevelMenu()
+{
+    m_pIngameMenu = CreateIngameMenu();
+    m_IngameMenuPrepared = m_pIngameMenu != nullptr;
+    // (its pictures exist now; the letters they were made of take 1.3 MB and are
+    // made again when something needs them)
+    GameFont::Reset();
+}
+
 bool ClawHumanView::VLoadGameDelegate(TiXmlElement* pLevelXmlElem, LevelData* pLevelData)
 {
     if (!HumanView::VLoadGameDelegate(pLevelXmlElem, pLevelData))
@@ -127,11 +147,9 @@ bool ClawHumanView::VLoadGameDelegate(TiXmlElement* pLevelXmlElem, LevelData* pL
         return false;
     }
 
-    TiXmlElement* pXmlIngameMenuRoot = XmlResourceLoader::LoadAndReturnRootXmlElement("INGAME_MENU.XML");
-    assert(pXmlIngameMenuRoot != NULL);
-
-    m_pIngameMenu.reset(new ScreenElementMenu(g_pApp->GetRenderer()));
-    if (!m_pIngameMenu->Initialize(pXmlIngameMenuRoot))
+    if (!m_IngameMenuPrepared) m_pIngameMenu = CreateIngameMenu();
+    m_IngameMenuPrepared = false;
+    if (!m_pIngameMenu)
     {
         LOG_ERROR("Failed to create in-game Menu");
         return false;

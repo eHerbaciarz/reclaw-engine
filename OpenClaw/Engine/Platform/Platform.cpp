@@ -10,6 +10,9 @@
 #include "Platform.h"
 #include "../GameApp/ReclawVersion.h"
 #include "../Util/PortSettings.h"
+#if defined(RECLAW_DREAMCAST)
+#include "../Resource/ResourceCache.h"
+#endif
 
 #include <SDL2/SDL.h>
 
@@ -406,6 +409,7 @@ namespace Platform
         // has not always reached a handler on the PS2)
         std::set_new_handler([]()
         {
+            if (ResourceCache::GiveBackMemory()) return;   // (new tries again)
             // (written once; then the usual std::bad_alloc - returning from here
             // made new try again forever, and the log grew to 30000 lines)
             static int s_Count = 0;
