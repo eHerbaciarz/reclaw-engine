@@ -27,6 +27,7 @@ Skrypty w repozytorium (uruchamiam je ja, generują grafiki):
 | Funkcja | Co sprawdzić | Stan |
 |---|---|---|
 | LaRaux – reakcja na serię ciosów (25.12, b394263d) | poziom 2, najlepiej obok oryginału: stać na środku sali i ciąć bez przerwy z bliska – LaRaux ma odskakiwać, podskakiwać i przeskakiwać nad Clawem, zamiast ginąć od serii; trafiony w skoku nie wisi w powietrzu; gdy Claw stoi pod ścianą, przeskoku nie ma. Czy nie jest teraz za trudny | nie |
+| Katherine i Marrow – reakcja na serię ciosów (25.12, 4952f903) | poziomy 4 i 10, najlepiej obok oryginału: ciąć bez przerwy z bliska. Katherine (Claw na środku sali) robi salto nad Clawem, trafiona w locie nie wisi w powietrzu; Marrow odskakuje i podskakuje, także na drugiej półce. Czy Marrow nie unika prawie wszystkiego i czy zdąży strzelić | nie |
 | Pasek życia bossa przy zmianie zoomu (25.12, 1a030d44) | Android i reszta: w walce z bossem zmienić przybliżenie w obie strony – złota ramka zostaje na czerwonym pasku; po pokonaniu bossa pasek znika, gra się nie wywraca | nie |
 | 3DS: ramka paska bossa (25.12, 1a030d44) | walka z bossem: na górnym ekranie czerwony pasek w złotej ramce (był sam pasek), reszta HUD dalej tylko na dole; też z włączonym 3D | nie |
 | Cyfry HUD (25.12, 1a030d44) | amunicja 26, 27, 10, 11 (pistolet, magia, dynamit), życia 1–9, zdrowie 100, 91, 11: cyfry nie nachodzą na siebie, po dwójce nie ma kropki; też z filtrem pikseli | nie |
