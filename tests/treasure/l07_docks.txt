@@ -1,0 +1,4050 @@
+# Level 7 from the spawn to the end of the level, picking up all the treasure.
+# expect treasure 715 of 715
+# (and all 228 from crates and enemies: 943 in all)
+# Assisted: health recovery and temporary invulnerability, no teleport, speed or jump modifiers.
+# Keys found by scripts/routes/find_route.py (branches of the running game), so some moves look odd.
+# RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
+wait 2000
+level 7
+waitplay
+@1 steprand
+@20 cmd godhits
+@40 cmd invulnerable
+@40 down Left
+@43 up Left
+@43 down Right
+@43 down Space
+@48 up Space
+@67 up Right
+@67 down Left
+@67 down Left Ctrl
+@70 up Left
+@72 up Left Ctrl
+@107 down Left
+@126 down Left Ctrl
+@129 up Left
+@131 up Left Ctrl
+@166 down Left
+@184 up Left
+@184 down Right
+@184 down Space
+@208 up Space
+@232 down Left Ctrl
+@235 up Right
+@237 up Left Ctrl
+@262 down Left Ctrl
+@267 up Left Ctrl
+@292 down Left Ctrl
+@297 up Left Ctrl
+@322 down Left Ctrl
+@327 up Left Ctrl
+@352 down Left Ctrl
+@357 up Left Ctrl
+@382 down Left Ctrl
+@387 up Left Ctrl
+@412 down Left Ctrl
+@417 up Left Ctrl
+@442 down Left Ctrl
+@447 up Left Ctrl
+@472 down Right
+@472 down Space
+@496 up Space
+@520 down Left Ctrl
+@523 up Right
+@525 up Left Ctrl
+@560 down Right
+@576 down Space
+@600 up Space
+@618 down Space
+@623 up Space
+@642 down Left Ctrl
+@645 up Right
+@647 up Left Ctrl
+@682 down Left Ctrl
+@682 down Right
+@685 up Right
+@687 up Left Ctrl
+@712 down Left Ctrl
+@717 up Left Ctrl
+@742 down Left Ctrl
+@747 up Left Ctrl
+@772 down Left Ctrl
+@777 up Left Ctrl
+@802 down Left Ctrl
+@802 down Right
+@805 up Right
+@807 up Left Ctrl
+@832 down Left Ctrl
+@837 up Left Ctrl
+@862 down Left Ctrl
+@867 up Left Ctrl
+@892 down Left Ctrl
+@897 up Left Ctrl
+@922 down Left Ctrl
+@927 up Left Ctrl
+@952 down Left Ctrl
+@957 up Left Ctrl
+@982 down Left Ctrl
+@987 up Left Ctrl
+@1012 down Left Ctrl
+@1017 up Left Ctrl
+@1042 down Right
+@1042 down Space
+@1054 up Space
+@1083 down Left Ctrl
+@1086 up Right
+@1088 up Left Ctrl
+@1123 down Right
+@1163 up Right
+@1163 down Space
+@1187 up Space
+@1211 down Left
+@1301 down Space
+@1301 down Up
+@1325 up Space
+@1336 up Up
+@1338 down Space
+@1350 down Up
+@1362 up Space
+@1376 up Up
+@1378 down Space
+@1402 up Space
+@1430 down Space
+@1454 up Space
+@1460 up Left
+@1504 down Right
+@1594 cmd invulnerable
+@1634 down Space
+@1634 down Up
+@1646 up Right
+@1656 up Space
+@1720 up Up
+@1720 down Left
+@1728 down Space
+@1733 up Space
+@1796 down Space
+@1806 up Left
+@1820 up Space
+@1844 down Right
+@1862 down Space
+@1886 up Space
+@1932 up Right
+@1932 down Left
+@1972 up Left
+@1972 down Right
+@1972 down Space
+@1972 down Up
+@1984 up Right
+@1996 up Space
+@2061 up Up
+@2061 down Left
+@2063 down Space
+@2075 up Space
+@2110 up Left
+@2115 down Left Ctrl
+@2120 up Left Ctrl
+@2139 down Left
+@2142 up Left
+@2147 down Left Ctrl
+@2152 up Left Ctrl
+@2171 down Left
+@2174 up Left
+@2179 down Left Ctrl
+@2184 up Left Ctrl
+@2203 down Left
+@2206 up Left
+@2211 down Left Ctrl
+@2216 up Left Ctrl
+@2235 down Left
+@2238 up Left
+@2243 down Left Ctrl
+@2248 up Left Ctrl
+@2267 down Left
+@2270 up Left
+@2275 down Left Ctrl
+@2280 up Left Ctrl
+@2299 down Left
+@2302 up Left
+@2307 down Left Ctrl
+@2312 up Left Ctrl
+@2331 down Left
+@2334 up Left
+@2339 down Left Ctrl
+@2344 up Left Ctrl
+@2363 down Right
+@2363 down Space
+@2368 up Space
+@2387 up Right
+@2387 down Left
+@2387 down Space
+@2401 down Left Ctrl
+@2406 up Left Ctrl
+@2417 up Space
+@2434 up Left
+@2434 down Right
+@2434 down Space
+@2458 up Space
+@2482 down Space
+@2506 up Space
+@2527 down Space
+@2539 up Space
+@2571 down Space
+@2595 up Space
+@2618 up Right
+@2618 down Left
+@2623 down Space
+@2647 up Space
+@2671 up Left
+@2671 down Right
+@2671 down Space
+@2676 up Space
+@2701 up Right
+@2701 down Left
+@2701 down Space
+@2715 down Left Ctrl
+@2720 up Left Ctrl
+@2731 up Space
+@2770 up Left
+@2770 down Right
+@2770 down Space
+@2794 up Space
+@2812 down Space
+@2836 up Space
+@2860 down Space
+@2872 up Space
+@2901 down Space
+@2925 up Space
+@2960 up Right
+@2960 down Left
+@2960 down Space
+@2965 up Space
+@2984 down Left Ctrl
+@2987 up Left
+@2989 up Left Ctrl
+@3024 down Left
+@3024 down Space
+@3028 up Left
+@3048 up Space
+@3071 down Right
+@3071 down Space
+@3076 up Space
+@3095 cmd invulnerable
+@3095 down Space
+@3100 up Space
+@3130 down Space
+@3154 up Space
+@3195 up Right
+@3195 down Left
+@3195 down Space
+@3219 up Space
+@3250 down Space
+@3260 up Left
+@3274 up Space
+@3297 down Right
+@3297 down Space
+@3309 up Space
+@3338 down Space
+@3343 up Space
+@3362 down Space
+@3386 up Space
+@3396 down Left Ctrl
+@3399 up Right
+@3401 up Left Ctrl
+@3436 down Left Ctrl
+@3436 down Right
+@3439 up Right
+@3441 up Left Ctrl
+@3466 down Left Ctrl
+@3471 up Left Ctrl
+@3496 down Left Ctrl
+@3501 up Left Ctrl
+@3526 down Left Ctrl
+@3531 up Left Ctrl
+@3556 down Right
+@3556 down Space
+@3580 up Space
+@3604 up Right
+@3604 down Left
+@3644 down Space
+@3644 down Up
+@3668 up Space
+@3684 up Left
+@3684 up Up
+@3684 down Right
+@3686 down Space
+@3704 up Right
+@3704 down Left
+@3710 up Space
+@3728 down Space
+@3752 up Space
+@3792 up Left
+@3792 down Right
+@3792 down Space
+@3816 up Space
+@3839 down Space
+@3839 down Up
+@3856 up Right
+@3856 up Space
+@3897 up Up
+@3897 down Left
+@3899 down Space
+@3907 up Left
+@3923 up Space
+@3946 down Right
+@3946 down Space
+@3970 up Space
+@4043 down Space
+@4048 up Space
+@4078 up Right
+@4078 down Left
+@4086 up Left
+@4086 down Right
+@4086 down Space
+@4110 up Space
+@4133 down Space
+@4157 up Space
+@4180 down Space
+@4194 down Left Ctrl
+@4199 up Left Ctrl
+@4210 up Space
+@4213 down Left Ctrl
+@4216 up Right
+@4218 up Left Ctrl
+@4243 down Left Ctrl
+@4248 up Left Ctrl
+@4273 down Left Ctrl
+@4278 up Left Ctrl
+@4303 down Left Ctrl
+@4308 up Left Ctrl
+@4333 down Right
+@4333 down Space
+@4357 up Space
+@4380 up Right
+@4380 down Left
+@4396 up Left
+@4396 down Right
+@4396 down Space
+@4420 up Space
+@4454 up Right
+@4454 down Left
+@4454 down Space
+@4478 up Space
+@4540 down Space
+@4552 up Space
+@4597 down Space
+@4602 up Space
+@4633 down Space
+@4657 up Space
+@4698 down Space
+@4722 up Space
+@4743 up Left
+@4743 down Right
+@4743 down Space
+@4753 up Right
+@4767 up Space
+@4800 down Right
+@4895 down Space
+@4907 up Space
+@4944 down Space
+@4968 up Space
+@4990 down Space
+@5014 up Space
+@5054 down Space
+@5059 up Space
+@5083 down Space
+@5083 down Up
+@5107 up Space
+@5117 up Right
+@5133 up Up
+@5133 down Left
+@5135 down Space
+@5153 up Left
+@5159 up Space
+@5175 down Right
+@5175 down Space
+@5199 up Space
+@5250 up Right
+@5250 down Left
+@5250 down Space
+@5274 up Space
+@5295 down Space
+@5319 up Space
+@5457 up Left
+@5457 down Right
+@5457 down Space
+@5487 down Left Ctrl
+@5492 up Left Ctrl
+@5493 up Space
+@5514 up Right
+@5514 down Left
+@5514 down Space
+@5538 up Space
+@5550 up Left
+@5550 down Space
+@5580 down Left Ctrl
+@5585 up Left Ctrl
+@5586 up Space
+@5607 down Right
+@5610 up Right
+@5610 down Left
+@5628 up Left
+@5628 down Space
+@5658 down Left Ctrl
+@5663 up Left Ctrl
+@5664 up Space
+@5725 down Left
+@5815 down Space
+@5825 up Left
+@5839 up Space
+@5902 down Left Ctrl
+@5902 down Right
+@5905 up Right
+@5907 up Left Ctrl
+@5932 down Left Ctrl
+@5937 up Left Ctrl
+@5962 down Left Ctrl
+@5967 up Left Ctrl
+@5992 down Left Ctrl
+@5997 up Left Ctrl
+@6022 cmd invulnerable
+@6022 down Left Ctrl
+@6022 down Right
+@6025 up Right
+@6027 up Left Ctrl
+@6052 down Left Ctrl
+@6057 up Left Ctrl
+@6082 down Left Ctrl
+@6087 up Left Ctrl
+@6112 down Left Ctrl
+@6117 up Left Ctrl
+@6142 down Left Ctrl
+@6147 up Left Ctrl
+@6172 down Left Ctrl
+@6177 up Left Ctrl
+@6202 down Left Ctrl
+@6207 up Left Ctrl
+@6232 down Left Ctrl
+@6237 up Left Ctrl
+@6262 down Right
+@6270 down Left Ctrl
+@6273 up Right
+@6275 up Left Ctrl
+@6310 down Right
+@6354 down Left Ctrl
+@6357 up Right
+@6359 up Left Ctrl
+@6394 down Right
+@6402 up Right
+@6402 down Left
+@6402 down Left Ctrl
+@6405 up Left
+@6407 up Left Ctrl
+@6442 down Left
+@6468 down Space
+@6492 up Space
+@6533 up Left
+@6533 down Right
+@6550 down Space
+@6574 up Space
+@6598 down Space
+@6610 up Space
+@6639 down Left Ctrl
+@6642 up Right
+@6644 up Left Ctrl
+@6679 down Left Ctrl
+@6679 down Right
+@6682 up Right
+@6684 up Left Ctrl
+@6709 down Left Ctrl
+@6714 up Left Ctrl
+@6739 down Left Ctrl
+@6744 up Left Ctrl
+@6769 down Left Ctrl
+@6774 up Left Ctrl
+@6799 down Left Ctrl
+@6804 up Left Ctrl
+@6829 down Left Ctrl
+@6834 up Left Ctrl
+@6859 down Left Ctrl
+@6864 up Left Ctrl
+@6889 down Left Ctrl
+@6894 up Left Ctrl
+@6919 down Left
+@6919 down Left Ctrl
+@6922 up Left
+@6924 up Left Ctrl
+@6949 down Left Ctrl
+@6954 up Left Ctrl
+@6979 down Left Ctrl
+@6984 up Left Ctrl
+@7009 down Left Ctrl
+@7014 up Left Ctrl
+@7039 down Left
+@7039 down Left Ctrl
+@7042 up Left
+@7044 up Left Ctrl
+@7069 down Left Ctrl
+@7074 up Left Ctrl
+@7099 down Left Ctrl
+@7104 up Left Ctrl
+@7129 down Left Ctrl
+@7134 up Left Ctrl
+@7159 down Left
+@7220 down Space
+@7244 up Space
+@7281 down Space
+@7305 up Space
+@7348 up Left
+@7388 down Right
+@7388 down Space
+@7412 up Space
+@7443 down Space
+@7455 up Space
+@7484 down Space
+@7489 up Space
+@7507 down Space
+@7531 up Space
+@7540 cmd invulnerable
+@7540 down Space
+@7552 up Space
+@7581 down Space
+@7605 up Space
+@7636 down Space
+@7636 down Up
+@7660 up Space
+@7664 up Up
+@7666 down Space
+@7689 up Right
+@7690 up Space
+@7714 down Left Ctrl
+@7714 down Right
+@7717 up Right
+@7719 up Left Ctrl
+@7744 down Left Ctrl
+@7749 up Left Ctrl
+@7774 down Left Ctrl
+@7779 up Left Ctrl
+@7804 down Left Ctrl
+@7809 up Left Ctrl
+@7834 down Left Ctrl
+@7839 up Left Ctrl
+@7864 down Left Ctrl
+@7869 up Left Ctrl
+@7894 down Left Ctrl
+@7899 up Left Ctrl
+@7924 down Left Ctrl
+@7929 up Left Ctrl
+@7954 down Left Ctrl
+@7954 down Right
+@7957 up Right
+@7959 up Left Ctrl
+@7984 down Left Ctrl
+@7989 up Left Ctrl
+@8014 down Left Ctrl
+@8019 up Left Ctrl
+@8044 down Left Ctrl
+@8049 up Left Ctrl
+@8074 down Right
+@8082 down Space
+@8106 up Space
+@8138 down Space
+@8162 up Space
+@8185 down Space
+@8209 up Space
+@8221 down Left Ctrl
+@8224 up Right
+@8226 up Left Ctrl
+@8251 down Left Ctrl
+@8256 up Left Ctrl
+@8281 down Left Ctrl
+@8286 up Left Ctrl
+@8311 down Left Ctrl
+@8316 up Left Ctrl
+@8341 down Right
+@8341 down Space
+@8365 up Space
+@8388 down Space
+@8393 up Space
+@8411 down Left Ctrl
+@8414 up Right
+@8416 up Left Ctrl
+@8441 down Left Ctrl
+@8446 up Left Ctrl
+@8471 down Left Ctrl
+@8476 up Left Ctrl
+@8501 down Left Ctrl
+@8506 up Left Ctrl
+@8531 down Right
+@8555 down Left Ctrl
+@8558 up Right
+@8560 up Left Ctrl
+@8595 down Right
+@8613 down Space
+@8625 up Space
+@8653 down Left Ctrl
+@8656 up Right
+@8658 up Left Ctrl
+@8683 down Left Ctrl
+@8688 up Left Ctrl
+@8713 down Left Ctrl
+@8718 up Left Ctrl
+@8743 down Left Ctrl
+@8748 up Left Ctrl
+@8773 down Left Ctrl
+@8773 down Right
+@8776 up Right
+@8778 up Left Ctrl
+@8803 down Left Ctrl
+@8808 up Left Ctrl
+@8833 down Left Ctrl
+@8838 up Left Ctrl
+@8863 down Left Ctrl
+@8868 up Left Ctrl
+@8893 down Left Ctrl
+@8898 up Left Ctrl
+@8923 down Left Ctrl
+@8928 up Left Ctrl
+@8953 down Left Ctrl
+@8958 up Left Ctrl
+@8983 down Left Ctrl
+@8988 up Left Ctrl
+@9013 down Right
+@9037 down Space
+@9061 up Space
+@9081 cmd invulnerable
+@9081 up Right
+@9081 down Left
+@9081 down Space
+@9091 up Left
+@9105 up Space
+@9130 down Right
+@9130 down Space
+@9135 up Space
+@9147 down Space
+@9157 up Right
+@9171 up Space
+@9196 down Left
+@9196 down Space
+@9201 up Space
+@9213 up Left
+@9253 down Left
+@9253 down Up
+@9308 up Left
+@9308 up Up
+@9308 down Right
+@9348 down Space
+@9353 up Space
+@9365 up Right
+@9365 down Left
+@9373 up Left
+@9373 down Right
+@9391 up Right
+@9415 down Right
+@9425 up Right
+@9477 down Left
+@9477 down Space
+@9497 up Left
+@9501 up Space
+@9510 down Left
+@9518 down Space
+@9523 up Space
+@9535 up Left
+@9535 down Right
+@9543 up Right
+@9575 down Right
+@9605 up Right
+@9637 down Left
+@9637 down Space
+@9661 up Space
+@9686 up Left
+@9686 down Right
+@9686 down Space
+@9691 up Space
+@9703 up Right
+@9743 down Up
+@9751 down Left
+@9761 up Left
+@9817 up Up
+@9817 down Left
+@9817 down Left Ctrl
+@9820 up Left
+@9822 up Left Ctrl
+@9847 down Left Ctrl
+@9852 up Left Ctrl
+@9877 down Left Ctrl
+@9882 up Left Ctrl
+@9907 down Left Ctrl
+@9912 up Left Ctrl
+@9937 down Left Ctrl
+@9942 up Left Ctrl
+@9967 down Left Ctrl
+@9972 up Left Ctrl
+@9997 down Left Ctrl
+@10002 up Left Ctrl
+@10027 down Left Ctrl
+@10032 up Left Ctrl
+@10057 down Left
+@10075 down Left Ctrl
+@10078 up Left
+@10080 up Left Ctrl
+@10115 down Left
+@10115 down Space
+@10139 up Space
+@10163 up Left
+@10163 down Left Ctrl
+@10163 down Right
+@10166 up Right
+@10168 up Left Ctrl
+@10203 down Right
+@10206 down Left Ctrl
+@10209 up Right
+@10211 up Left Ctrl
+@10246 down Left
+@10246 down Space
+@10270 up Space
+@10324 up Left
+@10324 down Right
+@10324 down Space
+@10348 up Space
+@10464 up Right
+@10464 down Left
+@10472 up Left
+@10472 down Right
+@10472 down Space
+@10484 up Space
+@10510 up Right
+@10550 down Up
+@10558 down Left
+@10568 up Up
+@10570 down Space
+@10582 down Up
+@10594 up Space
+@10635 cmd invulnerable
+@10635 up Up
+@10765 down Space
+@10789 up Space
+@10825 down Space
+@10830 up Space
+@10851 down Space
+@10875 up Space
+@10908 down Space
+@10932 up Space
+@10946 down Space
+@10970 up Space
+@11014 up Left
+@11014 down Right
+@11014 down Space
+@11026 up Space
+@11056 down Space
+@11056 down Up
+@11080 up Space
+@11083 up Up
+@11085 down Space
+@11109 up Space
+@11133 down Space
+@11145 up Space
+@11183 down Space
+@11188 up Space
+@11207 down Space
+@11231 up Space
+@11417 down Space
+@11429 up Space
+@11458 up Right
+@11498 down Up
+@11522 down Left
+@11527 up Left
+@11542 up Up
+@11542 down Right
+@11544 down Space
+@11568 up Space
+@11578 down Left Ctrl
+@11581 up Right
+@11583 up Left Ctrl
+@11618 down Left Ctrl
+@11618 down Right
+@11621 up Right
+@11623 up Left Ctrl
+@11648 down Left Ctrl
+@11653 up Left Ctrl
+@11678 down Left Ctrl
+@11683 up Left Ctrl
+@11708 down Left Ctrl
+@11713 up Left Ctrl
+@11738 down Left
+@11738 down Space
+@11750 up Space
+@11758 up Left
+@11779 down Left Ctrl
+@11779 down Right
+@11782 up Right
+@11784 up Left Ctrl
+@11809 down Left Ctrl
+@11814 up Left Ctrl
+@11839 down Left Ctrl
+@11844 up Left Ctrl
+@11869 down Left Ctrl
+@11874 up Left Ctrl
+@11899 down Left Ctrl
+@11904 up Left Ctrl
+@11929 down Left Ctrl
+@11934 up Left Ctrl
+@11959 down Left Ctrl
+@11964 up Left Ctrl
+@11989 down Left Ctrl
+@11994 up Left Ctrl
+@12019 down Right
+@12037 down Space
+@12061 up Space
+@12093 down Left Ctrl
+@12096 up Right
+@12098 up Left Ctrl
+@12133 down Right
+@12141 cmd invulnerable
+@12141 down Space
+@12165 up Space
+@12209 up Right
+@12209 down Left
+@12209 down Space
+@12213 up Left
+@12233 up Space
+@12338 down Up
+@12354 down Left
+@12391 up Left
+@12391 up Up
+@12391 down Right
+@12431 up Right
+@12470 down Up
+@12478 down Right
+@12535 up Right
+@12535 up Up
+@12535 down Left
+@12535 down Left Ctrl
+@12538 up Left
+@12540 up Left Ctrl
+@12565 down Left Ctrl
+@12570 up Left Ctrl
+@12595 down Left Ctrl
+@12600 up Left Ctrl
+@12625 down Left Ctrl
+@12630 up Left Ctrl
+@12655 down Left Ctrl
+@12655 down Right
+@12658 up Right
+@12660 up Left Ctrl
+@12685 down Left Ctrl
+@12690 up Left Ctrl
+@12715 down Left Ctrl
+@12720 up Left Ctrl
+@12745 down Left Ctrl
+@12750 up Left Ctrl
+@12775 down Right
+@12783 up Right
+@12783 down Left
+@12783 down Space
+@12787 up Left
+@12807 up Space
+@12830 down Right
+@12830 down Space
+@12840 up Right
+@12854 up Space
+@12878 down Right
+@12878 down Space
+@12902 up Space
+@12935 up Right
+@12975 down Right
+@12975 down Up
+@13040 up Right
+@13040 up Up
+@13040 down Left
+@13040 down Left Ctrl
+@13043 up Left
+@13045 up Left Ctrl
+@13070 down Left Ctrl
+@13075 up Left Ctrl
+@13100 down Left Ctrl
+@13105 up Left Ctrl
+@13130 down Left Ctrl
+@13135 up Left Ctrl
+@13160 down Left
+@13160 down Left Ctrl
+@13163 up Left
+@13165 up Left Ctrl
+@13200 down Left
+@13203 up Left
+@13203 down Left Ctrl
+@13203 down Right
+@13206 up Right
+@13208 up Left Ctrl
+@13243 down Right
+@13243 down Space
+@13267 up Space
+@13302 down Space
+@13326 up Space
+@13332 up Right
+@13357 down Left
+@13357 down Space
+@13381 up Space
+@13390 down Space
+@13400 up Left
+@13414 up Space
+@13475 down Left
+@13475 down Up
+@13540 up Up
+@13542 down Space
+@13554 up Space
+@13601 up Left
+@13633 down Left
+@13633 down Up
+@13698 cmd invulnerable
+@13698 up Up
+@13700 down Space
+@13724 up Space
+@13757 up Left
+@13797 down Left
+@13797 down Up
+@13850 up Up
+@13852 down Space
+@13876 up Space
+@13880 up Left
+@13900 down Left
+@13900 down Space
+@13900 down Up
+@13924 up Space
+@13925 up Left
+@13989 up Up
+@13989 down Left
+@13991 down Space
+@14015 up Space
+@14036 down Space
+@14040 up Left
+@14060 up Space
+@14084 down Left
+@14084 down Space
+@14108 up Space
+@14132 down Space
+@14156 up Space
+@14227 up Left
+@14227 down Right
+@14357 down Space
+@14362 up Space
+@14377 up Right
+@14377 down Left
+@14380 up Left
+@14417 down Up
+@14441 down Right
+@14443 up Right
+@14443 up Up
+@14443 down Left
+@14445 down Space
+@14469 up Space
+@14512 up Left
+@14512 down Right
+@14552 down Space
+@14564 up Space
+@14590 up Right
+@14590 down Left
+@14598 up Left
+@14632 down Up
+@14640 down Left
+@14650 up Left
+@14680 up Up
+@14680 down Right
+@14682 down Space
+@14706 up Space
+@14720 down Space
+@14720 down Up
+@14733 up Right
+@14733 up Space
+@14782 up Up
+@14782 down Left
+@14784 down Space
+@14808 up Space
+@14869 down Space
+@14893 up Space
+@14964 up Left
+@14964 down Right
+@15054 down Space
+@15059 up Space
+@15117 up Right
+@15117 down Left
+@15117 down Space
+@15122 up Space
+@15134 up Left
+@15174 down Up
+@15190 down Left
+@15192 up Left
+@15207 cmd invulnerable
+@15222 up Up
+@15222 down Right
+@15224 down Space
+@15248 up Space
+@15262 down Space
+@15262 down Up
+@15275 up Right
+@15275 up Space
+@15324 up Up
+@15324 down Left
+@15326 down Space
+@15350 up Space
+@15371 down Space
+@15395 up Space
+@15437 down Space
+@15437 down Up
+@15461 up Space
+@15475 up Up
+@15477 down Space
+@15500 up Left
+@15501 up Space
+@15578 down Right
+@15708 down Space
+@15713 up Space
+@15728 up Right
+@15768 down Up
+@15776 down Left
+@15786 up Left
+@15816 up Up
+@15816 down Right
+@15818 down Space
+@15842 up Space
+@15856 down Space
+@15856 down Up
+@15869 up Right
+@15869 up Space
+@15918 up Up
+@15918 down Left
+@15920 down Space
+@15944 up Space
+@15965 down Space
+@15989 up Space
+@16031 down Space
+@16031 down Up
+@16055 up Space
+@16069 up Up
+@16071 down Space
+@16095 up Space
+@16162 down Left Ctrl
+@16165 up Left
+@16167 up Left Ctrl
+@16192 down Left Ctrl
+@16197 up Left Ctrl
+@16222 down Left Ctrl
+@16227 up Left Ctrl
+@16252 down Left Ctrl
+@16257 up Left Ctrl
+@16282 down Left Ctrl
+@16287 up Left Ctrl
+@16312 down Left Ctrl
+@16317 up Left Ctrl
+@16342 down Left Ctrl
+@16347 up Left Ctrl
+@16372 down Left Ctrl
+@16377 up Left Ctrl
+@16402 down Left Ctrl
+@16402 down Right
+@16405 up Right
+@16407 up Left Ctrl
+@16432 down Left Ctrl
+@16437 up Left Ctrl
+@16462 down Left Ctrl
+@16467 up Left Ctrl
+@16492 down Left Ctrl
+@16497 up Left Ctrl
+@16522 down Left
+@16530 up Left
+@16530 down Left Ctrl
+@16530 down Right
+@16533 up Right
+@16535 up Left Ctrl
+@16560 down Left Ctrl
+@16565 up Left Ctrl
+@16590 down Left Ctrl
+@16595 up Left Ctrl
+@16620 down Left Ctrl
+@16625 up Left Ctrl
+@16650 down Right
+@16661 up Right
+@16661 down Left
+@16751 cmd invulnerable
+@16751 down Left Ctrl
+@16754 up Left
+@16756 up Left Ctrl
+@16781 down Left Ctrl
+@16786 up Left Ctrl
+@16811 down Left Ctrl
+@16816 up Left Ctrl
+@16841 down Left Ctrl
+@16846 up Left Ctrl
+@16871 down Left Ctrl
+@16876 up Left Ctrl
+@16901 down Left Ctrl
+@16906 up Left Ctrl
+@16931 down Left Ctrl
+@16936 up Left Ctrl
+@16961 down Left Ctrl
+@16966 up Left Ctrl
+@16991 down Left Ctrl
+@16991 down Right
+@16994 up Right
+@16996 up Left Ctrl
+@17021 down Left Ctrl
+@17026 up Left Ctrl
+@17051 down Left Ctrl
+@17056 up Left Ctrl
+@17081 down Left Ctrl
+@17086 up Left Ctrl
+@17111 down Right
+@17111 down Space
+@17135 up Space
+@17159 up Right
+@17159 down Left
+@17159 down Space
+@17169 up Left
+@17183 up Space
+@17207 down Right
+@17207 down Space
+@17219 up Space
+@17248 down Space
+@17272 up Space
+@17397 down Space
+@17421 up Space
+@17446 up Right
+@17486 down Up
+@17510 down Left
+@17512 up Left
+@17527 up Up
+@17527 down Right
+@17529 down Space
+@17552 up Right
+@17553 up Space
+@17565 down Right
+@17565 down Space
+@17565 down Up
+@17589 up Space
+@17593 up Right
+@17608 up Up
+@17608 down Left
+@17610 down Space
+@17634 up Space
+@17649 down Space
+@17673 up Space
+@17696 down Space
+@17701 up Space
+@17720 down Space
+@17720 down Up
+@17744 up Space
+@17761 up Up
+@17763 down Space
+@17775 down Up
+@17787 up Space
+@17828 up Up
+@17830 down Space
+@17854 up Space
+@17884 down Space
+@17908 up Space
+@17932 down Space
+@17956 up Space
+@18009 up Left
+@18009 down Right
+@18009 down Space
+@18021 up Space
+@18092 down Space
+@18097 up Space
+@18116 down Space
+@18140 up Space
+@18276 cmd invulnerable
+@18316 down Space
+@18328 up Space
+@18357 up Right
+@18397 down Up
+@18405 down Left
+@18415 up Left
+@18445 up Up
+@18445 down Right
+@18447 down Space
+@18471 up Space
+@18485 down Space
+@18485 down Up
+@18498 up Right
+@18498 up Space
+@18547 up Up
+@18547 down Left
+@18549 down Space
+@18573 up Space
+@18594 down Space
+@18618 up Space
+@18659 down Space
+@18659 down Up
+@18683 up Space
+@18698 up Up
+@18700 down Space
+@18712 down Up
+@18724 up Space
+@18765 up Up
+@18767 down Space
+@18791 up Space
+@18822 down Space
+@18832 up Left
+@18846 up Space
+@18869 down Right
+@18869 down Space
+@18893 up Space
+@19065 down Space
+@19077 up Space
+@19106 up Right
+@19146 down Up
+@19162 down Left
+@19164 up Left
+@19204 up Up
+@19204 down Right
+@19206 down Space
+@19230 up Space
+@19249 down Space
+@19273 up Space
+@19305 down Space
+@19329 up Space
+@19381 up Right
+@19413 down Right
+@19413 down Up
+@19478 up Up
+@19480 down Space
+@19504 up Space
+@19537 up Right
+@19577 down Right
+@19577 down Up
+@19642 up Up
+@19644 down Space
+@19668 up Space
+@19709 up Right
+@19741 down Right
+@19741 down Up
+@19802 cmd invulnerable
+@19802 up Up
+@19932 down Space
+@19956 up Space
+@19992 down Space
+@20004 up Space
+@20012 up Right
+@20037 down Right
+@20037 down Space
+@20049 up Space
+@20078 down Space
+@20102 up Space
+@20111 up Right
+@20111 down Left
+@20111 down Space
+@20115 up Left
+@20135 up Space
+@20158 down Right
+@20158 down Space
+@20182 up Space
+@20188 up Right
+@20205 down Right
+@20216 up Right
+@20216 down Up
+@20230 up Up
+@20270 down Up
+@20294 down Left
+@20339 up Left
+@20339 up Up
+@20339 down Right
+@20342 down Space
+@20354 up Space
+@20389 up Right
+@20429 down Up
+@20437 down Right
+@20498 up Up
+@20500 down Space
+@20524 up Space
+@20558 up Right
+@20558 down Left
+@20561 up Left
+@20561 down Up
+@20574 up Up
+@20614 down Right
+@20614 down Up
+@20683 up Up
+@20685 down Space
+@20709 up Space
+@20732 down Space
+@20744 up Space
+@20779 up Right
+@20819 down Up
+@20835 down Left
+@20888 up Left
+@20888 up Up
+@20888 down Right
+@20896 down Space
+@20908 up Space
+@20943 up Right
+@20983 down Right
+@20983 down Up
+@21052 up Right
+@21052 up Up
+@21052 down Left
+@21052 down Left Ctrl
+@21055 up Left
+@21057 up Left Ctrl
+@21092 down Left
+@21132 down Space
+@21137 up Space
+@21164 up Left
+@21204 down Up
+@21228 down Left
+@21273 up Left
+@21273 up Up
+@21273 down Right
+@21275 down Space
+@21287 up Space
+@21322 cmd invulnerable
+@21322 down Space
+@21346 up Space
+@21363 down Space
+@21387 up Space
+@21410 down Space
+@21434 up Space
+@21497 down Space
+@21521 up Space
+@21527 up Right
+@21527 down Left
+@21527 down Space
+@21551 up Space
+@21582 up Left
+@21582 down Right
+@21582 down Space
+@21587 up Space
+@21605 down Space
+@21629 up Space
+@21675 down Space
+@21699 up Space
+@21705 up Right
+@21705 down Left
+@21705 down Space
+@21729 up Space
+@21760 up Left
+@21760 down Right
+@21760 down Space
+@21765 up Space
+@21783 down Space
+@21807 up Space
+@21813 down Space
+@21837 up Space
+@21860 down Space
+@21884 up Space
+@21890 up Right
+@21890 down Left
+@21890 down Space
+@21914 up Space
+@21945 up Left
+@21945 down Right
+@21945 down Space
+@21950 up Space
+@21968 down Space
+@21992 up Space
+@22038 down Space
+@22062 up Space
+@22068 up Right
+@22068 down Left
+@22068 down Space
+@22092 up Space
+@22123 up Left
+@22123 down Right
+@22123 down Space
+@22128 up Space
+@22146 down Space
+@22170 up Space
+@22176 down Space
+@22200 up Space
+@22241 down Space
+@22265 up Space
+@22271 up Right
+@22319 down Right
+@22319 down Space
+@22343 up Space
+@22349 up Right
+@22367 down Right
+@22367 down Space
+@22372 up Space
+@22392 down Space
+@22416 up Space
+@22439 down Space
+@22463 up Space
+@22486 down Space
+@22510 up Space
+@22534 down Space
+@22558 up Space
+@22581 up Right
+@22581 down Left
+@22581 down Space
+@22593 up Space
+@22622 down Space
+@22646 up Space
+@22669 down Space
+@22674 up Space
+@22693 up Left
+@22733 down Up
+@22846 cmd invulnerable
+@22846 up Up
+@22846 down Right
+@22848 down Space
+@22860 up Space
+@22883 down Left Ctrl
+@22886 up Right
+@22888 up Left Ctrl
+@22913 down Left Ctrl
+@22918 up Left Ctrl
+@22943 down Left Ctrl
+@22948 up Left Ctrl
+@22973 down Left Ctrl
+@22978 up Left Ctrl
+@23003 down Right
+@23006 down Space
+@23030 up Space
+@23143 down Left Ctrl
+@23146 up Right
+@23148 up Left Ctrl
+@23173 down Left Ctrl
+@23178 up Left Ctrl
+@23203 down Left Ctrl
+@23208 up Left Ctrl
+@23233 down Left Ctrl
+@23238 up Left Ctrl
+@23263 down Right
+@23263 down Space
+@23287 up Space
+@23344 up Right
+@23344 down Left
+@23384 down Space
+@23408 up Space
+@23431 up Left
+@23431 down Right
+@23431 down Space
+@23455 up Space
+@23478 down Space
+@23483 up Space
+@23501 down Left Ctrl
+@23504 up Right
+@23506 up Left Ctrl
+@23531 down Left Ctrl
+@23536 up Left Ctrl
+@23561 down Left Ctrl
+@23566 up Left Ctrl
+@23591 down Left Ctrl
+@23596 up Left Ctrl
+@23621 down Right
+@23639 down Space
+@23663 up Space
+@23677 up Right
+@23677 down Left
+@23677 down Left Ctrl
+@23680 up Left
+@23682 up Left Ctrl
+@23707 down Left Ctrl
+@23712 up Left Ctrl
+@23737 down Left Ctrl
+@23742 up Left Ctrl
+@23767 down Left Ctrl
+@23772 up Left Ctrl
+@23797 down Right
+@23797 down Space
+@23821 up Space
+@23835 down Space
+@23840 up Space
+@23854 up Right
+@23894 down Up
+@23918 down Left
+@23922 up Left
+@23962 up Up
+@23962 down Right
+@23964 down Space
+@23988 up Space
+@24011 down Left Ctrl
+@24014 up Right
+@24016 up Left Ctrl
+@24041 down Left Ctrl
+@24046 up Left Ctrl
+@24071 down Left Ctrl
+@24076 up Left Ctrl
+@24101 down Left Ctrl
+@24106 up Left Ctrl
+@24131 down Left Ctrl
+@24136 up Left Ctrl
+@24161 down Left Ctrl
+@24166 up Left Ctrl
+@24191 down Left Ctrl
+@24196 up Left Ctrl
+@24221 down Left Ctrl
+@24226 up Left Ctrl
+@24251 down Left
+@24251 down Left Ctrl
+@24254 up Left
+@24256 up Left Ctrl
+@24281 down Left Ctrl
+@24286 up Left Ctrl
+@24311 down Left Ctrl
+@24316 up Left Ctrl
+@24341 down Left Ctrl
+@24346 up Left Ctrl
+@24371 cmd invulnerable
+@24371 down Left
+@24371 down Left Ctrl
+@24374 up Left
+@24376 up Left Ctrl
+@24401 down Left Ctrl
+@24406 up Left Ctrl
+@24431 down Left Ctrl
+@24436 up Left Ctrl
+@24461 down Left Ctrl
+@24466 up Left Ctrl
+@24491 down Left
+@24491 down Left Ctrl
+@24494 up Left
+@24496 up Left Ctrl
+@24521 down Left Ctrl
+@24526 up Left Ctrl
+@24551 down Left Ctrl
+@24556 up Left Ctrl
+@24581 down Left Ctrl
+@24586 up Left Ctrl
+@24611 down Right
+@24620 down Space
+@24644 up Space
+@24675 down Space
+@24699 up Space
+@24709 up Right
+@24709 down Left
+@24749 up Left
+@24749 down Down
+@24829 up Down
+@24881 down Up
+@24946 up Up
+@24946 down Left
+@24948 down Space
+@24972 up Space
+@25030 down Up
+@25045 up Left
+@25075 up Up
+@25075 down Left
+@25077 down Space
+@25089 down Up
+@25101 up Space
+@25118 up Up
+@25120 down Space
+@25144 up Space
+@25159 up Left
+@25159 down Right
+@25159 down Space
+@25183 up Space
+@25211 down Space
+@25223 up Space
+@25265 down Space
+@25270 up Space
+@25309 down Space
+@25321 up Space
+@25329 up Right
+@25354 down Right
+@25362 down Space
+@25386 up Space
+@25422 down Space
+@25446 up Space
+@25464 up Right
+@25464 down Left
+@25464 down Space
+@25488 up Space
+@25528 down Space
+@25540 up Space
+@25635 down Up
+@25650 up Left
+@25690 up Up
+@25690 down Left
+@25692 down Space
+@25716 up Space
+@25739 cmd invulnerable
+@25739 down Space
+@25763 up Space
+@25786 down Space
+@25791 up Space
+@25817 down Space
+@25841 up Space
+@25916 down Space
+@25940 up Space
+@25942 up Left
+@25950 down Right
+@25953 up Right
+@25953 down Left
+@25953 down Space
+@25977 up Left
+@25977 up Space
+@25977 down Right
+@25989 up Right
+@25989 down Space
+@26013 up Space
+@26029 down Left
+@26029 down Space
+@26035 down Left Ctrl
+@26040 up Left Ctrl
+@26053 up Space
+@26065 down Left Ctrl
+@26070 up Left Ctrl
+@26095 down Left Ctrl
+@26098 up Left Ctrl
+@26138 up Left
+@26138 down Right
+@26150 up Right
+@26181 down Right
+@26181 down Space
+@26205 up Space
+@26228 down Space
+@26240 up Space
+@26269 down Space
+@26274 up Space
+@26293 up Right
+@26333 down Left
+@26357 up Left
+@26357 down Right
+@26381 up Right
+@26553 down Left
+@26553 down Up
+@26623 up Left
+@26623 up Up
+@26623 down Right
+@26641 up Right
+@26641 down Left
+@26675 down Space
+@26680 up Space
+@26703 down Space
+@26715 up Space
+@26752 up Left
+@26752 down Right
+@26760 up Right
+@26760 down Left
+@26760 down Space
+@26765 up Space
+@26788 up Left
+@26828 down Up
+@26923 up Up
+@26923 down Right
+@26925 down Space
+@26937 up Space
+@26970 up Right
+@26970 down Left
+@26970 down Space
+@26994 up Space
+@27009 down Space
+@27033 up Space
+@27059 down Space
+@27079 up Left
+@27083 up Space
+@27115 down Right
+@27115 down Space
+@27135 up Right
+@27139 up Space
+@27171 down Right
+@27174 up Right
+@27174 down Left
+@27174 down Left Ctrl
+@27177 up Left
+@27179 up Left Ctrl
+@27214 cmd invulnerable
+@27214 down Right
+@27217 up Right
+@27217 down Left
+@27217 down Left Ctrl
+@27220 up Left
+@27222 up Left Ctrl
+@27257 down Left
+@27265 down Space
+@27270 up Space
+@27288 down Left Ctrl
+@27291 up Left
+@27293 up Left Ctrl
+@27328 down Right
+@27430 up Right
+@27457 down Right
+@27457 down Space
+@27469 up Space
+@27498 down Space
+@27510 up Space
+@27539 down Space
+@27544 up Space
+@27563 up Right
+@27603 down Up
+@27611 down Right
+@27673 up Right
+@27673 up Up
+@27673 down Left
+@27675 down Space
+@27699 up Space
+@27722 down Space
+@27746 up Space
+@27769 down Space
+@27781 up Space
+@27810 down Space
+@27815 up Space
+@27842 up Left
+@27874 down Up
+@27906 down Right
+@27910 up Right
+@27950 up Up
+@27950 down Right
+@27952 down Space
+@27976 up Space
+@28250 down Space
+@28274 up Space
+@28287 down Space
+@28292 up Space
+@28309 up Right
+@28349 down Up
+@28373 down Left
+@28377 up Left
+@28392 up Up
+@28392 down Right
+@28394 down Space
+@28418 up Space
+@28430 down Space
+@28454 up Space
+@28517 down Space
+@28541 up Space
+@28589 down Space
+@28601 up Space
+@28643 down Space
+@28648 up Space
+@28679 down Space
+@28691 up Space
+@28716 cmd invulnerable
+@28731 down Space
+@28755 up Space
+@28786 down Space
+@28798 up Space
+@28826 down Space
+@28838 up Space
+@28863 down Space
+@28875 up Space
+@28897 down Space
+@28909 up Right
+@28929 up Space
+@28933 down Right
+@28942 down Space
+@28966 up Space
+@29140 down Space
+@29164 up Space
+@29170 up Right
+@29234 down Right
+@29234 down Up
+@29308 up Right
+@29308 up Up
+@29348 down Up
+@29356 down Right
+@29422 up Right
+@29422 up Up
+@29462 down Up
+@29470 down Right
+@29536 up Right
+@29536 up Up
+@29576 down Right
+@29576 down Up
+@29650 up Right
+@29650 up Up
+@29690 down Right
+@29690 down Up
+@29745 up Right
+@29745 up Up
+@29745 down Left
+@29747 down Space
+@29749 up Left
+@29771 up Space
+@29794 down Left
+@29812 down Space
+@29817 up Space
+@29872 up Left
+@29912 down Left
+@29912 down Up
+@29986 up Left
+@29986 up Up
+@30026 down Up
+@30034 down Left
+@30100 up Left
+@30100 up Up
+@30140 down Left
+@30140 down Up
+@30214 up Left
+@30214 up Up
+@30254 cmd invulnerable
+@30254 down Left
+@30254 down Up
+@30328 up Left
+@30328 up Up
+@30328 down Right
+@30336 up Right
+@30368 down Right
+@30368 down Up
+@30442 up Up
+@30450 up Right
+@30450 down Left
+@30468 up Left
+@30468 down Right
+@30508 up Right
+@30508 down Up
+@30516 down Right
+@30556 up Right
+@30556 up Up
+@30596 down Left
+@30610 up Left
+@30610 down Right
+@30624 up Right
+@30644 down Right
+@30644 down Space
+@30648 up Right
+@30668 up Space
+@30679 down Right
+@30679 down Space
+@30699 up Right
+@30703 up Space
+@30716 down Left
+@30719 up Left
+@30719 down Right
+@30719 down Space
+@30743 up Space
+@30749 up Right
+@30758 down Right
+@30758 down Space
+@30782 up Space
+@30799 up Right
+@30799 down Left
+@30799 down Space
+@30823 up Space
+@30841 down Space
+@30846 up Space
+@30866 down Space
+@30878 up Space
+@30909 down Space
+@30914 up Space
+@30934 down Space
+@30946 up Space
+@30974 up Left
+@30974 down Right
+@31021 up Right
+@31021 down Left
+@31024 up Left
+@31024 down Right
+@31032 up Right
+@31032 down Left
+@31032 down Space
+@31056 up Space
+@31062 up Left
+@31080 down Right
+@31080 down Space
+@31104 up Space
+@31140 down Space
+@31164 up Space
+@31207 up Right
+@31242 down Right
+@31250 up Right
+@31282 down Right
+@31282 down Up
+@31356 up Right
+@31356 up Up
+@31396 down Right
+@31396 down Up
+@31451 up Up
+@31469 up Right
+@31529 down Left
+@31529 down Space
+@31553 up Space
+@31614 up Left
+@31614 down Right
+@31614 down Space
+@31638 up Space
+@31661 up Right
+@31661 down Left
+@31772 cmd invulnerable
+@31772 down Space
+@31796 up Space
+@31835 down Space
+@31847 up Space
+@31876 down Space
+@31900 up Space
+@31909 down Space
+@31933 up Space
+@31964 up Left
+@32004 down Left
+@32004 down Up
+@32070 up Left
+@32070 up Up
+@32070 down Right
+@32072 down Space
+@32096 up Space
+@32127 up Right
+@32167 down Right
+@32167 down Up
+@32233 up Up
+@32235 down Space
+@32259 up Space
+@32290 up Right
+@32330 down Left
+@32330 down Up
+@32396 up Left
+@32396 up Up
+@32396 down Right
+@32409 down Space
+@32433 up Space
+@32464 up Right
+@32504 down Right
+@32504 down Up
+@32572 down Space
+@32596 up Space
+@32605 up Right
+@32689 up Up
+@32689 down Right
+@32691 down Space
+@32715 up Space
+@32725 down Space
+@32737 up Space
+@32766 down Space
+@32771 up Space
+@32828 up Right
+@32828 down Left
+@32868 down Space
+@32892 up Space
+@32915 up Left
+@32915 down Right
+@32928 down Space
+@32952 up Space
+@32983 up Right
+@32983 down Left
+@32991 up Left
+@32991 down Right
+@32991 down Space
+@33015 up Space
+@33039 up Right
+@33039 down Left
+@33047 up Left
+@33047 down Right
+@33047 down Space
+@33071 up Space
+@33095 up Right
+@33095 down Space
+@33095 down Up
+@33109 up Space
+@33267 up Up
+@33267 down Right
+@33269 down Space
+@33293 up Space
+@33311 cmd invulnerable
+@33311 down Space
+@33335 up Space
+@33358 up Right
+@33358 down Left
+@33358 down Left Ctrl
+@33361 up Left
+@33363 up Left Ctrl
+@33388 down Left Ctrl
+@33393 up Left Ctrl
+@33418 down Left Ctrl
+@33423 up Left Ctrl
+@33448 down Left Ctrl
+@33453 up Left Ctrl
+@33478 down Left
+@33478 down Left Ctrl
+@33481 up Left
+@33483 up Left Ctrl
+@33508 down Left Ctrl
+@33513 up Left Ctrl
+@33538 down Left Ctrl
+@33543 up Left Ctrl
+@33568 down Left Ctrl
+@33573 up Left Ctrl
+@33598 down Left Ctrl
+@33603 up Left Ctrl
+@33628 down Left Ctrl
+@33633 up Left Ctrl
+@33658 down Left Ctrl
+@33663 up Left Ctrl
+@33688 down Left Ctrl
+@33693 up Left Ctrl
+@33718 down Right
+@33731 down Space
+@33755 up Space
+@33778 down Left Ctrl
+@33781 up Right
+@33783 up Left Ctrl
+@33808 down Left Ctrl
+@33813 up Left Ctrl
+@33838 down Left Ctrl
+@33843 up Left Ctrl
+@33868 down Left Ctrl
+@33873 up Left Ctrl
+@33898 down Left
+@33907 down Space
+@33931 up Space
+@33954 up Left
+@33954 down Right
+@34044 up Right
+@34044 down Left
+@34101 down Space
+@34125 up Space
+@34131 up Left
+@34131 down Right
+@34131 down Space
+@34143 up Space
+@34163 up Right
+@34163 down Left
+@34163 down Space
+@34175 up Space
+@34194 up Left
+@34194 down Right
+@34194 down Space
+@34218 up Space
+@34225 up Right
+@34225 down Left
+@34230 down Space
+@34254 up Space
+@34263 down Space
+@34287 up Space
+@34305 down Space
+@34329 up Space
+@34347 down Space
+@34371 up Space
+@34389 down Space
+@34413 up Space
+@34441 up Left
+@34441 down Right
+@34441 down Space
+@34446 up Space
+@34500 up Right
+@34500 down Left
+@34500 down Left Ctrl
+@34503 up Left
+@34505 up Left Ctrl
+@34540 down Left
+@34540 down Left Ctrl
+@34543 up Left
+@34545 up Left Ctrl
+@34580 down Left
+@34580 down Left Ctrl
+@34583 up Left
+@34585 up Left Ctrl
+@34620 down Left
+@34620 down Space
+@34632 up Space
+@34778 up Left
+@34778 down Left Ctrl
+@34778 down Right
+@34781 up Right
+@34783 up Left Ctrl
+@34818 cmd invulnerable
+@34818 down Left Ctrl
+@34818 down Right
+@34821 up Right
+@34823 up Left Ctrl
+@34848 down Left Ctrl
+@34853 up Left Ctrl
+@34878 down Left Ctrl
+@34883 up Left Ctrl
+@34908 down Left Ctrl
+@34913 up Left Ctrl
+@34938 down Left Ctrl
+@34943 up Left Ctrl
+@34968 down Left Ctrl
+@34973 up Left Ctrl
+@34998 down Left Ctrl
+@35003 up Left Ctrl
+@35028 down Left Ctrl
+@35033 up Left Ctrl
+@35058 down Left Ctrl
+@35058 down Right
+@35061 up Right
+@35063 up Left Ctrl
+@35088 down Left Ctrl
+@35093 up Left Ctrl
+@35118 down Left Ctrl
+@35123 up Left Ctrl
+@35148 down Left Ctrl
+@35153 up Left Ctrl
+@35178 down Left Ctrl
+@35178 down Right
+@35181 up Right
+@35183 up Left Ctrl
+@35208 down Left Ctrl
+@35213 up Left Ctrl
+@35238 down Left Ctrl
+@35243 up Left Ctrl
+@35268 down Left Ctrl
+@35273 up Left Ctrl
+@35298 down Left
+@35298 down Left Ctrl
+@35301 up Left
+@35303 up Left Ctrl
+@35328 down Left Ctrl
+@35333 up Left Ctrl
+@35358 down Left Ctrl
+@35363 up Left Ctrl
+@35388 down Left Ctrl
+@35393 up Left Ctrl
+@35418 down Left
+@35418 down Left Ctrl
+@35421 up Left
+@35423 up Left Ctrl
+@35448 down Left Ctrl
+@35453 up Left Ctrl
+@35478 down Left Ctrl
+@35483 up Left Ctrl
+@35508 down Left Ctrl
+@35513 up Left Ctrl
+@35538 down Left Ctrl
+@35538 down Right
+@35541 up Right
+@35543 up Left Ctrl
+@35568 down Left Ctrl
+@35573 up Left Ctrl
+@35598 down Left Ctrl
+@35603 up Left Ctrl
+@35628 down Left Ctrl
+@35633 up Left Ctrl
+@35658 down Right
+@35676 down Space
+@35688 up Space
+@35716 up Right
+@35716 down Left
+@35716 down Left Ctrl
+@35719 up Left
+@35721 up Left Ctrl
+@35746 down Left Ctrl
+@35751 up Left Ctrl
+@35776 down Left Ctrl
+@35781 up Left Ctrl
+@35806 down Left Ctrl
+@35811 up Left Ctrl
+@35836 down Left
+@35836 down Left Ctrl
+@35839 up Left
+@35841 up Left Ctrl
+@35866 down Left Ctrl
+@35871 up Left Ctrl
+@35896 down Left Ctrl
+@35901 up Left Ctrl
+@35926 down Left Ctrl
+@35931 up Left Ctrl
+@35956 down Right
+@35956 down Space
+@35968 up Space
+@36054 up Right
+@36054 down Left
+@36054 down Space
+@36078 up Space
+@36084 up Left
+@36194 down Left
+@36194 down Space
+@36206 up Space
+@36236 down Space
+@36241 up Space
+@36260 down Space
+@36284 up Space
+@36307 down Space
+@36331 up Space
+@36340 cmd invulnerable
+@36380 up Left
+@36380 down Right
+@36437 down Space
+@36449 up Space
+@36487 down Space
+@36492 up Space
+@36511 down Space
+@36511 down Up
+@36525 up Right
+@36525 up Space
+@36683 up Up
+@36683 down Right
+@36696 down Space
+@36720 up Space
+@36841 down Space
+@36865 up Space
+@36912 down Space
+@36936 up Space
+@36966 up Right
+@36966 down Left
+@36966 down Space
+@36990 up Space
+@37018 up Left
+@37018 down Right
+@37018 down Space
+@37023 up Space
+@37049 down Space
+@37061 up Space
+@37096 up Right
+@37096 down Left
+@37103 down Space
+@37115 up Space
+@37123 up Left
+@37180 down Left
+@37204 up Left
+@37204 down Right
+@37228 up Right
+@37294 down Up
+@37310 down Right
+@37393 up Right
+@37393 up Up
+@37393 down Left
+@37395 down Space
+@37400 up Space
+@37410 up Left
+@37450 down Right
+@37450 down Up
+@37499 up Up
+@37507 up Right
+@37507 down Left
+@37515 down Space
+@37520 up Space
+@37531 up Left
+@37569 down Left
+@37569 down Up
+@37643 up Left
+@37643 up Up
+@37643 down Right
+@37683 up Right
+@37683 down Up
+@37687 up Up
+@37726 down Right
+@37726 down Up
+@37775 up Up
+@37781 up Right
+@37781 down Up
+@37789 up Up
+@37789 down Right
+@37809 up Right
+@37828 down Right
+@37836 up Right
+@37868 cmd invulnerable
+@37868 down Right
+@37868 down Up
+@37916 up Right
+@37916 up Up
+@38121 down Left
+@38121 down Up
+@38195 up Up
+@38198 up Left
+@38198 down Right
+@38231 up Right
+@38279 down Right
+@38279 down Up
+@38327 up Up
+@38330 up Right
+@38537 down Right
+@38537 down Up
+@38613 up Up
+@38615 down Space
+@38639 up Space
+@38662 down Left Ctrl
+@38665 up Right
+@38667 up Left Ctrl
+@38692 down Left Ctrl
+@38697 up Left Ctrl
+@38722 down Left Ctrl
+@38727 up Left Ctrl
+@38752 down Left Ctrl
+@38757 up Left Ctrl
+@38782 down Right
+@38798 down Space
+@38822 up Space
+@38845 down Space
+@38869 up Space
+@38892 up Right
+@38892 down Left
+@38892 down Space
+@38916 up Space
+@38939 up Left
+@38939 down Left Ctrl
+@38939 down Right
+@38942 up Right
+@38944 up Left Ctrl
+@38969 down Left Ctrl
+@38974 up Left Ctrl
+@38999 down Left Ctrl
+@39004 up Left Ctrl
+@39029 down Left Ctrl
+@39034 up Left Ctrl
+@39059 down Right
+@39119 down Space
+@39139 up Right
+@39143 up Space
+@39189 down Right
+@39197 down Space
+@39221 up Space
+@39227 up Right
+@39241 down Right
+@39241 down Space
+@39265 up Space
+@39289 down Space
+@39313 up Space
+@39322 down Space
+@39346 up Space
+@39378 cmd invulnerable
+@39378 down Space
+@39402 up Space
+@39425 up Right
+@39425 down Left
+@39428 up Left
+@39428 down Right
+@39428 down Space
+@39452 up Space
+@39475 down Space
+@39499 up Space
+@39522 up Right
+@39522 down Left
+@39522 down Space
+@39527 up Space
+@39547 up Left
+@39547 down Right
+@39547 down Space
+@39552 up Space
+@39570 down Space
+@39582 up Space
+@39612 up Right
+@39612 down Left
+@39612 down Space
+@39624 up Space
+@39653 down Space
+@39657 up Left
+@39677 up Space
+@39700 down Left
+@39700 down Space
+@39724 up Space
+@39748 down Space
+@39758 up Left
+@39772 up Space
+@39877 down Up
+@39893 down Right
+@39926 up Up
+@39926 down Left Ctrl
+@39929 up Right
+@39931 up Left Ctrl
+@39966 down Left Ctrl
+@39966 down Right
+@39969 up Right
+@39971 up Left Ctrl
+@39996 down Left Ctrl
+@40001 up Left Ctrl
+@40026 down Left Ctrl
+@40031 up Left Ctrl
+@40056 down Left Ctrl
+@40061 up Left Ctrl
+@40086 down Left
+@40086 down Left Ctrl
+@40089 up Left
+@40091 up Left Ctrl
+@40116 down Left Ctrl
+@40121 up Left Ctrl
+@40146 down Left Ctrl
+@40151 up Left Ctrl
+@40176 down Left Ctrl
+@40181 up Left Ctrl
+@40206 down Left Ctrl
+@40211 up Left Ctrl
+@40236 down Left Ctrl
+@40241 up Left Ctrl
+@40266 down Left Ctrl
+@40271 up Left Ctrl
+@40296 down Left Ctrl
+@40301 up Left Ctrl
+@40326 down Left
+@40348 down Left Ctrl
+@40351 up Left
+@40353 up Left Ctrl
+@40388 down Left
+@40388 down Space
+@40412 up Space
+@40444 up Left
+@40444 down Left Ctrl
+@40444 down Right
+@40447 up Right
+@40449 up Left Ctrl
+@40484 down Right
+@40524 down Space
+@40548 up Space
+@40571 down Space
+@40595 up Space
+@40619 up Right
+@40619 down Left
+@40619 down Left Ctrl
+@40622 up Left
+@40624 up Left Ctrl
+@40659 down Left Ctrl
+@40659 down Right
+@40662 up Right
+@40664 up Left Ctrl
+@40689 down Left Ctrl
+@40694 up Left Ctrl
+@40719 down Left Ctrl
+@40724 up Left Ctrl
+@40749 down Left Ctrl
+@40754 up Left Ctrl
+@40779 down Right
+@40797 up Right
+@40797 down Left
+@40797 down Space
+@40801 up Left
+@40821 up Space
+@40844 down Right
+@40852 down Space
+@40852 down Up
+@40876 up Right
+@40876 up Space
+@40941 cmd invulnerable
+@40941 up Up
+@40941 down Left
+@40943 down Space
+@40967 up Space
+@40997 down Space
+@41021 up Space
+@41045 down Space
+@41069 up Space
+@41093 down Space
+@41117 up Space
+@41141 down Space
+@41153 up Space
+@41200 up Left
+@41200 down Right
+@41248 up Right
+@41248 down Up
+@41252 up Up
+@41252 down Right
+@41254 down Space
+@41278 up Space
+@41301 down Space
+@41306 up Space
+@41325 down Space
+@41337 up Space
+@41367 down Space
+@41372 up Space
+@41393 down Space
+@41417 up Space
+@41441 up Right
+@41481 down Up
+@41489 down Left
+@41530 up Left
+@41530 up Up
+@41530 down Right
+@41532 down Space
+@41537 up Space
+@41560 down Space
+@41560 down Up
+@41584 up Space
+@41586 up Right
+@41632 up Up
+@41632 down Left
+@41780 down Space
+@41804 up Space
+@41825 down Space
+@41835 up Left
+@41849 up Space
+@41867 down Left
+@41867 down Space
+@41877 up Left
+@41891 up Space
+@41909 down Left
+@41909 down Space
+@41933 up Space
+@41954 down Space
+@41959 up Space
+@41981 down Space
+@42005 up Space
+@42039 down Space
+@42063 up Space
+@42096 cmd invulnerable
+@42096 down Space
+@42120 up Space
+@42161 up Left
+@42357 down Left
+@42371 up Left
+@42371 down Right
+@42385 up Right
+@42397 down Right
+@42405 up Right
+@42405 down Left
+@42405 down Space
+@42429 up Space
+@42435 up Left
+@42443 down Left
+@42443 down Space
+@42463 up Left
+@42467 up Space
+@42481 down Left
+@42481 down Space
+@42485 up Left
+@42505 up Space
+@42519 down Right
+@42524 down Space
+@42548 up Space
+@42572 down Space
+@42596 up Space
+@42610 up Right
+@42610 down Left
+@42610 down Space
+@42614 up Left
+@42634 up Space
+@42648 down Left
+@42653 down Space
+@42665 up Space
+@42694 down Space
+@42718 up Space
+@42733 up Left
+@42733 down Right
+@42733 down Space
+@42737 up Right
+@42757 up Space
+@42772 down Right
+@42772 down Space
+@42796 up Space
+@42819 down Space
+@42843 up Space
+@42857 up Right
+@42857 down Left
+@42857 down Space
+@42881 up Space
+@42898 up Left
+@42898 down Right
+@42898 down Space
+@42910 up Space
+@42939 up Right
+@42939 down Left
+@43029 up Left
+@43089 down Right
+@43181 up Right
+@43181 down Left
+@43181 down Left Ctrl
+@43184 up Left
+@43186 up Left Ctrl
+@43221 down Left
+@43239 up Left
+@43239 down Left Ctrl
+@43239 down Right
+@43242 up Right
+@43244 up Left Ctrl
+@43269 down Left Ctrl
+@43274 up Left Ctrl
+@43299 down Left Ctrl
+@43304 up Left Ctrl
+@43329 down Left Ctrl
+@43334 up Left Ctrl
+@43359 down Right
+@43380 down Left Ctrl
+@43383 up Right
+@43385 up Left Ctrl
+@43410 down Left Ctrl
+@43415 up Left Ctrl
+@43440 down Left Ctrl
+@43445 up Left Ctrl
+@43470 down Left Ctrl
+@43475 up Left Ctrl
+@43500 down Left Ctrl
+@43505 up Left Ctrl
+@43530 down Left Ctrl
+@43535 up Left Ctrl
+@43560 down Left Ctrl
+@43565 up Left Ctrl
+@43590 down Left Ctrl
+@43595 up Left Ctrl
+@43620 cmd invulnerable
+@43620 down Left Ctrl
+@43620 down Right
+@43623 up Right
+@43625 up Left Ctrl
+@43650 down Left Ctrl
+@43655 up Left Ctrl
+@43680 down Left Ctrl
+@43685 up Left Ctrl
+@43710 down Left Ctrl
+@43715 up Left Ctrl
+@43740 down Right
+@43740 down Space
+@43752 up Space
+@43781 down Left Ctrl
+@43784 up Right
+@43786 up Left Ctrl
+@43821 down Right
+@43821 down Space
+@43826 up Space
+@43845 down Left Ctrl
+@43848 up Right
+@43850 up Left Ctrl
+@43885 down Right
+@43898 down Space
+@43910 up Space
+@43939 up Right
+@43939 down Down
+@43979 up Down
+@43979 down Up
+@43985 up Up
+@43985 down Right
+@43987 down Space
+@44011 up Space
+@44013 up Right
+@44013 down Left
+@44039 up Left
+@44039 down Down
+@44079 up Down
+@44079 down Left
+@44081 down Space
+@44105 up Space
+@44145 up Left
+@44145 down Right
+@44145 down Space
+@44157 up Space
+@44209 down Space
+@44221 up Space
+@44259 down Space
+@44283 up Space
+@44290 down Space
+@44290 down Up
+@44307 up Space
+@44307 up Up
+@44309 down Space
+@44321 down Up
+@44333 up Space
+@44349 up Up
+@44351 down Space
+@44375 up Space
+@44398 down Space
+@44410 up Space
+@44439 down Space
+@44463 up Space
+@44486 up Right
+@44526 down Right
+@44526 down Up
+@44578 down Space
+@44602 up Right
+@44602 up Space
+@44642 up Up
+@44642 down Right
+@44644 down Space
+@44663 up Space
+@44793 down Space
+@44817 up Space
+@44858 down Space
+@44870 up Space
+@44878 up Right
+@44912 down Left
+@44912 down Space
+@44936 up Space
+@44948 up Left
+@44948 down Right
+@44948 down Space
+@44972 up Space
+@44978 up Right
+@45003 down Left
+@45003 down Space
+@45023 up Left
+@45027 up Space
+@45036 down Left
+@45036 down Space
+@45048 up Space
+@45056 up Left
+@45115 down Right
+@45115 down Up
+@45142 cmd invulnerable
+@45142 up Right
+@45189 up Up
+@45189 down Right
+@45192 up Right
+@45192 down Left
+@45192 down Left Ctrl
+@45195 up Left
+@45197 up Left Ctrl
+@45232 down Left
+@45232 down Left Ctrl
+@45235 up Left
+@45237 up Left Ctrl
+@45262 down Left Ctrl
+@45267 up Left Ctrl
+@45292 down Left Ctrl
+@45297 up Left Ctrl
+@45322 down Left Ctrl
+@45327 up Left Ctrl
+@45352 down Left Ctrl
+@45357 up Left Ctrl
+@45382 down Left Ctrl
+@45387 up Left Ctrl
+@45412 down Left Ctrl
+@45417 up Left Ctrl
+@45442 down Left Ctrl
+@45447 up Left Ctrl
+@45472 down Left
+@45480 down Space
+@45504 up Space
+@45591 down Space
+@45615 up Space
+@45638 down Space
+@45662 up Space
+@45685 up Left
+@45685 down Right
+@45685 down Space
+@45709 up Space
+@45733 down Space
+@45757 up Space
+@45780 down Space
+@45804 up Space
+@45811 down Space
+@45816 up Space
+@45831 up Right
+@45871 down Right
+@45871 down Up
+@45900 up Right
+@45912 up Up
+@45912 down Right
+@45914 down Space
+@45926 down Up
+@45938 up Space
+@45942 up Up
+@45944 down Space
+@45949 up Space
+@46009 up Right
+@46009 down Left
+@46049 up Left
+@46049 down Up
+@46065 down Right
+@46104 up Right
+@46104 up Up
+@46104 down Left
+@46122 up Left
+@46122 down Right
+@46152 down Space
+@46176 up Space
+@46182 up Right
+@46199 down Right
+@46199 down Space
+@46211 up Space
+@46219 up Right
+@46239 down Left
+@46242 down Space
+@46254 up Space
+@46262 up Left
+@46284 down Left
+@46284 down Space
+@46308 up Space
+@46332 down Space
+@46337 up Space
+@46355 up Left
+@46395 down Up
+@46403 down Right
+@46450 up Up
+@46450 down Left Ctrl
+@46453 up Right
+@46455 up Left Ctrl
+@46490 down Left
+@46490 down Space
+@46495 up Space
+@46514 up Left
+@46514 down Left Ctrl
+@46514 down Right
+@46517 up Right
+@46519 up Left Ctrl
+@46554 down Left Ctrl
+@46554 down Right
+@46557 up Right
+@46559 up Left Ctrl
+@46584 down Left Ctrl
+@46589 up Left Ctrl
+@46614 down Left Ctrl
+@46619 up Left Ctrl
+@46644 down Left Ctrl
+@46649 up Left Ctrl
+@46674 cmd invulnerable
+@46674 down Right
+@46692 up Right
+@46692 down Left
+@46692 down Space
+@46696 up Left
+@46716 up Space
+@46739 down Right
+@46755 down Left Ctrl
+@46758 up Right
+@46760 up Left Ctrl
+@46795 down Right
+@46831 down Space
+@46855 up Space
+@46897 up Right
+@46937 down Right
+@46956 up Right
+@46956 down Left
+@46975 up Left
+@47051 down Right
+@47075 up Right
+@47075 down Left
+@47099 up Left
+@47125 down Left
+@47133 down Space
+@47157 up Space
+@47180 up Left
+@47220 down Up
+@47228 down Left
+@47275 up Up
+@47315 up Left
+@47315 down Right
+@47315 down Space
+@47339 up Space
+@47362 up Right
+@47641 down Right
+@47641 down Space
+@47659 up Right
+@47669 up Space
+@47669 down Left
+@47671 down Space
+@47695 up Space
+@47736 up Left
+@47736 down Right
+@47736 down Space
+@47760 up Right
+@47760 up Space
+@47760 down Left
+@47783 up Left
+@47783 down Right
+@47791 up Right
+@47791 down Left
+@47799 up Left
+@47799 down Right
+@47807 down Space
+@47831 up Space
+@47854 up Right
+@48121 down Left
+@48121 down Space
+@48147 up Left
+@48151 up Space
+@48156 down Right
+@48156 down Space
+@48168 up Space
+@48189 cmd invulnerable
+@48189 up Right
+@48189 down Left
+@48207 down Space
+@48219 up Space
+@48282 up Left
+@48282 down Right
+@48356 up Right
+@48356 down Left
+@48377 up Left
+@48377 down Right
+@48377 down Space
+@48401 up Space
+@48425 up Right
+@48632 down Right
+@48632 down Space
+@48642 up Right
+@48660 up Space
+@48660 down Right
+@48662 down Space
+@48680 up Right
+@48686 up Space
+@48701 down Right
+@48701 down Space
+@48721 up Right
+@48725 up Space
+@48740 down Right
+@48740 down Space
+@48745 up Space
+@48766 down Left Ctrl
+@48769 up Right
+@48771 up Left Ctrl
+@48796 down Left Ctrl
+@48801 up Left Ctrl
+@48826 down Left Ctrl
+@48831 up Left Ctrl
+@48856 down Left Ctrl
+@48861 up Left Ctrl
+@48886 down Left Ctrl
+@48886 down Right
+@48889 up Right
+@48891 up Left Ctrl
+@48916 down Left Ctrl
+@48921 up Left Ctrl
+@48946 down Left Ctrl
+@48951 up Left Ctrl
+@48976 down Left Ctrl
+@48981 up Left Ctrl
+@49006 down Right
+@49020 down Left Ctrl
+@49023 up Right
+@49025 up Left Ctrl
+@49060 down Right
+@49060 down Space
+@49084 up Space
+@49108 up Right
+@49108 down Left
+@49108 down Left Ctrl
+@49111 up Left
+@49113 up Left Ctrl
+@49148 down Left
+@49148 down Space
+@49172 up Space
+@49196 up Left
+@49196 down Right
+@49204 down Space
+@49228 up Space
+@49252 up Right
+@49252 down Left
+@49255 up Left
+@49255 down Right
+@49255 down Space
+@49279 up Right
+@49279 up Space
+@49279 down Left
+@49303 down Space
+@49327 up Space
+@49377 up Left
+@49377 down Right
+@49381 up Right
+@49381 down Left
+@49381 down Space
+@49381 down Up
+@49405 up Space
+@49407 up Left
+@49487 up Up
+@49487 down Left
+@49489 down Space
+@49513 up Space
+@49546 up Left
+@49546 down Left Ctrl
+@49546 down Right
+@49549 up Right
+@49551 up Left Ctrl
+@49586 down Left
+@49589 down Left Ctrl
+@49592 up Left
+@49594 up Left Ctrl
+@49629 down Left Ctrl
+@49629 down Right
+@49632 up Right
+@49634 up Left Ctrl
+@49659 down Left Ctrl
+@49664 up Left Ctrl
+@49689 down Left Ctrl
+@49694 up Left Ctrl
+@49719 down Left Ctrl
+@49724 up Left Ctrl
+@49749 cmd invulnerable
+@49749 down Right
+@49760 up Right
+@49760 down Left
+@49760 down Space
+@49784 up Space
+@49808 up Left
+@49808 down Right
+@49808 down Space
+@49820 up Space
+@49828 up Right
+@49849 down Left
+@49849 down Space
+@49849 down Up
+@49873 up Space
+@49895 up Up
+@49897 down Space
+@49921 up Space
+@49965 up Left
+@49965 down Right
+@49981 down Space
+@50011 up Space
+@50028 down Space
+@50040 up Space
+@50167 down Space
+@50187 up Right
+@50191 up Space
+@50211 down Left
+@50211 down Space
+@50216 up Space
+@50229 up Left
+@50229 down Right
+@50229 down Space
+@50229 down Up
+@50250 up Right
+@50250 up Space
+@50330 up Up
+@50330 down Right
+@50332 down Space
+@50356 up Space
+@50407 up Right
+@50407 down Left
+@50455 up Left
+@50455 down Right
+@50473 up Right
+@50473 down Left
+@50513 down Space
+@50513 down Up
+@50537 up Space
+@50538 up Left
+@50618 up Up
+@50618 down Left
+@50708 down Space
+@50708 down Up
+@50732 up Space
+@50740 up Left
+@50755 up Up
+@50755 down Left
+@50757 down Space
+@50781 up Space
+@50791 down Left Ctrl
+@50794 up Left
+@50796 up Left Ctrl
+@50831 down Left
+@50831 down Left Ctrl
+@50834 up Left
+@50836 up Left Ctrl
+@50861 down Left Ctrl
+@50866 up Left Ctrl
+@50891 down Left Ctrl
+@50896 up Left Ctrl
+@50921 down Left Ctrl
+@50926 up Left Ctrl
+@50951 down Left Ctrl
+@50956 up Left Ctrl
+@50981 down Left Ctrl
+@50986 up Left Ctrl
+@51011 down Left Ctrl
+@51016 up Left Ctrl
+@51041 down Left Ctrl
+@51046 up Left Ctrl
+@51071 down Left
+@51071 down Left Ctrl
+@51074 up Left
+@51076 up Left Ctrl
+@51101 down Left Ctrl
+@51106 up Left Ctrl
+@51131 down Left Ctrl
+@51136 up Left Ctrl
+@51161 down Left Ctrl
+@51166 up Left Ctrl
+@51191 down Left
+@51218 down Left Ctrl
+@51221 up Left
+@51223 up Left Ctrl
+@51258 cmd invulnerable
+@51258 down Left
+@51276 down Space
+@51300 up Space
+@51381 up Left
+@51381 down Right
+@51439 down Space
+@51451 up Space
+@51491 up Right
+@51531 down Right
+@51531 down Up
+@51556 up Right
+@51571 up Up
+@51571 down Right
+@51573 down Space
+@51596 up Right
+@51597 up Space
+@51608 down Left
+@51624 up Left
+@51624 down Right
+@51624 down Space
+@51636 up Space
+@51665 up Right
+@51665 down Left
+@51715 up Left
+@51715 down Right
+@51715 down Space
+@51727 up Space
+@51735 up Right
+@51756 down Right
+@51756 down Space
+@51761 up Space
+@51780 up Right
+@51882 down Right
+@51882 down Space
+@51912 up Space
+@51942 down Space
+@51966 up Space
+@52013 up Right
+@52106 down Left
+@52106 down Space
+@52116 up Left
+@52136 up Space
+@52155 down Space
+@52179 up Space
+@52194 down Right
+@52194 down Space
+@52214 up Right
+@52218 up Space
+@52233 down Right
+@52233 down Space
+@52233 down Up
+@52249 up Right
+@52249 up Space
+@52325 up Up
+@52325 down Left
+@52415 down Space
+@52415 down Up
+@52439 up Space
+@52447 up Left
+@52453 up Up
+@52453 down Left
+@52455 down Space
+@52479 up Space
+@52531 up Left
+@52531 down Right
+@52565 down Space
+@52577 up Space
+@52606 up Right
+@52606 down Left
+@52646 up Left
+@52646 down Up
+@52658 up Up
+@52658 down Right
+@52698 down Space
+@52710 up Space
+@52759 cmd invulnerable
+@52759 down Space
+@52783 up Space
+@52807 up Right
+@53098 down Space
+@53128 up Space
+@53147 down Right
+@53147 down Space
+@53171 up Space
+@53186 down Space
+@53210 up Right
+@53210 up Space
+@53210 down Left
+@53225 down Space
+@53225 down Up
+@53239 up Left
+@53239 up Space
+@53318 up Up
+@53318 down Left
+@53416 down Space
+@53416 down Up
+@53440 up Left
+@53440 up Space
+@53457 up Up
+@53457 down Left
+@53459 down Space
+@53483 up Space
+@53495 up Left
+@53495 down Right
+@53512 down Space
+@53536 up Space
+@53554 down Space
+@53578 up Space
+@53625 up Right
+@53625 down Left
+@53705 down Space
+@53705 down Up
+@53729 up Space
+@53731 up Left
+@53747 up Up
+@53747 down Left
+@53749 down Space
+@53773 up Space
+@53785 up Left
+@53785 down Right
+@53793 down Space
+@53817 up Space
+@53835 down Space
+@53840 up Space
+@53859 down Space
+@53883 up Space
+@53929 up Right
+@53929 down Left
+@54019 down Space
+@54019 down Up
+@54043 up Space
+@54048 up Left
+@54063 up Up
+@54063 down Left
+@54065 down Space
+@54088 up Left
+@54089 up Space
+@54101 down Right
+@54101 down Space
+@54125 up Space
+@54143 down Space
+@54148 up Space
+@54167 up Right
+@54227 down Right
+@54227 down Space
+@54251 up Space
+@54257 up Right
+@54274 cmd invulnerable
+@54274 down Right
+@54274 down Space
+@54298 up Space
+@54321 down Space
+@54326 up Space
+@54352 down Left Ctrl
+@54355 up Right
+@54357 up Left Ctrl
+@54392 down Left Ctrl
+@54392 down Right
+@54395 up Right
+@54397 up Left Ctrl
+@54422 down Left Ctrl
+@54427 up Left Ctrl
+@54452 down Left Ctrl
+@54457 up Left Ctrl
+@54482 down Left Ctrl
+@54487 up Left Ctrl
+@54512 down Left Ctrl
+@54517 up Left Ctrl
+@54542 down Left Ctrl
+@54547 up Left Ctrl
+@54572 down Left Ctrl
+@54577 up Left Ctrl
+@54602 down Left Ctrl
+@54607 up Left Ctrl
+@54632 down Right
+@54632 down Space
+@54637 up Space
+@54656 down Left Ctrl
+@54659 up Right
+@54661 up Left Ctrl
+@54696 down Right
+@54696 down Space
+@54701 up Space
+@54720 down Space
+@54744 up Space
+@54772 down Left Ctrl
+@54775 up Right
+@54777 up Left Ctrl
+@54802 down Left Ctrl
+@54807 up Left Ctrl
+@54832 down Left Ctrl
+@54837 up Left Ctrl
+@54862 down Left Ctrl
+@54867 up Left Ctrl
+@54892 down Left Ctrl
+@54892 down Right
+@54895 up Right
+@54897 up Left Ctrl
+@54932 down Left
+@54940 up Left
+@54940 down Left Ctrl
+@54940 down Right
+@54943 up Right
+@54945 up Left Ctrl
+@54980 down Right
+@54980 down Space
+@54985 up Space
+@55004 down Space
+@55028 up Space
+@55060 down Left Ctrl
+@55063 up Right
+@55065 up Left Ctrl
+@55090 down Left Ctrl
+@55095 up Left Ctrl
+@55120 down Left Ctrl
+@55125 up Left Ctrl
+@55150 down Left Ctrl
+@55155 up Left Ctrl
+@55180 down Left Ctrl
+@55185 up Left Ctrl
+@55210 down Left Ctrl
+@55215 up Left Ctrl
+@55240 down Left Ctrl
+@55245 up Left Ctrl
+@55270 down Left Ctrl
+@55275 up Left Ctrl
+@55300 down Right
+@55308 up Right
+@55308 down Left
+@55311 up Left
+@55311 down Right
+@55311 down Space
+@55335 up Space
+@55367 down Left Ctrl
+@55370 up Right
+@55372 up Left Ctrl
+@55397 down Left Ctrl
+@55402 up Left Ctrl
+@55427 down Left Ctrl
+@55432 up Left Ctrl
+@55457 down Left Ctrl
+@55462 up Left Ctrl
+@55487 down Left Ctrl
+@55487 down Right
+@55490 up Right
+@55492 up Left Ctrl
+@55517 down Left Ctrl
+@55522 up Left Ctrl
+@55547 down Left Ctrl
+@55552 up Left Ctrl
+@55577 down Left Ctrl
+@55582 up Left Ctrl
+@55607 down Right
+@55626 down Space
+@55650 up Space
+@55690 down Left Ctrl
+@55693 up Right
+@55695 up Left Ctrl
+@55730 down Right
+@55748 up Right
+@55748 down Left
+@55748 down Space
+@55753 up Space
+@55780 cmd invulnerable
+@55780 down Space
+@55804 up Space
+@55813 up Left
+@55813 down Right
+@55813 down Space
+@55837 up Space
+@55869 up Right
+@55992 down Right
+@55992 down Space
+@56022 up Space
+@56033 down Space
+@56057 up Space
+@56089 down Space
+@56099 up Right
+@56113 up Space
+@56199 down Left
+@56199 down Space
+@56225 up Left
+@56229 up Space
+@56242 down Right
+@56242 down Space
+@56252 up Right
+@56266 up Space
+@56297 down Right
+@56297 down Space
+@56309 up Space
+@56330 down Space
+@56350 up Right
+@56354 up Space
+@56369 down Right
+@56459 up Right
+@56540 down Right
+@56540 down Space
+@56550 up Right
+@56570 up Space
+@56574 down Left
+@56574 down Space
+@56586 up Space
+@56630 up Left
+@56630 down Right
+@56670 down Space
+@56694 up Space
+@56736 down Space
+@56760 up Space
+@56769 down Left Ctrl
+@56772 up Right
+@56774 up Left Ctrl
+@56799 down Left Ctrl
+@56804 up Left Ctrl
+@56829 down Left Ctrl
+@56834 up Left Ctrl
+@56859 down Left Ctrl
+@56864 up Left Ctrl
+@56889 down Right
+@56889 down Space
+@56913 up Space
+@56936 up Right
+@56936 down Left
+@56992 down Space
+@56997 up Space
+@57035 down Space
+@57059 up Space
+@57067 down Space
+@57077 up Left
+@57091 up Space
+@57166 down Right
+@57166 down Space
+@57176 up Right
+@57196 up Space
+@57323 down Left
+@57323 down Space
+@57353 up Space
+@57359 up Left
+@57362 cmd invulnerable
+@57362 down Right
+@57362 down Space
+@57380 up Right
+@57392 up Space
+@57420 down Right
+@57420 down Space
+@57444 up Space
+@57490 up Right
+@57490 down Left
+@57548 down Space
+@57560 up Space
+@57598 down Space
+@57622 up Space
+@57630 down Space
+@57634 up Left
+@57654 up Space
+@57715 down Right
+@57745 up Right
+@57745 down Left
+@57752 down Space
+@57762 up Left
+@57776 up Space
+@57791 down Right
+@57791 down Space
+@57815 up Space
+@57830 down Space
+@57830 down Up
+@57854 up Space
+@57859 up Up
+@57861 down Space
+@57866 up Space
+@57924 up Right
+@57924 down Left
+@57964 down Space
+@57988 up Space
+@58011 down Space
+@58016 up Space
+@58054 down Space
+@58078 up Space
+@58086 down Space
+@58091 up Space
+@58105 up Left
+@58198 down Space
+@58228 up Space
+@58351 down Left
+@58351 down Space
+@58369 up Left
+@58381 up Space
+@58390 down Right
+@58390 down Space
+@58390 down Up
+@58414 up Space
+@58441 up Up
+@58443 down Space
+@58455 down Up
+@58467 up Space
+@58482 up Up
+@58498 up Right
+@58498 down Left
+@58498 down Up
+@58502 up Left
+@58502 up Up
+@58502 down Right
+@58510 up Right
+@58510 down Left
+@58526 down Up
+@58530 up Up
+@58532 down Space
+@58544 down Up
+@58556 up Space
+@58569 up Left
+@58575 up Up
+@58575 down Right
+@58577 down Space
+@58601 up Space
+@58624 up Right
+@58648 down Right
+@58648 down Space
+@58678 up Space
+@58698 down Space
+@58722 up Space
+@58774 up Right
+@58843 down Left
+@58843 down Space
+@58853 up Left
+@58873 up Space
+@58877 cmd invulnerable
+@58898 down Left
+@58898 down Space
+@58928 up Space
+@58934 up Left
+@58936 down Right
+@58936 down Space
+@58960 up Space
+@58966 up Right
+@59043 down Space
+@59073 up Space
+@59082 down Left
+@59082 down Space
+@59106 up Space
+@59148 down Space
+@59172 up Space
+@59178 down Space
+@59198 up Left
+@59202 up Space
+@59225 down Left
+@59225 down Space
+@59230 up Space
+@59248 down Space
+@59248 down Up
+@59272 up Space
+@59278 up Left
+@59318 up Up
+@59318 down Right
+@59320 down Space
+@59332 down Up
+@59344 up Space
+@59364 up Up
+@59366 down Space
+@59371 up Space
+@59400 down Space
+@59424 up Space
+@59430 up Right
+@59680 down Left
+@59680 down Space
+@59710 up Space
+@59719 up Left
+@59719 down Space
+@59749 up Space
+@59758 down Right
+@59758 down Space
+@59782 up Right
+@59782 up Space
+@59782 down Left
+@59846 up Left
+@59876 down Right
+@59876 down Space
+@59886 up Right
+@59906 up Space
+@59917 down Left
+@59917 down Space
+@59947 up Space
+@59953 down Space
+@59977 up Space
+@60008 down Space
+@60008 down Up
+@60030 up Left
+@60030 up Space
+@60097 up Up
+@60097 down Left
+@60099 down Space
+@60123 up Space
+@60146 up Left
+@60173 down Left
+@60173 down Space
+@60203 up Space
+@60219 up Left
+@60246 down Left
+@60246 down Space
+@60272 up Left
+@60276 up Space
+@60288 down Right
+@60288 down Space
+@60312 up Space
+@60380 cmd invulnerable
+@60380 up Right
+@60380 down Left
+@60428 up Left
+@60428 down Up
+@60438 up Up
+@60438 down Left
+@60440 down Space
+@60445 up Space
+@60465 down Space
+@60489 up Space
+@60496 down Space
+@60508 up Space
+@60516 up Left
+@60575 down Right
+@60604 up Right
+@60766 down Left
+@60766 down Space
+@60792 up Left
+@60796 up Space
+@60809 down Left
+@60809 down Space
+@60833 up Space
+@60865 down Space
+@60877 up Space
+@60885 up Left
+@60898 down Left
+@60898 down Space
+@60922 up Space
+@60928 up Left
+@60956 down Right
+@60956 down Space
+@60956 down Up
+@60968 up Right
+@60980 up Space
+@60995 up Up
+@61022 down Left
+@61022 down Space
+@61052 up Space
+@61058 up Left
+@61131 down Right
+@61131 down Space
+@61141 up Right
+@61161 up Space
+@61236 down Left
+@61236 down Space
+@61246 up Left
+@61266 up Space
+@61275 down Right
+@61275 down Space
+@61299 up Space
+@61361 up Right
+@61571 down Left
+@61571 down Space
+@61581 up Left
+@61601 up Space
+@61610 down Right
+@61610 down Space
+@61610 down Up
+@61634 up Space
+@61663 up Right
+@61663 up Up
+@61663 down Down
+@61669 up Down
+@61669 down Right
+@61671 down Space
+@61683 down Up
+@61695 up Space
+@61705 up Up
+@61723 up Right
+@61855 down Right
+@61855 down Space
+@61885 up Space
+@61903 cmd invulnerable
+@61903 up Right
+@61909 down Right
+@61927 up Right
+@61927 down Left
+@61927 down Space
+@61937 up Left
+@61951 up Space
+@62263 down Left
+@62263 down Space
+@62289 up Left
+@62293 up Space
+@62302 down Left
+@62302 down Space
+@62320 up Left
+@62332 up Space
+@62343 down Left
+@62343 down Space
+@62367 up Space
+@62475 down Space
+@62499 up Space
+@62522 down Space
+@62527 up Space
+@62565 down Space
+@62589 up Space
+@62596 down Space
+@62600 up Left
+@62620 up Space
+@62641 down Left
+@62657 up Left
+@62657 down Right
+@62675 up Right
+@62705 down Left
+@62721 up Left
+@62986 down Left
+@62986 down Space
+@63016 up Space
+@63022 up Left
+@63025 down Right
+@63025 down Space
+@63025 down Up
+@63049 up Space
+@63078 up Up
+@63080 down Space
+@63092 down Up
+@63104 up Space
+@63117 up Up
+@63133 up Right
+@63268 down Right
+@63268 down Space
+@63298 up Space
+@63325 down Space
+@63325 down Up
+@63337 up Right
+@63349 up Space
+@63381 up Up
+@63381 down Right
+@63383 down Space
+@63401 up Right
+@63407 up Space
+@63439 cmd invulnerable
+@63709 down Right
+@63709 down Space
+@63735 up Right
+@63739 up Space
+@63747 down Left
+@63747 down Space
+@63771 up Space
+@63829 up Left
+@63970 down Right
+@63970 down Space
+@64000 up Space
+@64018 up Right
+@64222 down Right
+@64222 down Space
+@64248 up Right
+@64252 up Space
+@64259 down Right
+@64259 down Space
+@64283 up Space
+@64315 down Space
+@64325 up Right
+@64339 up Space
+@64371 down Right
+@64371 down Space
+@64383 up Space
+@64412 up Right
+@64412 down Left
+@64412 down Space
+@64422 up Left
+@64436 up Space
+@64451 down Right
+@64451 down Space
+@64463 up Space
+@64484 up Right
+@64484 down Left
+@64484 down Space
+@64488 up Left
+@64508 up Space
+@64523 down Left
+@64523 down Space
+@64528 up Space
+@64541 down Space
+@64553 up Space
+@64597 up Left
+@64597 down Right
+@64687 down Space
+@64711 up Right
+@64711 up Space
+@64711 down Left
+@64731 up Left
+@64731 down Right
+@64731 down Space
+@64751 up Right
+@64755 up Space
+@64770 down Right
+@64770 down Space
+@64770 down Up
+@64794 up Space
+@64851 up Up
+@64853 down Space
+@64877 up Space
+@64945 cmd invulnerable
+@64945 down Left Ctrl
+@64948 up Right
+@64950 up Left Ctrl
+@64975 down Left Ctrl
+@64980 up Left Ctrl
+@65005 down Left Ctrl
+@65010 up Left Ctrl
+@65035 down Left Ctrl
+@65040 up Left Ctrl
+@65065 down Left Ctrl
+@65065 down Right
+@65068 up Right
+@65070 up Left Ctrl
+@65095 down Left Ctrl
+@65100 up Left Ctrl
+@65125 down Left Ctrl
+@65130 up Left Ctrl
+@65155 down Left Ctrl
+@65160 up Left Ctrl
+@65185 down Right
+@65185 down Space
+@65209 up Space
+@65233 up Right
+@65233 down Left
+@65331 down Space
+@65331 down Up
+@65355 up Space
+@65368 up Left
+@65423 up Up
+@65423 down Right
+@65425 down Space
+@65437 down Up
+@65449 up Space
+@65477 up Up
+@65479 down Space
+@65503 up Space
+@65527 up Right
+@65527 down Left
+@65575 down Space
+@65575 down Up
+@65599 up Space
+@65623 up Left
+@65703 up Up
+@65703 down Left
+@65705 down Space
+@65729 up Space
+@65744 up Left
+@65744 down Left Ctrl
+@65744 down Right
+@65747 up Right
+@65749 up Left Ctrl
+@65784 down Left Ctrl
+@65784 down Right
+@65787 up Right
+@65789 up Left Ctrl
+@65824 down Right
+@65864 up Right
+@65864 down Left
+@65864 down Left Ctrl
+@65867 up Left
+@65869 up Left Ctrl
+@65904 down Left
+@65904 down Left Ctrl
+@65907 up Left
+@65909 up Left Ctrl
+@65934 down Left Ctrl
+@65939 up Left Ctrl
+@65964 down Left Ctrl
+@65969 up Left Ctrl
+@65994 down Left Ctrl
+@65999 up Left Ctrl
+@66024 down Left Ctrl
+@66029 up Left Ctrl
+@66054 down Left Ctrl
+@66059 up Left Ctrl
+@66084 down Left Ctrl
+@66089 up Left Ctrl
+@66114 down Left Ctrl
+@66119 up Left Ctrl
+@66144 down Left
+@66170 up Left
+@66272 down Left
+@66272 down Space
+@66302 up Space
+@66323 down Space
+@66343 up Left
+@66347 up Space
+@66362 down Left
+@66362 down Space
+@66386 up Space
+@66401 down Space
+@66406 up Space
+@66419 up Left
+@66419 down Right
+@66419 down Space
+@66443 up Space
+@66449 up Right
+@66493 cmd invulnerable
+@66649 down Left
+@66649 down Space
+@66679 up Space
+@66685 up Left
+@66688 down Left
+@66688 down Space
+@66712 up Space
+@66761 up Left
+@66791 down Right
+@66791 down Space
+@66809 up Right
+@66821 up Space
+@66827 down Down
+@66857 up Down
+@66857 down Right
+@66859 down Space
+@66871 up Space
+@66877 up Right
+@66908 down Right
+@66908 down Space
+@66920 up Space
+@66957 up Right
+@67188 down Left
+@67188 down Space
+@67198 up Left
+@67218 up Space
+@67232 down Left
+@67258 up Left
+@67258 down Right
+@67356 up Right
+@67356 down Left
+@67356 down Space
+@67380 up Space
+@67395 down Space
+@67415 up Left
+@67419 up Space
+@67434 down Right
+@67434 down Space
+@67439 up Space
+@67452 down Space
+@67462 up Right
+@67476 up Space
+@67691 down Left
+@67691 down Space
+@67717 up Left
+@67721 up Space
+@67730 down Left
+@67756 up Left
+@67756 down Right
+@67774 up Right
+@67774 down Left
+@67777 up Left
+@67777 down Right
+@67867 up Right
+@67867 down Left
+@67884 down Space
+@67908 up Space
+@67923 down Space
+@67923 down Up
+@67935 up Left
+@67947 up Space
+@67962 up Up
+@67962 down Left
+@67964 down Space
+@67988 up Space
+@67992 up Left
+@68011 cmd invulnerable
+@68011 down Left
+@68011 down Space
+@68035 up Space
+@68108 up Left
+@68333 down Right
+@68333 down Space
+@68359 up Right
+@68363 up Space
+@68369 down Down
+@68399 up Down
+@68399 down Right
+@68401 down Space
+@68413 up Space
+@68450 down Space
+@68474 up Space
+@68480 up Right
+@68827 down Right
+@68827 down Space
+@68857 up Space
+@68884 up Right
+@68884 down Left
+@68884 down Space
+@68894 up Left
+@68908 up Space
+@68923 down Left
+@68923 down Space
+@68943 up Left
+@68947 up Space
+@68962 down Left
+@68962 down Space
+@68972 up Left
+@68986 up Space
+@69001 down Right
+@69001 down Space
+@69006 up Space
+@69018 down Space
+@69042 up Space
+@69048 up Right
+@69091 down Left
+@69131 up Left
+@69164 down Left
+@69164 down Space
+@69194 up Space
+@69225 down Space
+@69255 up Space
+@69279 down Space
+@69309 up Space
+@69315 up Left
+@69318 down Left
+@69318 down Space
+@69330 up Space
+@69440 down Space
+@69440 down Up
+@69461 up Left
+@69461 up Space
+@69529 cmd invulnerable
+@69529 up Up
+@69529 down Left
+@69531 down Space
+@69555 up Space
+@69578 down Space
+@69608 up Space
+@69637 up Left
+@69823 down Right
+@69823 down Space
+@69853 up Space
+@69872 up Right
+@70064 down Left
+@70064 down Space
+@70090 up Left
+@70094 up Space
+@70315 down Right
+@70315 down Space
+@70345 up Space
+@70351 up Right
+@70370 down Left
+@70370 down Space
+@70380 up Left
+@70394 up Space
+@70436 down Space
+@70466 up Space
+@70519 down Right
+@70519 down Space
+@70537 up Right
+@70549 up Space
+@70560 down Right
+@70560 down Space
+@70584 up Space
+@70636 up Right
+@70681 down Left
+@70681 down Space
+@70711 up Space
+@70717 up Left
+@71002 down Right
+@71002 down Space
+@71012 up Right
+@71032 up Space
+@71042 cmd invulnerable
+@71042 down Left
+@71042 down Space
+@71060 up Left
+@71072 up Space
+@71088 down Left
+@71088 down Space
+@71112 up Space
+@71118 up Left
+@71143 down Left
+@71143 down Space
+@71155 up Space
+@71231 down Space
+@71255 up Space
+@71304 down Space
+@71328 up Space
+@71337 up Left
+@71337 down Right
+@71337 down Space
+@71361 up Space
+@71393 down Space
+@71417 up Space
+@71489 up Right
+@71528 down Right
+@71528 down Space
+@71558 up Space
+@71563 down Space
+@71593 up Space
+@71627 down Space
+@71651 up Space
+@71666 down Space
+@71690 up Space
+@71721 down Space
+@71751 up Space
+@71779 down Space
+@71809 up Space
+@71837 down Space
+@71837 down Up
+@71861 up Space
+@71865 up Up
+@71905 down Up
+@71910 up Up
+@71912 down Space
+@71924 down Up
+@71936 up Space
+@71971 up Right
+@71971 up Up
+@72154 down Right
+@72154 down Space
+@72184 up Space
+@72197 up Right
+@72470 down Right
+@72470 down Space
+@72500 up Space
+@72528 down Space
+@72558 up Space
+@72576 cmd invulnerable
+@72666 down Space
+@72686 up Right
+@72690 up Space
+@72710 down Right
+@72710 down Space
+@72710 down Up
+@72734 up Space
+@72790 up Up
+@72792 down Space
+@72804 down Up
+@72816 up Space
+@72840 up Up
+@72988 down Space
+@72988 treasure
+@73012 up Space
+@73325 quit

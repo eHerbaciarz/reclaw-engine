@@ -1,6 +1,6 @@
 # Trasy ze zbieraniem skarbów
 
-`tests/treasure/*.txt` – przejścia poziomów 1–6 od startu do bossa / kawałka mapy, ze skarbami po drodze (1 i 5: wszystkie).
+`tests/treasure/*.txt` – przejścia poziomów 1–7 od startu do bossa / kawałka mapy, ze skarbami po drodze (1, 5 i 7: wszystkie).
 W nagłówku każdej: ile skarbów ma zebrać (`# expect treasure N of M`).
 
 Sprawdzenie wszystkich (Linux, zwykły build):
@@ -26,7 +26,7 @@ ostatniego zapisu, `--only-finish` – od niego prosto do końca poziomu. Zajmuj
 - `levelmap.py`, `reach.c` – mapa poziomu i koszt dojścia; tylko podpowiada, co próbować.
 - `find_route.py` – wybiera skarb, szuka ruchów w grze, zapisuje klawisze.
 
-## Komplet skarbów (poziom 1)
+## Komplet skarbów (poziomy 1 i 7)
 
 Sam automat zbiera ok. 90 %. Reszta to kolejność, którą trzeba mu podpowiedzieć (numery obiektów: `dump.txt` w folderze `--work`):
 
@@ -34,4 +34,7 @@ Sam automat zbiera ok. 90 %. Reszta to kolejność, którą trzeba mu podpowiedz
   (albo po wejściu w teleport A); `-ID` – skrzynia lub wróg; `10000000+ID` – kocimiętka (jeśli po niej jest `kocimiętka:skarb`,
   automat bierze ją tak, żeby zdążyć); `!` na końcu – bez utraty innych.
 - `--hold "524:538"` – nie ruszaj 524, dopóki nie ma 538.
-- Co 1500 kroków zostaje `OUT.stateN`: skopiowany na `OUT.state` i `--resume` pozwala poprawić samą końcówkę.
+- `A:@X/Y` – stań w tym miejscu (Y = podłoga − 56); `~ID` – na siłę, choć mapa nie widzi drogi (rzędy znikających półek);
+  `ID+ID+ID` – kilka monet razem, w jednym podejściu; `-MEWA&ID` – droga do ID, powtarzana później i z ciosami, aż mewa spadnie po drodze.
+- Cała kolejność dla poziomu 7: `plan_l07.txt` (`--next`, a w ostatnim wierszu `--hold`). „lost N” w wyniku: tyle skarbów ten ruch odciął.
+- Co 250 kroków zostaje `OUT.stateN`: skopiowany na `OUT.state` i `--resume` pozwala poprawić samą końcówkę.

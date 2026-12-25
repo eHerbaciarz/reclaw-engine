@@ -268,7 +268,7 @@ class Search:
     def cost_to(self, dm, t):
         return min((int(dm[y, x]) for x, y in self.cells[t]), default=INF)
 
-    fight, nip, by_nip, hit_up, dives, lost_now, group = False, 0, {}, False, False, None, frozenset(); spares = 12
+    fight, nip, by_nip, hit_up, dives, lost_now, group, by_hop = False, 0, {}, False, False, None, frozenset(), frozenset(); spares = 12
 
     def gets_away(self, n):
         """a peg or a stone that is about to give way: can he still leave it? (after a long fall he stands stunned)"""
@@ -392,7 +392,7 @@ class Search:
         else: f = self.map.field([self.map.state(x, y, k) for x, y in cells for k in (*range(12), *range(RISE, K))], False, gone=root.gone)
         heap, cnt, seen, alive, found = [], itertools.count(), {}, [], None
         if self.map.cat and keep:                        # (no loss: what this catnip is too short for anyhow)
-            far = self.reach_from(root); far = {t for t in keep if self.cost_to(far, t) / 10 > root.cat * 1.4}
+            far = self.reach_from(root); far = {t for t in keep if self.cost_to(far, t) / 10 > root.cat}
             if far:
                 self.map.boost(False); low = self.reach_from(root); self.map.boost(True)
                 keep = {t for t in keep if t not in far or self.cost_to(low, t) < INF}
@@ -512,7 +512,8 @@ class Search:
                     if not n.end and not self.gets_away(n): continue
                     if keep:
                         dm = self.reach_from(n)
-                        cost = {t: self.cost_to(dm, t) / 10 for t in keep if t not in n.picked}
+                        others = set(self.by_hop).union(*(self.by_nip.get(i, ()) for i in n.nips)) if self.map.cat else ()     # (another catnip will do for these)
+                        cost = {t: self.cost_to(dm, t) / 10 for t in keep if t not in n.picked and t not in others}
                         if self.map.cat and any(n.cat < c * 1.3 for c in cost.values()):      # (what takes a catnip and is too far for it now)
                             self.map.boost(False); low = self.reach_from(n); self.map.boost(True)
                             for t, c in cost.items():
@@ -643,7 +644,7 @@ class Search:
             return reach[t]
         parts, two = {}, ThreadPoolExecutor(2)
         budget, tried, hard, here, self.slack = 1, {}, self.failed, 0, 1
-        again = {}
+        again, waited = {}, set()
         def number(e):
             e = e.strip("!~").split("&")[0].split("+")[0]
             if e[0] != "@": return int(e)
@@ -656,6 +657,10 @@ class Search:
             if t > SPOT:
                 x, y = (t - SPOT) // 10000, (t - SPOT) % 10000
                 self.cells[t] = [(x + c, y + d) for d in (-1, 0, 1) for c in (-3, -2, -1, 0, 1, 2, 3)]; self.map.treasure[t] = (x * 16 + 8, y * 16 + 8)
+        for t in force:                                  # (what the forced way gets without a catnip)
+            if t in self.cells:
+                dm = self.map.nearest([self.map.state(x, y) for x, y in self.cells[t]], True)
+                self.by_hop |= {u for u in only if self.cost_to(dm, u) < INF}
         exact = {number(e.split(":")[-1]) for e in self.a.next.split(",") if e.endswith("!")}
         while time.time() - self.t0 < self.a.minutes * 60 and not self.a.only_finish:
             nexts = [e for e in nexts if e[1] not in node.picked]
@@ -679,6 +684,10 @@ class Search:
             dm = self.reach_from(node)
             cost = {t: self.cost_to(dm, t) / 10 for t in left}
             now = {t for t in left if cost[t] < INF / 10}
+            fresh = {u for u in node.drops if u not in now} - waited      # still flying: where will it lie?
+            if fresh and not (self.map.cat and self.above & left) and node.ground and not self.is_timed(node) and not self.on_lift(node):
+                waited |= fresh; q = self.run(node, dict(d1=0, t1=999, d2=0, jump=0, up=0, steps=40, stop="n", hit=0))
+                if q is not None and not q.end and q.ground: self.kill(node); node.id = None; node = q; continue
             cand = [t for t in now if hard.get(t, 0) < (2 if self.slack == 1 else 1) and tried.get(t, 0) < 99]
             if not cand:                                 # last: also what cuts off some of the rest
                 if self.slack > 1 or not now: break
@@ -693,7 +702,7 @@ class Search:
                 x, y = place[t]
                 top[t] = self.a.top * sum(1 for a, b in high if abs(a - x) < 800 and 40 < y - b < 1500) if (x, y) in high else 0
             worth = {t for t in now if not hard.get(t, 0)}       # (the ones that failed hold nothing back)
-            base_of = {t: cost[t] + top[t] - (600 if self.map.cat and t in only else 0) + (150 if t > NIP else 0) + 500 * hard.get(t, 0) for t in cand}
+            base_of = {t: cost[t] + top[t] - (600 if self.map.cat and (t in only or t in node.drops) else 0) + (150 if t > NIP else 0) + 500 * hard.get(t, 0) for t in cand}
             lost, score, first = {}, {}, []              # (losses are slow to count: only as far as one could still win)
             near = sorted(cand, key=base_of.get)
             for i in range(0, min(len(near), 100), 2):
@@ -709,8 +718,10 @@ class Search:
                 continue
             t = todo[0]
             nxt = [e for e in nexts if (e[1] in now or e[1] in force or e[1] > SPOT) and (e[0] is None or e[0] in node.picked or e[0] in node.gone)]
-            near_by = [u for u in node.drops if u in now and cost[u] < 45 and hard.get(u, 0) == 0 and tried.get(u, 0) == 0 and len(worth - reach_of(u)) == 0]
-            if nxt and near_by: nxt = []; t = min(near_by, key=lambda u: cost[u]); lost.setdefault(t, len(worth - reach_of(t)))      # (what just fell out first)
+            def rests(p):                                # (not on its way down past an edge)
+                cx, cy = self.map.cell(p[0], p[1] - 32); return bool(self.map.fl[cy:cy + 7, cx].any())
+            near_by = [u for u in node.drops if u in now and rests(node.drops[u]) and cost[u] < 45 and hard.get(u, 0) == 0 and tried.get(u, 0) == 0 and len(worth - reach_of(u)) <= (len(worth - reach_of(nxt[0][1])) if nxt else 0) + bool(self.map.cat)]
+            if near_by and (nxt or self.map.cat) and not (nxt and nxt[0][1] in self.above): nxt = []; t = min(near_by, key=lambda u: cost[u]); lost.setdefault(t, len(worth - reach_of(t)))      # (what just fell out first)
             then = None
             if nxt and NIP < nxt[0][1] < SPOT: then = next((e[1] for e in nexts if e[0] == nxt[0][1]), None)
             strict = bool(nxt) and nxt[0][1] in exact
@@ -754,7 +765,7 @@ class Search:
             if part and parts[t] > 3: tried[t] = 99; hard[t] = hard.get(t, 0) + 1
             if not part: parts, tried = {}, {}                      # (else two of them could send him to and fro for ever)
             self.save(node, base)
-            print("%5.0fs step %d: %d/%d (%s%d, cost %.0f, %d runs) at %d,%d lost %d" % (time.time() - self.t0, node.step, len(node.picked & self.placed), len(self.placed), "towards " if part else "", t, cost[t], self.runs - r0, node.x, node.y, l), flush=True)
+            print("%5.0fs step %d: %d/%d (%s%d, cost %.0f, %d runs) at %d,%d lost %d%s" % (time.time() - self.t0, node.step, len(node.picked & self.placed), len(self.placed), "towards " if part else "", t, cost[t], self.runs - r0, node.x, node.y, l, "".join("  %d lies at %d,%d" % (u, *p) for u, p in node.drops.items() if abs(p[0] - node.x) > 500)), flush=True)
         node = self.finish(node, base)
         left = sorted(self.placed - node.picked)
         print("end: %d of %d, step %d, %d runs, %.0f s" % (len(node.picked & self.placed), len(self.placed), node.step, self.runs, time.time() - self.t0))
