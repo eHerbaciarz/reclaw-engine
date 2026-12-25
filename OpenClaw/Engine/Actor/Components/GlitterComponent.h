@@ -34,6 +34,7 @@ private:
 
     PositionComponent* m_pPositonComponent;
     StrongActorPtr m_pGlitter;
+    Point m_GlitterOwnerPosition;   // where the owner was when the glitter was last placed
     bool m_Active;
 };
 
