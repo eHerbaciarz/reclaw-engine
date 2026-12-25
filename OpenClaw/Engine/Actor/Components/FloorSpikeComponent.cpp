@@ -138,7 +138,10 @@ void FloorSpikeComponent::VUpdate(uint32 msDiff)
             }
             break;
     }
-    pAnim->SetAnimationFrame(frame);
+    if ((int)pAnim->GetCurrentAnimationFrame()->idx != frame)
+    {
+        pAnim->SetAnimationFrame(frame);
+    }
     pAnim->Pause();
 }
 

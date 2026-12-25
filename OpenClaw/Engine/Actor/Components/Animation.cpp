@@ -289,6 +289,16 @@ void Animation::Reset()
     _paused = false;
 }
 
+void Animation::SetAnimationFrame(int idx)
+{
+    assert(idx >= 0 && idx < (int)_animationFrames.size());
+    _currentAnimationFrame = &_animationFrames[idx];
+    if (m_pOwner)
+    {
+        m_pOwner->OnAnimationFrameStarted(GetCurrentAnimationFrame());
+    }
+}
+
 void Animation::SetNextFrame()
 {
     uint32 countAnimationFrames = _animationFrames.size();
