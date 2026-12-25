@@ -347,6 +347,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Niewłaściwy `CLAW.REZ` (pusty – 168 bajtów, ucięty albo obcy) jest rozpoznawany na starcie: gra bierze rozpakowane pliki z folderu `Assets` obok (albo wprost z `data/<język>/`), a gdy ich nie ma, pokazuje, który plik jest zły, jego rozmiar i co skopiować. Wcześniej gra zamykała się bez słowa. Na Androidzie kopiowane są też foldery `Assets` i `Sounds` (z licznikiem plików) | 15e3ea5c |
+| [ ] | Ekran wyboru folderu Games/Reclaw i kopia zapisów, przeniesione z `claw-main` | 5aff5b4a |
 | [ ] | [wspólne] Dotyk i mysz: ekran wyników i GAME OVER przechodzi się stuknięciem (klikiem) w dowolnym miejscu; na ekranach-listach (Język, Shadery, Kody, bossowie, własne poziomy) wybierany jest wiersz pod palcem, a nie podświetlony, strzałki ^ / v przewijają, stuknięcie obok listy cofa (**w claw-main**: e393bc8e) | d30adac |
 | [ ] | Kursor-miecz widoczny także przy dotyku: stoi tam, gdzie ostatnio dotknięto ekranu (**w claw-main**: d1c2d419) | bda694c |
 | [ ] | [Switch] [3DS] [Wii U] Dotyk jak na Androidzie. Switch: kursor na listach idzie za palcem. 3DS: ekran wyników reaguje na dotyk, listy i menu filmu widać też na dolnym ekranie. Wii U: menu i ekran wyników także na GamePadzie, dotyk trafia tam, gdzie palec. Vita: bez osobnych zmian (działa przez zmianę wspólną) (**w claw-main**: d1c2d419) | bda694c |
