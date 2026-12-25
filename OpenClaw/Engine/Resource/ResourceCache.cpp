@@ -1,3 +1,8 @@
+#if defined(RECLAW_DREAMCAST)
+#include <kos.h>
+#include <malloc.h>
+#include <unistd.h>
+#endif
 #include <new>
 #include <algorithm>
 #include "../Util/Watchdog.h"
@@ -324,10 +329,17 @@ ResourceCache::ResourceCache(const uint32 sizeInMB, IResourceFile* resourceFile,
     _cacheSize = sizeInMB * 1024 * 1024;
     _allocated = 0;
     _resourceFile = resourceFile;
+#if defined(RECLAW_LOWMEM)
+    s_Thread = SDL_ThreadID();
+    All().push_back(this);
+#endif
 }
 
 ResourceCache::~ResourceCache()
 {
+#if defined(RECLAW_LOWMEM)
+    All().erase(std::remove(All().begin(), All().end(), this), All().end());
+#endif
     while (!_lruList.empty())
     {
         FreeOneResource();
@@ -534,6 +546,7 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
     }
 
     LOWMEM_TRACE("load: done");
+    RECLAW_CACHE_CHANGING;
     _lruList.push_front(handle);
     _resourceMap[r->GetName()] = handle;
 
@@ -542,11 +555,13 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
 
 std::shared_ptr<ResourceHandle> ResourceCache::Find(Resource* r)
 {
-    return _resourceMap[r->GetName()];
+    auto it = _resourceMap.find(r->GetName());
+    return it != _resourceMap.end() ? it->second : std::shared_ptr<ResourceHandle>();
 }
 
 void ResourceCache::Update(std::shared_ptr<ResourceHandle> handle)
 {
+    RECLAW_CACHE_CHANGING;
     _lruList.remove(handle);
     _lruList.push_front(handle);
 }
@@ -571,6 +586,7 @@ char* ResourceCache::Allocate(uint32 size)
 void ResourceCache::FreeOneResource()
 {
     //LOG("FreeOneResource");
+    RECLAW_CACHE_CHANGING;
     ResourceHandleList::iterator gonner = _lruList.end();
     gonner--;
 
@@ -624,11 +640,52 @@ bool ResourceCache::MakeRoom(uint32 size)
 
 void ResourceCache::Free(std::shared_ptr<ResourceHandle> gonner)
 {
+    RECLAW_CACHE_CHANGING;
     _lruList.remove(gonner);
     _resourceMap.erase(gonner->GetName());
 }
 
 #if defined(RECLAW_LOWMEM)
+int ResourceCache::s_Changing = 0;
+unsigned long ResourceCache::s_Thread = 0;
+
+void ResourceCache::KeepFree(size_t bytes)
+{
+#if defined(RECLAW_DREAMCAST)
+    for (;;)
+    {
+        // (what malloc has free and what it has not asked the system for yet:
+        // KallistiOS leaves the top 64 KB to the stack)
+        const struct mallinfo info = mallinfo();
+        const uintptr_t end = (uintptr_t)_arch_mem_top - 65536, now = (uintptr_t)sbrk(0);
+        const size_t unused = (size_t)info.fordblks + (end > now ? end - now : 0);
+        if (unused >= bytes || !GiveBackMemory()) return;
+    }
+#else
+    (void)bytes;
+#endif
+}
+
+bool ResourceCache::GiveBackMemory()
+{
+    if (s_Changing != 0 || SDL_ThreadID() != s_Thread) return false;
+    // (sounds only: they are held by shared pointers wherever they are used,
+    // while a level or a palette is also used by its bare address)
+    for (ResourceCache* cache : All())
+    {
+        for (auto it = cache->_lruList.rbegin(); it != cache->_lruList.rend(); ++it)
+        {
+            const std::string& name = (*it)->GetNameRef();
+            if (name.size() < 4 || name.compare(name.size() - 4, 4, ".wav") != 0) continue;
+            RECLAW_CACHE_CHANGING;
+            cache->_resourceMap.erase(name);
+            cache->_lruList.erase(std::next(it).base());
+            return true;
+        }
+    }
+    return false;
+}
+
 void ResourceCache::Drop(const std::string& name)
 {
     Resource r(name);

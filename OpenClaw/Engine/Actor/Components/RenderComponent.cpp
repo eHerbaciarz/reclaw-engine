@@ -789,7 +789,7 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     }
 #if defined(RECLAW_LOWMEM)
     LOG_WARNING("Plane " + m_PlaneProperties.name + ": " + ToStr(m_PlaneProperties.tilesOnAxisX) + "x" +
-                ToStr(m_PlaneProperties.tilesOnAxisY) + " tiles (" + ToStr((int)(m_TileImageList.capacity() * sizeof(Image*) / 1024)) +
+                ToStr(m_PlaneProperties.tilesOnAxisY) + " tiles (" + ToStr((int)(m_TileImageList.Bytes() / 1024)) +
                 " KB list), collision " + ToStr((mallinfo().uordblks - heapBeforeCollision) / 1024) + " KB");
 #endif
 

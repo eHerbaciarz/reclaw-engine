@@ -602,7 +602,9 @@ public:
     virtual void VAddStaticBody(WeakActorPtr pActor, const Point& bodySize, CollisionType collisionType) = 0;
     virtual void VRemoveActor(uint32_t actorId) = 0;
 
-    virtual void VAddActorBody(const ActorBodyDef* actorBodyDef) = 0;
+    // false: the world is stepping, the body is made after the step from this same
+    // definition (it has to live till then)
+    virtual bool VAddActorBody(const ActorBodyDef* actorBodyDef) = 0;
     virtual void VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef* pFixtureDef) = 0;
 
     // Debugging

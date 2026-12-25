@@ -1145,7 +1145,7 @@ void ClawPhysics::VAddStaticBody(WeakActorPtr pActor, const Point& bodySize, Col
     m_ActorIdAndBodyList.push_back(std::make_pair(pStrongActor->GetGUID(), pBody));
 }
 
-void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
+bool ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
 {
     //assert(actorBodyDef->collisionMask != 0x0);
     if (actorBodyDef->collisionMask == 0x0)
@@ -1161,20 +1161,20 @@ void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
     if (!pStrongActor)
     {
         assert(false && "Supplied invalid actor to create physics body from");
-        return;
+        return true;
     }
 
     // Tiles physics: an actor of sensor boxes only, standing still
     if (m_UseSensors && TryAddSensorActor(actorBodyDef))
     {
-        return;
+        return true;
     }
 
     // Cannot add bodies while the world is stepping, we need to schedule it
     if (m_pWorld->IsLocked())
     {
         m_ActorBodiesToBeCreated.push_back(actorBodyDef);
-        return;
+        return false;
     }
 
     // Convert pixel position and size to Box2D meters
@@ -1315,6 +1315,7 @@ void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
     {
         VApplyLinearImpulse(pStrongActor->GetGUID(), actorBodyDef->initialSpeed);
     }
+    return true;
 }
 
 void ClawPhysics::AddActorFixtureToBody(b2Body* pBody, const ActorFixtureDef* pFixtureDef)
