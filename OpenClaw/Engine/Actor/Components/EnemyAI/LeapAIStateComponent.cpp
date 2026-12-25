@@ -328,10 +328,10 @@ void LeapAIStateComponent::VOnStateLeave(BaseEnemyAIStateComponent* pNextState)
     {
         // interrupted (hit, fight over): land where it is now
         m_CooldownLeftMs = m_CooldownMs;
-        if (m_Mode == "Over" && !m_TargetOnFloor && !m_pEnemyAIComponent->IsDead())
+        if (m_Mode == "Over" && !m_pEnemyAIComponent->IsDead())
         {
-            // LaRaux hit in the middle of the leap: down to the floor he left, as after
-            // his other jumps (RauxMovesAIStateComponent::VOnStateLeave)
+            // LaRaux or Katherine hit in the middle of the leap: down to the floor left, as after
+            // the other jumps (RauxMovesAIStateComponent::VOnStateLeave)
             g_pApp->GetGameLogic()->VGetGamePhysics()->VSetPosition(m_pOwner->GetGUID(),
                 Point(m_pPositionComponent->GetX(), m_Start.y));
         }
@@ -1605,7 +1605,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     if (!m_IsActive)
     {
         // CLAW.EXE's 100 ms clock (0x53fa20) is the game's: it goes on while he reels from a hit
-        if (IsRaux()) m_TickMs = (m_TickMs + (int)msDiff) % 100;
+        if (AnswersOnTick()) m_TickMs = (m_TickMs + (int)msDiff) % 100;
         // (officers: the old patrol state must not keep him - take over again)
         if (m_Officer && m_Enabled && !m_pEnemyAIComponent->IsDead())
         {
@@ -1678,9 +1678,9 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
     // swing (its [0x3ec] = rand % 1000, else none): < 100 LS_JUMPBACK, < 200 LS_JUMP,
     // < 500 LS_JUMPOVER. (It was only the frame the blow starts: 1 in 6 fell on a tick, so
     // he took a series of blows without a move)
-    // 0x456060 (Katherine): Claw's blow at her from the front within 100 px - on the tick
-    // 20 % a flip over him (not while she strikes)
-    if (m_Katherine && ClawBlowStarts() && (zone == 3 || zone == 4) && tick && m_Act != Act_Strike &&
+    // 0x456060 (Katherine): Claw swings at her from the front within 100 px - on every tick
+    // of the swing 20 % a flip over him (not while she strikes)
+    if (m_Katherine && ClawSwingsAtMe() && (zone == 3 || zone == 4) && tick && m_Act != Act_Strike &&
         rand() % 1000 < 200)
     {
         if (auto pLeap = MakeStrongPtr(m_pOwner->GetComponent<LeapAIStateComponent>(LeapAIStateComponent::g_Name)))
@@ -1688,11 +1688,12 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
             if (pLeap->Request(true)) return;
         }
     }
-    // 0x45b490 (Marrow): < 200 LS_JUMPBACK, < 600 LS_JUMP, not in the middle of a blow
-    if (m_Marrow && ClawBlowStarts() && (zone == 3 || zone == 4) && tick && m_Act != Act_Strike)
+    // 0x45b490 (Marrow), on every tick of the swing: < 200 LS_JUMPBACK, < 600 LS_JUMP, not in the middle of a blow
+    if (m_Marrow && ClawSwingsAtMe() && (zone == 3 || zone == 4) && tick && m_Act != Act_Strike)
     {
         const int r = rand() % 1000;
-        if (r < 600)
+        // (no room behind him for the jump back: goes on with what he was doing)
+        if (r < 600 && (r >= 200 || JumpBackFits(dx)))
         {
             pPhysics->VSetLinearSpeed(guid, Point(0, vel.y));
             Start(r < 200 ? Act_JumpBack : Act_Jump, dx);
@@ -1962,7 +1963,7 @@ void RauxMovesAIStateComponent::VUpdate(uint32 msDiff)
 void RauxMovesAIStateComponent::VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState)
 {
     m_IsActive = true;
-    if (!IsRaux()) m_TickMs = 0;
+    if (!AnswersOnTick()) m_TickMs = 0;
     // back from a hit: LS_HITHIGH / LS_HITLOW end with a blow (0x481ec0)
     if (m_Officer && (!pPreviousState || pPreviousState->VGetStateType() == EnemyAIState_Patrolling) && !m_bStarted)
     {
