@@ -466,7 +466,38 @@ namespace CustomLevels
                 LOG_WARNING("Custom level picker: back");
                 done = true;
             }
-            if (in & BlockingInput::Accept)
+            bool accept = (in & BlockingInput::Accept) != 0;
+            float tapX = 0.0f, tapY = 0.0f;
+            if (BlockingInput::TakeTap(tapX, tapY))
+            {
+                // A finger or the mouse: the line under it, not the selected
+                // one; just above / below the list turns the page
+                const double y = (tapY * outH - v.offY) / v.scale;
+                const int shown = std::min((int)kVisibleRows, count - scroll);
+                const int row = (int)std::floor((y - kListTop) / kRowH);
+                accept = false;
+                if (row >= 0 && row < shown)
+                {
+                    sel = scroll + row;
+                    accept = true;
+                }
+                else if (y >= kBackY && y < kBackY + 35)
+                {
+                    sel = count;
+                    accept = true;
+                }
+                else if (row == -1 && scroll > 0)
+                {
+                    scroll = std::max(0, scroll - (kVisibleRows - 1));
+                    sel = scroll;
+                }
+                else if (y >= kListTop + kVisibleRows * kRowH && y < kBackY && scroll + kVisibleRows < count)
+                {
+                    scroll = std::min(count - kVisibleRows, scroll + kVisibleRows - 1);
+                    sel = scroll + kVisibleRows - 1;
+                }
+            }
+            if (accept)
             {
                 PlayMenuSound("/STATES/MENU/SOUNDS/CLICK.WAV");
                 if (sel < count)
