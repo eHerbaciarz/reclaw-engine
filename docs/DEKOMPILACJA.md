@@ -73,7 +73,7 @@ Skarb można zebrać dopiero po 125 ms (0x40f550) – w ReClaw od razu.
 Uproszczenie w ReClaw: przy wrogach z kilkoma skarbami oryginał liczy miejsce w wachlarzu także dla
 pustych pól, więc skarb z pola `powerup` leci dalej w prawo; ReClaw rozkłada je równo.
 
-Pole skrzyni na ciosy: cała grafika, 56 × 56 px (0x473149); w ReClaw od 50ae5bb8.
+Pole skrzyni na ciosy: cała grafika, 56 × 56 px (0x473149); w ReClaw od e2167d87.
 
 Stos (`FrontStackedCrates`, `BackStackedCrates`, 0x490b20): po jednej skrzynce na `powerup` i każde
 niezerowe pole `userRect1`, `userRect2` (left, top, right, bottom), od dołu. `height` nie jest używane.
