@@ -26,6 +26,10 @@ namespace PadMouse
     // Every event from SDL's queue: a real mouse or finger takes the cursor over.
     void OnSdlEvent(const SDL_Event& evt);
 
+    // A finger on a screen SDL makes no mouse of (Switch, 3DS, Wii U): the
+    // cursor goes there (window coordinates) and stays.
+    void SetPosition(int x, int y);
+
     // Like SDL_GetMouseState (window coordinates), with the stick's cursor.
     void GetState(int* x, int* y);
 

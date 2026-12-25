@@ -3,6 +3,7 @@
 #include "Lang.h"
 #include "../Race/RaceUi.h"
 #include "GameFont.h"
+#include "SecondScreen.h"
 
 #ifndef __EMSCRIPTEN__
 
@@ -634,6 +635,7 @@ namespace CustomLevels
             CrtEffect::BeforePresent(r);
             RaceUi::DrawMenuCursor(r);
             SDL_RenderPresent(r);
+            SecondScreen::MirrorNow();   // (3DS: the list on the touch screen)
             SDL_Delay(15);
         }
 

@@ -23,6 +23,7 @@
 #include "../Platform/Platform.h"
 #include "../UserInterface/Lang.h"
 #include "../UserInterface/GameFont.h"
+#include "../UserInterface/SecondScreen.h"
 
 namespace
 {
@@ -308,9 +309,6 @@ namespace RaceUi
     void DrawMenuCursor(SDL_Renderer* pRenderer)
     {
         PadMouse::UpdatePosition();
-#if defined(__ANDROID__)
-        if (!PadMouse::Active()) return;   // (a touch screen has no hovering pointer)
-#endif
         static std::vector<shared_ptr<Image>> s_Frames;
         static bool s_Loaded = false;
         if (!s_Loaded)
@@ -332,7 +330,11 @@ namespace RaceUi
         if (pWindow) SDL_GetWindowSize(pWindow, &ww, &wh);
         SDL_GetRendererOutputSize(pRenderer, &ow, &oh);
         if (ww <= 0 || wh <= 0) return;
-        const double k = ow / (double)ww;   // window points -> screen pixels
+        double k = ow / (double)ww;   // window points -> screen pixels
+#if defined(__ANDROID__)
+        if (mx <= 0 && my <= 0 && !PadMouse::Active()) return;   // (not touched yet)
+        k = std::max(1.0, oh / 720.0);   // as big as in the menus (drawn in 720 lines)
+#endif
         // the menus' timing (HumanView: one frame every 100 ms)
         shared_ptr<Image> f = s_Frames[(SDL_GetTicks() / 100) % s_Frames.size()];
         if (!f || !f->GetTexture()) return;
@@ -467,6 +469,7 @@ namespace RaceUi
             DrawMenuCursor(pRenderer);
             CrtEffect::BeforePresent(pRenderer);
             SDL_RenderPresent(pRenderer);
+            SecondScreen::MirrorNow();   // (3DS: the list on the touch screen)
             {
                 static bool s_FirstShown = false;
                 if (!s_FirstShown) { s_FirstShown = true; STARTUP_TRACE("list screen: first frame shown"); }

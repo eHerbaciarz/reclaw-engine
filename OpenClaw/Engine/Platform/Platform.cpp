@@ -394,6 +394,10 @@ namespace Platform
         // into mouse clicks on the menu itself (SDL would map them onto the
         // top screen's coordinates).
         SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+#elif defined(__WIIU__)
+        // The same for the GamePad: SDL's mouse would be in its pixels
+        // (854x480), the menus are in the TV's.
+        SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 #endif
 #if defined(__3DS__) || defined(__vita__) || defined(__PSL1GHT__) || defined(__SWITCH__) || defined(RECLAW_LOWMEM)
         // An uncaught exception (e.g. out of memory) ends the program without
