@@ -347,7 +347,8 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
-| [ ] | [wspólne] Niewłaściwy `CLAW.REZ` (pusty – 168 bajtów, ucięty albo obcy) jest rozpoznawany na starcie: gra bierze rozpakowane pliki z folderu `Assets` obok (albo wprost z `data/<język>/`), a gdy ich nie ma, pokazuje, który plik jest zły, jego rozmiar i co skopiować. Wcześniej gra zamykała się bez słowa. Na Androidzie kopiowane są też foldery `Assets` i `Sounds` (z licznikiem plików) | 15e3ea5c |
+| [ ] | [wspólne] Bez folderów `data/pl` i `data/en`: `CLAW.REZ` albo foldery `Assets` i `Sounds` trafiają prosto do `data/`, język rozpoznawany jest po obrazkach menu (stary zapis z usuniętego folderu już nie przeszkadza). Własne foldery języków dalej działają. `Sounds` obok `Assets` jest używany. README: gdzie co wrzucić i jakie języki (**w claw-main**: 9bee4f9f) | 763bc541 |
+| [ ] | [wspólne] Niewłaściwy `CLAW.REZ` (pusty – 168 bajtów, ucięty albo obcy) jest rozpoznawany na starcie: gra bierze rozpakowane pliki z folderu `Assets` obok (albo wprost z `data/<język>/`), a gdy ich nie ma, pokazuje, który plik jest zły, jego rozmiar i co skopiować. Wcześniej gra zamykała się bez słowa. Na Androidzie kopiowane są też foldery `Assets` i `Sounds` (z licznikiem plików) (**w claw-main**: e103f445) | 15e3ea5c |
 | [ ] | Ekran wyboru folderu Games/Reclaw i kopia zapisów, przeniesione z `claw-main` | 5aff5b4a |
 | [ ] | [wspólne] Dotyk i mysz: ekran wyników i GAME OVER przechodzi się stuknięciem (klikiem) w dowolnym miejscu; na ekranach-listach (Język, Shadery, Kody, bossowie, własne poziomy) wybierany jest wiersz pod palcem, a nie podświetlony, strzałki ^ / v przewijają, stuknięcie obok listy cofa (**w claw-main**: e393bc8e) | d30adac |
 | [ ] | Kursor-miecz widoczny także przy dotyku: stoi tam, gdzie ostatnio dotknięto ekranu (**w claw-main**: d1c2d419) | bda694c |
