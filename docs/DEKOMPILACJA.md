@@ -73,6 +73,8 @@ Skarb można zebrać dopiero po 125 ms (0x40f550) – w ReClaw od razu.
 Uproszczenie w ReClaw: przy wrogach z kilkoma skarbami oryginał liczy miejsce w wachlarzu także dla
 pustych pól, więc skarb z pola `powerup` leci dalej w prawo; ReClaw rozkłada je równo.
 
+Pole skrzyni na ciosy: cała grafika, 56 × 56 px (0x473149); w ReClaw od 50ae5bb8.
+
 Stos (`FrontStackedCrates`, `BackStackedCrates`, 0x490b20): po jednej skrzynce na `powerup` i każde
 niezerowe pole `userRect1`, `userRect2` (left, top, right, bottom), od dołu. `height` nie jest używane.
 Skrzynki stoją co 40 px od `y` obiektu w górę i nie opierają się o podłogę. Skrzynka `Crate` (0x434c30, 0x435990) rusza
@@ -248,3 +250,16 @@ bez żadnego napisu, ReClaw pokazuje go i tam. Kody z bitem 1 (0x424431) się ni
 - `TownGuard1` 0x499a10, `TownGuard2` 0x49a1f0, `TreasureCounter` 0x49c3c0, `TreasureLogic` 0x49ca80, `TreasurePowerup` 0x471900, `TridentBullet` 0x411200
 - `TriggerElevator` 0x4a16c0, `WaterRock` 0x4a19b0, `WeaponFrame` 0x494550, `WideSoundTrigger` 0x48f700, `WindDebris` 0x4a2c00, `Wolvington` 0x4a36c0
 - `WolvingtonBullet` 0x410db0, `WolvingtonLFX` 0x459e00
+
+## Zasięg miecza (nie przeniesione, do decyzji MK)
+
+Prostokąty ciosów względem środka Clawa, patrząc w prawo:
+
+| Cios | CLAW.EXE | ReClaw |
+|---|---|---|
+| cięcie, cięcie w skoku | x 30…112, y −2…19 (0x41f33d) | x 35…85, y 8…33 |
+| cięcie w kucki | x 30…105, y 19…37 (0x41f3e8) | nie porównane |
+| hak z dołu | x 0…56, y −19…19 (0x41f833) | nie porównane |
+| kopniak | x 0…56, y −2…19 (0x41f89e) | nie porównane |
+
+Dłuższy o 27 px miecz zmieniłby każdą walkę i większość tras.
