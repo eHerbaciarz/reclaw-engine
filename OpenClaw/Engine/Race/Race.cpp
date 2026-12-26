@@ -1,4 +1,6 @@
 #include "Race.h"
+#include "../BossModes/BossModes.h"
+#include "../Actor/Components/TriggerComponents/BossStagerTriggerComponent.h"
 
 #include <cmath>
 #include <map>
@@ -12,12 +14,14 @@
 #include "../GameApp/BaseGameApp.h"
 #include "../GameApp/BaseGameLogic.h"
 #include "../Actor/Actor.h"
+#include "../Actor/ActorTemplates.h"
 #include "../Actor/Components/PositionComponent.h"
 #include "../Actor/Components/RenderComponent.h"
 #include "../Actor/Components/ControllableComponent.h"
 #include "../Actor/Components/ControllerComponents/AmmoComponent.h"
 #include "../Actor/Components/ControllerComponents/HealthComponent.h"
 #include "../Actor/Components/ControllerComponents/LifeComponent.h"
+#include "../Actor/Components/ControllerComponents/ScoreComponent.h"
 #include "../Events/EventMgr.h"
 #include "../Events/Events.h"
 #include "../Scene/SceneNodes.h"
@@ -38,11 +42,44 @@ namespace
     };
 
     const int kCountdownMs = 3000;
+    const uint32_t kTreasureHuntDurationMs = 90000;
+    const uint32_t kBombDurationMs = 30000;
+    const int kLootGoal = 20;
+    const uint32_t kKingOfHillDurationMs = 90000;
+    const uint32_t kKingOfHillTargetMs = 30000;
     const uint32_t kNoTime = 0xffffffff;
     const SDL_Color kWhite = { 255, 255, 255, 255 };
     const SDL_Color kGold = { 246, 205, 86, 255 };
 
     Race::Setup g_Setup;
+    Race::Setup g_NextStage;
+    bool g_StartQueued = false;
+    int g_Respawns = 0;
+    int g_Loot[2] = {};
+    int g_Carrier = 0;
+    bool g_InContact = false;
+    uint32_t g_PassReadyMs = 0;
+
+    bool Tag() { return g_Setup.mode == Race::Mode::Tag; }
+    bool Crown() { return g_Setup.mode == Race::Mode::Crown; }
+    bool TimedChase() { return Tag() || Crown(); }
+    bool OnlineObjective() { return g_Setup.internet && g_Setup.mode != Race::Mode::Network; }
+    uint32_t g_Sequence = 0, g_Received = 0;
+    uint32_t g_Scores[2] = {};
+    bool g_Eliminated = false, g_RemoteAlive = false;
+    uint32_t g_Deaths[2] = {};
+    bool g_Clear[2] = {};
+    uint32_t g_ShotId = 0, g_LastShot = 0;
+    bool HotBomb() { return g_Setup.mode == Race::Mode::HotBomb; }
+    bool SharedLoot() { return g_Setup.mode == Race::Mode::SharedLoot; }
+
+    std::string LootProgress()
+    {
+        return std::string(Lang::Tr("Wspólny łup", "Shared loot")) + " " +
+            std::to_string(g_Loot[0] + g_Loot[1]) + "/" + std::to_string(kLootGoal);
+    }
+    const int kTeamWin = 2;
+
     bool g_Active = false;
     Phase g_Phase = Phase::Idle;
     uint32_t g_Players[2] = { 0, 0 };
@@ -57,7 +94,14 @@ namespace
     int g_FinishedForMs = 0;
     int g_GoShownMs = 0;
 
+    std::string TeamResult()
+    {
+        return g_Winner == kTeamWin ? Lang::Tr("Wygraliście!", "Team victory!")
+                                    : Lang::Tr("Przegraliście!", "Team defeated!");
+    }
     // network
+    uint32_t g_LastPing = 0;
+    int g_RelayMs = -1;
     bool g_PeerReady = false;
     uint32_t g_LastPeerPacket = 0;
     int g_SendTimerMs = 0;
@@ -95,6 +139,8 @@ namespace
     double g_DuelWallX = 0.0;
     double g_DuelBaseY = 0.0;
     double g_DuelGapY = 0.0;
+    Point g_HillCenter;
+    uint32_t g_HillControlMs[2] = { 0, 0 };
 
     shared_ptr<ClawControllableComponent> GetControl(uint32_t actorId)
     {
@@ -112,13 +158,19 @@ namespace
 
     bool IsLocalSplitMode()
     {
+        if (g_Setup.internet) return false;
         return g_Setup.mode == Race::Mode::SplitScreen || g_Setup.mode == Race::Mode::Duel ||
-               g_Setup.mode == Race::Mode::Battle;
+               g_Setup.mode == Race::Mode::Battle || g_Setup.mode == Race::Mode::TreasureHunt ||
+               g_Setup.mode == Race::Mode::KingOfHill || g_Setup.mode == Race::Mode::Survival || Race::IsTeamMode() ||
+               HotBomb() || SharedLoot() || TimedChase();
     }
+
+    void Finish(int winner, const std::string& reason);
 
     void DuelHitPlayer(int player)
     {
         if (player < 0 || player > 1 || g_Phase != Phase::Running) return;
+        if (OnlineObjective() && !g_Setup.host) return;
         g_DuelHealth[player] = std::max(0, g_DuelHealth[player] - 1);
         StrongActorPtr p = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(g_Players[player]));
         if (p && p->GetPositionComponent())
@@ -128,6 +180,11 @@ namespace
         }
         if (g_DuelHealth[player] == 0)
         {
+            if (OnlineObjective())
+            {
+                Finish(1 - player, "");
+                return;
+            }
             g_DuelRoundWinner = 1 - player;
             ++g_DuelScore[g_DuelRoundWinner];
             g_DuelRoundBreakMs = 1600;
@@ -140,11 +197,12 @@ namespace
     void UpdateDuel(BaseGameLogic* pLogic, uint32_t msDiff)
     {
         if (g_Phase == Phase::Finished || g_Phase == Phase::Done || g_Phase == Phase::Idle) return;
-        g_DuelTimeMs += msDiff;
+        if (OnlineObjective()) g_DuelTimeMs = g_RaceMs;
+        else g_DuelTimeMs += msDiff;
 
         StrongActorPtr players[2] = {
             MakeStrongPtr(pLogic->VGetActor(g_Players[0])),
-            MakeStrongPtr(pLogic->VGetActor(g_Players[1]))
+            MakeStrongPtr(pLogic->VGetActor(OnlineObjective() ? g_Ghost : g_Players[1]))
         };
         if (!players[0] || !players[1] || !players[0]->GetPositionComponent() || !players[1]->GetPositionComponent()) return;
         const Point p0 = players[0]->GetPositionComponent()->GetPosition();
@@ -222,11 +280,91 @@ namespace
 
     std::string PlayerName(int index)
     {
-        if (g_Setup.mode == Race::Mode::Network)
+        if (Race::IsNetwork())
         {
             return index == 0 ? Lang::Tr("Ty", "You") : Lang::Tr("Rywal", "Opponent");
         }
         return index == 0 ? Lang::Tr("Gracz 1", "Player 1") : Lang::Tr("Gracz 2", "Player 2");
+    }
+
+    uint32_t PlayerScore(int index)
+    {
+        if (index < 0 || index > 1) return 0;
+        if (OnlineObjective() && (index == 1 || Race::IsOver())) return g_Scores[index];
+        if (g_Players[index] == 0) return 0;
+        StrongActorPtr p = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(g_Players[index]));
+        if (!p) return 0;
+        shared_ptr<ScoreComponent> pScore = MakeStrongPtr(p->GetComponent<ScoreComponent>(ScoreComponent::g_Name));
+        return pScore ? pScore->GetScore() : 0;
+    }
+
+    std::string TreasureScoreLine()
+    {
+        return PlayerName(0) + " " + std::to_string(PlayerScore(0)) + " : " +
+               std::to_string(PlayerScore(1)) + " " + PlayerName(1);
+    }
+
+    int TreasureHuntWinner()
+    {
+        const uint32_t score0 = PlayerScore(0);
+        const uint32_t score1 = PlayerScore(1);
+        if (score0 == score1) return -1;
+        return score0 > score1 ? 0 : 1;
+    }
+
+    bool IsInsideHill(const Point& position)
+    {
+        return std::abs(position.x - g_HillCenter.x) <= 70 &&
+               std::abs(position.y - g_HillCenter.y) <= 80;
+    }
+
+    int KingOfHillWinner()
+    {
+        if (g_HillControlMs[0] == g_HillControlMs[1]) return -1;
+        return g_HillControlMs[0] > g_HillControlMs[1] ? 0 : 1;
+    }
+
+    std::string KingOfHillScoreLine()
+    {
+        return PlayerName(0) + " " + FormatTime(g_HillControlMs[0]) + " : " +
+               FormatTime(g_HillControlMs[1]) + " " + PlayerName(1);
+    }
+
+    // Test board: Level 1 (La Roca) plus a compact, three-height treasure
+    // route around the starting platform. Pickups are static so the layout is
+    // repeatable and both players can race for the same items.
+    void AddTreasureHuntTestBoard(const Point& spawn)
+    {
+        struct TestTreasure
+        {
+            int x;
+            int y;
+            PickupType type;
+        };
+
+        const TestTreasure treasures[] = {
+            { -160, -68, PickupType_Treasure_Coins },
+            {  -80, -68, PickupType_Treasure_Coins },
+            {    0, -68, PickupType_Treasure_Coins },
+            {   80, -68, PickupType_Treasure_Coins },
+            {  160, -68, PickupType_Treasure_Coins },
+            { -120, -124, PickupType_Treasure_Goldbars },
+            {  -40, -124, PickupType_Treasure_Goldbars },
+            {   40, -124, PickupType_Treasure_Goldbars },
+            {  120, -124, PickupType_Treasure_Goldbars },
+            {  -80, -180, PickupType_Treasure_Rings_Red },
+            {    0, -180, PickupType_Treasure_Rings_Green },
+            {   80, -180, PickupType_Treasure_Rings_Blue },
+        };
+
+        for (const TestTreasure& treasure : treasures)
+        {
+            if (!ActorTemplates::CreateActorPickup(treasure.type,
+                    spawn + Point(treasure.x, treasure.y), true))
+            {
+                LOG_ERROR("Treasure hunt test board: could not create a treasure pickup");
+            }
+        }
     }
 
     // A copy of Claw's creation XML with a different name; for the ghost only
@@ -268,7 +406,7 @@ namespace
         pEventMgr->VQueueEvent(IEventDataPtr(new EventData_Modify_Player_Stat(actorId, PlayerStat_Score, 0, false)));
         pEventMgr->VQueueEvent(IEventDataPtr(new EventData_Modify_Player_Stat(actorId, PlayerStat_Health, 100, false)));
         pEventMgr->VQueueEvent(IEventDataPtr(new EventData_Modify_Player_Stat(actorId, PlayerStat_Lives,
-            g_Setup.mode == Race::Mode::Battle ? 2 : 9, false)));
+            (g_Setup.mode == Race::Mode::Battle || g_Setup.mode == Race::Mode::Survival) ? 2 : 9, false)));
         pEventMgr->VQueueEvent(IEventDataPtr(new EventData_Modify_Player_Stat(actorId, PlayerStat_Bullets,
             g_Setup.mode == Race::Mode::Duel ? 99 : 10, false)));
         pEventMgr->VQueueEvent(IEventDataPtr(new EventData_Modify_Player_Stat(actorId, PlayerStat_Magic, 5, false)));
@@ -286,6 +424,7 @@ namespace
     void Finish(int winner, const std::string& reason)
     {
         if (g_Phase == Phase::Finished || g_Phase == Phase::Done) return;
+        if (OnlineObjective() && g_Setup.host && Race::IsTreasureHunt()) g_Scores[0] = PlayerScore(0);
         g_Phase = Phase::Finished;
         g_Winner = winner;
         g_EndReason = reason;
@@ -294,7 +433,142 @@ namespace
         LOG("Race: finished, winner " + std::to_string(winner) + " " + reason);
     }
 
+    bool LivePosition(BaseGameLogic* logic, int i, Point& pos)
+    {
+        const bool remote = OnlineObjective() && i == 1;
+        StrongActorPtr actor = MakeStrongPtr(logic->VGetActor(remote ? g_Ghost : g_Players[i]));
+        if (!actor || !actor->GetPositionComponent()) return false;
+        auto hp = actor->GetRawComponent<HealthComponent>();
+        if (remote ? !g_RemoteAlive : (!hp || hp->GetCurrentHealth() <= 0)) return false;
+        pos = actor->GetPositionComponent()->GetPosition();
+        return true;
+    }
+
+    void UpdateChase(BaseGameLogic* logic, uint32_t dt)
+    {
+        if (HotBomb() && g_RaceMs >= kBombDurationMs)
+        {
+            Finish(1 - g_Carrier, "");
+            return;
+        }
+        Point pos[2];
+        bool alive[2] = { LivePosition(logic, 0, pos[0]), LivePosition(logic, 1, pos[1]) };
+        if (TimedChase())
+        {
+            const int scorer = Tag() ? 1 - g_Carrier : g_Carrier;
+            if (alive[scorer])
+                g_HillControlMs[scorer] += std::min(dt, 60000u - (g_RaceMs - dt));
+            if (Crown() && g_HillControlMs[scorer] >= 20000)
+            {
+                g_HillControlMs[scorer] = 20000;
+                Finish(scorer, "");
+                return;
+            }
+            if (g_RaceMs >= 60000)
+            {
+                Finish(KingOfHillWinner(), "");
+                return;
+            }
+        }
+        if (!alive[0] || !alive[1])
+        {
+            g_InContact = false;
+            return;
+        }
+        const bool touching = std::abs(pos[0].x - pos[1].x) <= 42 &&
+                              std::abs(pos[0].y - pos[1].y) <= 64;
+        if (touching && !g_InContact && g_RaceMs >= g_PassReadyMs)
+        {
+            g_Carrier = 1 - g_Carrier;
+            g_PassReadyMs = g_RaceMs + 800;
+        }
+        g_InContact = touching;
+    }
+
     // ---------------------------------------------------------------- network
+    // Slot 0 is always local. Only the host decides possession, scores and the result.
+    uint32_t ObjectiveValue(int i)
+    {
+        if (Race::IsTeamMode()) return g_Deaths[i] * 2 + (g_Clear[i] ? 1 : 0);
+        if (Race::IsDuel()) return g_DuelHealth[i];
+        if (SharedLoot()) return g_Loot[i];
+        if (Race::IsTreasureHunt()) return PlayerScore(i);
+        return g_HillControlMs[i];
+    }
+
+    void SendObjective(BaseGameLogic* logic, bool final)
+    {
+        std::vector<uint8_t> p;
+        p.push_back((uint8_t)g_Setup.level);
+        RaceNet::PutU32(p, ++g_Sequence);
+        if (g_Setup.host) RaceNet::PutU32(p, g_RaceMs);
+        RaceNet::PutU32(p, ObjectiveValue(0));
+        if (g_Setup.host)
+        {
+            RaceNet::PutU32(p, ObjectiveValue(1));
+            p.push_back((uint8_t)g_Carrier);
+            p.push_back(final ? (uint8_t)(g_Winner + 2) : 0);
+        }
+        Point pos;
+        p.push_back(g_Eliminated ? 2 : LivePosition(logic, 0, pos) ? 1 : 0);
+        RaceNet::SendToPeer(g_Setup.host ? RaceNet::Msg_Objective : RaceNet::Msg_Progress, p);
+    }
+
+    void ReceiveObjective(const RaceNet::Message& m)
+    {
+        const bool host = g_Setup.host;
+        const auto& p = m.payload;
+        if (!OnlineObjective() || Race::IsOver() || p.size() != (host ? 10u : 20u) || p[0] != g_Setup.level ||
+            m.type != (host ? RaceNet::Msg_Progress : RaceNet::Msg_Objective)) return;
+        size_t at = 1;
+        uint32_t seq, elapsed = 0, remote, local = 0;
+        if (!RaceNet::GetU32(p, at, seq) || seq <= g_Received ||
+            (!host && !RaceNet::GetU32(p, at, elapsed)) || !RaceNet::GetU32(p, at, remote) ||
+            (!host && !RaceNet::GetU32(p, at, local))) return;
+        g_Received = seq;
+        g_RemoteAlive = p.back() == 1;
+        if (Race::IsTeamMode())
+        {
+            g_Deaths[1] = std::min(4u, remote / 2);
+            g_Clear[1] = (remote & 1) != 0;
+            g_Respawns = std::max(0, 3 - (int)(g_Deaths[0] + g_Deaths[1]));
+        }
+        if (host)
+        {
+            if (Race::IsTreasureHunt()) g_Scores[1] = remote;
+            if (SharedLoot()) g_Loot[1] = (int)std::min<uint32_t>(kLootGoal, remote);
+            if ((Race::IsSurvival() || Race::IsBattle()) && p.back() == 2) Finish(0, "");
+            return;
+        }
+        if (p[at] > 1 || p[at + 1] > 4) return;
+        g_Carrier = 1 - p[at++];
+        const int result = p[at];
+        if (g_Phase == Phase::Running || result) g_RaceMs = elapsed;
+        if (Race::IsDuel())
+        {
+            g_DuelHealth[0] = (int)std::min(local, 3u);
+            g_DuelHealth[1] = (int)std::min(remote, 3u);
+        }
+        g_Scores[0] = local;
+        g_Scores[1] = remote;
+        if (SharedLoot())
+        {
+            g_Loot[1] = (int)std::min<uint32_t>(kLootGoal, remote);
+            if (result) g_Loot[0] = (int)std::min<uint32_t>(kLootGoal, local);
+        }
+        if (TimedChase() || Race::IsKingOfHill())
+        {
+            g_HillControlMs[0] = local;
+            g_HillControlMs[1] = remote;
+        }
+        if (result)
+        {
+            int winner = result - 2;
+            if (winner == 0 || winner == 1) winner = 1 - winner;
+            Finish(winner, "");
+        }
+    }
+
     void SendState(BaseGameLogic* pLogic)
     {
         StrongActorPtr pClaw = MakeStrongPtr(pLogic->VGetActor(g_Players[0]));
@@ -324,6 +598,7 @@ namespace
         {
             return;
         }
+        if (!std::isfinite(x) || !std::isfinite(y) || std::abs(x) > 1000000 || std::abs(y) > 1000000) return;
         uint8_t flags = payload[pos];
         shared_ptr<ActorRenderComponent> pRender =
             MakeStrongPtr(pGhost->GetComponent<ActorRenderComponent>(ActorRenderComponent::g_Name));
@@ -338,12 +613,75 @@ namespace
         IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Move_Actor(g_Ghost, p)));
     }
 
+    void SendBarrier(RaceNet::MessageType kind)
+    {
+        if (OnlineObjective()) RaceNet::SendToPeer(kind, { (uint8_t)g_Setup.level });
+        else RaceNet::SendToPeer(kind);
+    }
+
     void UpdateNetwork(BaseGameLogic* pLogic, uint32_t msDiff)
     {
         RaceNet::Message m;
-        while (RaceNet::Receive(m))
+        const uint32_t now = SDL_GetTicks();
+        if (g_Setup.internet && now - g_LastPing >= 2000)
         {
-            g_LastPeerPacket = SDL_GetTicks();
+            g_LastPing = now;
+            std::vector<uint8_t> ping;
+            RaceNet::PutU32(ping, now);
+            RaceNet::SendToPeer(RaceNet::Msg_Ping, ping);
+        }
+        for (int i = 0; i < 64 && RaceNet::Receive(m); ++i)
+        {
+            if (m.from != RaceNet::GetPeer()) continue;
+            if (g_Setup.direct && m.type == RaceNet::Msg_Ping && m.payload.size() == 4)
+            {
+                RaceNet::SendToPeer(RaceNet::Msg_Pong, m.payload);
+                continue;
+            }
+            if (g_Setup.direct && !g_Setup.host && m.type == RaceNet::Msg_DirectStart)
+            {
+                RaceNet::SendToPeer(RaceNet::Msg_DirectAck);
+                continue;
+            }
+            if (m.type == RaceNet::Msg_Pong && g_Setup.internet)
+            {
+                size_t pos = 0;
+                uint32_t sent = 0;
+                if (RaceNet::GetU32(m.payload, pos, sent) && sent == g_LastPing)
+                    g_RelayMs = (int)(now - sent);
+                continue; // Relay responses do not prove the opponent is still there.
+            }
+            if (m.type == RaceNet::Msg_Shot && OnlineObjective() && (Race::IsDuel() || Race::IsBattle()))
+            {
+                if (g_Phase != Phase::Running || m.payload.size() != 13) continue;
+                size_t at = 0;
+                uint32_t id;
+                float x, y;
+                if (!RaceNet::GetU32(m.payload, at, id) || id <= g_LastShot ||
+                    !RaceNet::GetF32(m.payload, at, x) || !RaceNet::GetF32(m.payload, at, y) ||
+                    !std::isfinite(x) || !std::isfinite(y) || std::abs(x) > 1000000 || std::abs(y) > 1000000) continue;
+                Point origin;
+                if (!LivePosition(pLogic, 1, origin) || std::abs(origin.x - x) > 256 ||
+                    std::abs(origin.y - y) > 256) continue;
+                g_LastShot = id;
+                const bool left = m.payload[at] != 0;
+                if (Race::IsDuel())
+                    g_DuelBullets.push_back(DuelBullet(1, x, y, left ? -1 : 1));
+                else
+                    ActorTemplates::CreateClawProjectile(AmmoType_Pistol, left ? Direction_Left : Direction_Right,
+                        Point(x, y), g_Ghost, Point());
+                continue;
+            }
+            if (m.type == RaceNet::Msg_Progress || m.type == RaceNet::Msg_Objective)
+            {
+                ReceiveObjective(m);
+                continue;
+            }
+            if (m.type == RaceNet::Msg_Finish && OnlineObjective()) continue;
+            if (m.type < RaceNet::Msg_Ready || m.type > RaceNet::Msg_Leave) continue;
+            if (OnlineObjective() && (m.type == RaceNet::Msg_Go || m.type == RaceNet::Msg_Ready) &&
+                (m.payload.size() != 1 || m.payload[0] != g_Setup.level)) continue;
+            g_LastPeerPacket = now;
             switch (m.type)
             {
                 case RaceNet::Msg_Ready:
@@ -351,7 +689,7 @@ namespace
                     // The joiner missed GO: send it again.
                     if (g_Setup.host && g_Phase != Phase::WaitingPeer)
                     {
-                        RaceNet::SendToPeer(RaceNet::Msg_Go);
+                        SendBarrier(RaceNet::Msg_Go);
                     }
                     break;
                 case RaceNet::Msg_Go:
@@ -372,7 +710,7 @@ namespace
                 case RaceNet::Msg_Leave:
                     if (g_Phase != Phase::Finished && g_Phase != Phase::Done)
                     {
-                        Finish(0, Lang::Tr("Rywal opuścił wyścig.", "The opponent left the race."));
+                        Finish((SharedLoot() || Race::IsTeamMode()) ? -1 : 0, Lang::Tr("Rywal opuścił wyścig.", "The opponent left the race."));
                     }
                     break;
                 default:
@@ -386,11 +724,11 @@ namespace
             if (g_SendTimerMs >= 300)
             {
                 g_SendTimerMs = 0;
-                RaceNet::SendToPeer(RaceNet::Msg_Ready);
+                SendBarrier(RaceNet::Msg_Ready);
             }
             if (g_Setup.host && g_PeerReady)
             {
-                RaceNet::SendToPeer(RaceNet::Msg_Go);
+                SendBarrier(RaceNet::Msg_Go);
                 g_GoResendMs = 1000;
                 StartCountdown();
             }
@@ -402,14 +740,20 @@ namespace
             {
                 g_SendTimerMs = 0;
                 SendState(pLogic);
+                if (OnlineObjective()) SendObjective(pLogic, false);
                 // GO is repeated for a while in case the first one got lost.
-                if (g_Setup.host && g_GoResendMs > 0) RaceNet::SendToPeer(RaceNet::Msg_Go);
+                if (g_Setup.host && g_GoResendMs > 0) SendBarrier(RaceNet::Msg_Go);
             }
         }
         else if (g_Phase == Phase::Finished)
         {
             // Repeat our finish so the other side surely hears it.
-            if (g_Winner == 0 && g_SendTimerMs >= 250)
+            if (OnlineObjective() && g_Setup.host && g_EndReason.empty() && g_SendTimerMs >= 100)
+            {
+                g_SendTimerMs = 0;
+                SendObjective(pLogic, true);
+            }
+            else if (!OnlineObjective() && g_Winner == 0 && g_SendTimerMs >= 250)
             {
                 g_SendTimerMs = 0;
                 std::vector<uint8_t> p;
@@ -419,7 +763,7 @@ namespace
         }
 
         if (g_Phase != Phase::Finished && g_Phase != Phase::Done && g_LastPeerPacket != 0 &&
-            SDL_GetTicks() - g_LastPeerPacket > 8000)
+            SDL_GetTicks() - g_LastPeerPacket > (g_Setup.internet && g_Phase == Phase::WaitingPeer ? 60000u : 8000u))
         {
             Finish(-1, Lang::Tr("Utracono połączenie z rywalem.", "Lost connection to the opponent."));
         }
@@ -428,8 +772,43 @@ namespace
     void ShowResultsAndLeave()
     {
         std::vector<std::string> lines;
-        if (!g_EndReason.empty()) lines.push_back(g_EndReason);
-        if (g_Setup.mode == Race::Mode::Duel)
+        if (Race::IsTeamMode() && g_Winner == kTeamWin)
+        {
+            const int next = g_Setup.mode == Race::Mode::BossRush
+                ? Race::NextBossLevel(g_Setup.level)
+                : (g_Setup.level < 14 ? g_Setup.level + 1 : 0);
+            if (next)
+            {
+                g_NextStage = g_Setup;
+                g_NextStage.level = next;
+                g_NextStage.previousMs += g_RaceMs;
+                g_Phase = Phase::Done;
+                IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Enter_Menu()));
+                return;
+            }
+        }
+        if (!g_EndReason.empty() && !OnlineObjective()) lines.push_back(g_EndReason);
+        if (SharedLoot())
+        {
+            lines.push_back(LootProgress());
+            for (int i = 0; i < 2; ++i)
+                lines.push_back(PlayerName(i) + ": " + std::to_string(g_Loot[i]));
+            lines.push_back(FormatTime(g_RaceMs));
+        }
+        else if (HotBomb())
+        {
+            lines.push_back(std::string(Lang::Tr("Z bombą został", "Left holding the bomb:")) + " " + PlayerName(g_Carrier));
+        }
+        else if (Race::IsTeamMode())
+        {
+            lines.push_back(FormatTime(g_Setup.previousMs + g_RaceMs));
+        }
+        else if (OnlineObjective() && Race::IsDuel())
+        {
+            lines.push_back(Lang::Tr("Pojedynek do 3 trafień", "Duel to 3 hits"));
+            lines.push_back(std::to_string(3 - g_DuelHealth[1]) + " : " + std::to_string(3 - g_DuelHealth[0]));
+        }
+        else if (g_Setup.mode == Race::Mode::Duel)
         {
             lines.push_back(PlayerName(0) + " " + std::to_string(g_DuelScore[0]) + " : " +
                             std::to_string(g_DuelScore[1]) + " " + PlayerName(1));
@@ -439,6 +818,25 @@ namespace
         {
             lines.push_back(Lang::Tr("Walka do ostatniego życia", "Fight until the last life"));
         }
+        else if (Race::IsTreasureHunt())
+        {
+            lines.push_back(TreasureScoreLine());
+            lines.push_back(Lang::Tr("Polowanie trwało 90 sekund", "Treasure hunt lasted 90 seconds"));
+        }
+        else if (TimedChase())
+        {
+            lines.push_back(Tag() ? Lang::Tr("Czas ucieczki", "Escape time") : Lang::Tr("Czas z koroną", "Time with crown"));
+            lines.push_back(KingOfHillScoreLine());
+        }
+        else if (Race::IsKingOfHill())
+        {
+            lines.push_back(KingOfHillScoreLine());
+            lines.push_back(Lang::Tr("Cel: 30 sekund kontroli", "Goal: 30 seconds of control"));
+        }
+        else if (Race::IsSurvival())
+        {
+            lines.push_back(Lang::Tr("Przetrwanie do utraty ostatniego życia", "Survive until the last life is lost"));
+        }
         else
         {
             for (int i = 0; i < 2; ++i)
@@ -447,8 +845,11 @@ namespace
             }
         }
         std::string title;
-        if (g_Winner < 0) title = Lang::Tr("Koniec wyścigu", "Race over");
-        else if (g_Setup.mode == Race::Mode::Network) title = g_Winner == 0 ? Lang::Tr("Wygrałeś!", "You win!") : Lang::Tr("Przegrałeś!", "You lose!");
+        if (OnlineObjective() && !g_EndReason.empty()) title = g_EndReason;
+        else if (Race::IsTeamMode() || SharedLoot()) title = TeamResult();
+        else if (g_Winner < 0)
+            title = (Race::IsTreasureHunt() || Race::IsKingOfHill() || TimedChase()) ? Lang::Tr("Remis!", "Tie!") : Lang::Tr("Koniec wyścigu", "Race over");
+        else if (Race::IsNetwork()) title = g_Winner == 0 ? Lang::Tr("Wygrałeś!", "You win!") : Lang::Tr("Przegrałeś!", "You lose!");
         else title = PlayerName(g_Winner) + Lang::Tr(" wygrywa!", " wins!");
 
         RaceUi::ShowMessage(g_pApp->GetRenderer(), title, lines);
@@ -459,6 +860,65 @@ namespace
 
 namespace Race
 {
+    int NextBossLevel(int afterLevel)
+    {
+        for (const auto& boss : BossModes::Bosses())
+            if (boss.available && boss.level > afterLevel) return boss.level;
+        return 0;
+    }
+
+    // The menu tears down both views before the next level can be loaded.
+    void OnMenu()
+    {
+        if (g_NextStage.mode != Mode::None && !g_StartQueued)
+            g_StartQueued = IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_Start_Race()));
+    }
+
+    bool TakeNextStage(Setup& setup)
+    {
+        if (!g_StartQueued) return false;
+        setup = g_NextStage;
+        g_NextStage = Setup();
+        g_StartQueued = false;
+        return true;
+    }
+
+    bool IsTeamMode()
+    {
+        return g_Active && (g_Setup.mode == Mode::Coop || g_Setup.mode == Mode::BossRush);
+    }
+
+    void OnTreasureCollected(uint32_t actorId)
+    {
+        if (!SharedLoot() || g_Phase != Phase::Running) return;
+        const int player = PlayerIndexOf(actorId);
+        if (player < 0) return;
+        ++g_Loot[player];
+        if (!OnlineObjective() && g_Loot[0] + g_Loot[1] >= kLootGoal) Finish(kTeamWin, "");
+    }
+
+    bool OnTeamDeath(uint32_t actorId)
+    {
+        if (!IsTeamMode() || PlayerIndexOf(actorId) < 0) return false;
+        if (g_Phase != Phase::Running) return IsOver();
+        if (OnlineObjective())
+        {
+            if (g_Clear[0]) return true;
+            ++g_Deaths[0];
+            g_Respawns = std::max(0, 3 - (int)(g_Deaths[0] + g_Deaths[1]));
+            if (g_Deaths[0] + g_Deaths[1] <= 3) return false;
+            if (g_Setup.host) Finish(-1, "");
+            return true;
+        }
+        if (g_Respawns > 0)
+        {
+            --g_Respawns;
+            return false;
+        }
+        Finish(-1, "");
+        return true;
+    }
+
     void Configure(const Setup& setup)
     {
         End();
@@ -469,7 +929,7 @@ namespace Race
 
     void End()
     {
-        if (g_Active && g_Setup.mode == Mode::Network)
+        if (IsNetwork() && !g_NextStage.internet)
         {
             for (int i = 0; i < 3; ++i) RaceNet::SendToPeer(RaceNet::Msg_Leave);
             RaceNet::Close();
@@ -488,6 +948,15 @@ namespace Race
         g_FinishMs[0] = g_FinishMs[1] = kNoTime;
         g_Winner = -1;
         g_EndReason.clear();
+        g_Deaths[0] = g_Deaths[1] = 0;
+        g_Clear[0] = g_Clear[1] = false;
+        g_ShotId = g_LastShot = 0;
+        g_RaceMs = 0;
+        g_Sequence = g_Received = 0;
+        g_Scores[0] = g_Scores[1] = 0;
+        g_Eliminated = g_RemoteAlive = false;
+        g_LastPing = 0;
+        g_RelayMs = -1;
         g_PeerReady = false;
         g_LastPeerPacket = 0;
         g_SendTimerMs = 0;
@@ -503,21 +972,37 @@ namespace Race
         g_DuelLastShotMs[0] = g_DuelLastShotMs[1] = 0;
         g_DuelHasShot[0] = g_DuelHasShot[1] = false;
         g_DuelWallX = g_DuelBaseY = g_DuelGapY = 0.0;
+        g_HillCenter = Point();
+        g_HillControlMs[0] = g_HillControlMs[1] = 0;
     }
 
     bool IsActive() { return g_Active; }
     bool IsSplit() { return g_Active && IsLocalSplitMode(); }
     bool IsDuel() { return g_Active && g_Setup.mode == Mode::Duel; }
     bool IsBattle() { return g_Active && g_Setup.mode == Mode::Battle; }
-    bool IsNetwork() { return g_Active && g_Setup.mode == Mode::Network; }
+    bool IsNetwork() { return g_Active && (g_Setup.internet || g_Setup.mode == Mode::Network); }
+    bool IsTreasureHunt() { return g_Active && g_Setup.mode == Mode::TreasureHunt; }
+    bool IsKingOfHill() { return g_Active && g_Setup.mode == Mode::KingOfHill; }
+    bool IsSurvival() { return g_Active && g_Setup.mode == Mode::Survival; }
     const Setup& GetSetup() { return g_Setup; }
 
     void OnPlayerFired(uint32_t actorId, const Point& position, bool left)
     {
-        if (!IsDuel() || g_Phase != Phase::Running) return;
+        if ((!IsDuel() && !(OnlineObjective() && IsBattle())) || g_Phase != Phase::Running) return;
         const int shooter = PlayerIndexOf(actorId);
         if (shooter < 0) return;
-        if (g_DuelHasShot[shooter] && g_DuelTimeMs - g_DuelLastShotMs[shooter] < 480) return;
+        if (IsDuel() && g_DuelHasShot[shooter] &&
+            g_DuelTimeMs - g_DuelLastShotMs[shooter] < 480) return;
+        if (OnlineObjective())
+        {
+            std::vector<uint8_t> shot;
+            RaceNet::PutU32(shot, ++g_ShotId);
+            RaceNet::PutF32(shot, (float)position.x);
+            RaceNet::PutF32(shot, (float)position.y);
+            shot.push_back(left ? 1 : 0);
+            for (int i = 0; i < 2; ++i) RaceNet::SendToPeer(RaceNet::Msg_Shot, shot);
+            if (IsBattle()) return;
+        }
         g_DuelHasShot[shooter] = true;
         g_DuelLastShotMs[shooter] = g_DuelTimeMs;
         g_DuelBullets.push_back(DuelBullet(shooter, position.x, position.y, left ? -1 : 1));
@@ -526,8 +1011,27 @@ namespace Race
     bool OnBattlePlayerDied(uint32_t actorId, int remainingLives)
     {
         if (!IsBattle() || remainingLives >= 0) return false;
+        if (OnlineObjective() && !g_Setup.host)
+        {
+            g_Eliminated = true;
+            return true;
+        }
         const int player = PlayerIndexOf(actorId);
         if (player < 0) return false;
+        Finish(1 - player, "");
+        return true;
+    }
+
+    bool OnSurvivalPlayerDied(uint32_t actorId, int remainingLives)
+    {
+        if (!IsSurvival() || remainingLives >= 0) return false;
+        const int player = PlayerIndexOf(actorId);
+        if (player < 0) return false;
+        if (OnlineObjective() && !g_Setup.host)
+        {
+            g_Eliminated = true;
+            return true;
+        }
         Finish(1 - player, "");
         return true;
     }
@@ -571,8 +1075,39 @@ namespace Race
         }
         g_Players[0] = pClaw->GetGUID();
         Point spawn = pClaw->GetPositionComponent()->GetPosition();
+        g_Respawns = 3;
+        g_Loot[0] = g_Loot[1] = 0;
+        g_InContact = false;
+        g_PassReadyMs = 0;
+        if (HotBomb() || TimedChase()) g_Carrier = (SDL_GetPerformanceCounter() >> 8) % 2;
+        if (g_Setup.mode == Mode::BossRush)
+        {
+            bool found = false;
+            for (const auto& entry : pLogic->GetActorMap())
+            {
+                Actor* actor = entry.second.get();
+                if (!actor || !actor->GetRawComponent<BossStagerTriggerComponent>()) continue;
+                spawn = actor->GetPositionComponent()->GetPosition() + Point(0, -48);
+                IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Teleport_Actor(g_Players[0], spawn)));
+                found = true;
+                break;
+            }
+            if (!found)
+            {
+                Finish(-1, Lang::Tr("Brak areny bossa", "Boss arena unavailable"));
+                return;
+            }
+        }
         SetStartingStats(g_Players[0]);
 
+        if (IsKingOfHill()) g_HillCenter = spawn + Point(80, 0);
+        if (OnlineObjective() && IsDuel()) ConfigureDuelPlayer(g_Players[0], !g_Setup.host);
+        if (OnlineObjective() && IsBattle()) ConfigureBattlePlayer(g_Players[0], !g_Setup.host);
+        if (OnlineObjective() && !g_Setup.host && (HotBomb() || TimedChase() || IsKingOfHill() || IsDuel() || IsBattle()))
+        {
+            spawn = spawn + Point(160, 0);
+            IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Teleport_Actor(g_Players[0], spawn)));
+        }
         if (IsLocalSplitMode())
         {
             StrongActorPtr p2 = CreateFromClaw(pLogic, "Claw2", false);
@@ -580,7 +1115,8 @@ namespace Race
             {
                 g_Players[1] = p2->GetGUID();
                 SetStartingStats(g_Players[1]);
-                Point p2Spawn = spawn + ((IsDuel() || IsBattle()) ? Point(160, 0) : Point(-30, 0));
+                Point p2Spawn = spawn + ((IsDuel() || IsBattle() || IsTreasureHunt() || IsKingOfHill() || IsSurvival() || HotBomb() || SharedLoot() || TimedChase())
+                    ? Point(160, 0) : Point(-30, 0));
                 IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Teleport_Actor(g_Players[1], p2Spawn)));
                 shared_ptr<ActorRenderComponent> pRender =
                     MakeStrongPtr(p2->GetComponent<ActorRenderComponent>(ActorRenderComponent::g_Name));
@@ -591,6 +1127,11 @@ namespace Race
                     ConfigureDuelPlayer(g_Players[1], true);
                 }
                 else if (IsBattle())
+                {
+                    ConfigureBattlePlayer(g_Players[0], false);
+                    ConfigureBattlePlayer(g_Players[1], true);
+                }
+                else if (IsSurvival())
                 {
                     ConfigureBattlePlayer(g_Players[0], false);
                     ConfigureBattlePlayer(g_Players[1], true);
@@ -622,14 +1163,22 @@ namespace Race
             g_LastPeerPacket = SDL_GetTicks();
         }
         g_Spawns[g_Players[0]] = spawn;
+        if (IsTreasureHunt() || SharedLoot()) AddTreasureHuntTestBoard(spawn);
         FreezePlayers(true);
     }
 
     void Update(BaseGameLogic* pLogic, uint32_t msDiff)
     {
         if (!g_Active) return;
-        if (g_Setup.mode == Mode::Network) UpdateNetwork(pLogic, msDiff);
+        if (IsNetwork()) UpdateNetwork(pLogic, msDiff);
         if (IsDuel()) UpdateDuel(pLogic, msDiff);
+        if (OnlineObjective() && IsBattle() && g_Phase == Phase::Running)
+        {
+            StrongActorPtr p = MakeStrongPtr(pLogic->VGetActor(g_Players[0]));
+            auto ammo = p ? p->GetRawComponent<AmmoComponent>() : nullptr;
+            if (ammo && ammo->GetActiveAmmoType() != AmmoType_Pistol) ammo->SetActiveAmmo(AmmoType_Pistol);
+            if (ammo && ammo->GetRemainingAmmo(AmmoType_Pistol) < 10) ammo->SetAmmo(AmmoType_Pistol, 99);
+        }
 
         switch (g_Phase)
         {
@@ -648,6 +1197,49 @@ namespace Race
             case Phase::Running:
                 g_RaceMs += msDiff;
                 if (g_GoShownMs > 0) g_GoShownMs -= (int)msDiff;
+                if (OnlineObjective() && IsTeamMode() && g_Clear[0]) FreezePlayers(true);
+                if (OnlineObjective() && !g_Setup.host) break;
+                if (OnlineObjective() && IsTeamMode())
+                {
+                    if (g_Deaths[0] + g_Deaths[1] > 3) Finish(-1, "");
+                    else if (g_Clear[0] && g_Clear[1]) Finish(kTeamWin, "");
+                }
+                if (HotBomb() || TimedChase()) UpdateChase(pLogic, msDiff);
+                if (SharedLoot() && g_Loot[0] + g_Loot[1] >= kLootGoal) Finish(kTeamWin, "");
+                if (SharedLoot() && g_RaceMs >= kTreasureHuntDurationMs)
+                {
+                    g_RaceMs = kTreasureHuntDurationMs;
+                    Finish(-1, "");
+                }
+                if (IsTreasureHunt() && g_RaceMs >= kTreasureHuntDurationMs)
+                {
+                    const int winner = TreasureHuntWinner();
+                    Finish(winner, "");
+                }
+                if (IsKingOfHill())
+                {
+                    bool inHill[2] = { false, false };
+                    for (int player = 0; player < 2; ++player)
+                    {
+                        Point pos;
+                        inHill[player] = LivePosition(pLogic, player, pos) && IsInsideHill(pos);
+                    }
+                    if (inHill[0] != inHill[1])
+                    {
+                        const int controller = inHill[0] ? 0 : 1;
+                        g_HillControlMs[controller] += msDiff;
+                        if (g_HillControlMs[controller] >= kKingOfHillTargetMs)
+                        {
+                            g_HillControlMs[controller] = kKingOfHillTargetMs;
+                            Finish(controller, "");
+                        }
+                    }
+                    if (g_Phase == Phase::Running && g_RaceMs >= kKingOfHillDurationMs)
+                    {
+                        const int winner = KingOfHillWinner();
+                        Finish(winner, "");
+                    }
+                }
                 break;
             case Phase::RoundBreak:
                 g_DuelRoundBreakMs -= (int)msDiff;
@@ -713,10 +1305,23 @@ namespace Race
     bool OnPlayerFinished(uint32_t actorId)
     {
         if (!g_Active) return false;
-        if (IsDuel() || IsBattle()) return true;
+        if (IsDuel() || IsBattle() || IsTreasureHunt() || IsKingOfHill() || IsSurvival() || HotBomb() || SharedLoot() || TimedChase()) return true;
         int index = PlayerIndexOf(actorId);
         if (index < 0) return true;
         if (g_Phase != Phase::Running) return true;
+        if (IsTeamMode())
+        {
+            if (OnlineObjective())
+            {
+                g_Clear[0] = true;
+                FreezePlayers(true);
+                StrongActorPtr player = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(actorId));
+                if (player && player->GetRawComponent<HealthComponent>())
+                    player->GetRawComponent<HealthComponent>()->SetInvulnerable(true);
+            }
+            else Finish(kTeamWin, "");
+            return true;
+        }
         g_FinishMs[index] = g_RaceMs;
         Finish(index, "");
         if (g_Setup.mode == Mode::Network)
@@ -763,7 +1368,7 @@ namespace Race
             shared_ptr<CameraNode> pCamera = pView ? pView->GetCameraForActor(actorId) : nullptr;
             SDL_Rect cameraRect = pCamera ? pCamera->GetCameraRect() : SDL_Rect{ 0, 0, w, h };
             StrongActorPtr p0 = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(g_Players[0]));
-            StrongActorPtr p1 = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(g_Players[1]));
+            StrongActorPtr p1 = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(OnlineObjective() ? g_Ghost : g_Players[1]));
             const Point pos0 = p0 && p0->GetPositionComponent() ? p0->GetPositionComponent()->GetPosition() : Point();
             const Point pos1 = p1 && p1->GetPositionComponent() ? p1->GetPositionComponent()->GetPosition() : Point();
             const int wallX = std::max(16, std::min(w - 16, (int)std::lround(g_DuelWallX - cameraRect.x)));
@@ -837,7 +1442,7 @@ namespace Race
 
             RaceUi::DrawText(r, PlayerName(0), 15, 8, 8, -1, kGold);
             RaceUi::DrawText(r, PlayerName(1), 15, w - 8, 8, 1, kGold);
-            RaceUi::DrawText(r, std::to_string(g_DuelScore[0]) + " : " + std::to_string(g_DuelScore[1]), 24, cx, 6, 0, kWhite);
+            RaceUi::DrawText(r, std::to_string(OnlineObjective() ? 3 - g_DuelHealth[1] : g_DuelScore[0]) + " : " + std::to_string(OnlineObjective() ? 3 - g_DuelHealth[0] : g_DuelScore[1]), 24, cx, 6, 0, kWhite);
             for (int player = 0; player < 2; ++player)
             {
                 const int startX = player == 0 ? 10 : w - 10 - g_DuelHealth[player] * 11;
@@ -851,7 +1456,8 @@ namespace Race
 
             std::string message;
             bool large = false;
-            if (g_Phase == Phase::Countdown)
+            if (g_Phase == Phase::WaitingPeer) message = Lang::Tr("Czekam na rywala...", "Waiting for the opponent...");
+            else if (g_Phase == Phase::Countdown)
             {
                 message = std::to_string(std::max(1, (g_CountdownMs + 999) / 1000));
                 large = true;
@@ -872,14 +1478,42 @@ namespace Race
             return;
         }
 
+        if (g_Setup.internet && g_RelayMs >= 0)
+            RaceUi::DrawText(r, std::string(g_Setup.direct ? "Ping" : Lang::Tr("Serwer", "Server")) + " " +
+                std::to_string(g_RelayMs) + " ms", 14, w - 8, h - 24, 1, kWhite);
+
         // Timer
         if (g_Phase != Phase::WaitingPeer)
         {
-            RaceUi::DrawText(r, FormatTime(g_RaceMs), 20, cx, 4, 0, kWhite);
+            const uint32_t limit = TimedChase() ? 60000u : HotBomb() ? kBombDurationMs :
+                (IsTreasureHunt() || SharedLoot()) ? kTreasureHuntDurationMs :
+                IsKingOfHill() ? kKingOfHillDurationMs : 0;
+            const uint32_t time = limit ? limit - std::min(limit, g_RaceMs) : g_Setup.previousMs + g_RaceMs;
+            RaceUi::DrawText(r, FormatTime(time), 20, cx, 4, 0, kWhite);
+        }
+
+        if (IsKingOfHill())
+        {
+            const uint32_t actorId = g_Players[viewIndex == 1 ? 1 : 0];
+            HumanView* pView = g_pApp->GetHumanView();
+            shared_ptr<CameraNode> pCamera = pView ? pView->GetCameraForActor(actorId) : nullptr;
+            SDL_Rect cameraRect = pCamera ? pCamera->GetCameraRect() : SDL_Rect{ 0, 0, w, h };
+            const int zoneX = (int)std::lround(g_HillCenter.x - cameraRect.x - 70);
+            const int zoneY = (int)std::lround(g_HillCenter.y - cameraRect.y - 80);
+            SDL_BlendMode oldBlend = SDL_BLENDMODE_NONE;
+            SDL_GetRenderDrawBlendMode(r, &oldBlend);
+            SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(r, 247, 190, 64, 42);
+            SDL_Rect zone = { zoneX, zoneY, 140, 160 };
+            SDL_RenderFillRect(r, &zone);
+            SDL_SetRenderDrawColor(r, 255, 213, 106, 220);
+            SDL_RenderDrawRect(r, &zone);
+            SDL_SetRenderDrawBlendMode(r, oldBlend);
+            RaceUi::DrawText(r, Lang::Tr("WZGÓRZE", "HILL"), 13, zoneX + 70, zoneY + 5, 0, kGold);
         }
 
         // Player name and health (split screen: each half has its own)
-        if (g_Setup.mode == Mode::SplitScreen || g_Setup.mode == Mode::Battle)
+        if (IsSplit() || OnlineObjective())
         {
             uint32_t id = g_Players[viewIndex];
             RaceUi::DrawText(r, PlayerName(viewIndex), 16, 8, 4, -1, kGold);
@@ -893,7 +1527,7 @@ namespace Race
                         14, w - 8, 4, 1, kWhite);
                 }
             }
-            if (p && IsBattle())
+            if (p && (IsBattle() || IsSurvival()))
             {
                 shared_ptr<LifeComponent> pLives = MakeStrongPtr(p->GetComponent<LifeComponent>(LifeComponent::g_Name));
                 if (pLives)
@@ -901,6 +1535,45 @@ namespace Race
                     RaceUi::DrawText(r, std::string(Lang::Tr("Życia ", "Lives ")) + std::to_string(std::max(0, pLives->GetLives())),
                         14, w - 8, 22, 1, kWhite);
                 }
+            }
+            if (OnlineObjective() && (IsTreasureHunt() || IsKingOfHill()))
+                RaceUi::DrawText(r, IsTreasureHunt() ? TreasureScoreLine() : KingOfHillScoreLine(),
+                    14, cx, 48, 0, kGold);
+            if (IsTeamMode())
+            {
+                RaceUi::DrawText(r, std::string(Lang::Tr("Odrodzenia drużyny", "Team respawns")) + " " +
+                    std::to_string(g_Respawns), 14, w - 8, 22, 1, kGold);
+            }
+            if (TimedChase())
+            {
+                const bool holder = viewIndex == g_Carrier;
+                const char* role = Tag()
+                    ? (holder ? Lang::Tr("Gonisz!", "You are it!") : Lang::Tr("Uciekaj!", "Run!"))
+                    : (holder ? Lang::Tr("Masz koronę!", "You have the crown!") : Lang::Tr("Odbierz koronę!", "Steal the crown!"));
+                RaceUi::DrawText(r, role, 16, cx, 30, 0, kGold);
+                RaceUi::DrawText(r, KingOfHillScoreLine(), 14, cx, 51, 0, kWhite);
+            }
+            if (HotBomb())
+            {
+                const bool carrying = viewIndex == g_Carrier;
+                const SDL_Color red = { 255, 95, 62, 255 };
+                RaceUi::DrawText(r, carrying ? Lang::Tr("Masz bombę!", "You have the bomb!") :
+                    Lang::Tr("Uciekaj!", "Run!"), 16, cx, 30, 0, carrying ? red : kWhite);
+            }
+            if (SharedLoot())
+            {
+                RaceUi::DrawText(r, LootProgress(), 16, cx, 30, 0, kGold);
+                RaceUi::DrawText(r, std::to_string(g_Loot[viewIndex]), 14, 8, 24, -1, kWhite);
+            }
+            if (p && IsTreasureHunt())
+            {
+                RaceUi::DrawText(r, std::string(Lang::Tr("Skarby", "Loot")) + " " + std::to_string(PlayerScore(viewIndex)),
+                    14, w - 8, 22, 1, kGold);
+            }
+            if (p && IsKingOfHill())
+            {
+                RaceUi::DrawText(r, std::string(Lang::Tr("Kontrola", "Control")) + " " + FormatTime(g_HillControlMs[viewIndex]),
+                    14, w - 8, 22, 1, kGold);
             }
         }
 
@@ -916,12 +1589,38 @@ namespace Race
                 big = std::to_string(std::max(1, (g_CountdownMs + 999) / 1000));
                 break;
             case Phase::Running:
-                if (g_GoShownMs > 0) big = Lang::Tr("Start!", "Go!");
+                if (OnlineObjective() && IsTeamMode() && g_Clear[0])
+                    small = Lang::Tr("Czekasz na partnera", "Waiting for your teammate");
+                else if (g_GoShownMs > 0) big = Lang::Tr("Start!", "Go!");
                 break;
             case Phase::Finished:
             case Phase::Done:
-                if (g_Winner < 0) small = g_EndReason;
-                else if (g_Setup.mode == Mode::Network) big = g_Winner == 0 ? Lang::Tr("Wygrałeś!", "You win!") : Lang::Tr("Przegrałeś!", "You lose!");
+                if (OnlineObjective() && !g_EndReason.empty())
+                    small = g_EndReason;
+                else if (SharedLoot())
+                {
+                    big = TeamResult();
+                    small = LootProgress();
+                }
+                else if (IsTeamMode())
+                {
+                    big = g_Winner == kTeamWin ? Lang::Tr("Etap ukończony!", "Stage clear!") : TeamResult();
+                    small = g_EndReason;
+                }
+                else if (IsTreasureHunt())
+                {
+                    big = g_Winner < 0 ? Lang::Tr("Remis!", "Tie!")
+                                       : PlayerName(g_Winner) + Lang::Tr(" wygrywa!", " wins!");
+                    small = TreasureScoreLine();
+                }
+                else if (IsKingOfHill() || TimedChase())
+                {
+                    big = g_Winner < 0 ? Lang::Tr("Remis!", "Tie!")
+                                       : PlayerName(g_Winner) + Lang::Tr(" wygrywa!", " wins!");
+                    small = KingOfHillScoreLine();
+                }
+                else if (g_Winner < 0) small = g_EndReason;
+                else if (IsNetwork()) big = g_Winner == 0 ? Lang::Tr("Wygrałeś!", "You win!") : Lang::Tr("Przegrałeś!", "You lose!");
                 else big = PlayerName(g_Winner) + Lang::Tr(" wygrywa!", " wins!");
                 break;
             default:

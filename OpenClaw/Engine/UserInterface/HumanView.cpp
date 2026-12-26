@@ -2086,7 +2086,7 @@ void HumanView::SetMenuFontDelegate(IEventDataPtr pEventData)
 void HumanView::StartRaceDelegate(IEventDataPtr pEventData)
 {
     Race::Setup setup;
-    if (!RaceLobby::Run(g_pApp->GetRenderer(), setup))
+    if (!Race::TakeNextStage(setup) && !RaceLobby::Run(g_pApp->GetRenderer(), setup))
     {
         return;   // back to the menu page
     }

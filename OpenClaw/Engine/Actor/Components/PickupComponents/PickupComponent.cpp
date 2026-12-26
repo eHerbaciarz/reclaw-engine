@@ -163,6 +163,7 @@ bool TreasurePickupComponent::VOnApply(Actor* pActorWhoPickedThis)
     if (pScoreComponent && !m_IsPickedUp)
     {
         pScoreComponent->AddScorePoints(m_ScorePoints);
+        Race::OnTreasureCollected(pActorWhoPickedThis->GetGUID());
 
         m_IsPickedUp = true;
 
