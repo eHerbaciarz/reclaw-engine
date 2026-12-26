@@ -13,6 +13,7 @@ on:
       - 'Build_Release/ASSETS/**'
       - 'Build_Release/music/**'
       - 'platform/**'
+      - 'scripts/make_reclaw_tree.sh'
       - 'scripts/stage_bundle.sh'
       - '.github/workflows/ports.yml'
   workflow_dispatch:
@@ -46,23 +47,44 @@ jobs:
           cmake --build build-linux -j"$(nproc)"
       - name: Package
         run: platform/linux/package.sh build-linux dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: reclaw-linux-x86_64
+          archive: false
           path: dist/reclaw-linux-x86_64.tar.gz
 
   macos:
-    name: macOS (Apple Silicon)
+    name: macOS (${{ matrix.cpu }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cpu: Apple Silicon
+            arch: arm64
+            runner: macos-latest
+          - cpu: Intel
+            arch: x86_64
+            runner: macos-15-intel
     if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
-    runs-on: macos-latest
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
+      - name: Install Intel dependencies from MacPorts
+        if: matrix.arch == 'x86_64'
+        run: |
+          curl -fsSL --retry 3 https://distfiles.macports.org/MacPorts/MacPorts-2.12.7-15-Sequoia.pkg -o /tmp/MacPorts.pkg
+          pkgutil --check-signature /tmp/MacPorts.pkg
+          sudo installer -pkg /tmp/MacPorts.pkg -target /
+          sudo /opt/local/bin/port -N selfupdate
+          sudo /opt/local/bin/port -N install libsdl2 libsdl2_image libsdl2_mixer libsdl2_ttf libsdl2_gfx pkgconfig dylibbundler
+          echo /opt/local/bin >> "$GITHUB_PATH"
+          echo "PKG_CONFIG_PATH=/opt/local/lib/pkgconfig:/opt/local/share/pkgconfig" >> "$GITHUB_ENV"
       - name: Install SDL2
+        if: matrix.arch == 'arm64'
         run: brew install sdl2 sdl2_image sdl2_mixer sdl2_ttf sdl2_gfx pkg-config dylibbundler
       - name: Build
         run: |
           # SDL2_mixer -> fluidsynth -> readline (keg-only in Homebrew)
-          export PKG_CONFIG_PATH="$(brew --prefix readline)/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+          if [[ "$(uname -m)" == arm64 ]]; then export PKG_CONFIG_PATH="$(brew --prefix readline)/lib/pkgconfig:${PKG_CONFIG_PATH:-}"; fi
           pkg-config --cflags sdl2 SDL2_mixer || true
           echo '#include <SDL2/SDL_thread.h>' | c++ -x c++ -E -H $(pkg-config --cflags sdl2) -I"$(pkg-config --variable=includedir sdl2)" - 2>&1 >/dev/null | head -5 || true
           grep -n "CreateThreadWithStackSize" "$(pkg-config --variable=includedir sdl2)/SDL2/SDL_thread.h" | head -5 || true
@@ -76,11 +98,25 @@ jobs:
           cmake -S platform/linux -B build-macos -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
           cmake --build build-macos -j"$(sysctl -n hw.ncpu)"
       - name: Package
-        run: platform/macos/package.sh build-macos dist
-      - uses: actions/upload-artifact@v4
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          platform/macos/package.sh build-macos dist
+          for bin in dist/ReClaw.app/Contents/MacOS/reclaw dist/ReClaw.app/Contents/Frameworks/*.dylib; do
+            lipo "$bin" -verify_arch "${{ matrix.arch }}"
+          done
+          file dist/ReClaw.app/Contents/MacOS/reclaw
+          test "$(plutil -extract CFBundleExecutable raw dist/ReClaw.app/Contents/Info.plist)" = reclaw
+          unzip -Z1 dist/reclaw-macos-*.zip > /tmp/reclaw-entries
+          grep -Fx save/README.txt /tmp/reclaw-entries
+          grep -Fx movies/README.txt /tmp/reclaw-entries
+          for dir in data data/pl data/en; do
+            grep -Fx "$dir/README - COPY REZ HERE.txt" /tmp/reclaw-entries
+          done
+      - uses: actions/upload-artifact@v7
         with:
-          name: reclaw-macos
-          path: dist/reclaw-macos-*.zip
+          archive: false
+          path: dist/reclaw-macos-${{ matrix.arch }}.zip
+          if-no-files-found: error
 
   ps2:
     name: PlayStation 2 (.elf, experimental)
@@ -112,13 +148,13 @@ jobs:
           cp build-ps2/reclaw.elf build-ps2/reclaw/
           # no 8 MB soundfont in 32 MB of RAM (music is off in config.xml)
           rm -rf build-ps2/reclaw/music
-          mkdir -p build-ps2/reclaw/data/en build-ps2/reclaw/data/pl
+          scripts/make_reclaw_tree.sh build-ps2/reclaw
           cp platform/ps2/README.txt build-ps2/
           (cd build-ps2 && zip -qr ../dist/reclaw-ps2.zip reclaw README.txt)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: reclaw-ps2
-          path: dist/
+          archive: false
+          path: dist/reclaw-ps2.zip
 
       # Quick PS2 tests: every push to claw-ps2 replaces the files of the
       # "test-ps2" pre-release (scripts/windows/testing/test_ps2.ps1 runs it in PCSX2)
@@ -185,6 +221,11 @@ jobs:
             grep -nE "error|Error" /tmp/kos-build.log | head -40; tail -30 /tmp/kos-build.log; exit 1
           fi
           source "$ENV"
+          # Older SDK images do not export the sysroot required by current KOS.
+          if [ -z "${KOS_SYSROOT:-}" ]; then
+            KOS_SYSROOT="$("$KOS_CC_BASE/bin/sh-elf-gcc" -print-sysroot)"
+            export KOS_SYSROOT="${KOS_SYSROOT:-$KOS_CC_BASE/sh-elf}"
+          fi
           make -C "$KOS_PORTS/libGL" uninstall >/dev/null 2>&1 || true
           # GPF's SDL2 compiles its OpenGL glue (GLdc headers) even without OpenGL
           if ! find "$KOS_PORTS" "$KOS_BASE/addons" -path "*GL/glkos.h" 2>/dev/null | grep -q .; then
@@ -208,6 +249,8 @@ jobs:
           cp -r build-dc/disc dist/reclaw-dreamcast/disc
           # no 8 MB soundfont in 16 MB of RAM (music is off in config.xml)
           rm -rf dist/reclaw-dreamcast/disc/music
+          scripts/make_reclaw_tree.sh dist/reclaw-dreamcast/disc
+          printf '%s\n' 'Temporary saves use /ram/save/ and are lost on shutdown.' 'Zapisy są w RAM i znikają po wyłączeniu konsoli.' > dist/reclaw-dreamcast/disc/save/README.txt
           cp platform/dreamcast/README.txt dist/reclaw-dreamcast/
           # GD-ROM (.gdi made by reclaw_disc.py): the program unscrambled, and
           # the bootstrap (IP.BIN) made by KallistiOS's makeip
@@ -222,9 +265,9 @@ jobs:
           ls -la dist/reclaw-dreamcast dist/reclaw-dreamcast/disc
           command -v mkdcdisc || ls /opt/toolchains/dc/bin 2>/dev/null || true
           (cd dist && zip -qr reclaw-dreamcast.zip reclaw-dreamcast)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: reclaw-dreamcast
+          archive: false
           path: dist/reclaw-dreamcast.zip
 
       # Quick Dreamcast tests: every push to claw-dreamcast replaces the files
@@ -286,30 +329,28 @@ jobs:
           mkdir -p "$PKG"
           scripts/stage_bundle.sh "$PKG"
           scripts/make_reclaw_tree.sh "$PKG"
-          cp build-win/openclaw.exe "$PKG/ReClaw.exe"
+          cp build-win/ReClaw.exe "$PKG/ReClaw.exe"
           strip "$PKG/ReClaw.exe"
           # every DLL the game needs, except Windows' own
           ntldd -R "$PKG/ReClaw.exe" | grep -i ucrt64 | awk '{print $3}' | tr '\\' '/' | \
             while read -r dll; do cp "$(cygpath -u "$dll")" "$PKG/"; done
           cp platform/windows/README.txt "$PKG/"
           cp platform/windows/ReClaw-mirror.bat "$PKG/"
-          (cd dist && zip -q -r reclaw-windows-x86_64.zip reclaw-windows-x86_64)
           # without Box2D: the same package, its own ReClaw.exe, config.xml with tiles5
           NB=dist/reclaw-windows-nobox-x86_64
           cp -r "$PKG" "$NB"
-          cp build-win-nobox/openclaw.exe "$NB/ReClaw.exe"
+          cp build-win-nobox/ReClaw.exe "$NB/ReClaw.exe"
           strip "$NB/ReClaw.exe"
           sed -i 's|<PhysicsEngine>[^<]*</PhysicsEngine>|<PhysicsEngine>tiles5</PhysicsEngine>|' "$NB/config.xml"
           grep -q '<PhysicsEngine>tiles5</PhysicsEngine>' "$NB/config.xml"
-          (cd dist && zip -q -r reclaw-windows-nobox-x86_64.zip reclaw-windows-nobox-x86_64)
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-windows-x86_64
-          path: dist/reclaw-windows-x86_64.zip
+          path: dist/reclaw-windows-x86_64/
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-windows-nobox-x86_64
-          path: dist/reclaw-windows-nobox-x86_64.zip
+          path: dist/reclaw-windows-nobox-x86_64/
 
   vita:
     name: PlayStation Vita (.vpk)
@@ -337,10 +378,16 @@ jobs:
           fi
           cmake -S platform/vita -B build-vita -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-vita -j"$(nproc)"
+          mkdir -p dist
+          cp build-vita/reclaw.vpk dist/
+      - name: Include user folder template
+        run: |
+          scripts/make_reclaw_tree.sh dist/data/reclaw
+          printf '%s\n' 'User files / Pliki użytkownika: ux0:/data/reclaw/' 'Copy the contents of the matching folder after installation. Keep existing saves.' 'Po instalacji skopiuj zawartość odpowiedniego folderu. Zachowaj stare zapisy.' > dist/README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-vita
-          path: build-vita/reclaw.vpk
+          path: dist/
 
   n3ds:
     name: Nintendo 3DS (.3dsx)
@@ -365,10 +412,34 @@ jobs:
           fi
           cmake -S platform/3ds -B build-3ds -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/3DS.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-3ds -j"$(nproc)"
+      - name: CIA (makerom + bannertool from their GitHub releases)
+        continue-on-error: true   # the .3dsx is the main build; a missing .cia only warns
+        run: |
+          set -e
+          (apt-get update && apt-get install -y --no-install-recommends curl unzip python3-pil git make g++ gcc) > /dev/null 2>&1 || true
+          mkdir -p /tmp/ctrtools && cd /tmp/ctrtools
+          asset() {   # $1 owner/repo, $2 regex of the file name
+            curl -fsSL -H "Authorization: Bearer ${{ github.token }}" "https://api.github.com/repos/$1/releases/latest" |
+              python3 -c "import sys,json,re; a=[x['browser_download_url'] for x in json.load(sys.stdin)['assets'] if re.search(sys.argv[1], x['name'], re.I)]; print(a[0] if a else '')" "$2"
+          }
+          # makerom built from source (its release binaries need a newer glibc
+          # than this container has); bannertool's release binary is old enough
+          git clone -q --depth 1 https://github.com/3DSGuy/Project_CTR pctr
+          make -C pctr/makerom deps > /tmp/makerom.log 2>&1 && make -C pctr/makerom -j"$(nproc)" >> /tmp/makerom.log 2>&1 || { tail -n 40 /tmp/makerom.log; exit 1; }
+          B=$(asset diasurgical/bannertool 'bannertool.*\.zip$'); echo "bannertool: $B"; [ -n "$B" ]
+          curl -fsSL -o bannertool.zip "$B" && unzip -oq bannertool.zip -d bannertool
+          export MAKEROM=$(find /tmp/ctrtools/pctr/makerom -type f -name makerom -perm -u+x | head -1)
+          echo "makerom: $MAKEROM"; "$MAKEROM" 2>&1 | head -2 || true
+          export BANNERTOOL=$(find /tmp/ctrtools/bannertool -type f -path '*linux*' -name bannertool | head -1)
+          [ -n "$BANNERTOOL" ] || export BANNERTOOL=$(find /tmp/ctrtools/bannertool -type f -name bannertool | head -1)
+          chmod +x "$MAKEROM" "$BANNERTOOL"
+          cd "$GITHUB_WORKSPACE"
+          scripts/make_3ds_cia.sh build-3ds
       - name: Package
         run: |
           scripts/make_reclaw_tree.sh dist/3ds/reclaw
           cp build-3ds/reclaw.3dsx dist/3ds/reclaw/
+          if [ -f build-3ds/reclaw.cia ]; then cp build-3ds/reclaw.cia dist/; else echo "::warning::no reclaw.cia (see the CIA step)"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-3ds
@@ -478,6 +549,10 @@ jobs:
           cp build-ps3/reclaw.pkg build-ps3/reclaw.self dist/
           [ -f build-ps3/reclaw_hen.pkg ] && cp build-ps3/reclaw_hen.pkg dist/ || true
           echo "Copy CLAW.REZ from your own copy of Claw (1997) to /dev_hdd0/game/RCLW00001/USRDIR/data/CLAW.REZ" > dist/PUT_CLAW.REZ_HERE.txt
+      - name: Include user folder template
+        run: |
+          scripts/make_reclaw_tree.sh dist/dev_hdd0/game/RCLW00001/USRDIR
+          printf '%s\n' 'User files / Pliki użytkownika: /dev_hdd0/game/RCLW00001/USRDIR/' 'Copy the contents of the matching folder after installation. Keep existing saves.' 'Po instalacji skopiuj zawartość odpowiedniego folderu. Zachowaj stare zapisy.' > dist/README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-ps3
@@ -523,6 +598,10 @@ jobs:
           mkdir -p dist
           cp build-ps4/*.pkg dist/
           echo "Copy CLAW.REZ from your own copy of Claw (1997) to /data/reclaw/data/CLAW.REZ" > dist/PUT_CLAW.REZ_HERE.txt
+      - name: Include user folder template
+        run: |
+          scripts/make_reclaw_tree.sh dist/data/reclaw
+          printf '%s\n' 'User files / Pliki użytkownika: /data/reclaw/' 'Copy the contents of the matching folder after installation. Keep existing saves.' 'Po instalacji skopiuj zawartość odpowiedniego folderu. Zachowaj stare zapisy.' > dist/README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-ps4
@@ -554,6 +633,10 @@ jobs:
         run: |
           mkdir -p dist
           cp platform/android/app/build/outputs/apk/release/app-release.apk dist/ReClaw.apk
+      - name: Include user folder template
+        run: |
+          scripts/make_reclaw_tree.sh dist/Android/data/org.reclaw.game/files
+          printf '%s\n' 'User files / Pliki użytkownika: Android/data/org.reclaw.game/files/' 'Copy the contents of the matching folder after installation. Keep existing saves.' 'Po instalacji skopiuj zawartość odpowiedniego folderu. Zachowaj stare zapisy.' > dist/README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-android

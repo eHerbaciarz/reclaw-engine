@@ -76,6 +76,7 @@ public:
     virtual SDL_Rect VGetAABB(uint32_t actorId, bool discardSensors) override;
     virtual void VSetBoxSize(uint32_t actorId, const Point& size) override;
     virtual bool VIsActorOverlap(uint32_t actorId, FixtureType overlapType) override;
+    virtual bool VTryStandOnLadderTop(uint32_t actorId, float ladderTopY) override;
 
     virtual RaycastResult VRayCast(const Point& fromPoint, const Point& toPoint, uint32 filterMask) override;
 

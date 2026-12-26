@@ -2341,6 +2341,82 @@ namespace
     }
 }
 
+// Finish a climb against the actual one-way ladder cap, not the top of
+// the ladder sensor. The cap and the actor's collision shape may have offsets.
+bool ClawPhysics::VTryStandOnLadderTop(uint32_t actorId, float ladderTopY)
+{
+    b2Body* body = FindBox2DBody(actorId);
+    if (!body || m_pWorld->IsLocked() || !body->IsActive()) return false;
+    const b2Vec2 pos = body->GetPosition();
+    const float x = pos.x * METERS_TO_PIXELS;
+    const float y = pos.y * METERS_TO_PIXELS;
+
+    // Use current solid shape geometry (not swept broad-phase AABBs or sensors).
+    float sole = -FLT_MAX;
+    for (b2Fixture* f = body->GetFixtureList(); f; f = f->GetNext())
+    {
+        if (f->IsSensor() || !(f->GetFilterData().maskBits & CollisionFlag_Ground)) continue;
+        sole = std::max(sole, FixtureBox(f, body->GetTransform()).b);
+    }
+    const auto lite = m_Lite.find(body);
+    if (lite != m_Lite.end() && (lite->second.mask & CollisionFlag_Ground))
+        sole = std::max(sole, y + lite->second.b);
+    if (sole == -FLT_MAX) return false;
+
+    // Caps are placed from level metadata, not necessarily at the sensor edge.
+    // Only consider a cap on this ladder, within a tile of its sensor top,
+    // and only when the feet have actually reached its surface.
+    const float kCapRange = 64.0f;
+    const float kAboveCap = 16.0f;
+    if (sole > ladderTopY + kCapRange + kOneWayCatch ||
+        sole < ladderTopY - kCapRange - kAboveCap) return false;
+    struct Query : b2QueryCallback
+    {
+        std::vector<b2Fixture*> fixtures;
+        bool ReportFixture(b2Fixture* f) override
+        {
+            if (f->GetUserData() == (void*)FixtureType_TopLadderGround)
+                fixtures.push_back(f);
+            return true;
+        }
+    } query;
+    b2AABB area;
+    area.lowerBound = PixelsToMeters(b2Vec2(x - 1.0f, sole - kOneWayCatch - 1.0f));
+    area.upperBound = PixelsToMeters(b2Vec2(x + 1.0f, sole + kAboveCap + 1.0f));
+    m_pWorld->QueryAABB(&query, area);
+
+    float capY = 0.0f;
+    float best = FLT_MAX;
+    for (b2Fixture* f : query.fixtures)
+    {
+        if (!f->GetBody()->IsActive() || f->IsSensor()) continue;
+        const PxBox cap = FixtureBox(f, f->GetBody()->GetTransform());
+        const float skin = f->GetShape()->m_radius * METERS_TO_PIXELS;
+        const float top = cap.t + skin;
+        if (x <= cap.l + skin || x >= cap.r - skin) continue;
+        if (fabs(top - ladderTopY) > kCapRange) continue;
+        if (sole > top + kOneWayCatch || sole < top - kAboveCap) continue;
+        const float distance = fabs(top - sole);
+        if (distance < best)
+        {
+            best = distance;
+            capY = top;
+        }
+    }
+    if (best == FLT_MAX) return false;
+
+    // Place the physical sole just above the cap so one-way collision catches
+    // it on the next step. Restore the persistent tiles4/5 contact BEFORE
+    // gravity can act; Box2D will resolve its real contact on the next step.
+    const float dy = capY - TileGap() - sole;
+    body->SetTransform(pos + PixelsToMeters(b2Vec2(0.0f, dy)), body->GetAngle());
+    body->SetLinearVelocity(b2Vec2(0.0f, 0.0f));
+    body->SetAwake(true);
+    auto controller = m_Ctrl.find(body);
+    if (controller != m_Ctrl.end()) controller->second.top.SetEnabled(true);
+    return true;
+}
+
 void ClawPhysics::RefreshLiteLists()
 {
     m_LiteCats = m_LiteCatsAll = m_LiteMasks = m_LiteMasksAll = 0;

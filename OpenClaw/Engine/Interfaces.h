@@ -640,6 +640,8 @@ public:
 
     virtual SDL_Rect VGetAABB(uint32_t actorId, bool discardSensors) = 0;
     virtual bool VIsActorOverlap(uint32_t actorId, FixtureType overlapType) = 0;
+    // Snap to a confirmed, nearby ladder cap before restoring gravity.
+    virtual bool VTryStandOnLadderTop(uint32_t actorId, float ladderTopY) { return false; }
 
     virtual RaycastResult VRayCast(const Point& fromPoint, const Point& toPoint, uint32_t filterMask) = 0;
 

@@ -11,6 +11,7 @@ PKG="$OUT/reclaw-linux-x86_64"
 rm -rf "$PKG"; mkdir -p "$PKG/lib"
 "$REPO/scripts/stage_bundle.sh" "$PKG"
 "$REPO/scripts/make_reclaw_tree.sh" "$PKG"
+cp "$REPO/platform/icon/reclaw-icon.png" "$PKG/icon.png"
 cp "$BUILD/openclaw" "$PKG/openclaw"
 strip "$PKG/openclaw" || true
 for lib in libSDL2-2.0.so.0 libSDL2_image-2.0.so.0 libSDL2_mixer-2.0.so.0 libSDL2_ttf-2.0.so.0 libSDL2_gfx-1.0.so.0; do
