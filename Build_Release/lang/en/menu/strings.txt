@@ -109,6 +109,22 @@ Split-screen race = Split-screen race
 Duel: first to 3 rounds wins. Time shots through the moving gap. = Duel: first to 3 rounds wins. Time shots through the moving gap.
 Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. = Player 1: Left Alt, mouse or controller 1. Player 2: controller 2.
 Player 1: fire on controller 1. Player 2: fire on controller 2. = Player 1: fire on controller 1. Player 2: fire on controller 2.
+Treasure hunt (test board) = Treasure hunt (test board)
+Collect as much treasure as you can in 90 seconds. Test board: La Roca. = Collect as much treasure as you can in 90 seconds. Test board: La Roca.
+King of the hill (test board) = King of the hill (test board)
+Hold the hill for 30 seconds. The round lasts up to 90 seconds. = Hold the hill for 30 seconds. The round lasts up to 90 seconds.
+Survival (split screen) = Survival (split screen)
+Play the chosen level together. Each player has 2 extra lives; the first to run out loses. = Play the chosen level together. Each player has 2 extra lives; the first to run out loses.
+Treasure hunt lasted 90 seconds = Treasure hunt lasted 90 seconds
+Goal: 30 seconds of control = Goal: 30 seconds of control
+Survive until the last life is lost = Survive until the last life is lost
+King of the hill = King of the hill
+Survival = Survival
+Treasure hunt = Treasure hunt
+HILL = HILL
+Control = Control
+Loot = Loot
+Tie! = Tie!
 
 # OpenClaw/Engine/Race/Race.cpp
 Duel = Duel

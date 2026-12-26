@@ -109,6 +109,22 @@ Split-screen race = Wyścig (podzielony ekran)
 Duel: first to 3 rounds wins. Time shots through the moving gap. = Pojedynek: kto pierwszy zdobędzie 3 rundy. Trafiaj przez ruchomą szczelinę.
 Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. = Gracz 1: lewy Alt, mysz lub pad 1. Gracz 2: pad 2.
 Player 1: fire on controller 1. Player 2: fire on controller 2. = Gracz 1: strzał na padzie 1. Gracz 2: strzał na padzie 2.
+Treasure hunt (test board) = Polowanie na skarby (plansza testowa)
+Collect as much treasure as you can in 90 seconds. Test board: La Roca. = Zbierz jak najwięcej skarbów w 90 sekund. Plansza testowa: La Roca.
+King of the hill (test board) = Król wzgórza (plansza testowa)
+Hold the hill for 30 seconds. The round lasts up to 90 seconds. = Utrzymaj kontrolę nad wzgórzem 30 sekund. Runda trwa maksymalnie 90 sekund.
+Survival (split screen) = Przetrwanie (podzielony ekran)
+Play the chosen level together. Each player has 2 extra lives; the first to run out loses. = Wspólnie przechodzicie wybrany poziom. Każdy ma 2 dodatkowe życia; pierwszy bez żyć przegrywa.
+Treasure hunt lasted 90 seconds = Polowanie trwało 90 sekund
+Goal: 30 seconds of control = Cel: 30 sekund kontroli
+Survive until the last life is lost = Przetrwaj do utraty ostatniego życia
+King of the hill = Król wzgórza
+Survival = Przetrwanie
+Treasure hunt = Polowanie na skarby
+HILL = WZGÓRZE
+Control = Kontrola
+Loot = Skarby
+Tie! = Remis!
 
 # OpenClaw/Engine/Race/Race.cpp
 Duel = Pojedynek

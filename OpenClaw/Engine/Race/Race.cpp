@@ -12,12 +12,14 @@
 #include "../GameApp/BaseGameApp.h"
 #include "../GameApp/BaseGameLogic.h"
 #include "../Actor/Actor.h"
+#include "../Actor/ActorTemplates.h"
 #include "../Actor/Components/PositionComponent.h"
 #include "../Actor/Components/RenderComponent.h"
 #include "../Actor/Components/ControllableComponent.h"
 #include "../Actor/Components/ControllerComponents/AmmoComponent.h"
 #include "../Actor/Components/ControllerComponents/HealthComponent.h"
 #include "../Actor/Components/ControllerComponents/LifeComponent.h"
+#include "../Actor/Components/ControllerComponents/ScoreComponent.h"
 #include "../Events/EventMgr.h"
 #include "../Events/Events.h"
 #include "../Scene/SceneNodes.h"
@@ -38,6 +40,9 @@ namespace
     };
 
     const int kCountdownMs = 3000;
+    const uint32_t kTreasureHuntDurationMs = 90000;
+    const uint32_t kKingOfHillDurationMs = 90000;
+    const uint32_t kKingOfHillTargetMs = 30000;
     const uint32_t kNoTime = 0xffffffff;
     const SDL_Color kWhite = { 255, 255, 255, 255 };
     const SDL_Color kGold = { 246, 205, 86, 255 };
@@ -95,6 +100,8 @@ namespace
     double g_DuelWallX = 0.0;
     double g_DuelBaseY = 0.0;
     double g_DuelGapY = 0.0;
+    Point g_HillCenter;
+    uint32_t g_HillControlMs[2] = { 0, 0 };
 
     shared_ptr<ClawControllableComponent> GetControl(uint32_t actorId)
     {
@@ -113,7 +120,8 @@ namespace
     bool IsLocalSplitMode()
     {
         return g_Setup.mode == Race::Mode::SplitScreen || g_Setup.mode == Race::Mode::Duel ||
-               g_Setup.mode == Race::Mode::Battle;
+               g_Setup.mode == Race::Mode::Battle || g_Setup.mode == Race::Mode::TreasureHunt ||
+               g_Setup.mode == Race::Mode::KingOfHill || g_Setup.mode == Race::Mode::Survival;
     }
 
     void DuelHitPlayer(int player)
@@ -229,6 +237,84 @@ namespace
         return index == 0 ? Lang::Tr("Gracz 1", "Player 1") : Lang::Tr("Gracz 2", "Player 2");
     }
 
+    uint32_t PlayerScore(int index)
+    {
+        if (index < 0 || index > 1 || g_Players[index] == 0) return 0;
+        StrongActorPtr p = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(g_Players[index]));
+        if (!p) return 0;
+        shared_ptr<ScoreComponent> pScore = MakeStrongPtr(p->GetComponent<ScoreComponent>(ScoreComponent::g_Name));
+        return pScore ? pScore->GetScore() : 0;
+    }
+
+    std::string TreasureScoreLine()
+    {
+        return PlayerName(0) + " " + std::to_string(PlayerScore(0)) + " : " +
+               std::to_string(PlayerScore(1)) + " " + PlayerName(1);
+    }
+
+    int TreasureHuntWinner()
+    {
+        const uint32_t score0 = PlayerScore(0);
+        const uint32_t score1 = PlayerScore(1);
+        if (score0 == score1) return -1;
+        return score0 > score1 ? 0 : 1;
+    }
+
+    bool IsInsideHill(const Point& position)
+    {
+        return std::abs(position.x - g_HillCenter.x) <= 70 &&
+               std::abs(position.y - g_HillCenter.y) <= 80;
+    }
+
+    int KingOfHillWinner()
+    {
+        if (g_HillControlMs[0] == g_HillControlMs[1]) return -1;
+        return g_HillControlMs[0] > g_HillControlMs[1] ? 0 : 1;
+    }
+
+    std::string KingOfHillScoreLine()
+    {
+        return PlayerName(0) + " " + FormatTime(g_HillControlMs[0]) + " : " +
+               FormatTime(g_HillControlMs[1]) + " " + PlayerName(1);
+    }
+
+    // Test board: Level 1 (La Roca) plus a compact, three-height treasure
+    // route around the starting platform. Pickups are static so the layout is
+    // repeatable and both players can race for the same items.
+    void AddTreasureHuntTestBoard(const Point& spawn)
+    {
+        struct TestTreasure
+        {
+            int x;
+            int y;
+            PickupType type;
+        };
+
+        const TestTreasure treasures[] = {
+            { -160, -68, PickupType_Treasure_Coins },
+            {  -80, -68, PickupType_Treasure_Coins },
+            {    0, -68, PickupType_Treasure_Coins },
+            {   80, -68, PickupType_Treasure_Coins },
+            {  160, -68, PickupType_Treasure_Coins },
+            { -120, -124, PickupType_Treasure_Goldbars },
+            {  -40, -124, PickupType_Treasure_Goldbars },
+            {   40, -124, PickupType_Treasure_Goldbars },
+            {  120, -124, PickupType_Treasure_Goldbars },
+            {  -80, -180, PickupType_Treasure_Rings_Red },
+            {    0, -180, PickupType_Treasure_Rings_Green },
+            {   80, -180, PickupType_Treasure_Rings_Blue },
+        };
+
+        for (const TestTreasure& treasure : treasures)
+        {
+            if (!ActorTemplates::CreateActorPickup(treasure.type,
+                    spawn + Point(treasure.x, treasure.y), true))
+            {
+                LOG_ERROR("Treasure hunt test board: could not create a treasure pickup");
+            }
+        }
+    }
+
     // A copy of Claw's creation XML with a different name; for the ghost only
     // the position and the picture are kept.
     StrongActorPtr CreateFromClaw(BaseGameLogic* pLogic, const std::string& name, bool ghost)
@@ -268,7 +354,7 @@ namespace
         pEventMgr->VQueueEvent(IEventDataPtr(new EventData_Modify_Player_Stat(actorId, PlayerStat_Score, 0, false)));
         pEventMgr->VQueueEvent(IEventDataPtr(new EventData_Modify_Player_Stat(actorId, PlayerStat_Health, 100, false)));
         pEventMgr->VQueueEvent(IEventDataPtr(new EventData_Modify_Player_Stat(actorId, PlayerStat_Lives,
-            g_Setup.mode == Race::Mode::Battle ? 2 : 9, false)));
+            (g_Setup.mode == Race::Mode::Battle || g_Setup.mode == Race::Mode::Survival) ? 2 : 9, false)));
         pEventMgr->VQueueEvent(IEventDataPtr(new EventData_Modify_Player_Stat(actorId, PlayerStat_Bullets,
             g_Setup.mode == Race::Mode::Duel ? 99 : 10, false)));
         pEventMgr->VQueueEvent(IEventDataPtr(new EventData_Modify_Player_Stat(actorId, PlayerStat_Magic, 5, false)));
@@ -439,6 +525,20 @@ namespace
         {
             lines.push_back(Lang::Tr("Walka do ostatniego życia", "Fight until the last life"));
         }
+        else if (g_Setup.mode == Race::Mode::TreasureHunt)
+        {
+            lines.push_back(TreasureScoreLine());
+            lines.push_back(Lang::Tr("Polowanie trwało 90 sekund", "Treasure hunt lasted 90 seconds"));
+        }
+        else if (g_Setup.mode == Race::Mode::KingOfHill)
+        {
+            lines.push_back(KingOfHillScoreLine());
+            lines.push_back(Lang::Tr("Cel: 30 sekund kontroli", "Goal: 30 seconds of control"));
+        }
+        else if (g_Setup.mode == Race::Mode::Survival)
+        {
+            lines.push_back(Lang::Tr("Przetrwanie do utraty ostatniego życia", "Survive until the last life is lost"));
+        }
         else
         {
             for (int i = 0; i < 2; ++i)
@@ -447,7 +547,10 @@ namespace
             }
         }
         std::string title;
-        if (g_Winner < 0) title = Lang::Tr("Koniec wyścigu", "Race over");
+        if (g_Winner < 0)
+            title = (g_Setup.mode == Race::Mode::TreasureHunt || g_Setup.mode == Race::Mode::KingOfHill)
+                ? Lang::Tr("Remis!", "Tie!")
+                : Lang::Tr("Koniec wyścigu", "Race over");
         else if (g_Setup.mode == Race::Mode::Network) title = g_Winner == 0 ? Lang::Tr("Wygrałeś!", "You win!") : Lang::Tr("Przegrałeś!", "You lose!");
         else title = PlayerName(g_Winner) + Lang::Tr(" wygrywa!", " wins!");
 
@@ -503,6 +606,8 @@ namespace Race
         g_DuelLastShotMs[0] = g_DuelLastShotMs[1] = 0;
         g_DuelHasShot[0] = g_DuelHasShot[1] = false;
         g_DuelWallX = g_DuelBaseY = g_DuelGapY = 0.0;
+        g_HillCenter = Point();
+        g_HillControlMs[0] = g_HillControlMs[1] = 0;
     }
 
     bool IsActive() { return g_Active; }
@@ -510,6 +615,9 @@ namespace Race
     bool IsDuel() { return g_Active && g_Setup.mode == Mode::Duel; }
     bool IsBattle() { return g_Active && g_Setup.mode == Mode::Battle; }
     bool IsNetwork() { return g_Active && g_Setup.mode == Mode::Network; }
+    bool IsTreasureHunt() { return g_Active && g_Setup.mode == Mode::TreasureHunt; }
+    bool IsKingOfHill() { return g_Active && g_Setup.mode == Mode::KingOfHill; }
+    bool IsSurvival() { return g_Active && g_Setup.mode == Mode::Survival; }
     const Setup& GetSetup() { return g_Setup; }
 
     void OnPlayerFired(uint32_t actorId, const Point& position, bool left)
@@ -526,6 +634,15 @@ namespace Race
     bool OnBattlePlayerDied(uint32_t actorId, int remainingLives)
     {
         if (!IsBattle() || remainingLives >= 0) return false;
+        const int player = PlayerIndexOf(actorId);
+        if (player < 0) return false;
+        Finish(1 - player, "");
+        return true;
+    }
+
+    bool OnSurvivalPlayerDied(uint32_t actorId, int remainingLives)
+    {
+        if (!IsSurvival() || remainingLives >= 0) return false;
         const int player = PlayerIndexOf(actorId);
         if (player < 0) return false;
         Finish(1 - player, "");
@@ -575,12 +692,14 @@ namespace Race
 
         if (IsLocalSplitMode())
         {
+            if (IsKingOfHill()) g_HillCenter = spawn + Point(80, 0);
             StrongActorPtr p2 = CreateFromClaw(pLogic, "Claw2", false);
             if (p2)
             {
                 g_Players[1] = p2->GetGUID();
                 SetStartingStats(g_Players[1]);
-                Point p2Spawn = spawn + ((IsDuel() || IsBattle()) ? Point(160, 0) : Point(-30, 0));
+                Point p2Spawn = spawn + ((IsDuel() || IsBattle() || IsTreasureHunt() || IsKingOfHill() || IsSurvival())
+                    ? Point(160, 0) : Point(-30, 0));
                 IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Teleport_Actor(g_Players[1], p2Spawn)));
                 shared_ptr<ActorRenderComponent> pRender =
                     MakeStrongPtr(p2->GetComponent<ActorRenderComponent>(ActorRenderComponent::g_Name));
@@ -591,6 +710,11 @@ namespace Race
                     ConfigureDuelPlayer(g_Players[1], true);
                 }
                 else if (IsBattle())
+                {
+                    ConfigureBattlePlayer(g_Players[0], false);
+                    ConfigureBattlePlayer(g_Players[1], true);
+                }
+                else if (IsSurvival())
                 {
                     ConfigureBattlePlayer(g_Players[0], false);
                     ConfigureBattlePlayer(g_Players[1], true);
@@ -622,6 +746,7 @@ namespace Race
             g_LastPeerPacket = SDL_GetTicks();
         }
         g_Spawns[g_Players[0]] = spawn;
+        if (IsTreasureHunt()) AddTreasureHuntTestBoard(spawn);
         FreezePlayers(true);
     }
 
@@ -648,6 +773,36 @@ namespace Race
             case Phase::Running:
                 g_RaceMs += msDiff;
                 if (g_GoShownMs > 0) g_GoShownMs -= (int)msDiff;
+                if (IsTreasureHunt() && g_RaceMs >= kTreasureHuntDurationMs)
+                {
+                    const int winner = TreasureHuntWinner();
+                    Finish(winner, winner < 0 ? Lang::Tr("Remis!", "Tie!") : "");
+                }
+                if (IsKingOfHill())
+                {
+                    bool inHill[2] = { false, false };
+                    for (int player = 0; player < 2; ++player)
+                    {
+                        StrongActorPtr p = MakeStrongPtr(pLogic->VGetActor(g_Players[player]));
+                        inHill[player] = p && p->GetPositionComponent() &&
+                                         IsInsideHill(p->GetPositionComponent()->GetPosition());
+                    }
+                    if (inHill[0] != inHill[1])
+                    {
+                        const int controller = inHill[0] ? 0 : 1;
+                        g_HillControlMs[controller] += msDiff;
+                        if (g_HillControlMs[controller] >= kKingOfHillTargetMs)
+                        {
+                            g_HillControlMs[controller] = kKingOfHillTargetMs;
+                            Finish(controller, "");
+                        }
+                    }
+                    if (g_Phase == Phase::Running && g_RaceMs >= kKingOfHillDurationMs)
+                    {
+                        const int winner = KingOfHillWinner();
+                        Finish(winner, winner < 0 ? Lang::Tr("Remis!", "Tie!") : "");
+                    }
+                }
                 break;
             case Phase::RoundBreak:
                 g_DuelRoundBreakMs -= (int)msDiff;
@@ -713,7 +868,7 @@ namespace Race
     bool OnPlayerFinished(uint32_t actorId)
     {
         if (!g_Active) return false;
-        if (IsDuel() || IsBattle()) return true;
+        if (IsDuel() || IsBattle() || IsTreasureHunt() || IsKingOfHill() || IsSurvival()) return true;
         int index = PlayerIndexOf(actorId);
         if (index < 0) return true;
         if (g_Phase != Phase::Running) return true;
@@ -875,11 +1030,37 @@ namespace Race
         // Timer
         if (g_Phase != Phase::WaitingPeer)
         {
-            RaceUi::DrawText(r, FormatTime(g_RaceMs), 20, cx, 4, 0, kWhite);
+            const uint32_t time = IsTreasureHunt()
+                ? (g_RaceMs < kTreasureHuntDurationMs ? kTreasureHuntDurationMs - g_RaceMs : 0)
+                : IsKingOfHill()
+                    ? (g_RaceMs < kKingOfHillDurationMs ? kKingOfHillDurationMs - g_RaceMs : 0)
+                : g_RaceMs;
+            RaceUi::DrawText(r, FormatTime(time), 20, cx, 4, 0, kWhite);
+        }
+
+        if (IsKingOfHill())
+        {
+            const uint32_t actorId = g_Players[viewIndex == 1 ? 1 : 0];
+            HumanView* pView = g_pApp->GetHumanView();
+            shared_ptr<CameraNode> pCamera = pView ? pView->GetCameraForActor(actorId) : nullptr;
+            SDL_Rect cameraRect = pCamera ? pCamera->GetCameraRect() : SDL_Rect{ 0, 0, w, h };
+            const int zoneX = (int)std::lround(g_HillCenter.x - cameraRect.x - 70);
+            const int zoneY = (int)std::lround(g_HillCenter.y - cameraRect.y - 80);
+            SDL_BlendMode oldBlend = SDL_BLENDMODE_NONE;
+            SDL_GetRenderDrawBlendMode(r, &oldBlend);
+            SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+            SDL_SetRenderDrawColor(r, 247, 190, 64, 42);
+            SDL_Rect zone = { zoneX, zoneY, 140, 160 };
+            SDL_RenderFillRect(r, &zone);
+            SDL_SetRenderDrawColor(r, 255, 213, 106, 220);
+            SDL_RenderDrawRect(r, &zone);
+            SDL_SetRenderDrawBlendMode(r, oldBlend);
+            RaceUi::DrawText(r, Lang::Tr("WZGÓRZE", "HILL"), 13, zoneX + 70, zoneY + 5, 0, kGold);
         }
 
         // Player name and health (split screen: each half has its own)
-        if (g_Setup.mode == Mode::SplitScreen || g_Setup.mode == Mode::Battle)
+        if (g_Setup.mode == Mode::SplitScreen || g_Setup.mode == Mode::Battle || IsTreasureHunt() ||
+            IsKingOfHill() || IsSurvival())
         {
             uint32_t id = g_Players[viewIndex];
             RaceUi::DrawText(r, PlayerName(viewIndex), 16, 8, 4, -1, kGold);
@@ -893,14 +1074,24 @@ namespace Race
                         14, w - 8, 4, 1, kWhite);
                 }
             }
-            if (p && IsBattle())
+            if (p && (IsBattle() || IsSurvival()))
             {
                 shared_ptr<LifeComponent> pLives = MakeStrongPtr(p->GetComponent<LifeComponent>(LifeComponent::g_Name));
                 if (pLives)
                 {
-                    RaceUi::DrawText(r, std::string(Lang::Tr("Жизни ", "Lives ")) + std::to_string(std::max(0, pLives->GetLives())),
+                    RaceUi::DrawText(r, std::string(Lang::Tr("Życia ", "Lives ")) + std::to_string(std::max(0, pLives->GetLives())),
                         14, w - 8, 22, 1, kWhite);
                 }
+            }
+            if (p && IsTreasureHunt())
+            {
+                RaceUi::DrawText(r, std::string(Lang::Tr("Skarby", "Loot")) + " " + std::to_string(PlayerScore(viewIndex)),
+                    14, w - 8, 22, 1, kGold);
+            }
+            if (p && IsKingOfHill())
+            {
+                RaceUi::DrawText(r, std::string(Lang::Tr("Kontrola", "Control")) + " " + FormatTime(g_HillControlMs[viewIndex]),
+                    14, w - 8, 22, 1, kGold);
             }
         }
 
@@ -920,7 +1111,19 @@ namespace Race
                 break;
             case Phase::Finished:
             case Phase::Done:
-                if (g_Winner < 0) small = g_EndReason;
+                if (IsTreasureHunt())
+                {
+                    big = g_Winner < 0 ? Lang::Tr("Remis!", "Tie!")
+                                       : PlayerName(g_Winner) + Lang::Tr(" wygrywa!", " wins!");
+                    small = TreasureScoreLine();
+                }
+                else if (IsKingOfHill())
+                {
+                    big = g_Winner < 0 ? Lang::Tr("Remis!", "Tie!")
+                                       : PlayerName(g_Winner) + Lang::Tr(" wygrywa!", " wins!");
+                    small = KingOfHillScoreLine();
+                }
+                else if (g_Winner < 0) small = g_EndReason;
                 else if (g_Setup.mode == Mode::Network) big = g_Winner == 0 ? Lang::Tr("Wygrałeś!", "You win!") : Lang::Tr("Przegrałeś!", "You lose!");
                 else big = PlayerName(g_Winner) + Lang::Tr(" wygrywa!", " wins!");
                 break;

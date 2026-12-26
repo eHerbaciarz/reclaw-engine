@@ -4,7 +4,7 @@
     <LogicsToActorPrototypes>
         <LogicToActorPrototype logic="BearSailor" actorPrototype="ActorPrototype_Level7_BearSailor" />
         <LogicToActorPrototype logic="CrumblingPeg" actorPrototype="ActorPrototype_Level7_CrumblingPeg" />
-        <LogicToActorPrototype logic="Elevator" actorPrototype="ActorPrototype_BaseElevator" />
+        <LogicToActorPrototype logic="Elevator" actorPrototype="ActorPrototype_Level7_Elevator" />
         <LogicToActorPrototype logic="PathElevator" actorPrototype="ActorPrototype_Level7_PathElevator" />
         <LogicToActorPrototype logic="RedTailPirate" actorPrototype="ActorPrototype_Level7_RedTailPirate" />
         <LogicToActorPrototype logic="Seagull" actorPrototype="ActorPrototype_Level7_Seagull" />
@@ -21,8 +21,8 @@
     </ClawSpawnPositions>
     <TopLadderEnds>
         <TopLadderEnd tileId="110" offsetX="0" offsetY="24" />
-        <TopLadderEnd tileId="113" offsetX="0" offsetY="8" />
-        <TopLadderEnd tileId="119" offsetX="0" offsetY="8" />
+        <TopLadderEnd tileId="113" offsetX="0" offsetY="18" />
+        <TopLadderEnd tileId="119" offsetX="0" offsetY="18" />
         <TopLadderEnd tileId="394" offsetX="0" offsetY="8" />
     </TopLadderEnds>
     <TileDeathEffect type="LiquidSplash" offsetX="0" offsetY="-20" />

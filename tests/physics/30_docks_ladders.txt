@@ -1,0 +1,16 @@
+# The Docks. Stay on both ladder tops after releasing Up.
+wait 2000
+level 7
+waitplay
+@20 cmd invulnerable
+@30 cmd teleport 2144 7040
+@39 log 50
+@33 down Up
+@190 up Up
+@215 pos 2144 6874
+@240 cmd teleport 14432 7120
+@255 down Up
+@256 tap Space 400
+@365 up Up
+@390 pos 14432 6874
+@410 quit

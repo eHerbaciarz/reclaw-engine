@@ -1,0 +1,1916 @@
+# The Shipyards, assisted noBox run from spawn. Godhits and temporary invulnerability.
+# RECLAW_SEED=6 RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
+wait 2000
+level 6
+waitplay
+@20 cmd godhits
+@40 cmd invulnerable
+@50 log 50
+@55 down Right
+@100 tap Space 400
+@155 tap Space 400
+@210 tap Space 400
+@265 tap Space 400
+@337 up Right
+@338 down Down
+# Short jump under the ceiling to the second ladder.
+@391 up Down
+@392 down Left
+@393 tap Space 67
+@466 up Left
+@467 down Down
+@635 up Down
+@637 down Right
+@655 tap Space 400
+@710 tap Space 400
+@765 tap Space 400
+@820 tap Space 400
+@875 tap Space 400
+# Wait for the blower, then steer left to ladder tile 139.
+@952 up Right
+@987 down Left
+@1040 tap Space 400
+@1090 tap Space 400
+@1104 down Up
+@1111 up Left
+@1370 up Up
+@1372 down Right
+@1373 tap Space 400
+@1428 tap Space 400
+@1483 tap Space 400
+@1538 tap Space 400
+
+# Descend to the canal and catch the rope.
+@1658 up Right
+@1659 down Down
+@1660 cmd invulnerable
+@1726 up Down
+@1820 down Right
+@1821 tap Space 70
+@1870 up Right
+
+# Jump from the rope to the ladder.
+@1968 down Right
+@1970 tap Space 400
+@1979 down Up
+@1998 up Right
+@2220 up Up
+@2230 down Right
+@2231 tap Space 400
+@2286 tap Space 400
+@2341 tap Space 400
+@2396 tap Space 400
+@2451 tap Space 400
+@2506 tap Space 400
+@2561 tap Space 400
+@2661 tap Space 400
+
+# Let the lift carry Claw under the platforms.
+@2733 up Right
+@2950 down Right
+@2951 tap Space 400
+@3006 tap Space 400
+@3061 tap Space 400
+@3116 tap Space 400
+@3171 tap Space 400
+@3226 tap Space 400
+@3281 tap Space 400
+@3336 tap Space 400
+@3350 cmd invulnerable
+
+# Drop to the first super checkpoint.
+@3449 up Right
+@3520 down Left
+
+# Ride the underground lift.
+@3626 up Left
+@3627 down Down
+@3820 up Down
+@4060 down Up
+@4340 up Up
+@4350 down Right
+@4351 tap Space 400
+@4406 tap Space 400
+@4461 tap Space 400
+@4516 tap Space 400
+@4571 tap Space 400
+@4626 tap Space 400
+
+# Wait for the blower.
+@4740 up Right
+@4850 down Right
+@4960 cmd invulnerable
+@5050 tap Space 400
+@5105 tap Space 400
+@5160 tap Space 400
+@5215 tap Space 400
+@5270 tap Space 400
+@5325 tap Space 400
+@5380 tap Space 400
+
+# Drop into the tunnel and swing between two ropes.
+@5579 up Right
+@5670 down Right
+@5685 tap Space 400
+@5720 up Right
+@5815 down Right
+@5816 tap Space 400
+@6020 tap Space 400
+@6090 tap Space 400
+@6145 tap Space 400
+@6154 down Up
+@6165 up Right
+@6375 up Up
+@6380 down Right
+@6381 tap Space 400
+@6436 tap Space 400
+@6491 tap Space 400
+@6546 tap Space 400
+@6601 tap Space 400
+@6656 tap Space 400
+
+# Use the blower to reach the hanging ladder.
+@6719 up Right
+@6720 down Left
+@6722 down Up
+@6747 up Left
+@6750 cmd invulnerable
+@6817 up Up
+@6818 down Right
+@6819 tap Space 400
+@6874 tap Space 400
+@6929 tap Space 400
+@6984 tap Space 400
+@7039 tap Space 400
+@7094 tap Space 400
+
+# Cross the crumbling ledges.
+@7142 tap Space 400
+@7163 up Right
+@7190 down Right
+@7191 tap Space 400
+@7212 up Right
+@7230 down Right
+@7231 tap Space 400
+@7299 up Right
+@7314 down Right
+@7326 tap Space 400
+@7381 tap Space 400
+@7436 tap Space 400
+@7491 tap Space 400
+@7546 tap Space 400
+
+# Fall through the shaft to the second super checkpoint.
+@7592 up Right
+
+# Catch the first of two ropes and wait for their swings to line up.
+@7840 down Right
+@7859 tap Space 400
+@8400 cmd invulnerable
+@8738 tap Space 400
+@8850 tap Space 400
+@8910 tap Space 400
+@8965 tap Space 400
+@9020 tap Space 400
+@9075 tap Space 400
+@9130 tap Space 400
+@9185 tap Space 400
+
+# Climb the ladder and use the moving lifts.
+@9217 down Up
+@9224 up Right
+@9274 up Up
+@9276 tap Space 400
+@9314 down Left
+@9315 tap Space 400
+@9356 up Left
+@9452 down Right
+@9461 tap Space 400
+@9503 up Right
+@9505 tap Space 400
+
+# Grab the upper ladder after the apex.
+@9535 down Up
+@9555 up Up
+@9556 down Right
+@9557 tap Space 400
+@9612 tap Space 400
+@9667 tap Space 400
+@9722 tap Space 400
+@9777 tap Space 400
+@9832 tap Space 400
+@9887 tap Space 400
+@9942 tap Space 400
+@9997 tap Space 400
+@10020 cmd invulnerable
+@10052 tap Space 400
+@10107 tap Space 400
+@10162 tap Space 400
+@10217 tap Space 400
+@10272 tap Space 400
+@10327 tap Space 400
+@10382 tap Space 400
+@10437 tap Space 400
+
+# Land on the first narrow island.
+@10498 tap Space 400
+@10515 up Right
+@10554 down Right
+@10559 tap Space 400
+@10612 tap Space 400
+@10665 tap Space 400
+@10718 tap Space 400
+@10771 tap Space 400
+@10824 tap Space 400
+@10877 tap Space 400
+@10930 tap Space 400
+@10983 tap Space 400
+@11036 tap Space 400
+@11089 tap Space 400
+@11142 tap Space 400
+@11195 tap Space 400
+@11248 tap Space 400
+@11301 tap Space 400
+@11354 tap Space 400
+@11407 tap Space 400
+@11460 tap Space 400
+@11513 tap Space 400
+@11566 tap Space 400
+@11619 tap Space 400
+
+# Ride the last lift and wait for the blower.
+@11705 up Right
+@11706 cmd invulnerable
+@11802 down Right
+@11808 tap Space 400
+@11855 up Right
+
+# Swing left to the platforms under the arena.
+@12068 down Left
+@12069 tap Space 400
+@12123 tap Space 400
+@12177 tap Space 400
+@12230 up Left
+
+# Climb to the boss warp.
+@12231 down Up
+@12232 tap Space 400
+@12490 up Up
+@12500 down Right
+@12501 tap Space 400
+@12532 watch Wolvington 250 100000
+@12554 tap Space 400
+@12610 up Right
+
+# Alternate direction and attack with the sword.
+@13542 down Right
+@13582 tap Left Ctrl 80
+@13606 tap Left Ctrl 80
+@13630 tap Left Ctrl 80
+@13645 up Right
+@13645 down Left
+@13654 tap Left Ctrl 80
+@13678 tap Left Ctrl 80
+@13702 tap Left Ctrl 80
+@13726 tap Left Ctrl 80
+@13748 up Left
+@13748 down Right
+@13750 tap Left Ctrl 80
+@13774 tap Left Ctrl 80
+@13798 tap Left Ctrl 80
+@13822 tap Left Ctrl 80
+@13846 tap Left Ctrl 80
+@13851 up Right
+@13851 down Left
+@13870 tap Left Ctrl 80
+@13894 tap Left Ctrl 80
+@13918 tap Left Ctrl 80
+@13942 tap Left Ctrl 80
+@13954 up Left
+@13954 down Right
+@13966 tap Left Ctrl 80
+@13990 tap Left Ctrl 80
+@14014 tap Left Ctrl 80
+@14038 tap Left Ctrl 80
+@14057 up Right
+@14057 down Left
+@14062 tap Left Ctrl 80
+@14086 tap Left Ctrl 80
+@14110 tap Left Ctrl 80
+@14134 tap Left Ctrl 80
+@14158 tap Left Ctrl 80
+@14160 up Left
+@14160 down Right
+@14182 tap Left Ctrl 80
+@14206 tap Left Ctrl 80
+@14230 tap Left Ctrl 80
+@14254 tap Left Ctrl 80
+@14263 up Right
+@14263 down Left
+@14278 tap Left Ctrl 80
+@14302 tap Left Ctrl 80
+@14326 tap Left Ctrl 80
+@14350 tap Left Ctrl 80
+@14366 up Left
+@14366 down Right
+@14374 tap Left Ctrl 80
+@14398 tap Left Ctrl 80
+@14422 tap Left Ctrl 80
+@14446 tap Left Ctrl 80
+@14469 up Right
+@14469 down Left
+@14470 tap Left Ctrl 80
+@14494 tap Left Ctrl 80
+@14518 tap Left Ctrl 80
+@14542 tap Left Ctrl 80
+@14566 tap Left Ctrl 80
+@14572 up Left
+@14572 down Right
+@14590 tap Left Ctrl 80
+@14614 tap Left Ctrl 80
+@14638 tap Left Ctrl 80
+@14662 tap Left Ctrl 80
+@14675 up Right
+@14675 down Left
+@14686 tap Left Ctrl 80
+@14710 tap Left Ctrl 80
+@14734 tap Left Ctrl 80
+@14758 tap Left Ctrl 80
+@14778 up Left
+@14778 down Right
+@14782 tap Left Ctrl 80
+@14806 tap Left Ctrl 80
+@14830 tap Left Ctrl 80
+@14854 tap Left Ctrl 80
+@14878 tap Left Ctrl 80
+@14881 up Right
+@14881 down Left
+@14902 tap Left Ctrl 80
+@14926 tap Left Ctrl 80
+@14950 tap Left Ctrl 80
+@14974 tap Left Ctrl 80
+@14984 up Left
+@14984 down Right
+@14998 tap Left Ctrl 80
+@15022 tap Left Ctrl 80
+@15046 tap Left Ctrl 80
+@15070 tap Left Ctrl 80
+@15087 up Right
+@15087 down Left
+@15094 tap Left Ctrl 80
+@15118 tap Left Ctrl 80
+@15142 tap Left Ctrl 80
+@15166 tap Left Ctrl 80
+@15190 up Left
+@15190 down Right
+@15190 tap Left Ctrl 80
+@15214 tap Left Ctrl 80
+@15238 tap Left Ctrl 80
+@15262 tap Left Ctrl 80
+@15286 tap Left Ctrl 80
+@15293 up Right
+@15293 down Left
+@15310 tap Left Ctrl 80
+@15334 tap Left Ctrl 80
+@15358 tap Left Ctrl 80
+@15382 tap Left Ctrl 80
+@15396 up Left
+@15396 down Right
+@15406 tap Left Ctrl 80
+@15430 tap Left Ctrl 80
+@15454 tap Left Ctrl 80
+@15478 tap Left Ctrl 80
+@15499 up Right
+@15499 down Left
+@15502 tap Left Ctrl 80
+@15526 tap Left Ctrl 80
+@15550 tap Left Ctrl 80
+@15574 tap Left Ctrl 80
+@15598 tap Left Ctrl 80
+@15602 up Left
+@15602 down Right
+@15622 tap Left Ctrl 80
+@15646 tap Left Ctrl 80
+@15670 tap Left Ctrl 80
+@15694 tap Left Ctrl 80
+@15705 up Right
+@15705 down Left
+@15718 tap Left Ctrl 80
+@15742 tap Left Ctrl 80
+@15766 tap Left Ctrl 80
+@15790 tap Left Ctrl 80
+@15808 up Left
+@15808 down Right
+@15814 tap Left Ctrl 80
+@15838 tap Left Ctrl 80
+@15862 tap Left Ctrl 80
+@15886 tap Left Ctrl 80
+@15910 tap Left Ctrl 80
+@15911 up Right
+@15911 down Left
+@15934 tap Left Ctrl 80
+@15958 tap Left Ctrl 80
+@15982 tap Left Ctrl 80
+@16006 tap Left Ctrl 80
+@16014 up Left
+@16014 down Right
+@16030 tap Left Ctrl 80
+@16054 tap Left Ctrl 80
+@16078 tap Left Ctrl 80
+@16102 tap Left Ctrl 80
+@16117 up Right
+@16117 down Left
+@16126 tap Left Ctrl 80
+@16150 tap Left Ctrl 80
+@16174 tap Left Ctrl 80
+@16198 tap Left Ctrl 80
+@16220 up Left
+@16220 down Right
+@16222 tap Left Ctrl 80
+@16246 tap Left Ctrl 80
+@16270 tap Left Ctrl 80
+@16294 tap Left Ctrl 80
+@16318 tap Left Ctrl 80
+@16323 up Right
+@16323 down Left
+@16342 tap Left Ctrl 80
+@16366 tap Left Ctrl 80
+@16390 tap Left Ctrl 80
+@16414 tap Left Ctrl 80
+@16426 up Left
+@16426 down Right
+@16438 tap Left Ctrl 80
+@16462 tap Left Ctrl 80
+@16486 tap Left Ctrl 80
+@16510 tap Left Ctrl 80
+@16529 up Right
+@16529 down Left
+@16534 tap Left Ctrl 80
+@16558 tap Left Ctrl 80
+@16582 tap Left Ctrl 80
+@16606 tap Left Ctrl 80
+@16630 tap Left Ctrl 80
+@16632 up Left
+@16632 down Right
+@16654 tap Left Ctrl 80
+@16678 tap Left Ctrl 80
+@16702 tap Left Ctrl 80
+@16726 tap Left Ctrl 80
+@16735 up Right
+@16735 down Left
+@16750 tap Left Ctrl 80
+@16774 tap Left Ctrl 80
+@16798 tap Left Ctrl 80
+@16822 tap Left Ctrl 80
+@16838 up Left
+@16838 down Right
+@16846 tap Left Ctrl 80
+@16870 tap Left Ctrl 80
+@16894 tap Left Ctrl 80
+@16918 tap Left Ctrl 80
+@16941 up Right
+@16941 down Left
+@16942 tap Left Ctrl 80
+@16966 tap Left Ctrl 80
+@16990 tap Left Ctrl 80
+@17014 tap Left Ctrl 80
+@17038 tap Left Ctrl 80
+@17044 up Left
+@17044 down Right
+@17062 tap Left Ctrl 80
+@17086 tap Left Ctrl 80
+@17110 tap Left Ctrl 80
+@17134 tap Left Ctrl 80
+@17147 up Right
+@17147 down Left
+@17158 tap Left Ctrl 80
+@17182 tap Left Ctrl 80
+@17206 tap Left Ctrl 80
+@17230 tap Left Ctrl 80
+@17250 up Left
+@17250 down Right
+@17254 tap Left Ctrl 80
+@17278 tap Left Ctrl 80
+@17302 tap Left Ctrl 80
+@17326 tap Left Ctrl 80
+@17350 tap Left Ctrl 80
+@17353 up Right
+@17353 down Left
+@17374 tap Left Ctrl 80
+@17398 tap Left Ctrl 80
+@17422 tap Left Ctrl 80
+@17446 tap Left Ctrl 80
+@17456 up Left
+@17456 down Right
+@17470 tap Left Ctrl 80
+@17494 tap Left Ctrl 80
+@17518 tap Left Ctrl 80
+@17542 tap Left Ctrl 80
+@17559 up Right
+@17559 down Left
+@17566 tap Left Ctrl 80
+@17590 tap Left Ctrl 80
+@17614 tap Left Ctrl 80
+@17638 tap Left Ctrl 80
+@17662 up Left
+@17662 down Right
+@17662 tap Left Ctrl 80
+@17686 tap Left Ctrl 80
+@17710 tap Left Ctrl 80
+@17734 tap Left Ctrl 80
+@17758 tap Left Ctrl 80
+@17765 up Right
+@17765 down Left
+@17782 tap Left Ctrl 80
+@17806 tap Left Ctrl 80
+@17830 tap Left Ctrl 80
+@17854 tap Left Ctrl 80
+@17868 up Left
+@17868 down Right
+@17878 tap Left Ctrl 80
+@17902 tap Left Ctrl 80
+@17926 tap Left Ctrl 80
+@17950 tap Left Ctrl 80
+@17971 up Right
+@17971 down Left
+@17974 tap Left Ctrl 80
+@17998 tap Left Ctrl 80
+@18022 tap Left Ctrl 80
+@18046 tap Left Ctrl 80
+@18070 tap Left Ctrl 80
+@18074 up Left
+@18074 down Right
+@18094 tap Left Ctrl 80
+@18118 tap Left Ctrl 80
+@18142 tap Left Ctrl 80
+@18166 tap Left Ctrl 80
+@18177 up Right
+@18177 down Left
+@18190 tap Left Ctrl 80
+@18214 tap Left Ctrl 80
+@18238 tap Left Ctrl 80
+@18262 tap Left Ctrl 80
+@18280 up Left
+@18280 down Right
+@18286 tap Left Ctrl 80
+@18310 tap Left Ctrl 80
+@18334 tap Left Ctrl 80
+@18358 tap Left Ctrl 80
+@18382 tap Left Ctrl 80
+@18383 up Right
+@18383 down Left
+@18406 tap Left Ctrl 80
+@18430 tap Left Ctrl 80
+@18454 tap Left Ctrl 80
+@18478 tap Left Ctrl 80
+@18486 up Left
+@18486 down Right
+@18502 tap Left Ctrl 80
+@18526 tap Left Ctrl 80
+@18550 tap Left Ctrl 80
+@18574 tap Left Ctrl 80
+@18589 up Right
+@18589 down Left
+@18598 tap Left Ctrl 80
+@18622 tap Left Ctrl 80
+@18646 tap Left Ctrl 80
+@18670 tap Left Ctrl 80
+@18692 up Left
+@18692 down Right
+@18694 tap Left Ctrl 80
+@18718 tap Left Ctrl 80
+@18742 tap Left Ctrl 80
+@18766 tap Left Ctrl 80
+@18790 tap Left Ctrl 80
+@18795 up Right
+@18795 down Left
+@18814 tap Left Ctrl 80
+@18838 tap Left Ctrl 80
+@18862 tap Left Ctrl 80
+@18886 tap Left Ctrl 80
+@18898 up Left
+@18898 down Right
+@18910 tap Left Ctrl 80
+@18934 tap Left Ctrl 80
+@18958 tap Left Ctrl 80
+@18982 tap Left Ctrl 80
+@19001 up Right
+@19001 down Left
+@19006 tap Left Ctrl 80
+@19030 tap Left Ctrl 80
+@19054 tap Left Ctrl 80
+@19078 tap Left Ctrl 80
+@19102 tap Left Ctrl 80
+@19104 up Left
+@19104 down Right
+@19126 tap Left Ctrl 80
+@19150 tap Left Ctrl 80
+@19174 tap Left Ctrl 80
+@19198 tap Left Ctrl 80
+@19207 up Right
+@19207 down Left
+@19222 tap Left Ctrl 80
+@19246 tap Left Ctrl 80
+@19270 tap Left Ctrl 80
+@19294 tap Left Ctrl 80
+@19310 up Left
+@19310 down Right
+@19318 tap Left Ctrl 80
+@19342 tap Left Ctrl 80
+@19366 tap Left Ctrl 80
+@19390 tap Left Ctrl 80
+@19413 up Right
+@19413 down Left
+@19414 tap Left Ctrl 80
+@19438 tap Left Ctrl 80
+@19462 tap Left Ctrl 80
+@19486 tap Left Ctrl 80
+@19510 tap Left Ctrl 80
+@19516 up Left
+@19516 down Right
+@19534 tap Left Ctrl 80
+@19558 tap Left Ctrl 80
+@19582 tap Left Ctrl 80
+@19606 tap Left Ctrl 80
+@19619 up Right
+@19619 down Left
+@19630 tap Left Ctrl 80
+@19654 tap Left Ctrl 80
+@19678 tap Left Ctrl 80
+@19702 tap Left Ctrl 80
+@19722 up Left
+@19722 down Right
+@19726 tap Left Ctrl 80
+@19750 tap Left Ctrl 80
+@19774 tap Left Ctrl 80
+@19798 tap Left Ctrl 80
+@19822 tap Left Ctrl 80
+@19825 up Right
+@19825 down Left
+@19846 tap Left Ctrl 80
+@19870 tap Left Ctrl 80
+@19894 tap Left Ctrl 80
+@19918 tap Left Ctrl 80
+@19928 up Left
+@19928 down Right
+@19942 tap Left Ctrl 80
+@19966 tap Left Ctrl 80
+@19990 tap Left Ctrl 80
+@20014 tap Left Ctrl 80
+@20031 up Right
+@20031 down Left
+@20038 tap Left Ctrl 80
+@20062 tap Left Ctrl 80
+@20086 tap Left Ctrl 80
+@20110 tap Left Ctrl 80
+@20134 up Left
+@20134 down Right
+@20134 tap Left Ctrl 80
+@20158 tap Left Ctrl 80
+@20182 tap Left Ctrl 80
+@20206 tap Left Ctrl 80
+@20230 tap Left Ctrl 80
+@20237 up Right
+@20237 down Left
+@20254 tap Left Ctrl 80
+@20278 tap Left Ctrl 80
+@20302 tap Left Ctrl 80
+@20326 tap Left Ctrl 80
+@20340 up Left
+@20340 down Right
+@20350 tap Left Ctrl 80
+@20374 tap Left Ctrl 80
+@20398 tap Left Ctrl 80
+@20422 tap Left Ctrl 80
+@20443 up Right
+@20443 down Left
+@20446 tap Left Ctrl 80
+@20470 tap Left Ctrl 80
+@20494 tap Left Ctrl 80
+@20518 tap Left Ctrl 80
+@20542 tap Left Ctrl 80
+@20546 up Left
+@20546 down Right
+@20566 tap Left Ctrl 80
+@20590 tap Left Ctrl 80
+@20614 tap Left Ctrl 80
+@20638 tap Left Ctrl 80
+@20649 up Right
+@20649 down Left
+@20662 tap Left Ctrl 80
+@20686 tap Left Ctrl 80
+@20710 tap Left Ctrl 80
+@20734 tap Left Ctrl 80
+@20752 up Left
+@20752 down Right
+@20758 tap Left Ctrl 80
+@20782 tap Left Ctrl 80
+@20806 tap Left Ctrl 80
+@20830 tap Left Ctrl 80
+@20854 tap Left Ctrl 80
+@20855 up Right
+@20855 down Left
+@20878 tap Left Ctrl 80
+@20902 tap Left Ctrl 80
+@20926 tap Left Ctrl 80
+@20950 tap Left Ctrl 80
+@20958 up Left
+@20958 down Right
+@20974 tap Left Ctrl 80
+@20998 tap Left Ctrl 80
+@21022 tap Left Ctrl 80
+@21046 tap Left Ctrl 80
+@21061 up Right
+@21061 down Left
+@21070 tap Left Ctrl 80
+@21094 tap Left Ctrl 80
+@21118 tap Left Ctrl 80
+@21142 tap Left Ctrl 80
+@21164 up Left
+@21164 down Right
+@21166 tap Left Ctrl 80
+@21190 tap Left Ctrl 80
+@21214 tap Left Ctrl 80
+@21238 tap Left Ctrl 80
+@21262 tap Left Ctrl 80
+@21267 up Right
+@21267 down Left
+@21286 tap Left Ctrl 80
+@21310 tap Left Ctrl 80
+@21334 tap Left Ctrl 80
+@21358 tap Left Ctrl 80
+@21370 up Left
+@21370 down Right
+@21382 tap Left Ctrl 80
+@21406 tap Left Ctrl 80
+@21430 tap Left Ctrl 80
+@21454 tap Left Ctrl 80
+@21473 up Right
+@21473 down Left
+@21478 tap Left Ctrl 80
+@21502 tap Left Ctrl 80
+@21526 tap Left Ctrl 80
+@21550 tap Left Ctrl 80
+@21574 tap Left Ctrl 80
+@21576 up Left
+@21576 down Right
+@21598 tap Left Ctrl 80
+@21622 tap Left Ctrl 80
+@21646 tap Left Ctrl 80
+@21670 tap Left Ctrl 80
+@21679 up Right
+@21679 down Left
+@21694 tap Left Ctrl 80
+@21718 tap Left Ctrl 80
+@21742 tap Left Ctrl 80
+@21766 tap Left Ctrl 80
+@21782 up Left
+@21782 down Right
+@21790 tap Left Ctrl 80
+@21814 tap Left Ctrl 80
+@21838 tap Left Ctrl 80
+@21862 tap Left Ctrl 80
+@21885 up Right
+@21885 down Left
+@21886 tap Left Ctrl 80
+@21910 tap Left Ctrl 80
+@21934 tap Left Ctrl 80
+@21958 tap Left Ctrl 80
+@21982 tap Left Ctrl 80
+@21988 up Left
+@21988 down Right
+@22006 tap Left Ctrl 80
+@22030 tap Left Ctrl 80
+@22054 tap Left Ctrl 80
+@22078 tap Left Ctrl 80
+@22091 up Right
+@22091 down Left
+@22102 tap Left Ctrl 80
+@22126 tap Left Ctrl 80
+@22150 tap Left Ctrl 80
+@22174 tap Left Ctrl 80
+@22194 up Left
+@22194 down Right
+@22198 tap Left Ctrl 80
+@22222 tap Left Ctrl 80
+@22246 tap Left Ctrl 80
+@22270 tap Left Ctrl 80
+@22294 tap Left Ctrl 80
+@22297 up Right
+@22297 down Left
+@22318 tap Left Ctrl 80
+@22342 tap Left Ctrl 80
+@22366 tap Left Ctrl 80
+@22390 tap Left Ctrl 80
+@22400 up Left
+@22400 down Right
+@22414 tap Left Ctrl 80
+@22438 tap Left Ctrl 80
+@22462 tap Left Ctrl 80
+@22486 tap Left Ctrl 80
+@22503 up Right
+@22503 down Left
+@22510 tap Left Ctrl 80
+@22534 tap Left Ctrl 80
+@22558 tap Left Ctrl 80
+@22582 tap Left Ctrl 80
+@22606 up Left
+@22606 down Right
+@22606 tap Left Ctrl 80
+@22630 tap Left Ctrl 80
+@22654 tap Left Ctrl 80
+@22678 tap Left Ctrl 80
+@22702 tap Left Ctrl 80
+@22709 up Right
+@22709 down Left
+@22726 tap Left Ctrl 80
+@22750 tap Left Ctrl 80
+@22774 tap Left Ctrl 80
+@22798 tap Left Ctrl 80
+@22812 up Left
+@22812 down Right
+@22822 tap Left Ctrl 80
+@22846 tap Left Ctrl 80
+@22870 tap Left Ctrl 80
+@22894 tap Left Ctrl 80
+@22915 up Right
+@22915 down Left
+@22918 tap Left Ctrl 80
+@22942 tap Left Ctrl 80
+@22966 tap Left Ctrl 80
+@22990 tap Left Ctrl 80
+@23014 tap Left Ctrl 80
+@23018 up Left
+@23018 down Right
+@23038 tap Left Ctrl 80
+@23062 tap Left Ctrl 80
+@23086 tap Left Ctrl 80
+@23110 tap Left Ctrl 80
+@23121 up Right
+@23121 down Left
+@23134 tap Left Ctrl 80
+@23158 tap Left Ctrl 80
+@23182 tap Left Ctrl 80
+@23206 tap Left Ctrl 80
+@23224 up Left
+@23224 down Right
+@23230 tap Left Ctrl 80
+@23254 tap Left Ctrl 80
+@23278 tap Left Ctrl 80
+@23302 tap Left Ctrl 80
+@23326 tap Left Ctrl 80
+@23327 up Right
+@23327 down Left
+@23350 tap Left Ctrl 80
+@23374 tap Left Ctrl 80
+@23398 tap Left Ctrl 80
+@23422 tap Left Ctrl 80
+@23430 up Left
+@23430 down Right
+@23446 tap Left Ctrl 80
+@23470 tap Left Ctrl 80
+@23494 tap Left Ctrl 80
+@23518 tap Left Ctrl 80
+@23533 up Right
+@23533 down Left
+@23542 tap Left Ctrl 80
+@23566 tap Left Ctrl 80
+@23590 tap Left Ctrl 80
+@23614 tap Left Ctrl 80
+@23636 up Left
+@23636 down Right
+@23638 tap Left Ctrl 80
+@23662 tap Left Ctrl 80
+@23686 tap Left Ctrl 80
+@23710 tap Left Ctrl 80
+@23734 tap Left Ctrl 80
+@23739 up Right
+@23739 down Left
+@23758 tap Left Ctrl 80
+@23782 tap Left Ctrl 80
+@23806 tap Left Ctrl 80
+@23830 tap Left Ctrl 80
+@23842 up Left
+@23842 down Right
+@23854 tap Left Ctrl 80
+@23878 tap Left Ctrl 80
+@23902 tap Left Ctrl 80
+@23926 tap Left Ctrl 80
+@23945 up Right
+@23945 down Left
+@23950 tap Left Ctrl 80
+@23974 tap Left Ctrl 80
+@23998 tap Left Ctrl 80
+@24022 tap Left Ctrl 80
+@24046 tap Left Ctrl 80
+@24048 up Left
+@24048 down Right
+@24070 tap Left Ctrl 80
+@24094 tap Left Ctrl 80
+@24118 tap Left Ctrl 80
+@24142 tap Left Ctrl 80
+@24151 up Right
+@24151 down Left
+@24166 tap Left Ctrl 80
+@24190 tap Left Ctrl 80
+@24214 tap Left Ctrl 80
+@24238 tap Left Ctrl 80
+@24254 up Left
+@24254 down Right
+@24262 tap Left Ctrl 80
+@24286 tap Left Ctrl 80
+@24310 tap Left Ctrl 80
+@24334 tap Left Ctrl 80
+@24357 up Right
+@24357 down Left
+@24358 tap Left Ctrl 80
+@24382 tap Left Ctrl 80
+@24406 tap Left Ctrl 80
+@24430 tap Left Ctrl 80
+@24454 tap Left Ctrl 80
+@24460 up Left
+@24460 down Right
+@24478 tap Left Ctrl 80
+@24502 tap Left Ctrl 80
+@24526 tap Left Ctrl 80
+@24550 tap Left Ctrl 80
+@24563 up Right
+@24563 down Left
+@24574 tap Left Ctrl 80
+@24598 tap Left Ctrl 80
+@24622 tap Left Ctrl 80
+@24646 tap Left Ctrl 80
+@24666 up Left
+@24666 down Right
+@24670 tap Left Ctrl 80
+@24694 tap Left Ctrl 80
+@24718 tap Left Ctrl 80
+@24742 tap Left Ctrl 80
+@24766 tap Left Ctrl 80
+@24769 up Right
+@24769 down Left
+@24790 tap Left Ctrl 80
+@24814 tap Left Ctrl 80
+@24838 tap Left Ctrl 80
+@24862 tap Left Ctrl 80
+@24872 up Left
+@24872 down Right
+@24886 tap Left Ctrl 80
+@24910 tap Left Ctrl 80
+@24934 tap Left Ctrl 80
+@24958 tap Left Ctrl 80
+@24975 up Right
+@24975 down Left
+@24982 tap Left Ctrl 80
+@25006 tap Left Ctrl 80
+@25030 tap Left Ctrl 80
+@25054 tap Left Ctrl 80
+@25078 up Left
+@25078 down Right
+@25078 tap Left Ctrl 80
+@25102 tap Left Ctrl 80
+@25126 tap Left Ctrl 80
+@25150 tap Left Ctrl 80
+@25174 tap Left Ctrl 80
+@25181 up Right
+@25181 down Left
+@25198 tap Left Ctrl 80
+@25222 tap Left Ctrl 80
+@25246 tap Left Ctrl 80
+@25270 tap Left Ctrl 80
+@25284 up Left
+@25284 down Right
+@25294 tap Left Ctrl 80
+@25318 tap Left Ctrl 80
+@25342 tap Left Ctrl 80
+@25366 tap Left Ctrl 80
+@25387 up Right
+@25387 down Left
+@25390 tap Left Ctrl 80
+@25414 tap Left Ctrl 80
+@25438 tap Left Ctrl 80
+@25462 tap Left Ctrl 80
+@25486 tap Left Ctrl 80
+@25490 up Left
+@25490 down Right
+@25510 tap Left Ctrl 80
+@25534 tap Left Ctrl 80
+@25558 tap Left Ctrl 80
+@25582 tap Left Ctrl 80
+@25593 up Right
+@25593 down Left
+@25606 tap Left Ctrl 80
+@25630 tap Left Ctrl 80
+@25654 tap Left Ctrl 80
+@25678 tap Left Ctrl 80
+@25696 up Left
+@25696 down Right
+@25702 tap Left Ctrl 80
+@25726 tap Left Ctrl 80
+@25750 tap Left Ctrl 80
+@25774 tap Left Ctrl 80
+@25798 tap Left Ctrl 80
+@25799 up Right
+@25799 down Left
+@25822 tap Left Ctrl 80
+@25846 tap Left Ctrl 80
+@25870 tap Left Ctrl 80
+@25894 tap Left Ctrl 80
+@25902 up Left
+@25902 down Right
+@25918 tap Left Ctrl 80
+@25942 tap Left Ctrl 80
+@25966 tap Left Ctrl 80
+@25990 tap Left Ctrl 80
+@26005 up Right
+@26005 down Left
+@26014 tap Left Ctrl 80
+@26038 tap Left Ctrl 80
+@26062 tap Left Ctrl 80
+@26086 tap Left Ctrl 80
+@26108 up Left
+@26108 down Right
+@26110 tap Left Ctrl 80
+@26134 tap Left Ctrl 80
+@26158 tap Left Ctrl 80
+@26182 tap Left Ctrl 80
+@26206 tap Left Ctrl 80
+@26211 up Right
+@26211 down Left
+@26230 tap Left Ctrl 80
+@26254 tap Left Ctrl 80
+@26278 tap Left Ctrl 80
+@26302 tap Left Ctrl 80
+@26314 up Left
+@26314 down Right
+@26326 tap Left Ctrl 80
+@26350 tap Left Ctrl 80
+@26374 tap Left Ctrl 80
+@26398 tap Left Ctrl 80
+@26417 up Right
+@26417 down Left
+@26422 tap Left Ctrl 80
+@26446 tap Left Ctrl 80
+@26470 tap Left Ctrl 80
+@26494 tap Left Ctrl 80
+@26518 tap Left Ctrl 80
+@26520 up Left
+@26520 down Right
+@26542 tap Left Ctrl 80
+@26566 tap Left Ctrl 80
+@26590 tap Left Ctrl 80
+@26614 tap Left Ctrl 80
+@26623 up Right
+@26623 down Left
+@26638 tap Left Ctrl 80
+@26662 tap Left Ctrl 80
+@26686 tap Left Ctrl 80
+@26710 tap Left Ctrl 80
+@26726 up Left
+@26726 down Right
+@26734 tap Left Ctrl 80
+@26758 tap Left Ctrl 80
+@26782 tap Left Ctrl 80
+@26806 tap Left Ctrl 80
+@26829 up Right
+@26829 down Left
+@26830 tap Left Ctrl 80
+@26854 tap Left Ctrl 80
+@26878 tap Left Ctrl 80
+@26902 tap Left Ctrl 80
+@26926 tap Left Ctrl 80
+@26932 up Left
+@26932 down Right
+@26950 tap Left Ctrl 80
+@26974 tap Left Ctrl 80
+@26998 tap Left Ctrl 80
+@27022 tap Left Ctrl 80
+@27035 up Right
+@27035 down Left
+@27046 tap Left Ctrl 80
+@27070 tap Left Ctrl 80
+@27094 tap Left Ctrl 80
+@27118 tap Left Ctrl 80
+@27138 up Left
+@27138 down Right
+@27142 tap Left Ctrl 80
+@27166 tap Left Ctrl 80
+@27190 tap Left Ctrl 80
+@27214 tap Left Ctrl 80
+@27238 tap Left Ctrl 80
+@27241 up Right
+@27241 down Left
+@27262 tap Left Ctrl 80
+@27286 tap Left Ctrl 80
+@27310 tap Left Ctrl 80
+@27334 tap Left Ctrl 80
+@27344 up Left
+@27344 down Right
+@27358 tap Left Ctrl 80
+@27382 tap Left Ctrl 80
+@27406 tap Left Ctrl 80
+@27430 tap Left Ctrl 80
+@27447 up Right
+@27447 down Left
+@27454 tap Left Ctrl 80
+@27478 tap Left Ctrl 80
+@27502 tap Left Ctrl 80
+@27526 tap Left Ctrl 80
+@27550 up Left
+@27550 down Right
+@27550 tap Left Ctrl 80
+@27574 tap Left Ctrl 80
+@27598 tap Left Ctrl 80
+@27622 tap Left Ctrl 80
+@27646 tap Left Ctrl 80
+@27653 up Right
+@27653 down Left
+@27670 tap Left Ctrl 80
+@27694 tap Left Ctrl 80
+@27718 tap Left Ctrl 80
+@27742 tap Left Ctrl 80
+@27756 up Left
+@27756 down Right
+@27766 tap Left Ctrl 80
+@27790 tap Left Ctrl 80
+@27814 tap Left Ctrl 80
+@27838 tap Left Ctrl 80
+@27859 up Right
+@27859 down Left
+@27862 tap Left Ctrl 80
+@27886 tap Left Ctrl 80
+@27910 tap Left Ctrl 80
+@27934 tap Left Ctrl 80
+@27958 tap Left Ctrl 80
+@27962 up Left
+@27962 down Right
+@27982 tap Left Ctrl 80
+@28006 tap Left Ctrl 80
+@28030 tap Left Ctrl 80
+@28054 tap Left Ctrl 80
+@28065 up Right
+@28065 down Left
+@28078 tap Left Ctrl 80
+@28102 tap Left Ctrl 80
+@28126 tap Left Ctrl 80
+@28150 tap Left Ctrl 80
+@28168 up Left
+@28168 down Right
+@28174 tap Left Ctrl 80
+@28198 tap Left Ctrl 80
+@28222 tap Left Ctrl 80
+@28246 tap Left Ctrl 80
+@28270 tap Left Ctrl 80
+@28271 up Right
+@28271 down Left
+@28294 tap Left Ctrl 80
+@28318 tap Left Ctrl 80
+@28342 tap Left Ctrl 80
+@28366 tap Left Ctrl 80
+@28374 up Left
+@28374 down Right
+@28390 tap Left Ctrl 80
+@28414 tap Left Ctrl 80
+@28438 tap Left Ctrl 80
+@28462 tap Left Ctrl 80
+@28477 up Right
+@28477 down Left
+@28486 tap Left Ctrl 80
+@28510 tap Left Ctrl 80
+@28534 tap Left Ctrl 80
+@28558 tap Left Ctrl 80
+@28580 up Left
+@28580 down Right
+@28582 tap Left Ctrl 80
+@28606 tap Left Ctrl 80
+@28630 tap Left Ctrl 80
+@28654 tap Left Ctrl 80
+@28678 tap Left Ctrl 80
+@28683 up Right
+@28683 down Left
+@28702 tap Left Ctrl 80
+@28726 tap Left Ctrl 80
+@28750 tap Left Ctrl 80
+@28774 tap Left Ctrl 80
+@28786 up Left
+@28786 down Right
+@28798 tap Left Ctrl 80
+@28822 tap Left Ctrl 80
+@28846 tap Left Ctrl 80
+@28870 tap Left Ctrl 80
+@28889 up Right
+@28889 down Left
+@28894 tap Left Ctrl 80
+@28918 tap Left Ctrl 80
+@28942 tap Left Ctrl 80
+@28966 tap Left Ctrl 80
+@28990 tap Left Ctrl 80
+@28992 up Left
+@28992 down Right
+@29014 tap Left Ctrl 80
+@29038 tap Left Ctrl 80
+@29062 tap Left Ctrl 80
+@29086 tap Left Ctrl 80
+@29095 up Right
+@29095 down Left
+@29110 tap Left Ctrl 80
+@29134 tap Left Ctrl 80
+@29158 tap Left Ctrl 80
+@29182 tap Left Ctrl 80
+@29198 up Left
+@29198 down Right
+@29206 tap Left Ctrl 80
+@29230 tap Left Ctrl 80
+@29254 tap Left Ctrl 80
+@29278 tap Left Ctrl 80
+@29301 up Right
+@29301 down Left
+@29302 tap Left Ctrl 80
+@29326 tap Left Ctrl 80
+@29350 tap Left Ctrl 80
+@29374 tap Left Ctrl 80
+@29398 tap Left Ctrl 80
+@29404 up Left
+@29404 down Right
+@29422 tap Left Ctrl 80
+@29446 tap Left Ctrl 80
+@29470 tap Left Ctrl 80
+@29494 tap Left Ctrl 80
+@29507 up Right
+@29507 down Left
+@29518 tap Left Ctrl 80
+@29542 tap Left Ctrl 80
+@29566 tap Left Ctrl 80
+@29590 tap Left Ctrl 80
+@29610 up Left
+@29610 down Right
+@29614 tap Left Ctrl 80
+@29638 tap Left Ctrl 80
+@29662 tap Left Ctrl 80
+@29686 tap Left Ctrl 80
+@29710 tap Left Ctrl 80
+@29713 up Right
+@29713 down Left
+@29734 tap Left Ctrl 80
+@29758 tap Left Ctrl 80
+@29782 tap Left Ctrl 80
+@29806 tap Left Ctrl 80
+@29816 up Left
+@29816 down Right
+@29830 tap Left Ctrl 80
+@29854 tap Left Ctrl 80
+@29878 tap Left Ctrl 80
+@29902 tap Left Ctrl 80
+@29919 up Right
+@29919 down Left
+@29926 tap Left Ctrl 80
+@29950 tap Left Ctrl 80
+@29974 tap Left Ctrl 80
+@29998 tap Left Ctrl 80
+@30022 up Left
+@30022 down Right
+@30022 tap Left Ctrl 80
+@30046 tap Left Ctrl 80
+@30070 tap Left Ctrl 80
+@30094 tap Left Ctrl 80
+@30118 tap Left Ctrl 80
+@30125 up Right
+@30125 down Left
+@30142 tap Left Ctrl 80
+@30166 tap Left Ctrl 80
+@30190 tap Left Ctrl 80
+@30214 tap Left Ctrl 80
+@30228 up Left
+@30228 down Right
+@30238 tap Left Ctrl 80
+@30262 tap Left Ctrl 80
+@30286 tap Left Ctrl 80
+@30310 tap Left Ctrl 80
+@30331 up Right
+@30331 down Left
+@30334 tap Left Ctrl 80
+@30358 tap Left Ctrl 80
+@30382 tap Left Ctrl 80
+@30406 tap Left Ctrl 80
+@30430 tap Left Ctrl 80
+@30434 up Left
+@30434 down Right
+@30454 tap Left Ctrl 80
+@30478 tap Left Ctrl 80
+@30502 tap Left Ctrl 80
+@30526 tap Left Ctrl 80
+@30537 up Right
+@30537 down Left
+@30550 tap Left Ctrl 80
+@30574 tap Left Ctrl 80
+@30598 tap Left Ctrl 80
+@30622 tap Left Ctrl 80
+@30640 up Left
+@30640 down Right
+@30646 tap Left Ctrl 80
+@30670 tap Left Ctrl 80
+@30694 tap Left Ctrl 80
+@30718 tap Left Ctrl 80
+@30742 tap Left Ctrl 80
+@30743 up Right
+@30743 down Left
+@30766 tap Left Ctrl 80
+@30790 tap Left Ctrl 80
+@30814 tap Left Ctrl 80
+@30838 tap Left Ctrl 80
+@30846 up Left
+@30846 down Right
+@30862 tap Left Ctrl 80
+@30886 tap Left Ctrl 80
+@30910 tap Left Ctrl 80
+@30934 tap Left Ctrl 80
+@30949 up Right
+@30949 down Left
+@30958 tap Left Ctrl 80
+@30982 tap Left Ctrl 80
+@31006 tap Left Ctrl 80
+@31030 tap Left Ctrl 80
+@31052 up Left
+@31052 down Right
+@31054 tap Left Ctrl 80
+@31078 tap Left Ctrl 80
+@31102 tap Left Ctrl 80
+@31126 tap Left Ctrl 80
+@31150 tap Left Ctrl 80
+@31155 up Right
+@31155 down Left
+@31174 tap Left Ctrl 80
+@31198 tap Left Ctrl 80
+@31222 tap Left Ctrl 80
+@31246 tap Left Ctrl 80
+@31258 up Left
+@31258 down Right
+@31270 tap Left Ctrl 80
+@31294 tap Left Ctrl 80
+@31318 tap Left Ctrl 80
+@31342 tap Left Ctrl 80
+@31361 up Right
+@31361 down Left
+@31366 tap Left Ctrl 80
+@31390 tap Left Ctrl 80
+@31414 tap Left Ctrl 80
+@31438 tap Left Ctrl 80
+@31462 tap Left Ctrl 80
+@31464 up Left
+@31464 down Right
+@31486 tap Left Ctrl 80
+@31510 tap Left Ctrl 80
+@31534 tap Left Ctrl 80
+@31558 tap Left Ctrl 80
+@31567 up Right
+@31567 down Left
+@31582 tap Left Ctrl 80
+@31606 tap Left Ctrl 80
+@31630 tap Left Ctrl 80
+@31654 tap Left Ctrl 80
+@31670 up Left
+@31670 down Right
+@31678 tap Left Ctrl 80
+@31702 tap Left Ctrl 80
+@31726 tap Left Ctrl 80
+@31750 tap Left Ctrl 80
+@31773 up Right
+@31773 down Left
+@31774 tap Left Ctrl 80
+@31798 tap Left Ctrl 80
+@31822 tap Left Ctrl 80
+@31846 tap Left Ctrl 80
+@31870 tap Left Ctrl 80
+@31876 up Left
+@31876 down Right
+@31894 tap Left Ctrl 80
+@31918 tap Left Ctrl 80
+@31942 tap Left Ctrl 80
+@31966 tap Left Ctrl 80
+@31979 up Right
+@31979 down Left
+@31990 tap Left Ctrl 80
+@32014 tap Left Ctrl 80
+@32038 tap Left Ctrl 80
+@32062 tap Left Ctrl 80
+@32082 up Left
+@32082 down Right
+@32086 tap Left Ctrl 80
+@32110 tap Left Ctrl 80
+@32134 tap Left Ctrl 80
+@32158 tap Left Ctrl 80
+@32182 tap Left Ctrl 80
+@32185 up Right
+@32185 down Left
+@32206 tap Left Ctrl 80
+@32230 tap Left Ctrl 80
+@32254 tap Left Ctrl 80
+@32278 tap Left Ctrl 80
+@32288 up Left
+@32288 down Right
+@32302 tap Left Ctrl 80
+@32326 tap Left Ctrl 80
+@32350 tap Left Ctrl 80
+@32374 tap Left Ctrl 80
+@32391 up Right
+@32391 down Left
+@32398 tap Left Ctrl 80
+@32422 tap Left Ctrl 80
+@32446 tap Left Ctrl 80
+@32470 tap Left Ctrl 80
+@32494 up Left
+@32494 down Right
+@32494 tap Left Ctrl 80
+@32518 tap Left Ctrl 80
+@32542 tap Left Ctrl 80
+@32566 tap Left Ctrl 80
+@32590 tap Left Ctrl 80
+@32597 up Right
+@32597 down Left
+@32614 tap Left Ctrl 80
+@32638 tap Left Ctrl 80
+@32662 tap Left Ctrl 80
+@32686 tap Left Ctrl 80
+@32700 up Left
+@32700 down Right
+@32710 tap Left Ctrl 80
+@32734 tap Left Ctrl 80
+@32758 tap Left Ctrl 80
+@32782 tap Left Ctrl 80
+@32803 up Right
+@32803 down Left
+@32806 tap Left Ctrl 80
+@32830 tap Left Ctrl 80
+@32854 tap Left Ctrl 80
+@32878 tap Left Ctrl 80
+@32902 tap Left Ctrl 80
+@32906 up Left
+@32906 down Right
+@32926 tap Left Ctrl 80
+@32950 tap Left Ctrl 80
+@32974 tap Left Ctrl 80
+@32998 tap Left Ctrl 80
+@33009 up Right
+@33009 down Left
+@33022 tap Left Ctrl 80
+@33046 tap Left Ctrl 80
+@33070 tap Left Ctrl 80
+@33094 tap Left Ctrl 80
+@33112 up Left
+@33112 down Right
+@33118 tap Left Ctrl 80
+@33142 tap Left Ctrl 80
+@33166 tap Left Ctrl 80
+@33190 tap Left Ctrl 80
+@33214 tap Left Ctrl 80
+@33215 up Right
+@33215 down Left
+@33238 tap Left Ctrl 80
+@33262 tap Left Ctrl 80
+@33286 tap Left Ctrl 80
+@33310 tap Left Ctrl 80
+@33318 up Left
+@33318 down Right
+@33334 tap Left Ctrl 80
+@33358 tap Left Ctrl 80
+@33382 tap Left Ctrl 80
+@33406 tap Left Ctrl 80
+@33421 up Right
+@33421 down Left
+@33430 tap Left Ctrl 80
+@33454 tap Left Ctrl 80
+@33478 tap Left Ctrl 80
+@33502 tap Left Ctrl 80
+@33524 up Left
+@33524 down Right
+@33526 tap Left Ctrl 80
+@33550 tap Left Ctrl 80
+@33574 tap Left Ctrl 80
+@33598 tap Left Ctrl 80
+@33622 tap Left Ctrl 80
+@33627 up Right
+@33627 down Left
+@33646 tap Left Ctrl 80
+@33670 tap Left Ctrl 80
+@33694 tap Left Ctrl 80
+@33718 tap Left Ctrl 80
+@33730 up Left
+@33730 down Right
+@33742 tap Left Ctrl 80
+@33766 tap Left Ctrl 80
+@33790 tap Left Ctrl 80
+@33814 tap Left Ctrl 80
+@33833 up Right
+@33833 down Left
+@33838 tap Left Ctrl 80
+@33862 tap Left Ctrl 80
+@33886 tap Left Ctrl 80
+@33910 tap Left Ctrl 80
+@33934 tap Left Ctrl 80
+@33936 up Left
+@33936 down Right
+@33958 tap Left Ctrl 80
+@33982 tap Left Ctrl 80
+@34006 tap Left Ctrl 80
+@34030 tap Left Ctrl 80
+@34039 up Right
+@34039 down Left
+@34054 tap Left Ctrl 80
+@34078 tap Left Ctrl 80
+@34102 tap Left Ctrl 80
+@34126 tap Left Ctrl 80
+@34142 up Left
+@34142 down Right
+@34150 tap Left Ctrl 80
+@34174 tap Left Ctrl 80
+@34198 tap Left Ctrl 80
+@34222 tap Left Ctrl 80
+@34245 up Right
+@34245 down Left
+@34246 tap Left Ctrl 80
+@34270 tap Left Ctrl 80
+@34294 tap Left Ctrl 80
+@34318 tap Left Ctrl 80
+@34342 tap Left Ctrl 80
+@34348 up Left
+@34348 down Right
+@34366 tap Left Ctrl 80
+@34390 tap Left Ctrl 80
+@34414 tap Left Ctrl 80
+@34438 tap Left Ctrl 80
+@34451 up Right
+@34451 down Left
+@34462 tap Left Ctrl 80
+@34486 tap Left Ctrl 80
+@34510 tap Left Ctrl 80
+@34534 tap Left Ctrl 80
+@34554 up Left
+@34554 down Right
+@34558 tap Left Ctrl 80
+@34582 tap Left Ctrl 80
+@34606 tap Left Ctrl 80
+@34630 tap Left Ctrl 80
+@34654 tap Left Ctrl 80
+@34657 up Right
+@34657 down Left
+@34678 tap Left Ctrl 80
+@34702 tap Left Ctrl 80
+@34726 tap Left Ctrl 80
+@34750 tap Left Ctrl 80
+@34760 up Left
+@34760 down Right
+@34774 tap Left Ctrl 80
+@34798 tap Left Ctrl 80
+@34822 tap Left Ctrl 80
+@34846 tap Left Ctrl 80
+@34863 up Right
+@34863 down Left
+@34870 tap Left Ctrl 80
+@34894 tap Left Ctrl 80
+@34918 tap Left Ctrl 80
+@34942 tap Left Ctrl 80
+@34966 up Left
+@34966 down Right
+@34966 tap Left Ctrl 80
+@34990 tap Left Ctrl 80
+@35014 tap Left Ctrl 80
+@35038 tap Left Ctrl 80
+@35062 tap Left Ctrl 80
+@35069 up Right
+@35069 down Left
+@35086 tap Left Ctrl 80
+@35110 tap Left Ctrl 80
+@35134 tap Left Ctrl 80
+@35158 tap Left Ctrl 80
+@35172 up Left
+@35172 down Right
+@35182 tap Left Ctrl 80
+@35206 tap Left Ctrl 80
+@35230 tap Left Ctrl 80
+@35254 tap Left Ctrl 80
+@35275 up Right
+@35275 down Left
+@35278 tap Left Ctrl 80
+@35302 tap Left Ctrl 80
+@35326 tap Left Ctrl 80
+@35350 tap Left Ctrl 80
+@35374 tap Left Ctrl 80
+@35378 up Left
+@35378 down Right
+@35398 tap Left Ctrl 80
+@35422 tap Left Ctrl 80
+@35446 tap Left Ctrl 80
+@35470 tap Left Ctrl 80
+@35481 up Right
+@35481 down Left
+@35494 tap Left Ctrl 80
+@35518 tap Left Ctrl 80
+@35542 tap Left Ctrl 80
+@35566 tap Left Ctrl 80
+@35584 up Left
+@35584 down Right
+@35590 tap Left Ctrl 80
+@35614 tap Left Ctrl 80
+@35638 tap Left Ctrl 80
+@35662 tap Left Ctrl 80
+@35686 tap Left Ctrl 80
+@35687 up Right
+@35687 down Left
+@35710 tap Left Ctrl 80
+@35734 tap Left Ctrl 80
+@35758 tap Left Ctrl 80
+@35782 tap Left Ctrl 80
+@35790 up Left
+@35790 down Right
+@35806 tap Left Ctrl 80
+@35830 tap Left Ctrl 80
+@35854 tap Left Ctrl 80
+@35878 tap Left Ctrl 80
+@35893 up Right
+@35893 down Left
+@35902 tap Left Ctrl 80
+@35926 tap Left Ctrl 80
+@35950 tap Left Ctrl 80
+@35974 tap Left Ctrl 80
+@35996 up Left
+@35996 down Right
+@35998 tap Left Ctrl 80
+@36022 tap Left Ctrl 80
+@36046 tap Left Ctrl 80
+@36070 tap Left Ctrl 80
+@36094 tap Left Ctrl 80
+@36099 up Right
+@36099 down Left
+@36118 tap Left Ctrl 80
+@36142 tap Left Ctrl 80
+@36166 tap Left Ctrl 80
+@36190 tap Left Ctrl 80
+@36202 up Left
+@36202 down Right
+@36214 tap Left Ctrl 80
+@36238 tap Left Ctrl 80
+@36262 tap Left Ctrl 80
+@36286 tap Left Ctrl 80
+@36305 up Right
+@36305 down Left
+@36310 tap Left Ctrl 80
+@36334 tap Left Ctrl 80
+@36358 tap Left Ctrl 80
+@36382 tap Left Ctrl 80
+@36406 tap Left Ctrl 80
+@36408 up Left
+@36408 down Right
+@36430 tap Left Ctrl 80
+@36454 tap Left Ctrl 80
+@36478 tap Left Ctrl 80
+@36502 tap Left Ctrl 80
+@36511 up Right
+@36511 down Left
+@36526 tap Left Ctrl 80
+@36550 tap Left Ctrl 80
+@36574 tap Left Ctrl 80
+@36598 tap Left Ctrl 80
+@36614 up Left
+@36614 down Right
+@36622 tap Left Ctrl 80
+@36646 tap Left Ctrl 80
+@36670 tap Left Ctrl 80
+@36694 tap Left Ctrl 80
+@36717 up Right
+@36717 down Left
+@36718 tap Left Ctrl 80
+@36742 tap Left Ctrl 80
+@36766 tap Left Ctrl 80
+@36790 tap Left Ctrl 80
+@36814 tap Left Ctrl 80
+@36820 up Left
+@36820 down Right
+@36838 tap Left Ctrl 80
+@36862 tap Left Ctrl 80
+@36886 tap Left Ctrl 80
+@36910 tap Left Ctrl 80
+@36923 up Right
+@36923 down Left
+@36934 tap Left Ctrl 80
+@36958 tap Left Ctrl 80
+@36982 tap Left Ctrl 80
+@37006 tap Left Ctrl 80
+@37026 up Left
+@37026 down Right
+@37030 tap Left Ctrl 80
+@37054 tap Left Ctrl 80
+@37078 tap Left Ctrl 80
+@37102 tap Left Ctrl 80
+@37126 tap Left Ctrl 80
+@37129 up Right
+@37129 down Left
+@37150 tap Left Ctrl 80
+@37174 tap Left Ctrl 80
+@37198 tap Left Ctrl 80
+@37222 tap Left Ctrl 80
+@37232 up Left
+@37232 down Right
+@37246 tap Left Ctrl 80
+@37270 tap Left Ctrl 80
+@37294 tap Left Ctrl 80
+@37318 tap Left Ctrl 80
+@37335 up Right
+@37335 down Left
+@37342 tap Left Ctrl 80
+@37366 tap Left Ctrl 80
+@37390 tap Left Ctrl 80
+@37414 tap Left Ctrl 80
+@37438 up Left
+@37438 down Right
+@37438 tap Left Ctrl 80
+@37462 tap Left Ctrl 80
+@37486 tap Left Ctrl 80
+@37510 tap Left Ctrl 80
+@37534 tap Left Ctrl 80
+@37541 up Right
+@37541 down Left
+@37558 tap Left Ctrl 80
+@37582 tap Left Ctrl 80
+@37606 tap Left Ctrl 80
+@37630 tap Left Ctrl 80
+@37644 up Left
+@37644 down Right
+@37654 tap Left Ctrl 80
+@37678 tap Left Ctrl 80
+@37702 tap Left Ctrl 80
+@37726 tap Left Ctrl 80
+@37747 up Right
+@37747 down Left
+@37750 tap Left Ctrl 80
+@37774 tap Left Ctrl 80
+@37798 tap Left Ctrl 80
+@37822 tap Left Ctrl 80
+@37846 tap Left Ctrl 80
+@37850 up Left
+@37850 down Right
+@37870 tap Left Ctrl 80
+@37894 tap Left Ctrl 80
+@37918 tap Left Ctrl 80
+@37942 tap Left Ctrl 80
+@37953 up Right
+@37953 down Left
+@37966 tap Left Ctrl 80
+@37990 tap Left Ctrl 80
+@38014 tap Left Ctrl 80
+@38038 tap Left Ctrl 80
+@38056 up Left
+@38056 down Right
+@38062 tap Left Ctrl 80
+@38086 tap Left Ctrl 80
+@38110 tap Left Ctrl 80
+@38134 tap Left Ctrl 80
+@38158 tap Left Ctrl 80
+@38159 up Right
+@38159 down Left
+@38182 tap Left Ctrl 80
+@38206 tap Left Ctrl 80
+@38230 tap Left Ctrl 80
+@38254 tap Left Ctrl 80
+@38262 up Left
+@38262 down Right
+@38278 tap Left Ctrl 80
+@38302 tap Left Ctrl 80
+@38326 tap Left Ctrl 80
+@38350 tap Left Ctrl 80
+@38365 up Right
+@38365 down Left
+@38374 tap Left Ctrl 80
+@38398 tap Left Ctrl 80
+@38422 tap Left Ctrl 80
+@38446 tap Left Ctrl 80
+@38468 up Left
+@38468 down Right
+@38470 tap Left Ctrl 80
+@38494 tap Left Ctrl 80
+@38518 tap Left Ctrl 80
+@38542 tap Left Ctrl 80
+@38566 tap Left Ctrl 80
+@38571 up Right
+@38571 down Left
+@38590 tap Left Ctrl 80
+@38614 tap Left Ctrl 80
+@38638 tap Left Ctrl 80
+@38662 tap Left Ctrl 80
+@38674 up Left
+@38674 down Right
+@38686 tap Left Ctrl 80
+@38710 tap Left Ctrl 80
+@38734 tap Left Ctrl 80
+@38758 tap Left Ctrl 80
+@38777 up Right
+@38777 down Left
+@38782 tap Left Ctrl 80
+@38806 tap Left Ctrl 80
+@38830 tap Left Ctrl 80
+@38854 tap Left Ctrl 80
+@38878 tap Left Ctrl 80
+@38880 up Left
+@38880 down Right
+@38902 tap Left Ctrl 80
+@38926 tap Left Ctrl 80
+@38950 tap Left Ctrl 80
+@38974 tap Left Ctrl 80
+@38983 up Right
+@38983 down Left
+@38998 tap Left Ctrl 80
+@39022 tap Left Ctrl 80
+@39046 tap Left Ctrl 80
+@39070 tap Left Ctrl 80
+@39086 up Left
+@39086 down Right
+@39094 tap Left Ctrl 80
+@39118 tap Left Ctrl 80
+@39142 tap Left Ctrl 80
+@39166 tap Left Ctrl 80
+@39189 up Right
+@39189 down Left
+@39190 tap Left Ctrl 80
+@39214 tap Left Ctrl 80
+@39238 tap Left Ctrl 80
+@39262 tap Left Ctrl 80
+@39286 tap Left Ctrl 80
+@39292 up Left
+@39292 down Right
+@39310 tap Left Ctrl 80
+@39334 tap Left Ctrl 80
+@39358 tap Left Ctrl 80
+@39382 tap Left Ctrl 80
+@39395 up Right
+@39395 down Left
+@39406 tap Left Ctrl 80
+@39430 tap Left Ctrl 80
+@39454 tap Left Ctrl 80
+@39478 tap Left Ctrl 80
+@39498 up Left
+@39498 down Right
+@39502 tap Left Ctrl 80
+@39526 tap Left Ctrl 80
+@39550 tap Left Ctrl 80
+@39574 tap Left Ctrl 80
+@39598 tap Left Ctrl 80
+@39601 up Right
+@39601 down Left
+@39622 tap Left Ctrl 80
+@39646 tap Left Ctrl 80
+@39670 tap Left Ctrl 80
+@39694 tap Left Ctrl 80
+@39704 up Left
+@39704 down Right
+@39718 tap Left Ctrl 80
+@39742 tap Left Ctrl 80
+@39766 tap Left Ctrl 80
+@39790 tap Left Ctrl 80
+@39807 up Right
+@39807 down Left
+@39814 tap Left Ctrl 80
+@39838 tap Left Ctrl 80
+@39862 tap Left Ctrl 80
+@39886 tap Left Ctrl 80
+@39910 up Left
+@39910 down Right
+@39910 tap Left Ctrl 80
+@39934 tap Left Ctrl 80
+@39958 tap Left Ctrl 80
+@39982 tap Left Ctrl 80
+@40006 tap Left Ctrl 80
+@40013 up Right
+@40013 down Left
+@40030 tap Left Ctrl 80
+@40054 tap Left Ctrl 80
+@40078 tap Left Ctrl 80
+@40102 tap Left Ctrl 80
+@40116 up Left
+@40116 down Right
+@40126 tap Left Ctrl 80
+@40150 tap Left Ctrl 80
+@40174 tap Left Ctrl 80
+@40198 tap Left Ctrl 80
+@40219 up Right
+@40219 down Left
+@40222 tap Left Ctrl 80
+@40246 tap Left Ctrl 80
+@40270 tap Left Ctrl 80
+@40294 tap Left Ctrl 80
+@40318 tap Left Ctrl 80
+@40322 up Left
+@40322 down Right
+
+# Jump across the arena to collect the reward.
+@40522 up Right
+@40523 down Left
+@40545 tap Space 400
+@40598 tap Space 400
+@40651 tap Space 400
+@40701 up Left
+@40706 down Right
+@40708 tap Space 400
+@40761 tap Space 400
+@40814 tap Space 400
+@40867 tap Space 400
+@40887 up Right
+@41672 quit

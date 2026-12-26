@@ -472,6 +472,12 @@ void ClawGameLogic::ClawDiedDelegate(IEventDataPtr pEventData)
         if (pLives) pLives->SetCurrentLives(pCastEventData->GetRemainingLives() > 0 ? pCastEventData->GetRemainingLives() : 0);
         if (Race::OnBattlePlayerDied(pCastEventData->GetActorId(), pCastEventData->GetRemainingLives())) return;
     }
+    else if (Race::IsSurvival())
+    {
+        shared_ptr<LifeComponent> pLives = MakeStrongPtr(pActor->GetComponent<LifeComponent>(LifeComponent::g_Name));
+        if (pLives) pLives->SetCurrentLives(pCastEventData->GetRemainingLives() > 0 ? pCastEventData->GetRemainingLives() : 0);
+        if (Race::OnSurvivalPlayerDied(pCastEventData->GetActorId(), pCastEventData->GetRemainingLives())) return;
+    }
     else if (!Race::IsActive())
     {
         pEventMgr->VTriggerEvent(IEventDataPtr(new EventData_Modify_Player_Stat(pCastEventData->GetActorId(), PlayerStat_Lives, -1, true)));

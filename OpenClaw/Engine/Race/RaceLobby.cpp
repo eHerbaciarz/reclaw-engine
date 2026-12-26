@@ -286,6 +286,50 @@ namespace
         return true;
     }
 
+    bool TreasureHuntSetup(Race::Setup& out)
+    {
+#ifdef __SWITCH__
+        if (!ConnectTwoControllers())
+        {
+            LOG_WARNING("Treasure hunt: controller screen did not confirm two players");
+        }
+#endif
+        out.mode = Race::Mode::TreasureHunt;
+        out.level = 1; // La Roca is the fixed test board for the first prototype.
+        out.host = true;
+        return true;
+    }
+
+    bool KingOfHillSetup(Race::Setup& out)
+    {
+#ifdef __SWITCH__
+        if (!ConnectTwoControllers())
+        {
+            LOG_WARNING("King of the hill: controller screen did not confirm two players");
+        }
+#endif
+        out.mode = Race::Mode::KingOfHill;
+        out.level = 1; // La Roca test board.
+        out.host = true;
+        return true;
+    }
+
+    bool SurvivalSetup(SDL_Renderer* r, Race::Setup& out)
+    {
+#ifdef __SWITCH__
+        if (!ConnectTwoControllers())
+        {
+            LOG_WARNING("Survival: controller screen did not confirm two players");
+        }
+#endif
+        int level = PickLevel(r, 1);
+        if (level == 0) return false;
+        out.mode = Race::Mode::Survival;
+        out.level = level;
+        out.host = true;
+        return true;
+    }
+
     bool NetworkSetup(SDL_Renderer* r, Race::Setup& out)
     {
         RaceUi::ListScreen s;
@@ -313,6 +357,9 @@ namespace RaceLobby
         s.title = Lang::Tr("Tryb wieloosobowy", "Multiplayer");
         s.items = { Lang::Tr("Pojedynek VS (podzielony ekran)", "VS duel (split screen)"),
                     Lang::Tr("Bitwa lokalna (podzielony ekran)", "Local battle (split screen)"),
+                    Lang::Tr("Polowanie na skarby (plansza testowa)", "Treasure hunt (test board)"),
+                    Lang::Tr("Król wzgórza (plansza testowa)", "King of the hill (test board)"),
+                    Lang::Tr("Przetrwanie (podzielony ekran)", "Survival (split screen)"),
                     Lang::Tr("Wyścig (podzielony ekran)", "Split-screen race") };
 #ifndef __EMSCRIPTEN__
         s.items.push_back(Lang::Tr("Przez sieć (dwie konsole)", "Network (two consoles)"));
@@ -328,6 +375,12 @@ namespace RaceLobby
                      "Duel: first to 3 rounds wins. Time shots through the moving gap."),
             Lang::Tr("Bitwa: walcz na planszy, a odrodzisz się, póki masz życia.",
                      "Battle: fight on the level and respawn while you have lives."),
+            Lang::Tr("Zbierz jak najwięcej skarbów w 90 sekund. Plansza testowa: La Roca.",
+                     "Collect as much treasure as you can in 90 seconds. Test board: La Roca."),
+            Lang::Tr("Utrzymaj kontrolę nad wzgórzem 30 sekund. Runda trwa maksymalnie 90 sekund.",
+                     "Hold the hill for 30 seconds. The round lasts up to 90 seconds."),
+            Lang::Tr("Wspólnie przechodzicie wybrany poziom. Każdy ma 2 dodatkowe życia; pierwszy bez żyć przegrywa.",
+                     "Play the chosen level together. Each player has 2 extra lives; the first to run out loses."),
             controls };
 
         for (;;)
@@ -338,9 +391,12 @@ namespace RaceLobby
             bool ok = false;
             if (choice == 0) ok = SplitScreenDuelSetup(pRenderer, out);
             else if (choice == 1) ok = SplitScreenBattleSetup(pRenderer, out);
-            else if (choice == 2) ok = SplitScreenSetup(pRenderer, out);
+            else if (choice == 2) ok = TreasureHuntSetup(out);
+            else if (choice == 3) ok = KingOfHillSetup(out);
+            else if (choice == 4) ok = SurvivalSetup(pRenderer, out);
+            else if (choice == 5) ok = SplitScreenSetup(pRenderer, out);
 #ifndef __EMSCRIPTEN__
-            else if (choice == 3) ok = NetworkSetup(pRenderer, out);
+            else if (choice == 6) ok = NetworkSetup(pRenderer, out);
 #endif
             if (ok) return true;
         }

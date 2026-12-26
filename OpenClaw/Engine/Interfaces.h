@@ -557,6 +557,7 @@ enum ActorPrototype
     // Level 10 Marrow's pistol shot
     ActorPrototype_Level10_MarrowBullet,
 
+    ActorPrototype_Level7_Elevator,
     ActorPrototype_Max
 };
 
