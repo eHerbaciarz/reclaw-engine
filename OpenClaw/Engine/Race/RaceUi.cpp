@@ -19,9 +19,11 @@
 #include "../Resource/Loaders/PcxLoader.h"
 #include "../Resource/Loaders/WavLoader.h"
 #include "../Platform/Input/BlockingInput.h"
+#include "../Platform/Input/PadMouse.h"
 #include "../Platform/Platform.h"
 #include "../UserInterface/Lang.h"
 #include "../UserInterface/GameFont.h"
+#include "../UserInterface/SecondScreen.h"
 
 namespace
 {
@@ -183,6 +185,10 @@ namespace
         // (no Q / X in the Polish menus): never some lines in one font and
         // some in the other
         bool itemsInGameFont = true;
+        // the notes under the list: the same (worked out again when they change)
+        bool notesInGameFont = false;
+        double notesShrink = 1.0;
+        std::vector<std::string> notes;
 
         bool Begin(SDL_Renderer* renderer)
         {
@@ -235,7 +241,7 @@ namespace
             for (auto& kv : texts) FreeText(kv.second);
         }
 
-        SDL_Rect Line(TTF_Font* font, const std::string& s, double y, SDL_Color fill)
+        const Text& Get(TTF_Font* font, const std::string& s, SDL_Color fill)
         {
             char key[64];
             snprintf(key, sizeof(key), "%p %02x%02x%02x%02x ", (void*)font, fill.r, fill.g, fill.b, fill.a);
@@ -248,19 +254,45 @@ namespace
                 const bool selected = fill.r == kGoldLight.r && fill.g == kGoldLight.g && fill.b == kGoldLight.b;
                 if (MenuFont::IsReclaw() && (font == title || font == item))
                     made = MakeReclawText(s, selected, font == title ? 34 : 26);   // Font: ReClaw
+                else if (font == small && notesInGameFont && !MenuFont::IsReclaw())
+                    made = MakeGameText(s, GameFont::Look::Normal, 50);
                 else if (font == title || (font == item && itemsInGameFont))
                     made = MakeGameText(s, selected ? GameFont::Look::Active : GameFont::Look::Normal, font == title ? 100 : 80);
                 if (!made.tex) made = MakeText(r, font, s, fill, kEdge, outline);
                 it = texts.insert(std::make_pair(key + s, made)).first;
             }
-            const Text& t = it->second;
+            return it->second;
+        }
+
+        // The notes: all in the menu's letters or none of them, and all the
+        // same size (a long one makes the others smaller too).
+        void Notes(const std::vector<std::string>& lines, SDL_Color fill)
+        {
+            if (lines == notes) return;
+            notes = lines;
+            const bool before = notesInGameFont;
+            notesInGameFont = !MenuFont::IsReclaw() && GameFont::Available();
+            for (const std::string& s : lines) if (!s.empty() && !GameFont::Covers(s)) notesInGameFont = false;
+            if (before != notesInGameFont) { for (auto& kv : texts) FreeText(kv.second); texts.clear(); }
+            notesShrink = 1.0;
+            for (const std::string& s : lines)
+            {
+                const Text& t = Get(small, s, fill);
+                const double w = t.w * (t.img ? v.scale : 1.0), maxW = 600 * v.scale;
+                if (t.tex && w > maxW) notesShrink = std::min(notesShrink, maxW / w);
+            }
+        }
+
+        SDL_Rect Line(TTF_Font* font, const std::string& s, double y, SDL_Color fill)
+        {
+            const Text& t = Get(font, s, fill);
             SDL_Rect dst = { 0, 0, 0, 0 };
             if (t.tex)
             {
                 // (menu letters: 640x480 units)
                 const double unit = t.img ? v.scale : 1.0;
                 double maxW = 560 * v.scale;
-                double shrink = t.w * unit > maxW ? maxW / (t.w * unit) : 1.0;
+                double shrink = font == small ? notesShrink : t.w * unit > maxW ? maxW / (t.w * unit) : 1.0;
                 int w = (int)(t.w * unit * shrink), h = (int)(t.h * unit * shrink);
                 dst = { v.offX + (int)(kScreenW * v.scale - w) / 2, v.Map(0, y, 0, 0).y - h / 2, w, h };
                 SDL_RenderCopy(r, t.tex, NULL, &dst);
@@ -276,9 +308,7 @@ namespace RaceUi
 {
     void DrawMenuCursor(SDL_Renderer* pRenderer)
     {
-#if defined(__ANDROID__)
-        (void)pRenderer;   // (a touch screen has no hovering pointer)
-#else
+        PadMouse::UpdatePosition();
         static std::vector<shared_ptr<Image>> s_Frames;
         static bool s_Loaded = false;
         if (!s_Loaded)
@@ -296,18 +326,21 @@ namespace RaceUi
         if (!pRenderer || s_Frames.empty()) return;
         SDL_Window* pWindow = g_pApp->GetWindow();
         int mx = 0, my = 0, ww = 1, wh = 1, ow = 1, oh = 1;
-        SDL_GetMouseState(&mx, &my);
+        PadMouse::GetState(&mx, &my);
         if (pWindow) SDL_GetWindowSize(pWindow, &ww, &wh);
         SDL_GetRendererOutputSize(pRenderer, &ow, &oh);
         if (ww <= 0 || wh <= 0) return;
-        const double k = ow / (double)ww;   // window points -> screen pixels
+        double k = ow / (double)ww;   // window points -> screen pixels
+#if defined(__ANDROID__)
+        if (mx <= 0 && my <= 0 && !PadMouse::Active()) return;   // (not touched yet)
+        k = std::max(1.0, oh / 720.0);   // as big as in the menus (drawn in 720 lines)
+#endif
         // the menus' timing (HumanView: one frame every 100 ms)
         shared_ptr<Image> f = s_Frames[(SDL_GetTicks() / 100) % s_Frames.size()];
         if (!f || !f->GetTexture()) return;
         SDL_Rect dst = { (int)(mx * ow / (double)ww), (int)(my * oh / (double)wh),
                          (int)(f->GetWidth() * k), (int)(f->GetHeight() * k) };
         SDL_RenderCopy(pRenderer, f->GetTexture(), NULL, &dst);
-#endif
     }
 
     int Run(SDL_Renderer* pRenderer, ListScreen& screen)
@@ -338,6 +371,8 @@ namespace RaceUi
 
         int result = -2;
         int scroll = 0;
+        const double top = 205, rowH = 32;   // (the rows, 640x480 units)
+        const int rows = 7;
         BlockingInput::Reset();
         while (result == -2)
         {
@@ -360,7 +395,39 @@ namespace RaceUi
                 PlayMenuSound("/STATES/MENU/SOUNDS/SELECT.WAV");
             }
             if ((in & BlockingInput::Back) && screen.backCancels) { result = -1; break; }
-            if ((in & BlockingInput::Accept) && count > 0)
+            bool accept = (in & BlockingInput::Accept) != 0;
+            float tapX = 0.0f, tapY = 0.0f;
+            if (BlockingInput::TakeTap(tapX, tapY) && count > 0 && !(count == 1 && screen.items[0].empty()))
+            {
+                // A finger or the mouse: the line under it, not the selected
+                // one; ^ and v turn the page; beside the list = Back. (A
+                // message, one empty item, closes with a tap anywhere.)
+                int outW = 0, outH = 0;
+                SDL_GetRendererOutputSize(pRenderer, &outW, &outH);
+                const double y = (tapY * outH - c.v.offY) / c.v.scale;
+                const int shown = std::min(rows, count - scroll);
+                const int row = (int)std::floor((y - (top - rowH / 2)) / rowH);
+                accept = false;
+                if (row >= 0 && row < shown)
+                {
+                    screen.selected = scroll + row;
+                    accept = true;
+                }
+                else if (row == -1 && scroll > 0)
+                {
+                    scroll = std::max(0, scroll - (rows - 1));
+                    screen.selected = scroll;
+                    PlayMenuSound("/STATES/MENU/SOUNDS/SELECT.WAV");
+                }
+                else if (row == shown && scroll + rows < count)
+                {
+                    scroll = std::min(count - rows, scroll + rows - 1);
+                    screen.selected = scroll + rows - 1;
+                    PlayMenuSound("/STATES/MENU/SOUNDS/SELECT.WAV");
+                }
+                else if (screen.backCancels && (row < -1 || row > shown)) { result = -1; break; }
+            }
+            if (accept && count > 0)
             {
                 PlayMenuSound("/STATES/MENU/SOUNDS/CLICK.WAV");
                 result = screen.selected;
@@ -381,8 +448,6 @@ namespace RaceUi
             if (traceDraw) STARTUP_TRACE("list screen: title");
             c.Line(c.title, screen.title, 150, kGold);
             if (traceDraw) STARTUP_TRACE("list screen: items");
-            const double top = 205, rowH = 32;
-            const int rows = 7;
             if (screen.selected < scroll) scroll = screen.selected;
             if (screen.selected >= scroll + rows) scroll = screen.selected - rows + 1;
             scroll = std::max(0, std::min(scroll, std::max(0, (int)screen.items.size() - rows)));
@@ -394,6 +459,7 @@ namespace RaceUi
             if (scroll > 0) c.Line(c.small, "^", top - 22, kGold);
             if (scroll + rows < (int)screen.items.size()) c.Line(c.small, "v", top + rows * rowH - 12, kGold);
             double y = top + std::min<int>((int)screen.items.size(), rows) * rowH + 14;
+            c.Notes(screen.footer, kParchment);
             for (const std::string& line : screen.footer)
             {
                 c.Line(c.small, line, y, kParchment);
@@ -403,6 +469,7 @@ namespace RaceUi
             DrawMenuCursor(pRenderer);
             CrtEffect::BeforePresent(pRenderer);
             SDL_RenderPresent(pRenderer);
+            SecondScreen::MirrorNow();   // (3DS: the list on the touch screen)
             {
                 static bool s_FirstShown = false;
                 if (!s_FirstShown) { s_FirstShown = true; STARTUP_TRACE("list screen: first frame shown"); }
@@ -441,13 +508,17 @@ namespace RaceUi
     void DrawText(SDL_Renderer* pRenderer, const std::string& text, int px, int x, int y, int align, SDL_Color fill)
     {
         if (text.empty()) return;
-        auto key = std::make_pair(text + "#" + std::to_string(fill.r) + "," + std::to_string(fill.g), px);
+        // (Options > Graphics > Font: another one, another picture)
+        auto key = std::make_pair(text + "#" + std::to_string(fill.r) + "," + std::to_string(fill.g) + "#" +
+                                  std::to_string(MenuFont::Current()), px);
         auto it = g_TextCache.find(key);
         if (it == g_TextCache.end())
         {
             if (g_TextCache.size() > 96) FreeTextCache();
             // the menu's letters where they can write it (no digits)
-            Text t = MakeGameText(text, GameFont::Look::Normal, 100);
+            // Font: ReClaw - that font, in the colour asked for
+            Text t;
+            if (!MenuFont::IsReclaw()) t = MakeGameText(text, GameFont::Look::Normal, 100);
             if (!t.tex) t = MakeText(pRenderer, OpenFont(px), text, fill, kEdge, std::max(1, px / 14));
             it = g_TextCache.insert(std::make_pair(key, t)).first;
         }

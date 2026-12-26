@@ -44,18 +44,19 @@ all the bosses in a row. =
 "Practice: " =
 " - attempt " =
 "Parry & Thrust " =
-Defeated! =
 " - grab the gem!" =
 You lost! =
 Try again! =
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
 Resolution =
-Default =
-Changes at once; the view of the level stays the same. =
 The game starts at this resolution next time. =
 Preparing the music =
 only at the first start =
+
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! =
+Your game has been saved =
 
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language =
@@ -63,6 +64,23 @@ The game starts in the chosen language next time. =
 The current language stays. =
 The language changes when you restart the game. =
 Could not write config.xml! =
+Interface language =
+Subtitle language =
+Movie language =
+Game language =
+
+# OpenClaw/Engine/Platform/VideoMode.cpp
+Automatic =
+Keep this picture? =
+Restore the old one =
+Keep =
+"The old one comes back in " =
+TV picture =
+Frame rate: half =
+Frame rate: full =
+The game always runs at the same speed. =
+480P: component cable only. =
+VGA cable: always 480P, 60 HZ. =
 
 # OpenClaw/Engine/Race/Race.cpp
 You =
@@ -71,11 +89,16 @@ Player 1 =
 Player 2 =
 The opponent left the race. =
 Lost connection to the opponent. =
+First to three rounds wins =
+Fight until the last life =
 Race over =
 You win! =
 You lose! =
 " wins!" =
+" wins the round" =
+Shoot when the gap crosses the gold line =
 "Health " =
+"Lives " =
 Waiting for the opponent... =
 Go! =
 
@@ -100,10 +123,15 @@ Join a race =
 Back =
 Two consoles on the same Wi-Fi. =
 The opponent is shown as a ghost. =
-Race =
-Split screen (one console) =
+Multiplayer =
+VS duel (split screen) =
+Local battle (split screen) =
+Split-screen race =
 Network (two consoles) =
-First to reach the end of the level wins. =
+Player 1: fire on controller 1. Player 2: fire on controller 2. =
+Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. =
+Duel: first to 3 rounds wins. Time shots through the moving gap. =
+Battle: fight on the level and respawn while you have lives. =
 
 # OpenClaw/Engine/Race/RaceUi.cpp
 " - continue" =
@@ -122,7 +150,6 @@ Cheats =
 "Infinite ammo: " =
 "Unlimited jump: " =
 Unlock special mode =
-"Experimental modes: " =
 Bosses unlocked =
 
 # OpenClaw/Engine/UserInterface/ControlsScreen.cpp
@@ -145,6 +172,7 @@ SELECT AND BACK IN MENUS =
 CONTROLS =
 
 # OpenClaw/Engine/UserInterface/CreditsScreen.cpp
+ReClaw – Credits =
 RECLAW – CREDITS =
 
 # OpenClaw/Engine/UserInterface/CustomLevels.cpp
@@ -154,7 +182,6 @@ No custom levels (.WWD files) in the folder: =
 # OpenClaw/Engine/UserInterface/GameFont.cpp
 Main Menu =
 Single Player =
-Multiplayer =
 Replay Movies =
 Options =
 Credits =
@@ -202,7 +229,6 @@ Pirate's Cove =
 The Cliffs =
 The Caverns =
 Undersea Caves =
-Tiger Island =
 The Temple =
 Start of the Level =
 Save Point 1 =
@@ -225,19 +251,35 @@ Fullscreen: Off =
 Widescreen: On =
 Widescreen: Off =
 Return to Game =
+End Life =
 End Game =
 
 # OpenClaw/Engine/UserInterface/HumanView.cpp
 Defeat =
 This level does not say which game level its graphics come from =
 (no LEVELx paths in the .WWD file). =
+This level's file is damaged =
+and cannot be loaded. =
 There is only one version of the game =
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) =
 "into " =
 " (en = English, de = German...)" =
 Then this option switches the language at once, menus too. =
 Only the menu texts in another language: Interface language (below). =
-Game language =
+
+# OpenClaw/Engine/UserInterface/LoadingTexts.cpp
+Loading... =
+
+# OpenClaw/Engine/UserInterface/SecondScreen.cpp
+Battle =
+Duel =
+Race =
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language =
+Skip =
+Subtitles =
+no file =
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS =
@@ -258,12 +300,16 @@ VIEW: NORMAL =
 VIEW: WIDE =
 VIEW: WIDER =
 VIEW: WIDEST =
+VIEW: CLOSEST =
+VIEW: CLOSE =
 SMOOTHING: ON =
 SMOOTHING: OFF =
 ASPECT: WIDESCREEN =
 ASPECT: CLASSIC =
 CRT EFFECT: ON =
 CRT EFFECT: OFF =
+FILTER: NONE =
+FILTER =
 FPS COUNTER: ON =
 FPS COUNTER: OFF =
 FRONT PLANE: ON =
@@ -271,9 +317,12 @@ FRONT PLANE: OFF =
 FONT: CLASSIC =
 FONT: SHADED =
 FONT: RECLAW =
+TV PICTURE =
+RESOLUTION: DEFAULT =
 RESOLUTION =
 FULLSCREEN: ON =
 FULLSCREEN: OFF =
+TOUCH VISIBILITY =
 SUBTITLES: ON =
 SUBTITLES: OFF =
 
@@ -311,7 +360,6 @@ INTERFACE LANGUAGE: SPANISH =
 INTERFACE LANGUAGE: ITALIAN =
 INTERFACE LANGUAGE: PORTUGUESE =
 INTERFACE LANGUAGE: RUSSIAN =
-INTERFACE LANGUAGE: RUSSIAN BOOTLEG =
 INTERFACE LANGUAGE: JAPANESE =
 SUBTITLE LANGUAGE: AS THE GAME =
 SUBTITLE LANGUAGE: POLISH =

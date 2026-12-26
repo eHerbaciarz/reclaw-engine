@@ -7,7 +7,7 @@
 #include <cstring>
 #include <cstdio>
 
-#if defined(OPENCLAW_STARTUP_TRACE) && (defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST))
+#if defined(OPENCLAW_STARTUP_TRACE) && defined(RECLAW_LOWMEM)
 #define RECLAW_WATCHDOG 1
 #include "../Logger/Logger.h"
 #if defined(RECLAW_PS2)
@@ -19,14 +19,16 @@ namespace Watchdog
 {
     inline volatile Uint32 g_Frame = 0;
     inline const char* volatile g_Phase = "start";
-    inline char g_Actor[48] = "";
+    inline const char* volatile g_Actor = "";
     inline char g_File[96] = "";
 
     inline void Frame() { g_Frame = g_Frame + 1; }
     inline void Phase(const char* phase) { g_Phase = phase; }
     inline void Actor(const std::string& name)
     {
-        strncpy(g_Actor, name.c_str(), sizeof(g_Actor) - 1);
+        // (not a copy: for each of hundreds of actors a step it took 6 % of
+        // the time on the Dreamcast; read only when the game hangs)
+        g_Actor = name.c_str();
     }
     inline void File(const std::string& name)
     {
@@ -86,8 +88,8 @@ namespace Watchdog
             if (++still >= 3 && !reported)
             {
                 char line[256];
-                snprintf(line, sizeof(line), "WATCHDOG: no frame for %d s - main loop in \"%s\", last actor updated \"%s\", last file read \"%s\"",
-                         still, (const char*)g_Phase, g_Actor, g_File);
+                snprintf(line, sizeof(line), "WATCHDOG: no frame for %d s - main loop in \"%s\", last actor updated \"%.47s\", last file read \"%s\"",
+                         still, (const char*)g_Phase, (const char*)g_Actor, g_File);
                 Emit(line);
                 reported = true;
             }

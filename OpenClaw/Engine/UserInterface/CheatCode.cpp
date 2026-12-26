@@ -33,6 +33,8 @@ namespace
     bool g_Unlocked = false;
     bool g_SpecialMode = false;   // "Skrzyżuj szpady ponownie" in the main menu
 
+    bool g_Cheated = false;       // (HasCheated)
+
     std::vector<K> g_Recent;   // last presses
     Uint32 g_LastPress = 0;
 
@@ -61,6 +63,17 @@ namespace CheatCode
     bool IsSpecialModeOn()
     {
         return g_Unlocked && g_SpecialMode;
+    }
+
+    bool HasCheated()
+    {
+        const GameCheats* p = g_pApp ? g_pApp->GetGameCheatsMutable() : nullptr;
+        return g_Cheated || (p && (p->clawInvincible || p->clawInfiniteAmmo || p->clawInfiniteJump));
+    }
+
+    void ForgetCheating()
+    {
+        g_Cheated = false;
     }
 
     void Lock()
@@ -126,6 +139,7 @@ namespace CheatCode
     {
         GameCheats* pCheats = g_pApp ? g_pApp->GetGameCheatsMutable() : nullptr;
         if (!pCheats) return;
+        if (action != "bosses" && action != "experimental") g_Cheated = true;
         if (action == "invincible") pCheats->clawInvincible = !pCheats->clawInvincible;
         else if (action == "ammo") pCheats->clawInfiniteAmmo = !pCheats->clawInfiniteAmmo;
         else if (action == "jump") pCheats->clawInfiniteJump = !pCheats->clawInfiniteJump;
@@ -190,6 +204,7 @@ namespace CheatCode
             int choice = RaceUi::Run(pRenderer, s);
             if (choice < 0 || choice == 7) break;
             selected = choice;
+            if (choice <= 5) g_Cheated = true;   // (6: the bosses)
             switch (choice)
             {
                 case 0: pCheats->clawInvincible = !pCheats->clawInvincible; break;

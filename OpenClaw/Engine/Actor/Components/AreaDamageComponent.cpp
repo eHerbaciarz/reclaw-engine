@@ -1,4 +1,5 @@
 #include "AreaDamageComponent.h"
+#include "ControllableComponent.h"
 #include "../../GameApp/BaseGameApp.h"
 #include "../../GameApp/BaseGameLogic.h"
 #include "../../Race/Race.h"
@@ -99,7 +100,9 @@ bool AreaDamageComponent::VOnApply(Actor* pActorWhoPickedThis)
             }
         }
         
-        pHealthComponent->AddHealth(-m_Damage, m_DamageType, contactPoint, m_SourceActorId);
+        const bool isClaw = MakeStrongPtr(pActorWhoPickedThis->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)) != nullptr;
+        const int damage = (m_EnemyDamage > 0 && !isClaw) ? m_EnemyDamage : m_Damage;
+        pHealthComponent->AddHealth(-damage, m_DamageType, contactPoint, m_SourceActorId);
     }
 
     return false;

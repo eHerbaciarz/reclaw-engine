@@ -7,7 +7,11 @@ do `claw-main`.
 
 Oznaczenia: **[wspólne]** – zmienia grę na wszystkich platformach;
 **[PC]** – Windows / macOS; **[PS2/DC]** – tylko PS2 i Dreamcast (reszta platform
-bez zmian); **[skrypty]** – tylko skrypty testowe, gra bez zmian.
+bez zmian); **[Android]** – tylko Android; **[skrypty]** – tylko skrypty testowe, gra bez zmian.
+
+**24.12: całe `claw-experimental` (do 8d2e67b6) przeszło na polecenie MK do `claw-main`**, razem z fizyką bez Box2D
+(tiles5) jako domyślną. Na `claw-main` są ukryte: Opcje → Poziom trudności (zostaje zapisany w `port_settings.txt`),
+Multiplayer, tryby eksperymentalne i Rozdzielczość. Wiersze `[ ]` niżej dalej czekają na test.
 
 Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzucone
 
@@ -15,13 +19,90 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] LaRaux broni się przed serią ciosów: odskok, podskok albo przeskok nad Clawem losowany co 100 ms przez cały cios Clawa (było: tylko gdy początek ciosu trafił w takt zegara, ok. 1 na 6 ciosów, więc ginął bez reakcji) | b394263d |
+| [ ] | [wspólne] Katherine i Marrow bronią się przed serią ciosów jak LaRaux: salto Katherine (20 %) oraz odskok / podskok Marrowa (20 / 40 %) losowane co 100 ms przez cały cios Clawa, nie tylko w jego pierwszej klatce | 4952f903 |
+| [ ] | [wspólne] Połysk klejnotu po bossie leci razem z klejnotem (zostawał w powietrzu w połowie drogi) | 8cfb2c74 |
+| [ ] | [wspólne] Kolce znów widać, jak się wysuwają (poziomy 3, 4, 12, 13, 14; raniły, choć były narysowane schowane – błąd od c2aebd99); piły na poziomie 9 chowają się, gdy nie kręcą; powtarzane klatki gejzerów lawy mają właściwy obrazek | 29c1d69e |
+| [ ] | [wspólne] Klejnot po bossie nie ginie już na kolcach, nad którymi leci (Black Marsh, Captain Claw and the Petrified Forest, Wanted Claw: poziomu nie dało się skończyć) | 14604447 |
+| [ ] | [wspólne] Własne poziomy: pęknięcie, sople, dynamit i macki Aquatisa działają na każdym poziomie, nie tylko na 12 (Blackout v2.0, RocaEscape, Tropical Docks at Morning: boss był nie do pokonania) | 14604447 |
+| [ ] | [wspólne] Własne poziomy: bossowie i obiekty z innych poziomów mają własne kolory (Aquatis był kolorowym szumem, LaRaux miał złe barwy) | 14604447 |
+| [ ] | [wspólne] Wywalenia gry: po śmierci Marrow papuga i ruchome podłogi czytały jego zwolnioną pamięć (także zwykły poziom 10); łup, którego gra nie umie zrobić (klątwa), jest pomijany (Blood Ravine, Prehistoric Cliffs, Skulls' Coast, Update Dog Women) | c610f35a |
+| [ ] | [wspólne] Własne poziomy: LaRaux, Katherine i Wolvington walczą też bez `BossStager` (40 poziomów, stali nieruchomo), jak w CLAW.EXE (0x53b0f8). Przy kilku bossach w poziomie śmierć jednego nie zatrzymuje reszty, a klejnot leci do miejsca swojego bossa (38 poziomów) | dace88f0 |
+| [ ] | [wspólne] Własne poziomy: piraci Gabriela skaczą przy jego miejscu, a sople Aquatisa spadają na jego głowę, gdy boss stoi gdzie indziej niż na poziomach 8 i 12 | c610f35a |
+| [ ] | [wspólne] Własne poziomy z własnym folderem (np. `Custom\City in the Depth\` obok pliku .wwd, jak w CrazyHook; 53 z 640 poziomów): gra bierze z niego kafelki, obrazki, dźwięki, animacje i paletę – wcześniej ściany i podłogi były tam niewidzialne. Skrypty Lua (`LOGICS`), muzyka i ekran ładowania z folderu nie są używane | d9c9f7c2 |
+| [ ] | [wspólne] Własne poziomy: kafelki „wypełnione kolorem” rysowane na każdej warstwie, nie tylko na tle i akcji (ok. 80 warstw, np. Adventure in Winter Land, Assassin) | 5920ed9b |
+| [ ] | [wspólne] Własne poziomy: widać obiekty zrobione z kafelków poziomu (`ACTION`, `FRONT`, `BACK`) i z klatek Clawa – ściany, belki, zasłony tajnych przejść, windy; było ich niewidocznych ok. 59 tys. w prawie 100 poziomach (np. Wreckage, Haunted House, Climber). `BehindCandy` / `FrontCandy` pokazują klatkę wybraną w poziomie, a nie zawsze pierwszą | 8f79cefa |
+| [ ] | [wspólne] Własne poziomy: teleport wielokrotnego użytku („smarts” ≠ 0; ok. 3000 w 640 poziomach) zostaje po użyciu, zamiast znikać; teleport bez celu widać i nic nie robi | 8f79cefa |
+| [ ] | [wspólne] Własne poziomy: przedmioty jak w CLAW.EXE – działanie z logiki, ilość z obrazka. Jedzenie (ryba, mleko, owoce…) leczy do pełna, `LEVEL_GEM` jako `SpecialPowerup` kończy poziom (53 poziomy), `GAME_MAGICCLAW` daje 35 magii, skarb z dowolnym obrazkiem 100 punktów, dynamit tyle, ile podaje poziom, `GlitterlessPowerup` nie błyszczy, łup nr 61 to jedzenie za 20 zdrowia | 8f79cefa |
+| [ ] | [wspólne] Własne poziomy: skrzynie, checkpointy i inne obiekty z warstwą (Z) poniżej zera są na miejscu – znikały w ponad 20 poziomach (np. Fim da Floresta, Adventurer, Danger City); słychać też kwestie Clawa (`CLAW_…`) przypisane do miejsc | c6d8c2a0 |
+| [ ] | [wspólne] Ilości jak w CLAW.EXE, także na poziomach 1–14: mała sakiewka 5 kul (było 10), średnia 10 (było 15), naszyjnik 2500 punktów (było 10000) | 8841f217 |
+| [ ] | [wspólne] Własne poziomy: jedzenie i inne przedmioty z obrazkiem spoza zwykłej gry (ryba, winogrona, grzyb, mleko…) działają jak w CLAW.EXE: jedzenie leczy do 100, skarb daje 100 punktów (ReClaw brał przypadkowy przedmiot); 122 z 623 poziomów paczki | — (oczekuje na commit) |
+| [ ] | [wspólne] Własne poziomy: `GAME_MAGICCLAW` daje 35 magii (jak w CLAW.EXE), jest widoczny i podnosi się; klejnot poziomu (`LEVEL_GEM`) kończy poziom jak mapa | — (oczekuje na commit) |
+| [ ] | [wspólne] Własne poziomy: obiekty ukryte przez autora mapy (kołki, dmuchawy, kamienie, taśmy) są niewidoczne, a odbite i odwrócone – odbite i odwrócone; kołki, kamienie i posągi mają obrazek z mapy, a nie z pożyczonego poziomu | — (oczekuje na commit) |
+| [ ] | [wspólne] Własne poziomy: spadające stalaktyty (`Stalactite`) na każdym poziomie, z obrazkiem z mapy (43 poziomy); do tego `GooBubble`, `StandardElevator`, `SlidingElevator`, `GoldPowerup`, `CoinPowerup`, `SuperPowerup`, `EndLevelGem` | — (oczekuje na commit) |
+| [ ] | [wspólne] Własne poziomy: ozdoby, których obrazki nie zaczynają się od numeru 1 (chwasty i druga pochodnia poziomu 4, czaszka poziomu 1), są widoczne | — (oczekuje na commit) |
+| [ ] | [wspólne] Własne poziomy: uszkodzony plik .WWD daje komunikat i powrót do menu, zamiast zamykać grę; działają też pliki .WWD bez kompresji | — (oczekuje na commit) |
+| [ ] | [wspólne] Poziom 13: wodospady płyną (`AniCycleNormal` to w CLAW.EXE ta sama animacja co `AniCycle`; w ReClaw stały) | — (oczekuje na commit) |
+| [ ] | [wspólne] Zasięg zbierania jak w CLAW.EXE: skarby, teleporty, wzmocnienia i życia zbiera się z większej odległości (pole o 6 px szersze z każdej strony, 10 px w górę, 2 w dół; Claw sięga 45 px nad środek, było ok. 20); zdrowie, amunicja, magia i kawałek mapy – sama grafika, ale też z większym zasięgiem Clawa. Np. monety nad słupami na poziomie 1 (z kocimiętką) były nie do zdobycia, a teleport z ukrytego pokoju wymagał rozbiegu | 2f7fef74 |
+| [ ] | [wspólne] Ciosy trafiają w całą grafikę skrzyni (56 × 56 px), jak w CLAW.EXE; było 40 px od dołu. Skrzynie zatopione do połowy w pomoście (np. poziom 7, x 7165 i 8324) były nie do rozbicia, a skrzynek na półce z x 4273–4453 na poziomie 7 nie dało się zbić od dołu w skoku z kocimiętką. Test fizyki 37 | e2167d87 |
+| [ ] | [skrypty] Przejście poziomu 7 ze **wszystkimi** skarbami za jednym razem: 715 z 715 leżących i 228 z 228 ze skrzyń i wrogów, razem z krainą bonusową i pokojem z koroną, do końca poziomu (`tests/treasure/l07_docks`); `find_route.py`: windy na torze, mewy, rzędy znikających półek, skrzynie od dołu, kilka monet jednym skokiem, liczenie czasu kocimiętki. Trasa 14 (Omar) dostrojona po zmianie ciosów w skrzynie | 59bf88a4 |
+| [ ] | [skrypty] Przejście poziomu 1 ze **wszystkimi** skarbami za jednym razem: 437 z 437 leżących i 181 z 181 ze skrzyń i wrogów, do kawałka mapy (`tests/treasure/l01_la_roca`, bez teleportów, z pomocą nieśmiertelności); `find_route.py` zna skrzynie, wrogów, kocimiętkę i kolejność podaną z ręki. Test fizyki 36 (zasięg zbierania) | 2f7fef74 |
+| [ ] | [skrypty] Trasy 3, 8, 10, 13 (obie) i 14 (Tygrysy) dostrojone do nowego zasięgu zbierania (teleport do bossa łapie Clawa trochę wcześniej); `routes.py find --boss`: szuka samej walki od podanego kroku; nowe liczby skarbów w trasach 2–6 (poziom 5: komplet 352 z 352). W grze bez zmian | 6cea12f4 |
+| [ ] | [PC] Własne poziomy ze skryptami Lua (CrazyHook, CAFTA) – pierwsza wersja interpretera: obiekty `CustomLogic` działają, z grafikami z folderu poziomu. `!CHPrisonCellDemo` i początek CAFTA Part 13 działają; ze 42 poziomów ze skryptami w paczce wczytują się wszystkie, 13 bez błędów skryptów przez pierwsze 8 s. Bez `ffi`, własnych dźwięków i animacji oraz bez zapisu stanu na takich poziomach. Czego brakuje, pisze log (`Lua:`) | da922fec |
+| [ ] | [PC] Poziomy ze skryptami Lua: platforma jadąca w ścianę nie wciska w nią Clawa (zwykłe poziomy bez zmian) | da922fec |
+| [ ] | [wspólne] Własne poziomy: kafle z maską kolizji (typ 3 w WWD) – Paradise Cove, Wood Castle v2.0 i Le Port de Coolness się wczytują, a Arcana, CAFTA Part 13 i The Poisonous Caves mają właściwe kolizje dalszych kafli. Sama maska jest na razie prostokątem, więc skosy są schodkiem | fa9ab223 |
+| [ ] | [wspólne] Własne poziomy: armata Gabriela bez Gabriela (Fortress Assault) nie wywala gry; [Linux / macOS / Switch] długość danych WWD czytana bez sumy kontrolnej | fa9ab223 |
+| [ ] | [wspólne] Własne poziomy: Crabs Island nie wywala gry przy wczytywaniu (opisy kafli z liczbami spoza zakresu int); szukanie pliku w pustym folderze CLAW.REZ nie wywala gry (np. REZ bez dźwięków) | bbd6d3c |
+| [ ] | [wspólne] Własne poziomy: `Shake` (drżenie ekranu) na każdej planszy, nie tylko 12, także gdy strefa jest linią; dźwięk tylko na planszy 12, jak w CLAW.EXE. `Flare` bez ostrzeżenia w logu (sam obrazek) | bbd6d3c |
+| [ ] | [wspólne] **Domyślna fizyka bez Box2D (`tiles5`) na każdej platformie**, także przy starym `save\config.xml` z wpisem `box2d`; stara fizyka do porównań: `<PhysicsEngine>box2d-old</PhysicsEngine>`. Adventurer i Assassin przestają być za wolne | 5ef27a49 |
+| [ ] | [wspólne] Własne poziomy: brakujące obiekty jak w CLAW.EXE – `StopElevator` (winda stoi, dopóki stoi na niej Claw), `CrumblingPegNoRespawn` (półka nie wraca po śmierci), `OneTimeStartSteppingStone`, `BreakPlank` na każdym poziomie | 33394898 |
+| [ ] | [wspólne] Zamykanie gry nie wywala się już czasem na zwalnianiu obrazków | 15164339 |
+| [ ] | [skrypty] custom-levels-test.bat: automatyczny test wszystkich własnych poziomów z folderu CUSTOM (wczytanie, 15 s gry, meta), wyniki w logs\custom-levels\wyniki.csv | 15164339 |
+| [ ] | [wspólne] Własne poziomy: nieznany obiekt, łup, kafel, teleport bez celu, zły kolor tła albo Marrow bez papugi nie zamykają już gry – poziom rusza bez tego jednego elementu (ze 150 poziomów MK działało 100, teraz 148) | 3bcc1373 |
+| [ ] | [wspólne] Własne poziomy: koniec poziomu (mapa / flaga) nie odlatuje już tam, gdzie spada klejnot bossa, i działa z dowolnym obrazkiem (Creep Diving, Fight with Le Rauxe Clones, Ladders); śmierć Clawa w TRC3 i Xmas with Claw nie wywala gry | 3bcc1373 |
+| [ ] | [wspólne] Rząd beczek wybucha jak w CLAW.EXE: każda ma własny zapłon od trafienia (ok. 0,13 s), więc trafiony w środku idzie w obie strony naraz (czekały na siebie w kolejce); w starej i nowej fizyce tak samo. Zastępuje „Beczki detonują falami” | 550ee3c2 |
+| [ ] | [wspólne] Wybuch beczki jak w CLAW.EXE: Claw traci 20 (było 50), wrogowie 40 (podwójnie, jak ich zdrowie); wybuch sięga wyżej, ale krócej na boki | 550ee3c2 |
+| [ ] | [wspólne] Rzucona beczka wybucha dopiero na podłodze: od ściany spada, obok wroga przelatuje i trafia go wybuch; upuszczona (Claw trafiony, wchodzi na drabinę) spada i wybucha, zamiast leżeć | 550ee3c2 |
+| [ ] | [wspólne] Rzucony wróg jak w CLAW.EXE: odbija się dwa razy, leży pół sekundy i traci 8 zdrowia; na poziomie 1 oficerowie i żołnierze giną, dalej wstają i giną przy drugim rzucie; po drodze rani innych wrogów (20) i leci dalej; upuszczony rusza po sekundzie | 550ee3c2 |
+| [ ] | [wspólne] Rzut zaczyna się znad głowy Clawa, a nie 35 px przed nim – krótki rzut spada ok. 50 px bliżej | 550ee3c2 |
+| [ ] | [skrypty] Przejście poziomu 4 (l04) dostrojone: inny losowy cios w walce z Katherine; testy fizyki 34 i 35 (rząd beczek, rzut oficerem). W grze bez zmian | 550ee3c2 |
+| [ ] | [wspólne] Zdrowie oficerów i żołnierzy z CLAW.EXE (×2): poziom 1 – 6 (było 10), poziom 2 – 14 (było 20); miecz i pistolet zabijają tyloma trafieniami co wcześniej | 550ee3c2 |
+| [ ] | [wspólne] Cios mieczem w przycisk armaty Gabriela nie przepada: gra czasem brała nowy cios za poprzedni (pamiętała go po adresie w pamięci) i go ignorowała; to samo dotyczyło innych obszarów, które reagują na znikające obiekty | 1f1958d9 |
+| [ ] | [wspólne] Wczytywanie plików XML z ASSETS.ZIP nie czyta już pamięci za końcem pliku | 1f1958d9 |
+| [ ] | [wspólne] Mercat (poziomy 11 i 12) rusza się i atakuje jak w CLAW.EXE: 1–2 s namysłu, potem zawsze trójząb, gdy widzi Clawa, także z bliska; cios tylko zza przeszkody, chodzenie i cztery postawy bez Clawa w pobliżu; trójząb leci 400 px/s (było 525); pociski z pistoletu blokuje w 25 % na 11 i 50 % na 12 (było 15 %) | 987bf745 |
+| [ ] | [wspólne] Wróg trafiony w trakcie odskoku ląduje na podłodze, zamiast zawisnąć kilkanaście pikseli nad nią; syrena trafiona w trakcie namysłu zaczyna go od nowa | 987bf745 |
+| [ ] | [skrypty] Przejście poziomu 11 dostrojone do nowego Mercata, `l09_start_to_map` do pułapek z CLAW.EXE (ma też plik `.path`). W grze bez zmian | 987bf745 |
+| [ ] | [wspólne] Syreny (poziomy 11 i 12) śpiewają jak w CLAW.EXE: cztery nuty co 0,3 s, potem co najmniej 4 s przerwy (śpiewały prawie bez przerwy); widzą Clawa z 500 px i czasem do niego podchodzą, po ziemi chodzą między śpiewami | c2ae7db4 |
+| [ ] | [wspólne] Rzezimieszki (poziomy 3 i 4) jak w CLAW.EXE: chodzą 120 px/s z właściwą animacją, stoją z czterema animacjami, rzucają nożem, gdy tylko widzą Clawa, co 1,5 s (na poziomie 3 co 2 s), nóż leci 400 px/s (było 750) | c2ae7db4 |
+| [ ] | [wspólne] Złodzieje (poziomy 3 i 4) jak w CLAW.EXE: strzała co 1,5 s, 400 px/s (było 750), w miejscu, gdy widzą Clawa, bez niego chodzą i stoją jak w oryginale | c2ae7db4 |
+| [ ] | [wspólne] Red Tail (poziom 13) sam podchodzi i walczy z bliska jak w CLAW.EXE: strefy odległości były przesunięte o jedną, więc przy Clawie w kółko ruszał i stawał, zamiast kopać i robić wślizgi; skoki w dół i w górę trwają tyle co w oryginale | 05764113 |
+| [ ] | [wspólne] Marrow (poziom 10) chodzi po swojej półce i sam wybiera ruchy jak w CLAW.EXE: nóż z bliska, kroki w przód i w tył, uskoki przed ciosem, strzał co 1–4 s i tylko, gdy widzi Clawa (strzelał co 1,5 s bez przerwy) | 05764113 |
+| [ ] | [wspólne] Aquatis (poziom 12) bije tylko z 200 px (bił powietrze z drugiego końca areny) | 05764113 |
+| [ ] | [wspólne] Gabriel (poziom 8): rozkaz do armaty i bomby pół sekundy później, jak w CLAW.EXE; piraci wybiegają zza niego i zeskakują na pokład, zamiast pojawiać się na dole; trafienie z jego armaty zabiera zdrowie po całym okrzyku | 05764113 |
+| [ ] | [wspólne] Omar (poziom 14) jak w CLAW.EXE: za pierścieniem tylko stoi, strzela dopiero na górnej półce (średnio co 3 s), nie bije wręcz, dotknięcie go zabiera 30, pierścienia 1 (było 10); na półce rani go tylko cios z bliska, strzały i czary blokuje | 05764113 |
+| [ ] | [wspólne] Oficerowie i żołnierze chodzą już 800 px w bok i 600 px w pionie od Clawa, jak w CLAW.EXE (było 600 i 400) – pierwszy oficer na poziomie 1 nie stoi zamrożony, aż Claw wejdzie po drabinie | 687f1c7b |
+| [ ] | [wspólne] Strzałki i kule ognia ze ścian (poziomy 9, 10, 13, 14) jak w CLAW.EXE: każda ma swoją szybkość i przerwę zapisaną w poziomie (było wszędzie to samo), kule ognia zabierają 5 (było 10) | c2aebd99 |
+| [ ] | [wspólne] Kolce i piły chodzą według zegara z CLAW.EXE; piła zabiera 10 (było 5), ma dłuższy cykl i rani tylko, gdy się kręci | c2aebd99 |
+| [ ] | [wspólne] Armaty na wieżach i czaszki: kula co 3 s, 500 px/s i 10 obrażeń jak w CLAW.EXE (było co 1–2 s, szybciej i 20); kule szczurów i armaty Gabriela też 500 px/s i 10 | c2aebd99 |
+| [ ] | [wspólne] Poziom 14: gejzery i paszcze lawy wybuchają bez przerw i ranią w prostokątach z CLAW.EXE, ręka rzuca kilka kul pod rząd stałym łukiem i sama nie rani | c2aebd99 |
+| [ ] | [wspólne] Niedźwiedzie (poziomy 7, 8, 13) łapią Clawa jak w CLAW.EXE: uścisk do 3 s, 1 zdrowia co 0,1 s, dziesięć naciśnięć dowolnych przycisków uwalnia | 687f1c7b |
+| [ ] | [wspólne] Strażnicy miejscy, piraci Red Taila, Hak i niedźwiedzie podejmują decyzje z CLAW.EXE: krok w tył, krok naprzód, podchodzenie do Clawa, odskok przed jego ciosem (strażnicy, piraci, Mercaty i syreny z poziomu 12), przerwy między ciosami; zasięg ciosów z CLAW.EXE | 687f1c7b |
+| [ ] | [wspólne] Tempo ataków jak w CLAW.EXE: Mercat czeka 1–2 s między atakami (bił prawie trzy razy za często), kameleon po ciosie znika, krab pustelnik chowa się w muszli, rzezimieszek czasem rzuca nożem z bliska, złodziej i PegLeg strzelają rzadziej, PegLeg odsuwa się przewrotem od Clawa, zamiast turlać się tam i z powrotem | 687f1c7b |
+| [ ] | [wspólne] Skarby ze skrzynek, posągów i wrogów lecą jak w CLAW.EXE: wyższy łuk (grawitacja 800 px/s²), pojedyncze skrzynki wyrzucają prosto w górę, stosy i wrogowie w losową stronę, kilka skarbów wachlarzem; cztery lądowania z dźwiękiem odbicia, każde z o połowę mniejszą prędkością | 687f1c7b |
+| [ ] | [wspólne] Stosy skrzynek mają zawartość i wysokość z CLAW.EXE: jedna skrzynka na każdy wpisany skarb (50 z 222 stosów było innych, np. poziomy 6, 8, 9, 13) | 687f1c7b |
 | [ ] | [wspólne] Tryb „Pojedynek VS”: split screen, pistolety, ruchoma szczelina w murze nad lawą i kolcami, zwycięstwo do 3 rund; pozycja Multiplayer dostępna w menu | 7320242 |
 | [ ] | [wspólne] Lokalny tryb bitwy: dwa Klawy na jednej planszy w split screenie, obrażenia PvP i respawn do utraty żyć | 7320242 |
+| [ ] | [wspólne] Podzielony ekran (pojedynek, bitwa, wyścig): pad 1 steruje graczem 1 i kamera 1 go śledzi, pad 2 i kamera 2 – gracza 2 (oba pady ruszały graczem 2, obie kamery pokazywały gracza 2) | 634fab40 |
+| [ ] | [wspólne] Podzielony ekran: po pauzie kamera gracza 1 nie ucieka w bok; w polskiej wersji bitwy „Życia” zamiast napisu cyrylicą | 634fab40 |
+| [ ] | [wspólne] Pad 1 odłączony i podłączony w trakcie gry wraca do gracza 1 (sterował graczem 2); bez PS3, gdzie pady są czytane osobno | 634fab40 |
 | [ ] | [wspólne] Polowanie na skarby: testowa plansza La Roca, 90 sekund, wspólne pickupy i osobne wyniki graczy | 5dfa9b5 |
+| [ ] | [wspólne] Berek i Złota korona na podzielonym ekranie. Pokoje z wyborem spośród 12 trybów, wspólnymi wynikami i przejściami etapów. [Zasady online](INTERNET.md) | 14df3a5 |
+| [ ] | [wspólne] Wyścig internetowy dla dwóch graczy z kodem pokoju, startem gospodarza i pomiarem opóźnienia do serwera. [Konfiguracja](INTERNET.md) | 14df3a5, a40cfad |
+| [ ] | [wspólne] Gorąca bomba – przekaż bombę przez kontakt przed upływem 30 sekund. Wspólny łup – zbierzcie 20 skarbów w 90 sekund na La Roca. | 14df3a5 |
+| [ ] | [wspólne] Kampania i Boss Rush dla dwóch graczy, 3 wspólne odrodzenia na etap, czas całej serii | 14df3a5 |
 | [ ] | [wspólne] Król wzgórza: strefa na testowej planszy La Roca, czas kontroli, limit 90 sekund | 5dfa9b5 |
 | [ ] | [wspólne] Przetrwanie: lokalny split screen, wybór poziomu, 2 dodatkowe życia i zwycięstwo po odpadnięciu rywala | 5dfa9b5 |
-| [ ] | [wspólne] Beczki detonują falami zgodnie z czasem zapłonu zamiast wybuchać wszystkie w tym samym kroku fizyki | 02982e5 |
-| [ ] | [wspólne] Doki: osobny typ windy, poprawione wierzchołki drabin i scenariusz kontroli dojścia do nich | 5dfa9b5 |
+| [ ] | [wspólne] Doki: osobny typ windy, poprawione wierzchołki drabin i scenariusze kontroli dojścia | 5dfa9b5, 7dfaa5d |
 | [ ] | Ruch, drabiny, śmierć i otwarcie poziomu jak w oryginale; własne poziomy | 4c21e6f |
 | [ ] | Kocimiętka i drabina jak w oryginale | d0b512f |
 | [ ] | Noszenie i rzucanie beczek; beczka obraca się nad głową i kręci w locie | db08b6c, ce0b6b0 |
@@ -29,6 +110,16 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Zamach przy rzucie beczki: przy przytrzymanym przycisku rzutu Claw odchyla się do tyłu (frame044), beczka idzie za rękami | 7d8a4ecd |
 | [ ] | Wczytywanie poziomu ~1,3 s krótsze (pasek rysowany najwyżej co 50 ms zamiast ~100 razy z czekaniem na odświeżenie ekranu); w reclaw.log czasy etapów „Level N loaded in …” | 80ac6e4f |
 | [ ] | Wałek: obraz na nim to kopia ekranu – przy pełnym ekranie nie jest już pomniejszony (też efekt śmierci / teleportu); w czasie wałka poziom stoi (pochodnie, przeciwnicy i Claw ruszają po odsłonięciu) | 8cbaf7d7 |
+| [ ] | [wspólne] Ekran tytułowy: mapa z logo leży na teksturze mapy (tło menu bez czaszki) zamiast na czarnym tle, z przezroczystymi postrzępionymi brzegami i cieniem; wałki rozwijają się na całą szerokość ekranu (16:9 i inne), nie tylko na 4:3, i bez czarnej przerwy przechodzą w menu. Wałek menu też na całą szerokość (po „Koniec gry” dalej z czerni). Bez PS2 / DC / PSP | 93e77439 |
+| [ ] | [wspólne] Ekran tytułowy i menu: pod wałkami i obok nich jest czarne tło – przy rozwijaniu, zwijaniu i ponownym rozwijaniu menu; tekstura mapy pojawia się dopiero tam, gdzie wałek już ją odsłonił (poprawka do 93e77439). Boki ekranu tytułowego (16:9) mają jasność tła mapy z logo i przechodzą w nie bez widocznej krawędzi. Bez PS2 / DC / PSP | f48b8b46 |
+| [ ] | [wspólne] Śmierć na kolcach jak w CLAW.EXE: gdy kółko zaczyna się zamykać, Claw zostaje na ostatniej klatce (wracał do pierwszej); pierwsza klatka jest 24 px niżej – w kolcach, a nie nad nimi. PS2 / PSP rysują poziom pod kółkiem na żywo, więc tam poza może się jeszcze zmienić | f8d5c062 |
+| [ ] | [wspólne] Przesunięcia klatek zapisane w plikach .ANI (ReClaw ich nie czytał): zamach mieczem 22 px do przodu, magia 20 i 8 px, balansowanie na krawędzi 18 px, a także wybuch dynamitu, armaty wieżowe i odrzut szczura z armatą. Zmienia się tylko rysowanie, nie zasięg ciosów | f8d5c062 |
+| [ ] | [wspólne] Napis „Gra została zapisana” („Your game has been saved”) przy fladze z zapisem (z czaszką), jak w CLAW.EXE: białe litery u góry, 5 s czasu gry (pauza go wstrzymuje). Zwykłe flagi bez napisu | 0e7b98d2 |
+| [ ] | [wspólne] Po użyciu kodu flaga z czaszką nie zapisuje gry i pokazuje „Gra nie została zapisana, bo oszukujesz!”, jak w CLAW.EXE. Liczą się: nieśmiertelność, nieskończona amunicja, skok bez ograniczeń, pełne zdrowie, pełna amunicja, dodatkowe życie – do powrotu do menu głównego. Nie liczą się: samo wpisanie kodu, tryb specjalny, tryby eksperymentalne. Odrodzenie przy fladze działa, a przejście poziomu dalej się zapisuje | 9132cf64 |
+| [ ] | [wspólne] Skrzynki od razu na swoim miejscu, jak w CLAW.EXE: stos co 40 px (było 60 i spadały przy otwieraniu etapu), pojedyncze na wysokości z poziomu (stały 3–9 px za nisko). Górne spadają tylko po rozbiciu dolnej, z jednym odbiciem | 2ac276cb |
+| [ ] | [wspólne] Brakujące obrazki: najwyższy szczebel drabiny na poziomie 14 (Claw wyglądał, jakby stał w powietrzu), tam też 41 ścian skalnych w tle, gongi i posągi kotów; na poziomie 4 pięć roślin | 54a65aad |
+| [ ] | [wspólne] Sprężynujące paprocie (poziomy 4 i 13) od początku leżą rozłożone, jak w CLAW.EXE; przez pierwsze 2 s miały złą, zwiniętą klatkę | 8e2b1e09 |
+| [ ] | [wspólne] Wałek na początku etapu i kółko przy śmierci / teleporcie: poziom nie jest już pomniejszony w lewym górnym rogu, gdy gra rysuje w skali innej niż 1 bez własnego obrazu (Switch, Vita, okno na PC) – skala była czytana dopiero po przełączeniu na nową teksturę, a ta zaczyna od 1. Wałek ma też 100 px poziomu, a nie 100 px ekranu | 34b1d4b4 |
 | [ ] | Beczka: chód z nią 60 px/s (było 30); nie drga przy chodzeniu; obraca się z Clawem; przy zamachu Claw może się obrócić; po 3 s zamachu rzuca sam; odbija się od sufitu (wybucha na podłodze, ścianie, przeciwniku) | 7eae3520 |
 | [ ] | Plany tła i pierwszego planu w tym samym miejscu co w oryginale (paralaksa liczona od środka ekranu; pierwszy plan był 60 px niżej, tło przesunięte) | e43cd4ae |
 | [ ] | Skok nie rośnie już przy ścianie: Claw nie wskakuje na półkę na poziomie 1, na którą w oryginale się nie da (szczyt 145 px); w powietrzu przy ścianie bez animacji chodu | 0a660266 |
@@ -44,6 +135,9 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Nowa fizyka, etap 2e – eksperymentalny (`<PhysicsEngine>tiles4</PhysicsEngine>`): Claw bez fixture Box2D – platformy, windy, kołki, trampoliny, drabiny i ich szczyty liczone przez nową fizykę | 1059f8e2 |
 | [ ] | Nowa fizyka, etap 2f cz. 1 – eksperymentalny (`<PhysicsEngine>tiles5</PhysicsEngine>`): bez solvera Box2D – ruchome ciała bez fixture, ruch liczony własnym całkowaniem | bc2a65a3 |
 | [ ] | Nowa fizyka, etap 2f cz. 2: build bez Box2D (CMake `RECLAW_NO_BOX2D`, PS2 włączony – zawsze `tiles5`); kod PS2 o 44 KB mniejszy, pamięć fizyki ok. 45–55 % mniejsza | da846dad |
+| [ ] | [PS2/DC] Dreamcast bez Box2D (zawsze `tiles5`, jak PS2): ok. 5 razy mniej pamięci fizyki. Do sprawdzenia, czy się buduje i czy poziomy się wczytują | a5c63da5 |
+| [ ] | [wspólne] Fizyka bez Box2D (`tiles5`) szybsza o ok. 1–24 % na PC, zależnie od poziomu; zachowanie bez zmian (34 testy, te same logi). Switch: `make NO_BOX2D=1` buduje bez Box2D (domyślnie z Box2D) | ca1e8eaf, a5c63da5 |
+| [ ] | [wspólne] Fizyka bez Box2D: stojące skrzynie i wrogowie nie szukają podłoża co krok – krok fizyki o ok. 11–31 % krótszy na PC; zachowanie bez zmian (34 testy i 14 poziomów, te same logi) | fdaf0303 |
 | [ ] | Szybsza fizyka kafelkowa (PC ok. 4–5×: poziom 1 2,1 → 0,45 ms/krok): ciała bez fixture szukane przez listy i siatki zamiast „każdy z każdym”; w linii `perf physics` czasy części kroku | 9847dcf6 |
 | [ ] | PS2/DC: muzyka wraca – wyrenderowana na PC z CLAW.REZ gracza (`RECLAW_RENDER_MUSIC=<folder>`, μ-law 22 kHz mono, ok. 125 MB) i strumieniowana z dysku z `music/`; MAPLOOP.WAV (mapa skarbów) też strumieniem zamiast 650 KB w pamięci | 64a8d7ce |
 | [ ] | Fizyka kafelkowa (tiles5 / build bez Box2D): winda jadąca w górę łapie Clawa (L14 Omar – wcześniej przelatywał); platformy jednokierunkowe i podłogi wypychają na wierzch ciało, które w nie „wpadło” jak w Box2D – skrzynie stoją na swoich miejscach zamiast spadać (L6, L7, L8, L10); wysokości postaci jak w Box2D (granice patroli) | 3d1abda3 |
@@ -81,7 +175,45 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Omar: pułapki nie strzelają już przed napisem „Pokonaj Omara”. Poziomy 12 i 14 nie miały szczytów drabin – Claw spadał pod windą na dół sali, prosto pod miotacze ognia; teraz staje na drabinie przy wejściu do walki jak w oryginale. Na drabinach poziomów 12 i 14 można też stać na górze | 89241127 |
 | [ ] | [wspólne] Liany: Spacja znów puszcza linę i Claw skacze (ze strzałką – w jej stronę); od skoku „jak w oryginale” nie dało się zeskoczyć z żadnej liany | 83e8a50e |
 | [ ] | [wspólne] Skok: gdy na szczycie skoku stopy są kilka px pod krawędzią podłogi/liścia, Claw podciąga się na nią jak w oryginale (145 zamiast 134 px). Na liście w sali Katherine da się znów wskoczyć z podłogi | 1a837b7c |
+| [ ] | [wspólne] Skok 145 px zamiast 134 (po rozpędzie 170, z kocimiętką 195) – tyle ma kod CLAW.EXE; podciąganie na krawędź na szczycie skoku zmniejszone z 16 do 1 px, żeby się nie sumowało | 5c20cdd8 |
+| [ ] | [wspólne] Wolvington według kodu CLAW.EXE: bije tylko z bliska (< 56 px; było 56–200), odskakuje od miecza zamiast go blokować, serie magii losowej długości (nisko / wysoko), bieg z hakiem, od razu kontra po trafieniu; dźwięki haka i niskiej magii | c35ba179 |
+| [ ] | [wspólne] Drabina: na szczycie Claw nie spada już przez całą drabinę (błąd z 2ed57c71, domyślna fizyka Box2D). Gdyby jednak spadł, trzymana strzałka w górę po 16 px znów łapie drabinę (było: trzeba było ją puścić i wcisnąć jeszcze raz) | 86af145b |
+| [ ] | [wspólne] Nowa fizyka (tiles4/5, build bez Box2D): ze szczytu drabiny da się zejść w bok i spaść – Claw wisiał na 0,4 px pudełka, gdy szczelina obok drabiny była tak szeroka jak on (poziom 1). Stopy na podłogach jednokierunkowych (szczyty drabin, półki, windy) węższe o 5 px z każdej strony, bliżej CLAW.EXE | 1f8c5932 |
+| [ ] | [wspólne] Nowa fizyka (tiles4/5, build bez Box2D): Claw nie zawisa już w powietrzu przy krawędzi litego muru – na pasku ok. 3 px mur go zatrzymywał, ale gra nie uznawała tego za podłogę (nie dało się skoczyć). Teraz stoi i może skoczyć | fe3f4f27 |
+| [ ] | [wspólne] Box2D (domyślna fizyka): ze szczytu drabiny Claw spada w bok z obu stron, jak w oryginale – przy ścianie po lewej zostawał na rogu podeszwy (poziom 1). Tylko szczyty drabin, reszta podłóg bez zmian | 43f960a4 |
+| [ ] | [PS2/DC] PS2 szybciej (w logu z 21.12 poziom 2 miał 31–49 kl./s): pozycje obiektów w `float` (PS2 nie liczy `double` sprzętowo), najczęściej używany kod budowany pod szybkość, dalekie beczki prochu i kruszące się półki czekają. Klatka spóźniona o chwilę pokazuje się od razu, a nie dopiero przy następnym odświeżeniu (`dynamic_vsync=0` w port_settings.txt wyłącza) | 18c0e70a |
+| [ ] | [PS2/DC] Dreamcast (i PS2): po powrocie na checkpoint albo teleporcie obiekty w nowym miejscu ruszają od razu (na Dreamcaście budziły się do 3 kroków za późno) | 18c0e70a |
+| [ ] | [PS2/DC] Dreamcast: poziomy 2, 3, 6, 11, 12 i 14 też się mieszczą, wszystkie w 55–59 kl./s (2, 11 i 12 miały ok. 30, brakowało cyfr w HUD-zie). Małe grafiki dzielą strony pamięci wideo, liny są pocięte na paski bez pustego tła. Naprawiony błąd, który na prawdziwej konsoli zatrzymałby grę przy starcie (spis w ASSETS.ZIP) | 16a423ab |
+| [ ] | [PS2/DC] Dreamcast: mieszczą się też poziomy 5, 7, 8, 9 i 10 (54–59 kl./s na początku poziomu). 13 się wczytuje (reszta: następny wiersz). Naprawione zawieszenie: plik poziomu był zwalniany w trakcie tworzenia obiektów (możliwe też na PS2). Program mniejszy o 0,4 MB, menu pauzy nie trzyma już 1,3 MB | 5b721d13 |
+| [ ] | [PS2/DC] Dreamcast: poziom 13 ma wszystkie grafiki i 55–58 kl./s (było ok. 26; brakowało klatek Clawa i HUD-u). Każda grafika jest pocięta na pasy bez pustych brzegów, szerokie leżą w kawałkach na wspólnych stronach pamięci obrazu | a27f8544 |
+| [ ] | [wspólne] Animacja obiektu wskazuje swoją klatkę zamiast trzymać jej kopię (mniej pamięci, gra bez zmian: testy fizyki 0,0 px różnicy) | 5b721d13 |
+| [ ] | [PS2/DC] Dreamcast: poziom 1 mieści się w pamięci i da się w niego grać (zatrzymywał się na „out of memory”). Grafiki z paletą 8-bitową w pamięci wideo, mniejszy program (6 → 4,2 MB), wspólne klatki animacji i spis plików bez powtórzeń (te dwa także na PS2). W Flycaście ok. 58 kl./s, wczytywanie poziomu ok. 12 s (wcześniej podane 14 kl./s to błąd pomiaru: interpreter Flycasta liczy każdy rozkaz ośmiokrotnie). Dalekie obiekty i wrogowie czekają jak na PS2 i 3DS | 8396320a |
+| [ ] | [PS2/DC] Dreamcast znów się uruchamia: gra stawała na starcie, a Flycast z nią („SH4 exception when blocked”). RAM-dysk nie ma folderów, więc `/ram/save/` nie powstawał i nie było config.xml; teraz pliki są wprost w `/ram/`. Bez kopii w save/ każda konsola czyta config.xml z paczki **(wspólny kod)** | 6a621eab |
+| [ ] | [PS2/DC] Dreamcast: koniec losowych błędów odczytu płyty – build f99a91aa stawał na ekranie „ReClaw failed to start”, bo nie wczytał czcionki. Błąd KallistiOS, łatka `KOS-cdrom-dma.patch` | 84c86dd0 |
+| [ ] | [PS2/DC] Dreamcast: grafiki tylko w pamięci wideo (były też w RAM-ie) i bez dopełniania wysokości do potęgi dwójki – w menu ok. 4 MB RAM-u mniej, „Nowa gra” się otwiera (brakowało pamięci wideo). Łatka SDL2 `SDLdc-textures.patch` | 6a621eab |
+| [ ] | [PS2/DC] Dreamcast: przy braku pamięci lub błędzie komunikat na ekranie zamiast zamknięcia emulatora. | 6a621eab |
+| [ ] | [skrypty] `test_dreamcast.ps1`: log gry z portu szeregowego trafia do `reclaw-serial.log` w folderze logów (był tylko w oknie konsoli) | 6a621eab |
 | [ ] | [PS2/DC] Dreamcast znów się linkuje: brakowało SDL_SYS_DetachThread w wątkach KallistiOS portu SDL2 (od nowego KallistiOS ten port wątków jest używany zamiast pthreads) | 5a02e4d2 |
+| [ ] | [skrypty] Testy automatyczne powtarzają się co do linijki (walki z bossami były za każdym razem inne): stałe ziarno losowania w autoplay, drżenie kamery ma własny generator. W grze bez zmian | 646520a0 |
+| [ ] | [skrypty] Przejścia poziomów 2–5 (`tests/routes`) znów dochodzą do końca na nowej fizyce, z klejnotami na 2 i 4; test 30: Claw zawisa przy krawędzi litego muru (naprawione w fe3f4f27). Nagrane przy skoku 134 px; dostrojone do 145 px w 89093102. W grze bez zmian | 0f3bdd75 |
+| [ ] | [skrypty] Przejście całego poziomu 6 na nowej fizyce (`tests/routes/l06_shipyards.txt`): od startu do pokonania Wolvingtona i klejnotu, bez śmierci (z leczeniem i nietykalnością jak w pozostałych). Nagrane przy skoku 134 px; dostrojone do 145 px w 89093102. W grze bez zmian | 3996e1af |
+| [ ] | [skrypty] `scripts/routes.py`: sprawdza przejścia poziomów i sam je naprawia po zmianie fizyki (też walki z bossami); przejścia 2–6 działają ze skokiem 145 px. W grze bez zmian (tylko polecenia testera na Linuksie) | 89093102 |
+| [ ] | [wspólne] Poziom 7: ruchoma winda na linie (x 26010–26550) nosi Clawa na płycie. Wcześniej stawał w powietrzu nad bloczkiem, 160 px wyżej, więc nie dało się na nią wskoczyć z półki i droga dalej była zamknięta. Obie fizyki | ae8c38fa |
+| [ ] | [skrypty] `scripts/routes.py find`: sam szuka przejścia nowego poziomu; przejścia 7 i 8 (Gabriel, klejnot), trasa 6 dostrojona do nowej walki Wolvingtona. W grze bez zmian | b251d52b, 06cf7476 |
+| [ ] | [wspólne] Claw nie zawisa już w powietrzu, gdy przy trzymanej strzałce w górę skoczy w chwili, w której zaczyna patrzeć w górę (ok. 1 s; wisiał na szczycie skoku, póki nie puściło się strzałki). Czas patrzenia liczy się od lądowania. Obie fizyki; test 32 | da102a5e |
+| [ ] | [skrypty] Drugie przejście całego poziomu 9 (`l09_pirates_cove.txt`, ze ścieżką `.path`, więc `routes.py fix` umie je naprawiać); `find` zna prawdziwe trasy wind; przejście 8 dostrojone. W grze bez zmian | 495469ef, cc4f9baf |
+| [ ] | [skrypty] Przejścia poziomów 2, 4, 6, 7 i 8 dostrojone do nowych wrogów, pułapek i bossów; `routes.py` gra bez dźwięków (`RECLAW_NO_SOUNDS=1`), bo długość kwestii bossów zmieniała walki, a nie każde CLAW.REZ ma dźwięki – trasy działały tylko u tego, kto je nagrał. W grze bez zmian | 8e70a9ef |
+| [ ] | [wspólne] Fizyka: ciała i kontakty w kolejności utworzenia, a nie adresów w pamięci – ta sama gra przy tych samych klawiszach; nie powinno być widać różnicy | 8e70a9ef |
+| [ ] | [skrypty] Przejścia całych poziomów 9, 10 i 11 na nowej fizyce, ze skokiem 145 px (`tests/routes/l09_start_to_map.txt`, `l10_start_to_marrow.txt`, `l11_start_to_map.txt`): od startu do kawałka mapy, a na 10 do pokonania Marrow i klejnotu; bez śmierci i teleportów, z leczeniem i nietykalnością jak w pozostałych. W grze bez zmian | 8d5cb2ca, 8d5a7e7c |
+| [ ] | [skrypty] Przejście całego poziomu 12 na nowej fizyce (`tests/routes/l12_start_to_aquatis.txt`): od startu do pokonania Aquatisa dynamitem i klejnotu, bez śmierci i teleportów. W grze bez zmian | 16ce05ec |
+| [ ] | [skrypty] Przejścia całych poziomów 13 i 14 na nowej fizyce (`tests/routes/l13_start_to_redtail.txt`, `l14_start_to_omar.txt`): od startu do pokonania Red Taila i Omara i do klejnotów, bez śmierci i teleportów, z leczeniem i nietykalnością. U Omara miecze ognia i lodu są z konsoli (jak w `tests/bossfight/l14.txt`), nie z bocznych sal. W grze bez zmian | 5f196e6b, 41ce6b93 |
+| [ ] | [skrypty] `scripts/routes.py fix`: faza znikających kołków (`--phase`), wznawianie (`--go-on`), walki z Marrow i Aquatisem prowadzone wieloma drogami naraz; `scripts/route_search.py`: szybkie skoki po kołkach, dynamit, miecze. W grze bez zmian | ac47c7c7, 41ce6b93 |
+| [ ] | [skrypty] Drugie przejście poziomu 12 (`tests/routes/l12_undersea.txt`, z klejnotem). `routes.py find` zna skalne trampoliny, kolce i skoki z wnęk, a nowego życia przy fladze nie bierze już za przejście do bossa. Przejście 8 dostrojone po zmianie początku poziomu i warpów. W grze bez zmian | 5066772c, 11a4028c, 1c334ed8 |
+| [ ] | [skrypty] Przejścia całych poziomów 1 (`l01_la_roca`), 13 (`l13_tiger_island`, z Czerwonym Ogonem i klejnotem) i 14 (`l14_tigers`, z Omarem i klejnotem, do końca gry). `routes.py` umie walczyć z Omarem (na zmianę lodowy i ognisty miecz, potem ciosy na półce), zna gejzery i robi dwa skoki pod rząd (krążące windy, znikające kołki). W grze bez zmian | ba01edb6 |
+| [ ] | [skrypty] Testy powtarzają się na każdej maszynie: otwarcie poziomu liczone krokami gry, a nie zegarem, rysowana każda klatka, `routes.py` zaczyna zawsze od nowej gry (`RECLAW_NO_SAVES=1`, nie rusza zapisów); przejścia 8 i 12 dostrojone. Zwykła gra bez zmian | d1e7b376 |
+| [ ] | [skrypty] `scripts/route_search.py` – sam znajduje klawisze przejścia poziomu (Linux, wiele kopii działającej gry); testy (`RECLAW_AUTOPLAY`) powtarzają się także na zajętym komputerze: kolejka zdarzeń bez limitu 20 ms, kamera bez drżenia. Zwykła gra bez zmian | 50d05394 |
+| [ ] | [skrypty] Przejścia poziomów 2–6 ze zbieraniem skarbów (`tests/treasure`, skok 145 px, nowa fizyka): od startu do bossa (2, 4, 6) albo kawałka mapy (3, 5), bez śmierci. Skarby: 354/517, 311/467, 394/483, 264/352, 141/334. Walk z bossami nie ma. Sprawdzanie: `scripts/routes/check_routes.py`; nagrywanie: `find_route.py`. Trasy 3–6 nagrane od nowa po zmianach wrogów i pułapek (687f1c7b, c2aebd99); wszystkie sprawdzone na cf9ed409. W grze bez zmian | a6372ca0, 699c63dc |
+| [ ] | [skrypty] Tester: `treasure` (zebrane / pominięte skarby), `steprand` (losowość zależna tylko od numeru kroku), `RECLAW_FAST=2` (bez rysowania). W grze bez zmian | a6372ca0 |
 | [ ] | [PS2/DC] Poprawka kompilacji PS2: listy kodów liter w GameFont (po literach rosyjskich PS2 się nie budowało) | d8362ba2 |
 | [ ] | [wspólne] Litery menu: cyfry z obrazków listy poziomów (Nowa gra) – nazwy własnych poziomów w Wczytaj poziom w całości literami gry (było: z cyframi całe innym fontem) | 08b935f5 |
 | [ ] | Claw podnosi i rzuca zwykłych wrogów; podnoszenie atak + góra, rzut atakiem | 28ddbe3, 33803c1 |
@@ -124,6 +256,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] Menu w trakcie filmu: Start / A / Enter / dotknięcie zatrzymuje film i rozwija małe menu: Pomiń, Język audio (osobne podmenu z językami, jak w menu głównym; film leci dalej od tego samego miejsca w nowym języku), Napisy wł./wył. i – gdy włączone – Język napisów (takie samo podmenu, zmiana od razu widoczna). B = wstecz, Start / dotknięcie obok = wróć do filmu. B / Escape bez menu pomija od razu, jak dotąd | 1a184238 |
 | [ ] | Zremasterowane filmy na każdej platformie: `movies/movie_XX.mp4` (H.264+AAC), `.avi` (Xvid+MP3, jak w Crazy Hooku), `.mpg` (MPEG-1); FFmpeg w buildach CI (atomowe operacje dla FFmpeg na PS2); na PS2 znów filmy i strona „Odtwórz film” – zbyt ciężkie formaty zablokujemy po testach | 258cca7, 3209276, f7dfde7 |
 | [ ] | PS4: naprawione budowanie (Minimap.cpp, biblioteki Vorbis) | 3209276, f7dfde7 |
 | [ ] | Filmy: przyciski sprawdzane w każdej klatce (na PS2 filmu nie dało się pominąć); PS2/DC: obraz filmu w 16-bitowym formacie renderera zamiast konwersji SDL, spóźnione klatki pomijane, linia w logu o tempie filmu; w logu lista padów; bez smugi na lewej krawędzi filmu | cb484da, e932e27 |
@@ -133,6 +266,7 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [wspólne] HUD: złota ramka paska bossa trzyma się czerwonego paska przy każdym zoomie, na 3DS jest na górnym ekranie razem z paskiem; cyfry amunicji, żyć i zdrowia nie nachodzą na siebie, bez kropki po dwójce | 1a030d44 |
 | [ ] | Drugi ekran (3DS, GamePad Wii U): po zmianie języka gry fonty otwierane od nowa – cyrylica dla rosyjskiego od razu, bez restartu | 5d25be41 |
 | [ ] | Opcje → Język: Język gry zmienia się od razu (bez restartu) – menu wczytuje się z danych wybranego języka i wraca na stronę Język; gdy danych nie da się otworzyć, nic się nie zmienia, a wybór działa po restarcie | 6a13c613 |
 | [ ] | Opcje → Język: trzy przełączniki – Język gry (foldery data/<kod>/, po ponownym uruchomieniu), Język napisów (jak gra / każdy język z napisami w lang/<kod>/subtitles/ lub movies/*_<kod>.srt) i Język filmów (jak gra / data/<kod>/ z CLAW.FEC lub movies/<kod>/ z odnowionymi filmami); napisy i filmy zmieniają się od razu; pozycja Język zawsze dostępna | 2c3fc8f9 |
@@ -191,11 +325,27 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Ekrany-listy (Rozdzielczość, listy języków, Kody…) we wszystkich 3 fontach: ReClaw – czcionką ReClaw jak menu, Cieniowany – z cieniem, Klasyczny – bez cienia (wcześniej zawsze litery gry, a pozycje listy zawsze z cieniem) | 1c1e432c |
 | [ ] | **Tylko claw-experimental:** Rozdzielczość znowu widoczna (menu główne i pauzy) i zapisana działa przy starcie; na claw-main i claw-main-test ten commit jest cofnięty (tam dalej ukryta) | 2293327c |
 | [ ] | PC: widok normalny (Przybliżenie 100%) pokazuje 480 wierszy planszy jak oryginał na 640x480 – w oknie 1281x720 skala 1,5 (było 1: 720 wierszy, plansza bardzo oddalona); HUD odpowiednio większy; `<Scale>` w config.xml liczy się od tego; RECLAW_WINDOW bez zmian | ab4b2dd3 |
+| [ ] | [wspólne] Prawy analog działa jak mysz: rusza kursorem-szablą w menu i na ekranach-listach, wciśnięcie (R3) = lewy przycisk myszy; wszystkie platformy z prawym analogiem i przeglądarka. New 3DS: C-stick (nie da się go wcisnąć), PS Vita: brak R3 – wskazaną pozycję zatwierdza zwykły przycisk (A / ✕) | a1b7763b |
+| [ ] | [wspólne] Ekran wczytywania w wybranym foncie: Cieniowany i ReClaw – „Poziom N”, nazwa poziomu i „Wczytywanie…” pisane przez grę (w języku interfejsu) na pergaminie bez napisów; Klasyczny – obrazek z gry bez zmian. Obrazki bez napisów: `scripts/make_loading_plates.py` | 20496c79 |
+| [-] | [wspólne] Opcje → Grafika → Shadery (menu główne i pauza): lista „Bez efektów / Efekt CRT” zamiast przełącznika TAK/NIE; z `filters_test=1` także filtry pikseli | 20496c79; cofnięte w 28ac29b5 |
+| [ ] | [wspólne] Opcje → Język: Język interfejsu i Język filmów otwierają listę języków (było przeskakiwanie po kolei) | 20496c79 |
+| [ ] | [wspólne] Jednolity font wszędzie: Sterowanie i Twórcy (były zawsze literami gry z cieniem; teraz zmieniają się z fontem, w Klasycznym bez cienia), dopiski pod listami, krótkie komunikaty, „Pokonaj <boss>”, czas i liczniki, Wczytaj poziom (tytuł i Powrót), „Koniec życia” w pauzie poza polskim | 20496c79 |
+| [-] | [wspólne] Opcje → Grafika → Font i (w pauzie) Widok otwierają listy zamiast przeskakiwać po kolei; lista fontów zostaje otwarta i od razu pokazuje się w wybranym. Ukryty na razie Poziom trudności też ma listę (dalej ukryty) | 7d070eb1; cofnięte w 28ac29b5 |
+| [ ] | [wspólne] Opcje znowu przełączają się w miejscu, bez podmenu: Widok (pauza), Font, Efekt CRT TAK/NIE (zamiast „Shadery”), Poziom trudności. Język interfejsu i Język filmów zostają listami | 28ac29b5 |
+| [ ] | [wspólne] Opcje → Grafika → Filtr (menu główne i pauza), przełączany w miejscu: Brak → Scale2x → 2xSaI → xBR; działa razem z Efektem CRT. Obrazki 2× większe, ok. 4× więcej pamięci. PC, Switch, Vita, Wii U, PS4, Android, handheldy z Linuksem; na 3DS, PS3, PS2, Dreamcaście, PSP i Wii tylko z `filters_test=1`. Tylko claw-experimental: na claw-main ma zostać ukryty | f5aac1f3 |
+| [ ] | [PC] Rozdzielczość też przełącza się w miejscu („Rozdzielczość: 1280x720”; Domyślna, potem kolejne z listy dla wybranych Proporcji), zamiast listy. Po zmianie wielkości okna zaznaczenie zostaje na tej pozycji, a kursor myszy idzie za nią | 28ac29b5 |
+| [ ] | [wspólne] Opcje → Poziom trudności znowu widoczny (Super łatwy, Łatwy, Normalny, Trudny). Obrażenia Clawa ×0,5 / ×0,5 / ×1 / ×1,5; leczenie ×1,5 / ×1,5 / ×1 / ×1; życia na start 9 / 9 / 6 / 3; zdrowie bossów 50 / 75 / 100 / 125 %; Super łatwy bez strzelających pułapek; osobne zapisy | d3aba74a |
+| [ ] | [wspólne] Poziomy trudności: etapy i punkty kontrolne odblokowane na trudniejszym są też otwarte na łatwiejszych (Trudny → Normalny → Łatwy → Super łatwy), nigdy odwrotnie; własne zapisy łatwiejszego zostają bez zmian, przejęte mają co najmniej tyle żyć, ile nowa gra; także po „Resetuj postęp”. Lista filmów odświeża się po zmianie poziomu trudności | 57cdaf48 |
+| [ ] | [wspólne] Naprawione: flaga zapisu na innym poziomie trudności niż Normalny nadpisywała też zapisy Normalnego (`SAVES.XML`) | 57cdaf48 |
 
 ## Windows / macOS [PC]
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | macOS: druga wersja dla starszych systemów – `reclaw-macos-legacy-arm64.zip` (Apple Silicon, macOS 11+) i `reclaw-macos-legacy-x86_64.zip` (Intel, macOS 10.15+); SDL2 zbudowane ze źródeł w środku programu | 22165ff4 |
+| [ ] | [skrypty] Wydania na GitHubie zawierają też macOS: cztery paczki (Apple Silicon i Intel, zwykła 14+ i legacy); jeśli build ich nie ma, wydanie powstaje bez nich, z ostrzeżeniem | 994940a5 |
+| [ ] | macOS Apple Silicon: gra uruchamia się na Macu bez Homebrew (biblioteka SDL3 była w aplikacji pod starą nazwą – okno z błędem zamiast gry) | d15d680a |
+| [ ] | macOS: gra zapisuje `save/reclaw.log` (jak na Windows); po każdym buildzie GitHub uruchamia ReClaw.app na Macu Apple Silicon i Intel – zrzut ekranu i log w paczkach `macos-start-test-*` | 20170086 |
 | [ ] | Menu główne: WYJŚCIE na końcu listy (jak w oryginale), z pytaniem „Czy chcesz wyjść?” Tak / Nie – tylko na PC (Windows, Linux, macOS) | 17d16cfd |
 | [ ] | Lustrzane klawisze do nagrań obok oryginału; okno 4:3 z Enterem | acb881d, 0fb977b |
 | [ ] | Spokojny komunikat o braku CLAW.REZ | 0fb977b |
@@ -206,6 +356,30 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | Opcje > Grafika > Pełny ekran wł./wył. działa (zapamiętany); bez awarii przy wyjściu z gry po wygładzaniu menu | 7d212ad, bddc120 |
 | [x] | libwap: IO.h → WapIO.h (kompilacja na Windows) – **w claw-main-test** (9976b6c) | 2741c1b |
 
+## Android [Android]
+
+| Status | Zmiana | Commity |
+|---|---|---|
+| [ ] | [wspólne] Bez folderów `data/pl` i `data/en`: `CLAW.REZ` albo foldery `Assets` i `Sounds` trafiają prosto do `data/`, język rozpoznawany jest po obrazkach menu (stary zapis z usuniętego folderu już nie przeszkadza). Własne foldery języków dalej działają. `Sounds` obok `Assets` jest używany. README: gdzie co wrzucić i jakie języki (**w claw-main**: 9bee4f9f) | 763bc541 |
+| [ ] | [wspólne] Niewłaściwy `CLAW.REZ` (pusty – 168 bajtów, ucięty albo obcy) jest rozpoznawany na starcie: gra bierze rozpakowane pliki z folderu `Assets` obok (albo wprost z `data/<język>/`), a gdy ich nie ma, pokazuje, który plik jest zły, jego rozmiar i co skopiować. Wcześniej gra zamykała się bez słowa. Na Androidzie kopiowane są też foldery `Assets` i `Sounds` (z licznikiem plików) (**w claw-main**: e103f445) | 15e3ea5c |
+| [ ] | Ekran wyboru folderu Games/Reclaw i kopia zapisów, przeniesione z `claw-main` | 5aff5b4a |
+| [ ] | [wspólne] Dotyk i mysz: ekran wyników i GAME OVER przechodzi się stuknięciem (klikiem) w dowolnym miejscu; na ekranach-listach (Język, Shadery, Kody, bossowie, własne poziomy) wybierany jest wiersz pod palcem, a nie podświetlony, strzałki ^ / v przewijają, stuknięcie obok listy cofa (**w claw-main**: e393bc8e) | d30adac |
+| [ ] | Kursor-miecz widoczny także przy dotyku: stoi tam, gdzie ostatnio dotknięto ekranu (**w claw-main**: d1c2d419) | bda694c |
+| [ ] | [Switch] [3DS] [Wii U] Dotyk jak na Androidzie. Switch: kursor na listach idzie za palcem. 3DS: ekran wyników reaguje na dotyk, listy i menu filmu widać też na dolnym ekranie. Wii U: menu i ekran wyników także na GamePadzie, dotyk trafia tam, gdzie palec. Vita: bez osobnych zmian (działa przez zmianę wspólną) (**w claw-main**: d1c2d419) | bda694c |
+| [ ] | [Android] [PC] Lupy − / + na ekranie i klawisze + / − podczas gry zmieniają też skalę rysowania: znikają czarne pasy z prawej i u dołu po oddaleniu lub przybliżeniu. SDL podaje własną kopię obrazu gry zamiast niego samego, więc nowa skala nie była ustawiana, a kamera miała już nowy rozmiar (na PC dotyczy pełnego ekranu) | 8d48916d |
+| [ ] | Przybliżenie / oddalenie planszy jak na PC: Opcje → Grafika → Widok (menu pauzy), lupy − / + na ekranie, klawisze + / − klawiatury; dodatkowo widoki bliższe niż oryginał: 120 % i 140 %. Obraz gry rysowany w 720 liniach (było 480), wygładzanie do wyboru w Grafice (domyślnie włączone, jak na Switchu) | a0e3b492 |
+| [ ] | Ikony sterowania dotykowego: miecz = zbliżenie Clawa w pełnym pchnięciu szablą (klatka 27 z CLAW.REZ, wygładzona i z obrysem; wcześniej klatka, na której szabli prawie nie było widać); zmiana broni = broń w ręku (pistolet, magia, dynamit – wycięte z HUD) między dwiema strzałkami | a0e3b492, 94867e95, 014e7272 |
+| [ ] | Opcje → Grafika: suwak „Widoczność dotyku” (0–100 % co 10, obok przycisk-próbka); przy 0 % przyciski niewidoczne, ale działają | a0e3b492 |
+| [ ] | [PC] + / − na pełnym ekranie zmienia widok od razu (skala nie trafiała do obrazu pełnego ekranu) | a0e3b492 |
+
+## Widok, wygładzanie i sterowanie na konsolach
+
+| Status | Zmiana | Commity |
+|---|---|---|
+| [ ] | [wspólne] Widok (oddalanie planszy: 100, 90, 80, 70 %, Opcje → Grafika w menu pauzy) działa też na Switchu, Vicie, Wii U, PS4, PSP, Steam Decku, PortMasterze i PS Classic; na Switchu i Vicie kod był, ale według kodu się nie włączał (gra rysowała do obrazu 854×480) – do sprawdzenia w reclaw.log: linie „Rendering at” i „View zoom”. Obraz rysowany w 720 liniach (Vita 544, Steam Deck 800) zamiast 480, żeby po oddaleniu nie ginęły szczegóły; widok normalny pokazuje tyle samo planszy co dotąd. Wii U i PS4: opcja wygładzania. Steam Deck, PortMaster, PS Classic: wygładzanie domyślnie włączone, bez opcji Pełny ekran i Rozdzielczość. PSP: oddalony widok pokazuje do 388 linii (było 272) i wygładza się sam | 11f4ebaa |
+| [ ] | [PS2/DC] [Wii] Bez opcji Proporcje – obraz jest już 4:3 (na PS2 dodawała czarne pasy) | f3af7c09 |
+| [ ] | [PS2/DC] [Wii] PS2: w menu ✕ / ○ zamiast A / B i plansza „Sterowanie” z przyciskami PlayStation; własne plansze dla Dreamcasta i Wii (Wiilot poziomo). Dreamcast: spust L zmienia broń, spust R pokazuje mapę (nie było do tego przycisków); Wii: − zmienia broń | fd99682d |
+
 ## PS2 i Dreamcast [PS2/DC]
 
 Zmiany za `#if` dla PS2/Dreamcast – na pozostałych platformach kod działa jak wcześniej.
@@ -214,6 +388,7 @@ więc warto je sprawdzić także na PC/Switchu.
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [PS2/DC] Opcje → Grafika → Obraz TV: PAL 50 Hz, NTSC 60 Hz, na PS2 też 480p i „Automatycznie” (region konsoli; dotąd zawsze NTSC), zmiana od razu, z powrotem po 10 s bez potwierdzenia; „Płynność”: pełna albo połowa klatek (25/30), szybkość gry bez zmian | 14bc3425 |
 | [ ] | Bez soundfontu, prototypy aktorów czytane przy pierwszym użyciu, ścieżki host: | 4ce5732, 47228ee, 40043aa |
 | [ ] | std::min/max na int (Omar, Gabriel) – kompilacja PS2 **(wspólny kod, bez zmiany działania)** | 219d79e, 3668144 |
 | [ ] | Pliki menu wczytywane przy użyciu, nieobsłużone wyjątki w logu | 6859a9a |
@@ -261,10 +436,22 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | [wspólne] Pliki z CLAW.REZ czytane od razu do docelowego bufora (wcześniej każdy plik chwilowo dwa razy w pamięci – PS2: muzyka mapy 2×650 KB, restart) | c77b243 |
 | [ ] | [wspólne] Box2D: kafelki poziomu nie trafiają do bufora ruchu (PS2, poziom 2: 256 KB na ~20000 kafelków nie weszło – zero kolizji, Claw spadał przez podłogę) | daaa1a1 |
 
+## PSP, Wii i PlayStation Classic (nowe porty, eksperymentalne) [PSP] [Wii] [PSC]
+
+| Status | Zmiana | Commity |
+|---|---|---|
+| [ ] | [PSP] Port na PSP (EBOOT.PBP): poziom 1:1 na 480×272, rysowanie przez GPU, fizyka kafelkowa bez Box2D; PSP-2000 i nowsze (64 MB) albo Vita z Adrenaline | 23ebf690, 61c66431 |
+| [ ] | [PSP] Łatka SDL: obrazki zajmują tyle pamięci, ile mają pikseli, a nie do następnej potęgi dwójki (130×130: 36 zamiast 128 KB) | 23ebf690 |
+| [ ] | [PSC] Port na PlayStation Classic (Project Eris / AutoBleem); brakujące funkcje SDL (konsola ma 2.0.5) w `psc_sdl_compat.c` | 0b8fb287 |
+| [ ] | [Wii] Port na Wii (boot.dol, Homebrew Channel): GX, obrazki 16-bitowe z przezroczystością; Wiilot poziomo, Nunchuk, Classic Controller, pad GameCube. Buduje się tylko w GitHub Actions | f89bbf14 |
+| [ ] | [PS2/DC] Wspólny przełącznik `RECLAW_LOWMEM` zamiast powtarzanej listy konsol; PS2 bez zmian, na Dreamcaście zapisy stanu wyłączone jak na PS2 | 61c66431 |
+| [ ] | [skrypty] CI: paczki reclaw-psp, reclaw-wii, reclaw-psclassic | d406b85a |
+
 ## Skrypty testowe [skrypty]
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [skrypty] Po przeniesieniu folderu z testami ReClaw znów się uruchamia: martwe dowiązania `data\pl\Assets` i `Custom` są tworzone od nowa, atrapa CLAW.REZ z CrazyHooka (poniżej 1 MB) jest usuwana też z `data` i z folderu obok ReClaw.exe; gdy danych gry nie ma, skrypt mówi to wprost | 4fb87b10 |
 | [ ] | Comparision-newphysics.bat: build experimental z nową fizyką (kafelki) obok CrazyHooka, z nagrywaniem przycisków (`builds\reclaw-windows\experimental\save\rec_*.txt`); także klawisze z lustra | 31a3d47d |
 | [ ] | Nagrywanie przycisków w poziomach (`<RecordInput>1</RecordInput>`: `save/rec_*.txt`, na PS2 linie `[rec]` w logu → `scripts/rec_from_log.py`) i tester fizyki u mnie (`scripts/physics_test.py`, `tests/physics/`) – porównuje Box2D z kafelkami i odtwarza nagrania MK | 6075dae7, 1f7ea1bd, 65716c4a |
 | [ ] | Skrypty Windows: gdy nowszy build jeszcze się buduje – pytanie (20 s, domyślnie czekaj) i czekanie na niego zamiast uruchamiania starej paczki; „ostatnia gotowa” zamiast „najnowsza” | 12ae04f, e14c61c |
@@ -273,5 +460,10 @@ więc warto je sprawdzić także na PC/Switchu.
 | [ ] | Porównanie z oryginałem jednym kliknięciem | 40a1a3e, b8385d0, 2b2d66e, 71dea9f, 538658f |
 | [ ] | Gałąź claw-ps2 i test w PCSX2 | 70005d5, 61b1972, 9f445bf, 5515b9d |
 | [ ] | Skrypty: oryginał z builds\crazyhook-windows, ps-test → ps2-test | c6798a7 |
+| [ ] | [skrypty] Build 3DS na GitHubie nie pada, gdy serwer devkitPro odpowiada błędem 403: biblioteki z obrazu kontenera, a gdy ich brak – trzy próby pobrania (jak Wii U). W grze bez zmian | e38f8126 |
 | [ ] | Skrypty: paczka Windows szukana w buildach danej gałęzi (wcześniej starsze gałęzie ginęły za 50 najnowszymi paczkami); komunikat, gdy Windows się nie zbudował | f235370 |
 | [ ] | Nowy zestaw skryptów testowych (main / main-test / experimental, Switch / PS2 / Dreamcast) i gałęzie claw-main-test, claw-switch, claw-dreamcast | 3f5ab16, 328a568 |
+| [ ] | Porządek w folderze testów: na wierzchu tylko pliki .bat, a .ps1 i .py w podfolderze `skrypty\` (`builds\` i `logs\` bez zmian) | af9bda84 |
+| [ ] | `reclaw-windows.ps1`: paczki Windows od 242344a4 nie rozpakowywały się („W paczce nie ma ReClaw.exe”) – działa nowy i stary układ paczki | af9bda84 |
+| [ ] | `test_dreamcast.ps1`: włącza log we Flycaście także wtedy, gdy ustawienia nie ma jeszcze w emu.cfg; log brany z `data\flycast.log` | af9bda84 |
+| [ ] | `test_ps2.ps1`: nie kopiuje już starego reclaw.log z wcześniejszej sesji (log gry jest w emulog.txt) | af9bda84 |

@@ -102,12 +102,13 @@ struct b2FixtureDef
 class b2Fixture
 {
 public:
+    unsigned int m_createdSeq = 0;   // order of creation (lists go by it, not by addresses)
     b2Shape::Type GetType() const { return m_shape->GetType(); }
     b2Shape* GetShape() { return m_shape; }
     const b2Shape* GetShape() const { return m_shape; }
-    void SetSensor(bool sensor) { m_isSensor = sensor; }
+    void SetSensor(bool sensor);
     bool IsSensor() const { return m_isSensor; }
-    void SetFilterData(const b2Filter& filter) { m_filter = filter; }
+    void SetFilterData(const b2Filter& filter);
     const b2Filter& GetFilterData() const { return m_filter; }
     void Refilter() {}
     b2Body* GetBody() { return m_body; }
@@ -149,6 +150,7 @@ private:
 class b2Body
 {
 public:
+    unsigned int m_createdSeq = 0;   // (as in b2Fixture)
     b2Fixture* CreateFixture(const b2FixtureDef* def);
     b2Fixture* CreateFixture(const b2Shape* shape, float32 density);
     void DestroyFixture(b2Fixture* fixture);
@@ -233,7 +235,7 @@ public:
     b2Body* GetNext() { return m_next; }
     const b2Body* GetNext() const { return m_next; }
     void* GetUserData() const { return m_userData; }
-    void SetUserData(void* data) { m_userData = data; }
+    void SetUserData(void* data);
     b2World* GetWorld() { return m_world; }
     const b2World* GetWorld() const { return m_world; }
 
@@ -372,6 +374,12 @@ public:
     void QueryAABB(b2QueryCallback* callback, const b2AABB& aabb) const;
     void RayCast(b2RayCastCallback* callback, const b2Vec2& point1, const b2Vec2& point2) const;
 
+    // Changes whenever a fixture of a still body does (made, removed, moved,
+    // switched on / off, its filter, its actor), and when the set of moving ones does.
+    uint32 GetFixtureVersion() const { return m_fixtureVersion; }
+    // Is a fixture of a moving (kinematic) body in the area?
+    bool AnyMovingIn(const b2AABB& aabb) const;
+
     b2Body* GetBodyList() { return m_bodyList; }
     const b2Body* GetBodyList() const { return m_bodyList; }
     b2Contact* GetContactList() { return NULL; }
@@ -394,7 +402,8 @@ private:
     friend class b2Fixture;
     // Area index of the still bodies' fixtures (rebuilt when they change);
     // the moving ones (elevators) are few and looked through one by one.
-    void IndexDirty() { m_indexDirty = true; m_movingDirty = true; }
+    void IndexDirty() { m_indexDirty = true; m_movingDirty = true; ++m_fixtureVersion; }
+    void BuildMovingBoxes() const;
     void BuildIndex() const;
     template<typename F> void ForCandidates(const b2AABB& aabb, F&& f) const;
 
@@ -408,6 +417,7 @@ private:
     b2ContactListener* m_contactListener = NULL;
     b2Draw* m_debugDraw = NULL;
 
+    uint32 m_fixtureVersion = 1;
     mutable bool m_indexDirty = true;
     mutable bool m_movingDirty = true;
     mutable uint32 m_queryStamp = 0;
@@ -416,6 +426,7 @@ private:
     mutable int32 m_gridX0 = 0, m_gridY0 = 0, m_gridW = 0, m_gridH = 0;
     mutable std::vector<uint32> m_gridStart;           // W*H+1
     mutable std::vector<b2Fixture*> m_gridItems;
+    mutable std::vector<b2Fixture*> m_gridWide;      // too big for cells (broken sizes in custom levels)
     // moving fixtures: their fat boxes sorted by left edge (rebuilt after they move)
     struct MovingBox { float32 lx, ly, ux, uy; b2Fixture* fixture; };
     mutable std::vector<MovingBox> m_movingBoxes;

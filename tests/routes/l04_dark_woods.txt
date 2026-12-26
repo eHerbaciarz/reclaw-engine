@@ -6,2859 +6,650 @@ waitplay
 @20 cmd godhits
 @40 cmd invulnerable
 @50 log 50
-@55 down Right
-@156 up Right
-@158 watch Spring 100 700
+@64 down Right
+@168 up Right
+@187 tap Space 400
+@265 down Left
+@316 up Left
+@363 down Right
+@415 up Right
+@458 down Left
 
 # Jump onto the springboard, then alternate sides.
-@175 tap Space 400
-@251 down Left
-@296 up Left
-@343 down Right
-@386 up Right
-@435 down Left
-@477 up Left
-@527 down Right
-@625 tap Space 400
+@507 up Left
+@553 down Right
+@597 up Right
+@642 down Left
+@689 up Left
+@721 down Right
+@731 up Right
+@755 down Right
+@841 cmd invulnerable
+@847 tap Space 400
+@935 tap Space 400
+@958 down Up
+@974 up Right
+@1068 up Up
+@1076 down Right
+@1151 tap Space 400
 
 # Catch the first ladder above the spikes (tile 181).
-@704 tap Space 400
-@722 down Up
-@739 up Right
-@820 up Up
-@830 down Right
-@903 tap Space 400
-@958 tap Space 400
-@988 up Right
-@1120 cmd invulnerable
+@1212 tap Space 400
+@1236 up Right
+@1390 down Left
+@1451 up Left
+@1544 down Right
+@1574 tap Space 400
+@1633 tap Space 400
+@1692 tap Space 400
 
 # Drop down the left shaft.
-@1130 down Left
-@1185 up Left
-@1270 down Right
-@1300 tap Space 400
-@1355 tap Space 400
-@1410 tap Space 400
-@1465 tap Space 400
-@1505 watch Elevator 100 800
+@1701 cmd invulnerable
+@1767 tap Space 400
+@1788 tap Space 400
+@1802 up Right
+@1811 down Right
+@1822 up Right
+@1822 down Left
+@1823 tap Space 90
+@1897 up Left
+@1897 down Right
+@1917 tap Space 400
+@1943 up Right
+@1971 down Right
+@1971 tap Space 400
+@2023 tap Space 400
+@2056 up Right
+@2056 down Up
+@2066 up Up
+@2066 down Down
+@2080 tap Space 90
+@2147 up Down
+@2149 down Right
+@2150 tap Space 400
+@2178 up Right
+@2183 down Right
+@2187 up Right
+@2199 down Right
 
 # Cross the five moving platforms.
-@1510 tap Space 400
-@1535 up Right
-@1560 down Right
-@1561 tap Space 400
-@1607 tap Space 400
-@1660 tap Space 400
-@1687 up Right
-@1728 down Right
-@1729 tap Space 400
-@1783 tap Space 400
-@1836 tap Space 400
-@1860 up Right
-@1900 watch Elevator 150 900
+@2201 up Right
+@2207 down Right
+@2221 tap Space 400
+@2277 tap Space 400
+@2335 up Right
+@2383 down Left
+@2411 up Left
+@2421 down Right
+@2423 up Right
+@2423 down Left
+@2428 up Left
+@2439 down Right
+@2442 tap Space 400
+@2493 up Right
+@2513 cmd invulnerable
+@2513 down Left
+@2520 up Left
+@2534 down Left
+@2542 up Left
+@2564 down Left
+@2564 down Up
+@2565 tap Space 90
+@2592 up Up
+@2598 tap Space 400
+@2623 up Left
+@2623 down Right
+@2623 down Up
+@2637 tap Space 400
+@2641 up Right
+@2641 up Up
+@2641 down Left
+@2641 tap Space 400
+@2671 up Left
+@2671 down Right
+@2689 up Right
+@2689 down Left
+@2695 tap Space 180
+@2732 up Left
+@2751 tap Space 400
+@2812 down Right
+@2822 up Right
+@2823 tap Space 400
+@2879 down Left
+@2880 tap Space 400
+@2930 up Left
+@2947 down Left
+@2948 tap Space 400
 
 # Transfer from the springboard to the lift.
-@1930 down Left
-@1954 up Left
+@2996 up Left
+@3013 down Left
+@3014 tap Space 400
+@3058 up Left
+@3081 down Left
+@3081 tap Space 400
 
 # Return left over the narrow ledges.
-@1989 down Left
-@1990 tap Space 400
-@2034 up Left
-@2050 down Left
-@2051 tap Space 400
-@2092 up Left
-@2110 down Left
-@2111 tap Space 400
-@2153 up Left
-@2170 down Left
-@2171 tap Space 400
-@2213 up Left
-@2230 down Left
-@2231 tap Space 400
-@2273 up Left
-@2290 down Left
-@2291 tap Space 400
-@2346 up Left
+@3140 up Left
+@3147 down Up
+@3147 up Up
+@3149 down Up
+@3150 tap Space 400
+@3207 up Up
+@3207 down Right
+@3208 tap Space 400
+@3247 up Right
+@3247 down Left
+@3284 up Left
+@3291 down Up
+@3291 up Up
+@3293 down Up
+@3294 tap Space 400
+@3357 cmd invulnerable
+@3505 up Up
+@3515 down Right
+@3516 tap Space 400
+@3541 down Up
+@3560 up Right
+@3665 up Up
+@3670 down Down
+@3687 up Down
+@3689 down Down
+@3691 up Down
+@3694 down Right
+@3696 up Right
+@3698 down Right
+@3699 tap Space 400
+@3725 down Up
+@3750 up Right
+@3757 down Right
+@3758 up Right
 
 # Climb the hanging ladders.
-@2350 down Up
-@2351 tap Space 400
-@2550 up Up
-@2560 down Right
-@2561 tap Space 400
-@2584 down Up
-@2603 up Right
-@2700 up Up
-@2705 down Down
-@2722 up Down
-@2725 down Right
-@2726 tap Space 400
-@2750 down Up
-@2775 up Right
-@2830 up Up
-@2835 down Down
-@2861 up Down
-@2864 down Right
-@2865 tap Space 400
-@2889 down Up
-@2914 up Right
-@2960 cmd invulnerable
-@2970 up Up
-@2975 down Down
-@3001 up Down
-@3004 down Right
-@3005 tap Space 400
-@3029 down Up
-@3054 up Right
-@3070 watch Elevator 100 800
-@3130 up Up
+@3817 up Up
+@3822 down Down
+@3850 up Down
+@3853 down Right
+@3854 tap Space 400
+@3883 down Up
+@3908 up Right
+@3910 down Right
+@3911 up Right
+@3968 up Up
+@3973 down Down
+@3999 up Down
+@4002 down Right
+@4003 tap Space 400
+@4029 down Up
+@4059 up Right
+@4139 up Up
+@4153 down Right
+@4155 up Right
+@4155 down Up
+@4175 up Up
+@4175 down Down
+@4181 tap Space 400
+@4230 up Down
+@4230 down Right
+@4230 down Up
+@4240 cmd invulnerable
+@4246 up Right
+@4324 up Up
+@4334 down Right
+@4336 up Right
+@4336 down Up
+@4366 up Up
+@4366 down Right
+@4366 tap Space 400
+@4392 up Right
+@4577 down Right
+@4578 tap Space 400
+@4646 tap Space 400
+@4650 tap Space 400
 
 # Drop to the rising lift.
-@3140 down Right
-@3141 tap Space 400
-@3173 up Right
-@3340 down Right
-@3341 tap Space 400
-@3405 tap Space 400
-@3461 tap Space 400
-@3516 tap Space 400
-@3571 tap Space 400
-@3626 tap Space 400
-@3681 tap Space 400
-@3736 tap Space 400
+@4710 tap Space 400
+@4768 tap Space 400
+@4830 tap Space 400
+@4885 tap Space 400
+@4990 tap Space 400
+@5034 tap Space 400
+@5078 up Right
+@5088 tap Space 400
+@5120 cmd invulnerable
+@5164 tap Space 400
+@5230 down Right
+@5287 tap Space 400
+@5335 tap Space 400
 
 # Jump from the top of the trunk.
-@3780 tap Space 400
-@3830 tap Space 400
-@3885 tap Space 400
-@3940 tap Space 400
-@3995 tap Space 400
+@5396 tap Space 400
+@5422 up Right
+@5594 down Right
+@5595 up Right
+@5599 down Right
+@5652 tap Space 400
+@5666 down Up
+@5679 up Right
 
 # Descend to the first super checkpoint.
-@4019 up Right
-@4150 cmd invulnerable
-@4200 down Right
-@4251 tap Space 400
-@4265 down Up
-@4276 up Right
-@4410 up Up
-@4420 down Right
-@4421 tap Space 400
-@4476 tap Space 400
-@4531 tap Space 400
-@4610 watch Peg 150 650
+@5829 up Up
+@5843 down Right
+@5844 tap Space 400
+@5901 tap Space 400
+@5963 tap Space 400
+@6000 cmd invulnerable
+@6059 tap Space 400
+@6088 up Right
+@6095 down Left
+@6096 tap Space 90
+@6106 tap Space 400
+@6142 up Left
+@6154 down Right
+@6168 tap Space 400
+@6199 up Right
+@6220 down Right
+@6223 up Right
+@6247 down Right
+@6303 tap Space 400
+@6313 down Up
+@6327 up Right
 
 # Use the crumbling ledge to reach the ladder.
-@4626 tap Space 400
-@4652 up Right
-@4670 down Left
-@4671 tap Space 400
-@4703 up Left
-@4715 down Right
-@4729 tap Space 400
-@4758 up Right
-@4780 down Right
-@4840 tap Space 400
-@4850 down Up
-@4864 up Right
-@5010 up Up
-@5015 cmd invulnerable
-@5020 down Left
-@5021 tap Space 400
-@5076 tap Space 400
-@5131 tap Space 400
-@5186 tap Space 400
-@5248 up Left
-@5255 down Up
-@5256 tap Space 400
-@5370 up Up
+@6483 up Up
+@6493 down Left
+@6494 tap Space 400
+@6553 tap Space 400
+@6612 tap Space 400
+@6671 tap Space 400
+@6737 up Left
+@6740 down Up
+@6744 tap Space 400
+@6855 up Up
+@6865 down Right
+@6866 tap Space 400
+@6880 cmd invulnerable
+@6882 up Right
+@6882 down Up
+@7009 up Up
+@7019 down Right
+@7020 tap Space 400
+@7041 up Right
+@7107 down Right
+@7158 up Right
+@7159 down Up
+@7160 tap Space 400
+@7289 up Up
+@7299 down Right
+@7300 tap Space 400
+@7302 up Right
+@7303 down Right
+@7304 tap Space 400
+@7325 up Right
+@7387 down Right
 
 # Switch between springboards and ladders.
-@5380 down Right
-@5381 tap Space 400
-@5400 up Right
-@5460 down Right
-@5509 up Right
-@5510 down Up
-@5511 tap Space 400
-@5630 up Up
-@5640 down Right
-@5641 tap Space 400
-@5660 up Right
-@5720 down Right
-@5758 down Up
-@5788 up Right
-@5880 up Up
-@5890 down Right
-@5891 tap Space 400
-@5910 up Right
-@5972 down Left
-@6010 down Up
-@6034 up Left
-@6120 up Up
-@6130 down Left
-@6131 tap Space 400
-@6150 up Left
-@6212 down Left
-@6250 down Up
-@6276 up Left
-@6370 up Up
-@6380 down Left
-@6381 tap Space 400
-@6400 up Left
-@6460 down Right
-@6550 cmd invulnerable
+@7429 down Up
+@7461 up Right
+@7549 up Up
+@7559 down Right
+@7560 tap Space 400
+@7579 up Right
+@7647 down Left
+@7687 down Up
+@7713 up Left
+@7742 cmd invulnerable
+@7817 up Up
+@7829 down Left
+@7830 tap Space 400
+@7849 up Left
+@7919 down Left
+@7935 tap Space 180
+@7969 down Up
+@7995 up Left
+@8133 up Up
+@8143 down Left
+@8144 tap Space 400
+@8165 up Left
+@8231 down Right
+@8349 tap Space 400
+@8380 tap Space 400
+@8382 tap Space 400
+@8430 tap Space 400
+@8470 up Right
+@8470 down Left
+@8470 tap Space 90
+@8480 up Left
+@8480 down Right
+@8494 tap Space 400
+@8552 tap Space 400
+@8616 tap Space 400
 
 # Cross the branches above the spikes.
-@6570 tap Space 400
-@6601 tap Space 400
-@6648 tap Space 400
-@6700 tap Space 400
-@6751 tap Space 400
-@6801 tap Space 400
-@6855 tap Space 400
-@6910 tap Space 400
-@6965 tap Space 400
-@7045 up Right
+@8622 cmd invulnerable
+@8667 tap Space 400
+@8722 tap Space 400
+@8801 up Right
+@8826 down Up
+@8827 tap Space 400
+@9030 up Up
+@9037 down Right
+@9038 tap Space 400
 
 # Climb the vines and jump across the trunks.
-@7070 down Up
-@7071 tap Space 400
-@7260 up Up
-@7265 down Right
-@7266 tap Space 400
-@7460 down Up
-@7461 tap Space 400
-@7470 up Right
-@7570 up Up
-@7575 down Down
-@7604 up Down
-@7610 down Right
-@7611 tap Space 400
-@7635 down Up
-@7653 up Right
-@7800 up Up
-@7805 down Down
-@7834 up Down
-@7840 down Right
-@7841 tap Space 400
-@7865 down Up
-@7896 up Right
-@8040 up Up
+@9244 down Up
+@9245 tap Space 400
+@9254 up Right
+@9362 up Up
+@9367 down Down
+@9402 up Down
+@9408 down Right
+@9409 tap Space 400
+@9433 down Up
+@9453 up Right
+@9502 cmd invulnerable
+@9612 up Up
+@9617 down Down
+@9648 up Down
+@9654 down Right
+@9655 tap Space 400
+@9683 down Up
+@9716 up Right
+@9860 up Up
+@9872 down Left
+@9873 tap Space 400
+@9887 up Left
+@9968 down Down
+@10086 up Down
+@10106 down Right
+@10169 up Right
+@10177 down Down
 
 # Descend to the checkpoint.
-@8050 down Left
-@8051 tap Space 400
-@8065 up Left
-@8140 down Down
-@8250 up Down
-@8260 cmd invulnerable
-@8270 down Right
-@8327 up Right
-@8335 down Down
-@8440 up Down
-@8450 down Left
-@8545 up Left
-@8560 down Right
-@8586 up Right
-@8650 down Left
-@8746 up Left
-@8760 down Down
-@8860 up Down
+@10290 up Down
+@10302 down Left
+@10332 cmd invulnerable
+@10403 up Left
+@10420 down Right
+@10448 up Right
+@10516 down Left
+@10618 up Left
+@10634 down Down
+@10734 up Down
+@10736 down Down
+@10737 up Down
+@10769 down Left
+@10932 up Left
+@10936 down Down
+@11027 up Down
+@11028 down Left
+@11068 tap Space 400
+@11106 up Left
+@11128 down Left
+@11129 tap Space 400
 
 # Return left above the stepping stones.
-@8890 down Left
-@9046 up Left
-@9050 down Down
-@9160 up Down
-@9161 down Left
+@11142 cmd invulnerable
+@11163 up Left
+@11186 down Left
+@11187 tap Space 400
+@11221 up Left
+@11244 down Left
+@11245 tap Space 400
 
 # Cross the stones toward the left ladder.
-@9200 tap Space 400
-@9235 up Left
-@9255 down Left
-@9256 tap Space 400
-@9288 up Left
-@9309 down Left
-@9310 tap Space 400
-@9342 up Left
-@9363 down Left
-@9364 tap Space 400
-@9396 up Left
-@9417 down Left
-@9418 tap Space 400
-@9450 up Left
-@9470 down Up
-@9471 tap Space 400
-@9600 up Up
-@9610 down Left
-@9611 tap Space 400
-@9664 up Left
-@9770 cmd invulnerable
-@9780 down Right
-@9781 tap Space 400
-@9806 up Right
+@11279 up Left
+@11281 down Left
+@11282 up Left
+@11303 down Left
+@11304 tap Space 400
+@11338 up Left
+@11360 down Up
+@11361 tap Space 400
+@11364 tap Space 400
+@11502 up Up
+@11512 down Left
+@11513 tap Space 400
+@11564 up Left
+@11689 down Right
+@11690 tap Space 400
+@11721 up Right
+@11757 down Right
+@11758 tap Space 400
+@11855 up Right
+@11857 down Right
+@11859 up Right
+@11861 down Up
+@11871 up Up
+@11881 down Down
+@12023 cmd invulnerable
+@12179 up Down
+@12346 down Right
+@12353 up Right
 
 # Jump to the second super checkpoint.
-@9840 down Right
-@9841 tap Space 400
-@9938 up Right
-@9940 down Up
-@9950 up Up
-@9960 down Down
-@10290 up Down
+@12510 down Right
+@12523 down Up
+@12526 up Right
+@12529 up Up
+@12532 down Right
+@12535 down Up
+@12535 up Right
+@12535 up Up
+@12535 down Right
+@12535 tap Space 400
+@12556 tap Space 400
+@12643 down Up
+@12656 up Right
+@12850 cmd invulnerable
+@13058 up Up
 
 # Cross below the wall on the moving lift.
-@10451 down Right
-@10452 tap Space 400
-@10484 up Right
-@10598 down Right
-@10599 tap Space 400
-@10620 down Up
-@10630 up Right
-@10980 up Up
+@13090 down Right
+@13091 tap Space 400
+@13097 tap Space 400
+@13133 up Right
+@13159 down Right
+@13161 tap Space 400
+@13223 up Right
+@13238 down Right
+@13240 up Right
+@13246 down Right
+@13252 tap Space 400
+@13265 down Down
+@13271 up Right
 
 # Cross two small ledges to the next vine.
-@11010 down Right
-@11011 tap Space 400
-@11046 up Right
-@11075 down Right
-@11076 tap Space 400
-@11134 up Right
-@11150 down Right
-@11151 tap Space 400
-@11165 down Down
-@11173 up Right
-@11485 up Down
-@11511 watch Elevator 100 900
-@11520 cmd invulnerable
+@13422 up Down
+@13477 down Right
+@13515 up Right
+@13566 down Right
+@13567 tap Space 400
+@13570 up Right
+@13573 down Right
+@13574 tap Space 400
+@13577 tap Space 400
+@13581 up Right
+@13601 down Up
+@13607 tap Space 180
+@13611 down Left
+@13639 up Left
+@13639 up Up
+@13639 down Right
+@13642 tap Space 400
+@13643 tap Space 400
+@13660 cmd invulnerable
+@13660 up Right
+@13660 down Left
+@13666 tap Space 90
+@13670 up Left
+@13670 down Right
+@13671 up Right
+@13700 down Left
+@13700 down Up
+@13723 up Left
+@13723 up Up
+@13723 down Right
+@13726 tap Space 400
+@13727 tap Space 400
+@13751 up Right
+@13826 down Right
+@13827 tap Space 400
+@13857 up Right
 
 # Ride under the wall to the stacked springboards.
-@11546 down Right
-@11547 tap Space 400
-@11569 up Right
-@11637 down Right
-@11638 tap Space 400
-@11664 up Right
+@14254 down Right
+@14289 down Up
+@14300 up Right
+@14425 up Up
+@14431 down Down
+@14459 up Down
+@14462 down Right
+@14465 up Right
+@14466 down Right
+@14467 tap Space 400
+@14472 up Right
+@14475 down Right
+@14475 tap Space 400
+@14491 cmd invulnerable
+@14504 down Up
+@14529 up Right
+@14601 up Up
 
 # Catch the first of three hanging vines.
-@12052 down Right
-@12084 down Up
-@12099 up Right
-@12180 up Up
-@12185 down Down
-@12211 up Down
-@12214 down Right
-@12215 tap Space 400
-@12239 down Up
-@12264 up Right
-@12330 up Up
-@12335 down Down
-@12361 up Down
-@12364 down Right
-@12365 tap Space 400
-@12389 down Up
-@12414 up Right
-@12480 up Up
-@12485 down Down
-@12511 up Down
-@12514 down Right
-@12515 tap Space 400
-@12571 up Right
-@12745 down Right
-@12815 cmd invulnerable
+@14604 down Down
+@14630 up Down
+@14633 down Right
+@14634 tap Space 400
+@14658 down Up
+@14685 up Right
+@14757 up Up
+@14762 down Down
+@14790 up Down
+@14793 down Right
+@14794 tap Space 400
+@14856 up Right
+@14923 down Right
+@15048 tap Space 400
+@15092 up Right
+@15105 down Right
+@15107 tap Space 400
+@15149 up Right
+@15165 down Right
+@15169 tap Space 400
+@15208 up Right
+@15211 down Right
+@15211 up Right
+@15224 down Right
+@15224 tap Space 400
 
 # Jump between small ledges over the swamp.
-@12871 tap Space 400
-@12914 up Right
-@12925 down Right
-@12926 tap Space 400
-@12968 up Right
-@12979 down Right
-@12980 tap Space 400
-@13022 up Right
-@13033 down Right
-@13034 tap Space 400
-@13076 up Right
-@13087 down Right
-@13088 tap Space 400
-@13130 up Right
-@13141 down Right
-@13142 tap Space 400
-@13184 up Right
-@13198 down Right
-@13223 up Right
+@15263 up Right
+@15269 tap Space 90
+@15292 down Right
+@15292 tap Space 400
+@15329 up Right
+@15330 tap Space 400
+@15386 down Right
+@15386 tap Space 400
+@15401 cmd invulnerable
+@15436 up Right
+@15450 down Right
+@15475 up Right
+@15494 tap Space 400
+@15575 down Up
+@15741 up Up
+@15756 down Right
+@15757 tap Space 400
+@15817 up Right
 
 # Use the spring to grab the high ladder.
-@13240 tap Space 400
-@13315 down Up
-@13475 up Up
-@13480 watch Elevator 100 950
-@13490 down Right
-@13491 tap Space 400
-@13544 up Right
-@13653 down Left
-@13692 up Left
-@13696 down Left
-@13697 tap Space 400
-@13707 down Up
-@13718 up Left
-@13865 up Up
-@13870 cmd invulnerable
-@13880 down Right
+@15941 down Left
+@15960 up Left
+@15960 down Down
+@15966 tap Space 400
+@16035 up Down
+@16035 down Right
+@16045 up Right
+@16142 down Left
+@16148 up Left
+@16152 down Left
+@16154 up Left
+@16214 cmd invulnerable
+@16216 down Left
+@16222 up Left
+@16226 down Left
+@16227 tap Space 400
+@16233 up Left
+@16234 down Left
+@16235 tap Space 400
+@16245 down Up
+@16256 up Left
+@16400 up Up
+@16415 down Right
+@16532 down Up
+@16533 tap Space 400
+@16568 up Right
+@16808 up Up
+@16818 down Right
+@16870 tap Space 400
+@16966 up Right
+@16998 down Down
 
 # Use a running jump for the last high ladder.
-@13990 down Up
-@13991 tap Space 400
-@14018 up Right
-@14250 up Up
-@14260 down Right
-@14310 tap Space 400
-@14398 up Right
-@14430 down Down
-@14580 up Down
+@17044 cmd invulnerable
+@17154 up Down
+@17154 down Right
+@17183 tap Space 400
+@17237 tap Space 400
+@17287 tap Space 400
+@17341 tap Space 400
+@17391 tap Space 400
+@17448 tap Space 400
 
 # Cross the stepping stones and enter the boss warp.
-@14600 down Right
-@14635 tap Space 400
-@14683 tap Space 400
-@14731 tap Space 400
-@14779 tap Space 400
-@14827 tap Space 400
-@14875 tap Space 400
-@14923 up Right
-@14930 watch Katherine 200 800
-
-# Refresh invulnerability during the fight. Alternate directions and strike with the sword.
-@15820 cmd invulnerable
-@15850 down Left
-@15862 up Left
-@15863 tap Left Ctrl 80
-@15887 tap Left Ctrl 80
-@15911 tap Left Ctrl 80
-@15930 down Left
-@15942 up Left
-@15943 tap Left Ctrl 80
-@15967 tap Left Ctrl 80
-@15991 tap Left Ctrl 80
-@16010 down Left
-@16022 up Left
-@16023 tap Left Ctrl 80
-@16047 tap Left Ctrl 80
-@16071 tap Left Ctrl 80
-@16090 down Left
-@16102 up Left
-@16103 tap Left Ctrl 80
-@16127 tap Left Ctrl 80
-@16151 tap Left Ctrl 80
-@16170 down Left
-@16182 up Left
-@16183 tap Left Ctrl 80
-@16207 tap Left Ctrl 80
-@16231 tap Left Ctrl 80
-@16250 down Left
-@16262 up Left
-@16263 tap Left Ctrl 80
-@16287 tap Left Ctrl 80
-@16311 tap Left Ctrl 80
-@16330 down Left
-@16342 up Left
-@16343 tap Left Ctrl 80
-@16367 tap Left Ctrl 80
-@16391 tap Left Ctrl 80
-@16410 down Left
-@16422 up Left
-@16423 tap Left Ctrl 80
-@16447 tap Left Ctrl 80
-@16471 tap Left Ctrl 80
-@16490 down Left
-@16502 up Left
-@16503 tap Left Ctrl 80
-@16527 tap Left Ctrl 80
-@16551 tap Left Ctrl 80
-@16570 down Left
-@16582 up Left
-@16583 tap Left Ctrl 80
-@16607 tap Left Ctrl 80
-@16631 tap Left Ctrl 80
-@16650 down Right
-@16662 up Right
-@16663 tap Left Ctrl 80
-@16687 tap Left Ctrl 80
-@16711 tap Left Ctrl 80
-@16730 down Right
-@16742 up Right
-@16743 tap Left Ctrl 80
-@16767 tap Left Ctrl 80
-@16791 tap Left Ctrl 80
-@16810 down Right
-@16822 up Right
-@16823 tap Left Ctrl 80
-@16847 tap Left Ctrl 80
-@16871 tap Left Ctrl 80
-@16890 down Right
-@16902 up Right
-@16903 tap Left Ctrl 80
-@16927 tap Left Ctrl 80
-@16951 tap Left Ctrl 80
-@16970 down Right
-@16982 up Right
-@16983 tap Left Ctrl 80
-@17007 tap Left Ctrl 80
-@17031 tap Left Ctrl 80
-@17050 down Right
-@17062 up Right
-@17063 tap Left Ctrl 80
-@17087 tap Left Ctrl 80
-@17111 tap Left Ctrl 80
-@17130 down Right
-@17142 up Right
-@17143 tap Left Ctrl 80
-@17167 tap Left Ctrl 80
-@17191 tap Left Ctrl 80
-@17210 down Right
-@17222 up Right
-@17223 tap Left Ctrl 80
-@17247 tap Left Ctrl 80
-@17271 tap Left Ctrl 80
-@17290 down Right
-@17302 up Right
-@17303 tap Left Ctrl 80
-@17327 tap Left Ctrl 80
-@17351 tap Left Ctrl 80
-@17370 down Right
-@17382 up Right
-@17383 tap Left Ctrl 80
-@17407 tap Left Ctrl 80
-@17431 tap Left Ctrl 80
-@17460 cmd invulnerable
-@17490 down Left
-@17502 up Left
-@17503 tap Left Ctrl 80
-@17527 tap Left Ctrl 80
-@17551 tap Left Ctrl 80
-@17570 down Left
-@17582 up Left
-@17583 tap Left Ctrl 80
-@17607 tap Left Ctrl 80
-@17631 tap Left Ctrl 80
-@17650 down Left
-@17662 up Left
-@17663 tap Left Ctrl 80
-@17687 tap Left Ctrl 80
-@17711 tap Left Ctrl 80
-@17730 down Left
-@17742 up Left
-@17743 tap Left Ctrl 80
-@17767 tap Left Ctrl 80
-@17791 tap Left Ctrl 80
-@17810 down Left
-@17822 up Left
-@17823 tap Left Ctrl 80
-@17847 tap Left Ctrl 80
-@17871 tap Left Ctrl 80
-@17890 down Left
-@17902 up Left
-@17903 tap Left Ctrl 80
-@17927 tap Left Ctrl 80
-@17951 tap Left Ctrl 80
-@17970 down Left
-@17982 up Left
-@17983 tap Left Ctrl 80
-@18007 tap Left Ctrl 80
-@18031 tap Left Ctrl 80
-@18050 down Left
-@18062 up Left
-@18063 tap Left Ctrl 80
-@18087 tap Left Ctrl 80
-@18111 tap Left Ctrl 80
-@18130 down Left
-@18142 up Left
-@18143 tap Left Ctrl 80
-@18167 tap Left Ctrl 80
-@18191 tap Left Ctrl 80
-@18210 down Left
-@18222 up Left
-@18223 tap Left Ctrl 80
-@18247 tap Left Ctrl 80
-@18271 tap Left Ctrl 80
-@18290 down Right
-@18302 up Right
-@18303 tap Left Ctrl 80
-@18327 tap Left Ctrl 80
-@18351 tap Left Ctrl 80
-@18370 down Right
-@18382 up Right
-@18383 tap Left Ctrl 80
-@18407 tap Left Ctrl 80
-@18431 tap Left Ctrl 80
-@18450 down Right
-@18462 up Right
-@18463 tap Left Ctrl 80
-@18487 tap Left Ctrl 80
-@18511 tap Left Ctrl 80
-@18530 down Right
-@18542 up Right
-@18543 tap Left Ctrl 80
-@18567 tap Left Ctrl 80
-@18591 tap Left Ctrl 80
-@18610 down Right
-@18622 up Right
-@18623 tap Left Ctrl 80
-@18647 tap Left Ctrl 80
-@18671 tap Left Ctrl 80
-@18690 down Right
-@18702 up Right
-@18703 tap Left Ctrl 80
-@18727 tap Left Ctrl 80
-@18751 tap Left Ctrl 80
-@18770 down Right
-@18782 up Right
-@18783 tap Left Ctrl 80
-@18807 tap Left Ctrl 80
-@18831 tap Left Ctrl 80
-@18850 down Right
-@18862 up Right
-@18863 tap Left Ctrl 80
-@18887 tap Left Ctrl 80
-@18911 tap Left Ctrl 80
-@18930 down Right
-@18942 up Right
-@18943 tap Left Ctrl 80
-@18967 tap Left Ctrl 80
-@18991 tap Left Ctrl 80
-@19010 down Right
-@19022 up Right
-@19023 tap Left Ctrl 80
-@19047 tap Left Ctrl 80
-@19071 tap Left Ctrl 80
-@19100 cmd invulnerable
-@19130 down Left
-@19142 up Left
-@19143 tap Left Ctrl 80
-@19167 tap Left Ctrl 80
-@19191 tap Left Ctrl 80
-@19210 down Left
-@19222 up Left
-@19223 tap Left Ctrl 80
-@19247 tap Left Ctrl 80
-@19271 tap Left Ctrl 80
-@19290 down Left
-@19302 up Left
-@19303 tap Left Ctrl 80
-@19327 tap Left Ctrl 80
-@19351 tap Left Ctrl 80
-@19370 down Left
-@19382 up Left
-@19383 tap Left Ctrl 80
-@19407 tap Left Ctrl 80
-@19431 tap Left Ctrl 80
-@19450 down Left
-@19462 up Left
-@19463 tap Left Ctrl 80
-@19487 tap Left Ctrl 80
-@19511 tap Left Ctrl 80
-@19530 down Left
-@19542 up Left
-@19543 tap Left Ctrl 80
-@19567 tap Left Ctrl 80
-@19591 tap Left Ctrl 80
-@19610 down Left
-@19622 up Left
-@19623 tap Left Ctrl 80
-@19647 tap Left Ctrl 80
-@19671 tap Left Ctrl 80
-@19690 down Left
-@19702 up Left
-@19703 tap Left Ctrl 80
-@19727 tap Left Ctrl 80
-@19751 tap Left Ctrl 80
-@19770 down Left
-@19782 up Left
-@19783 tap Left Ctrl 80
-@19807 tap Left Ctrl 80
-@19831 tap Left Ctrl 80
-@19850 down Left
-@19862 up Left
-@19863 tap Left Ctrl 80
-@19887 tap Left Ctrl 80
-@19911 tap Left Ctrl 80
-@19930 down Right
-@19942 up Right
-@19943 tap Left Ctrl 80
-@19967 tap Left Ctrl 80
-@19991 tap Left Ctrl 80
-@20010 down Right
-@20022 up Right
-@20023 tap Left Ctrl 80
-@20047 tap Left Ctrl 80
-@20071 tap Left Ctrl 80
-@20090 down Right
-@20102 up Right
-@20103 tap Left Ctrl 80
-@20127 tap Left Ctrl 80
-@20151 tap Left Ctrl 80
-@20170 down Right
-@20182 up Right
-@20183 tap Left Ctrl 80
-@20207 tap Left Ctrl 80
-@20231 tap Left Ctrl 80
-@20250 down Right
-@20262 up Right
-@20263 tap Left Ctrl 80
-@20287 tap Left Ctrl 80
-@20311 tap Left Ctrl 80
-@20330 down Right
-@20342 up Right
-@20343 tap Left Ctrl 80
-@20367 tap Left Ctrl 80
-@20391 tap Left Ctrl 80
-@20410 down Right
-@20422 up Right
-@20423 tap Left Ctrl 80
-@20447 tap Left Ctrl 80
-@20471 tap Left Ctrl 80
-@20490 down Right
-@20502 up Right
-@20503 tap Left Ctrl 80
-@20527 tap Left Ctrl 80
-@20551 tap Left Ctrl 80
-@20570 down Right
-@20582 up Right
-@20583 tap Left Ctrl 80
-@20607 tap Left Ctrl 80
-@20631 tap Left Ctrl 80
-@20650 down Right
-@20662 up Right
-@20663 tap Left Ctrl 80
-@20687 tap Left Ctrl 80
-@20711 tap Left Ctrl 80
-@20740 cmd invulnerable
-@20770 down Left
-@20782 up Left
-@20783 tap Left Ctrl 80
-@20807 tap Left Ctrl 80
-@20831 tap Left Ctrl 80
-@20850 down Left
-@20862 up Left
-@20863 tap Left Ctrl 80
-@20887 tap Left Ctrl 80
-@20911 tap Left Ctrl 80
-@20930 down Left
-@20942 up Left
-@20943 tap Left Ctrl 80
-@20967 tap Left Ctrl 80
-@20991 tap Left Ctrl 80
-@21010 down Left
-@21022 up Left
-@21023 tap Left Ctrl 80
-@21047 tap Left Ctrl 80
-@21071 tap Left Ctrl 80
-@21090 down Left
-@21102 up Left
-@21103 tap Left Ctrl 80
-@21127 tap Left Ctrl 80
-@21151 tap Left Ctrl 80
-@21170 down Left
-@21182 up Left
-@21183 tap Left Ctrl 80
-@21207 tap Left Ctrl 80
-@21231 tap Left Ctrl 80
-@21250 down Left
-@21262 up Left
-@21263 tap Left Ctrl 80
-@21287 tap Left Ctrl 80
-@21311 tap Left Ctrl 80
-@21330 down Left
-@21342 up Left
-@21343 tap Left Ctrl 80
-@21367 tap Left Ctrl 80
-@21391 tap Left Ctrl 80
-@21410 down Left
-@21422 up Left
-@21423 tap Left Ctrl 80
-@21447 tap Left Ctrl 80
-@21471 tap Left Ctrl 80
-@21490 down Left
-@21502 up Left
-@21503 tap Left Ctrl 80
-@21527 tap Left Ctrl 80
-@21551 tap Left Ctrl 80
-@21570 down Right
-@21582 up Right
-@21583 tap Left Ctrl 80
-@21607 tap Left Ctrl 80
-@21631 tap Left Ctrl 80
-@21650 down Right
-@21662 up Right
-@21663 tap Left Ctrl 80
-@21687 tap Left Ctrl 80
-@21711 tap Left Ctrl 80
-@21730 down Right
-@21742 up Right
-@21743 tap Left Ctrl 80
-@21767 tap Left Ctrl 80
-@21791 tap Left Ctrl 80
-@21810 down Right
-@21822 up Right
-@21823 tap Left Ctrl 80
-@21847 tap Left Ctrl 80
-@21871 tap Left Ctrl 80
-@21890 down Right
-@21902 up Right
-@21903 tap Left Ctrl 80
-@21927 tap Left Ctrl 80
-@21951 tap Left Ctrl 80
-@21970 down Right
-@21982 up Right
-@21983 tap Left Ctrl 80
-@22007 tap Left Ctrl 80
-@22031 tap Left Ctrl 80
-@22050 down Right
-@22062 up Right
-@22063 tap Left Ctrl 80
-@22087 tap Left Ctrl 80
-@22111 tap Left Ctrl 80
-@22130 down Right
-@22142 up Right
-@22143 tap Left Ctrl 80
-@22167 tap Left Ctrl 80
-@22191 tap Left Ctrl 80
-@22210 down Right
-@22222 up Right
-@22223 tap Left Ctrl 80
-@22247 tap Left Ctrl 80
-@22271 tap Left Ctrl 80
-@22290 down Right
-@22302 up Right
-@22303 tap Left Ctrl 80
-@22327 tap Left Ctrl 80
-@22351 tap Left Ctrl 80
-@22380 cmd invulnerable
-@22410 down Left
-@22422 up Left
-@22423 tap Left Ctrl 80
-@22447 tap Left Ctrl 80
-@22471 tap Left Ctrl 80
-@22490 down Left
-@22502 up Left
-@22503 tap Left Ctrl 80
-@22527 tap Left Ctrl 80
-@22551 tap Left Ctrl 80
-@22570 down Left
-@22582 up Left
-@22583 tap Left Ctrl 80
-@22607 tap Left Ctrl 80
-@22631 tap Left Ctrl 80
-@22650 down Left
-@22662 up Left
-@22663 tap Left Ctrl 80
-@22687 tap Left Ctrl 80
-@22711 tap Left Ctrl 80
-@22730 down Left
-@22742 up Left
-@22743 tap Left Ctrl 80
-@22767 tap Left Ctrl 80
-@22791 tap Left Ctrl 80
-@22810 down Left
-@22822 up Left
-@22823 tap Left Ctrl 80
-@22847 tap Left Ctrl 80
-@22871 tap Left Ctrl 80
-@22890 down Left
-@22902 up Left
-@22903 tap Left Ctrl 80
-@22927 tap Left Ctrl 80
-@22951 tap Left Ctrl 80
-@22970 down Left
-@22982 up Left
-@22983 tap Left Ctrl 80
-@23007 tap Left Ctrl 80
-@23031 tap Left Ctrl 80
-@23050 down Left
-@23062 up Left
-@23063 tap Left Ctrl 80
-@23087 tap Left Ctrl 80
-@23111 tap Left Ctrl 80
-@23130 down Left
-@23142 up Left
-@23143 tap Left Ctrl 80
-@23167 tap Left Ctrl 80
-@23191 tap Left Ctrl 80
-@23210 down Right
-@23222 up Right
-@23223 tap Left Ctrl 80
-@23247 tap Left Ctrl 80
-@23271 tap Left Ctrl 80
-@23290 down Right
-@23302 up Right
-@23303 tap Left Ctrl 80
-@23327 tap Left Ctrl 80
-@23351 tap Left Ctrl 80
-@23370 down Right
-@23382 up Right
-@23383 tap Left Ctrl 80
-@23407 tap Left Ctrl 80
-@23431 tap Left Ctrl 80
-@23450 down Right
-@23462 up Right
-@23463 tap Left Ctrl 80
-@23487 tap Left Ctrl 80
-@23511 tap Left Ctrl 80
-@23530 down Right
-@23542 up Right
-@23543 tap Left Ctrl 80
-@23567 tap Left Ctrl 80
-@23591 tap Left Ctrl 80
-@23610 down Right
-@23622 up Right
-@23623 tap Left Ctrl 80
-@23647 tap Left Ctrl 80
-@23671 tap Left Ctrl 80
-@23690 down Right
-@23702 up Right
-@23703 tap Left Ctrl 80
-@23727 tap Left Ctrl 80
-@23751 tap Left Ctrl 80
-@23770 down Right
-@23782 up Right
-@23783 tap Left Ctrl 80
-@23807 tap Left Ctrl 80
-@23831 tap Left Ctrl 80
-@23850 down Right
-@23862 up Right
-@23863 tap Left Ctrl 80
-@23887 tap Left Ctrl 80
-@23911 tap Left Ctrl 80
-@23930 down Right
-@23942 up Right
-@23943 tap Left Ctrl 80
-@23967 tap Left Ctrl 80
-@23991 tap Left Ctrl 80
-@24020 cmd invulnerable
-@24050 down Left
-@24062 up Left
-@24063 tap Left Ctrl 80
-@24087 tap Left Ctrl 80
-@24111 tap Left Ctrl 80
-@24130 down Left
-@24142 up Left
-@24143 tap Left Ctrl 80
-@24167 tap Left Ctrl 80
-@24191 tap Left Ctrl 80
-@24210 down Left
-@24222 up Left
-@24223 tap Left Ctrl 80
-@24247 tap Left Ctrl 80
-@24271 tap Left Ctrl 80
-@24290 down Left
-@24302 up Left
-@24303 tap Left Ctrl 80
-@24327 tap Left Ctrl 80
-@24351 tap Left Ctrl 80
-@24370 down Left
-@24382 up Left
-@24383 tap Left Ctrl 80
-@24407 tap Left Ctrl 80
-@24431 tap Left Ctrl 80
-@24450 down Left
-@24462 up Left
-@24463 tap Left Ctrl 80
-@24487 tap Left Ctrl 80
-@24511 tap Left Ctrl 80
-@24530 down Left
-@24542 up Left
-@24543 tap Left Ctrl 80
-@24567 tap Left Ctrl 80
-@24591 tap Left Ctrl 80
-@24610 down Left
-@24622 up Left
-@24623 tap Left Ctrl 80
-@24647 tap Left Ctrl 80
-@24671 tap Left Ctrl 80
-@24690 down Left
-@24702 up Left
-@24703 tap Left Ctrl 80
-@24727 tap Left Ctrl 80
-@24751 tap Left Ctrl 80
-@24770 down Left
-@24782 up Left
-@24783 tap Left Ctrl 80
-@24807 tap Left Ctrl 80
-@24831 tap Left Ctrl 80
-@24850 down Right
-@24862 up Right
-@24863 tap Left Ctrl 80
-@24887 tap Left Ctrl 80
-@24911 tap Left Ctrl 80
-@24930 down Right
-@24942 up Right
-@24943 tap Left Ctrl 80
-@24967 tap Left Ctrl 80
-@24991 tap Left Ctrl 80
-@25010 down Right
-@25022 up Right
-@25023 tap Left Ctrl 80
-@25047 tap Left Ctrl 80
-@25071 tap Left Ctrl 80
-@25090 down Right
-@25102 up Right
-@25103 tap Left Ctrl 80
-@25127 tap Left Ctrl 80
-@25151 tap Left Ctrl 80
-@25170 down Right
-@25182 up Right
-@25183 tap Left Ctrl 80
-@25207 tap Left Ctrl 80
-@25231 tap Left Ctrl 80
-@25250 down Right
-@25262 up Right
-@25263 tap Left Ctrl 80
-@25287 tap Left Ctrl 80
-@25311 tap Left Ctrl 80
-@25330 down Right
-@25342 up Right
-@25343 tap Left Ctrl 80
-@25367 tap Left Ctrl 80
-@25391 tap Left Ctrl 80
-@25410 down Right
-@25422 up Right
-@25423 tap Left Ctrl 80
-@25447 tap Left Ctrl 80
-@25471 tap Left Ctrl 80
-@25490 down Right
-@25502 up Right
-@25503 tap Left Ctrl 80
-@25527 tap Left Ctrl 80
-@25551 tap Left Ctrl 80
-@25570 down Right
-@25582 up Right
-@25583 tap Left Ctrl 80
-@25607 tap Left Ctrl 80
-@25631 tap Left Ctrl 80
-@25660 cmd invulnerable
-@25690 down Left
-@25702 up Left
-@25703 tap Left Ctrl 80
-@25727 tap Left Ctrl 80
-@25751 tap Left Ctrl 80
-@25770 down Left
-@25782 up Left
-@25783 tap Left Ctrl 80
-@25807 tap Left Ctrl 80
-@25831 tap Left Ctrl 80
-@25850 down Left
-@25862 up Left
-@25863 tap Left Ctrl 80
-@25887 tap Left Ctrl 80
-@25911 tap Left Ctrl 80
-@25930 down Left
-@25942 up Left
-@25943 tap Left Ctrl 80
-@25967 tap Left Ctrl 80
-@25991 tap Left Ctrl 80
-@26010 down Left
-@26022 up Left
-@26023 tap Left Ctrl 80
-@26047 tap Left Ctrl 80
-@26071 tap Left Ctrl 80
-@26090 down Left
-@26102 up Left
-@26103 tap Left Ctrl 80
-@26127 tap Left Ctrl 80
-@26151 tap Left Ctrl 80
-@26170 down Left
-@26182 up Left
-@26183 tap Left Ctrl 80
-@26207 tap Left Ctrl 80
-@26231 tap Left Ctrl 80
-@26250 down Left
-@26262 up Left
-@26263 tap Left Ctrl 80
-@26287 tap Left Ctrl 80
-@26311 tap Left Ctrl 80
-@26330 down Left
-@26342 up Left
-@26343 tap Left Ctrl 80
-@26367 tap Left Ctrl 80
-@26391 tap Left Ctrl 80
-@26410 down Left
-@26422 up Left
-@26423 tap Left Ctrl 80
-@26447 tap Left Ctrl 80
-@26471 tap Left Ctrl 80
-@26490 down Right
-@26502 up Right
-@26503 tap Left Ctrl 80
-@26527 tap Left Ctrl 80
-@26551 tap Left Ctrl 80
-@26570 down Right
-@26582 up Right
-@26583 tap Left Ctrl 80
-@26607 tap Left Ctrl 80
-@26631 tap Left Ctrl 80
-@26650 down Right
-@26662 up Right
-@26663 tap Left Ctrl 80
-@26687 tap Left Ctrl 80
-@26711 tap Left Ctrl 80
-@26730 down Right
-@26742 up Right
-@26743 tap Left Ctrl 80
-@26767 tap Left Ctrl 80
-@26791 tap Left Ctrl 80
-@26810 down Right
-@26822 up Right
-@26823 tap Left Ctrl 80
-@26847 tap Left Ctrl 80
-@26871 tap Left Ctrl 80
-@26890 down Right
-@26902 up Right
-@26903 tap Left Ctrl 80
-@26927 tap Left Ctrl 80
-@26951 tap Left Ctrl 80
-@26970 down Right
-@26982 up Right
-@26983 tap Left Ctrl 80
-@27007 tap Left Ctrl 80
-@27031 tap Left Ctrl 80
-@27050 down Right
-@27062 up Right
-@27063 tap Left Ctrl 80
-@27087 tap Left Ctrl 80
-@27111 tap Left Ctrl 80
-@27130 down Right
-@27142 up Right
-@27143 tap Left Ctrl 80
-@27167 tap Left Ctrl 80
-@27191 tap Left Ctrl 80
-@27210 down Right
-@27222 up Right
-@27223 tap Left Ctrl 80
-@27247 tap Left Ctrl 80
-@27271 tap Left Ctrl 80
-@27300 cmd invulnerable
-@27330 down Left
-@27342 up Left
-@27343 tap Left Ctrl 80
-@27367 tap Left Ctrl 80
-@27391 tap Left Ctrl 80
-@27410 down Left
-@27422 up Left
-@27423 tap Left Ctrl 80
-@27447 tap Left Ctrl 80
-@27471 tap Left Ctrl 80
-@27490 down Left
-@27502 up Left
-@27503 tap Left Ctrl 80
-@27527 tap Left Ctrl 80
-@27551 tap Left Ctrl 80
-@27570 down Left
-@27582 up Left
-@27583 tap Left Ctrl 80
-@27607 tap Left Ctrl 80
-@27631 tap Left Ctrl 80
-@27650 down Left
-@27662 up Left
-@27663 tap Left Ctrl 80
-@27687 tap Left Ctrl 80
-@27711 tap Left Ctrl 80
-@27730 down Left
-@27742 up Left
-@27743 tap Left Ctrl 80
-@27767 tap Left Ctrl 80
-@27791 tap Left Ctrl 80
-@27810 down Left
-@27822 up Left
-@27823 tap Left Ctrl 80
-@27847 tap Left Ctrl 80
-@27871 tap Left Ctrl 80
-@27890 down Left
-@27902 up Left
-@27903 tap Left Ctrl 80
-@27927 tap Left Ctrl 80
-@27951 tap Left Ctrl 80
-@27970 down Left
-@27982 up Left
-@27983 tap Left Ctrl 80
-@28007 tap Left Ctrl 80
-@28031 tap Left Ctrl 80
-@28050 down Left
-@28062 up Left
-@28063 tap Left Ctrl 80
-@28087 tap Left Ctrl 80
-@28111 tap Left Ctrl 80
-@28130 down Right
-@28142 up Right
-@28143 tap Left Ctrl 80
-@28167 tap Left Ctrl 80
-@28191 tap Left Ctrl 80
-@28210 down Right
-@28222 up Right
-@28223 tap Left Ctrl 80
-@28247 tap Left Ctrl 80
-@28271 tap Left Ctrl 80
-@28290 down Right
-@28302 up Right
-@28303 tap Left Ctrl 80
-@28327 tap Left Ctrl 80
-@28351 tap Left Ctrl 80
-@28370 down Right
-@28382 up Right
-@28383 tap Left Ctrl 80
-@28407 tap Left Ctrl 80
-@28431 tap Left Ctrl 80
-@28450 down Right
-@28462 up Right
-@28463 tap Left Ctrl 80
-@28487 tap Left Ctrl 80
-@28511 tap Left Ctrl 80
-@28530 down Right
-@28542 up Right
-@28543 tap Left Ctrl 80
-@28567 tap Left Ctrl 80
-@28591 tap Left Ctrl 80
-@28610 down Right
-@28622 up Right
-@28623 tap Left Ctrl 80
-@28647 tap Left Ctrl 80
-@28671 tap Left Ctrl 80
-@28690 down Right
-@28702 up Right
-@28703 tap Left Ctrl 80
-@28727 tap Left Ctrl 80
-@28751 tap Left Ctrl 80
-@28770 down Right
-@28782 up Right
-@28783 tap Left Ctrl 80
-@28807 tap Left Ctrl 80
-@28831 tap Left Ctrl 80
-@28850 down Right
-@28862 up Right
-@28863 tap Left Ctrl 80
-@28887 tap Left Ctrl 80
-@28911 tap Left Ctrl 80
-@28940 cmd invulnerable
-@28970 down Left
-@28982 up Left
-@28983 tap Left Ctrl 80
-@29007 tap Left Ctrl 80
-@29031 tap Left Ctrl 80
-@29050 down Left
-@29062 up Left
-@29063 tap Left Ctrl 80
-@29087 tap Left Ctrl 80
-@29111 tap Left Ctrl 80
-@29130 down Left
-@29142 up Left
-@29143 tap Left Ctrl 80
-@29167 tap Left Ctrl 80
-@29191 tap Left Ctrl 80
-@29210 down Left
-@29222 up Left
-@29223 tap Left Ctrl 80
-@29247 tap Left Ctrl 80
-@29271 tap Left Ctrl 80
-@29290 down Left
-@29302 up Left
-@29303 tap Left Ctrl 80
-@29327 tap Left Ctrl 80
-@29351 tap Left Ctrl 80
-@29370 down Left
-@29382 up Left
-@29383 tap Left Ctrl 80
-@29407 tap Left Ctrl 80
-@29431 tap Left Ctrl 80
-@29450 down Left
-@29462 up Left
-@29463 tap Left Ctrl 80
-@29487 tap Left Ctrl 80
-@29511 tap Left Ctrl 80
-@29530 down Left
-@29542 up Left
-@29543 tap Left Ctrl 80
-@29567 tap Left Ctrl 80
-@29591 tap Left Ctrl 80
-@29610 down Left
-@29622 up Left
-@29623 tap Left Ctrl 80
-@29647 tap Left Ctrl 80
-@29671 tap Left Ctrl 80
-@29690 down Left
-@29702 up Left
-@29703 tap Left Ctrl 80
-@29727 tap Left Ctrl 80
-@29751 tap Left Ctrl 80
-@29770 down Right
-@29782 up Right
-@29783 tap Left Ctrl 80
-@29807 tap Left Ctrl 80
-@29831 tap Left Ctrl 80
-@29850 down Right
-@29862 up Right
-@29863 tap Left Ctrl 80
-@29887 tap Left Ctrl 80
-@29911 tap Left Ctrl 80
-@29930 down Right
-@29942 up Right
-@29943 tap Left Ctrl 80
-@29967 tap Left Ctrl 80
-@29991 tap Left Ctrl 80
-@30010 down Right
-@30022 up Right
-@30023 tap Left Ctrl 80
-@30047 tap Left Ctrl 80
-@30071 tap Left Ctrl 80
-@30090 down Right
-@30102 up Right
-@30103 tap Left Ctrl 80
-@30127 tap Left Ctrl 80
-@30151 tap Left Ctrl 80
-@30170 down Right
-@30182 up Right
-@30183 tap Left Ctrl 80
-@30207 tap Left Ctrl 80
-@30231 tap Left Ctrl 80
-@30250 down Right
-@30262 up Right
-@30263 tap Left Ctrl 80
-@30287 tap Left Ctrl 80
-@30311 tap Left Ctrl 80
-@30330 down Right
-@30342 up Right
-@30343 tap Left Ctrl 80
-@30367 tap Left Ctrl 80
-@30391 tap Left Ctrl 80
-@30410 down Right
-@30422 up Right
-@30423 tap Left Ctrl 80
-@30447 tap Left Ctrl 80
-@30471 tap Left Ctrl 80
-@30490 down Right
-@30502 up Right
-@30503 tap Left Ctrl 80
-@30527 tap Left Ctrl 80
-@30551 tap Left Ctrl 80
-@30580 cmd invulnerable
-@30610 down Left
-@30622 up Left
-@30623 tap Left Ctrl 80
-@30647 tap Left Ctrl 80
-@30671 tap Left Ctrl 80
-@30690 down Left
-@30702 up Left
-@30703 tap Left Ctrl 80
-@30727 tap Left Ctrl 80
-@30751 tap Left Ctrl 80
-@30770 down Left
-@30782 up Left
-@30783 tap Left Ctrl 80
-@30807 tap Left Ctrl 80
-@30831 tap Left Ctrl 80
-@30850 down Left
-@30862 up Left
-@30863 tap Left Ctrl 80
-@30887 tap Left Ctrl 80
-@30911 tap Left Ctrl 80
-@30930 down Left
-@30942 up Left
-@30943 tap Left Ctrl 80
-@30967 tap Left Ctrl 80
-@30991 tap Left Ctrl 80
-@31010 down Left
-@31022 up Left
-@31023 tap Left Ctrl 80
-@31047 tap Left Ctrl 80
-@31071 tap Left Ctrl 80
-@31090 down Left
-@31102 up Left
-@31103 tap Left Ctrl 80
-@31127 tap Left Ctrl 80
-@31151 tap Left Ctrl 80
-@31170 down Left
-@31182 up Left
-@31183 tap Left Ctrl 80
-@31207 tap Left Ctrl 80
-@31231 tap Left Ctrl 80
-@31250 down Left
-@31262 up Left
-@31263 tap Left Ctrl 80
-@31287 tap Left Ctrl 80
-@31311 tap Left Ctrl 80
-@31330 down Left
-@31342 up Left
-@31343 tap Left Ctrl 80
-@31367 tap Left Ctrl 80
-@31391 tap Left Ctrl 80
-@31410 down Right
-@31422 up Right
-@31423 tap Left Ctrl 80
-@31447 tap Left Ctrl 80
-@31471 tap Left Ctrl 80
-@31490 down Right
-@31502 up Right
-@31503 tap Left Ctrl 80
-@31527 tap Left Ctrl 80
-@31551 tap Left Ctrl 80
-@31570 down Right
-@31582 up Right
-@31583 tap Left Ctrl 80
-@31607 tap Left Ctrl 80
-@31631 tap Left Ctrl 80
-@31650 down Right
-@31662 up Right
-@31663 tap Left Ctrl 80
-@31687 tap Left Ctrl 80
-@31711 tap Left Ctrl 80
-@31730 down Right
-@31742 up Right
-@31743 tap Left Ctrl 80
-@31767 tap Left Ctrl 80
-@31791 tap Left Ctrl 80
-@31810 down Right
-@31822 up Right
-@31823 tap Left Ctrl 80
-@31847 tap Left Ctrl 80
-@31871 tap Left Ctrl 80
-@31890 down Right
-@31902 up Right
-@31903 tap Left Ctrl 80
-@31927 tap Left Ctrl 80
-@31951 tap Left Ctrl 80
-@31970 down Right
-@31982 up Right
-@31983 tap Left Ctrl 80
-@32007 tap Left Ctrl 80
-@32031 tap Left Ctrl 80
-@32050 down Right
-@32062 up Right
-@32063 tap Left Ctrl 80
-@32087 tap Left Ctrl 80
-@32111 tap Left Ctrl 80
-@32130 down Right
-@32142 up Right
-@32143 tap Left Ctrl 80
-@32167 tap Left Ctrl 80
-@32191 tap Left Ctrl 80
-@32220 cmd invulnerable
-@32250 down Left
-@32262 up Left
-@32263 tap Left Ctrl 80
-@32287 tap Left Ctrl 80
-@32311 tap Left Ctrl 80
-@32330 down Left
-@32342 up Left
-@32343 tap Left Ctrl 80
-@32367 tap Left Ctrl 80
-@32391 tap Left Ctrl 80
-@32410 down Left
-@32422 up Left
-@32423 tap Left Ctrl 80
-@32447 tap Left Ctrl 80
-@32471 tap Left Ctrl 80
-@32490 down Left
-@32502 up Left
-@32503 tap Left Ctrl 80
-@32527 tap Left Ctrl 80
-@32551 tap Left Ctrl 80
-@32570 down Left
-@32582 up Left
-@32583 tap Left Ctrl 80
-@32607 tap Left Ctrl 80
-@32631 tap Left Ctrl 80
-@32650 down Left
-@32662 up Left
-@32663 tap Left Ctrl 80
-@32687 tap Left Ctrl 80
-@32711 tap Left Ctrl 80
-@32730 down Left
-@32742 up Left
-@32743 tap Left Ctrl 80
-@32767 tap Left Ctrl 80
-@32791 tap Left Ctrl 80
-@32810 down Left
-@32822 up Left
-@32823 tap Left Ctrl 80
-@32847 tap Left Ctrl 80
-@32871 tap Left Ctrl 80
-@32890 down Left
-@32902 up Left
-@32903 tap Left Ctrl 80
-@32927 tap Left Ctrl 80
-@32951 tap Left Ctrl 80
-@32970 down Left
-@32982 up Left
-@32983 tap Left Ctrl 80
-@33007 tap Left Ctrl 80
-@33031 tap Left Ctrl 80
-@33050 down Right
-@33062 up Right
-@33063 tap Left Ctrl 80
-@33087 tap Left Ctrl 80
-@33111 tap Left Ctrl 80
-@33130 down Right
-@33142 up Right
-@33143 tap Left Ctrl 80
-@33167 tap Left Ctrl 80
-@33191 tap Left Ctrl 80
-@33210 down Right
-@33222 up Right
-@33223 tap Left Ctrl 80
-@33247 tap Left Ctrl 80
-@33271 tap Left Ctrl 80
-@33290 down Right
-@33302 up Right
-@33303 tap Left Ctrl 80
-@33327 tap Left Ctrl 80
-@33351 tap Left Ctrl 80
-@33370 down Right
-@33382 up Right
-@33383 tap Left Ctrl 80
-@33407 tap Left Ctrl 80
-@33431 tap Left Ctrl 80
-@33450 down Right
-@33462 up Right
-@33463 tap Left Ctrl 80
-@33487 tap Left Ctrl 80
-@33511 tap Left Ctrl 80
-@33530 down Right
-@33542 up Right
-@33543 tap Left Ctrl 80
-@33567 tap Left Ctrl 80
-@33591 tap Left Ctrl 80
-@33610 down Right
-@33622 up Right
-@33623 tap Left Ctrl 80
-@33647 tap Left Ctrl 80
-@33671 tap Left Ctrl 80
-@33690 down Right
-@33702 up Right
-@33703 tap Left Ctrl 80
-@33727 tap Left Ctrl 80
-@33751 tap Left Ctrl 80
-@33770 down Right
-@33782 up Right
-@33783 tap Left Ctrl 80
-@33807 tap Left Ctrl 80
-@33831 tap Left Ctrl 80
-@33860 cmd invulnerable
-@33890 down Left
-@33902 up Left
-@33903 tap Left Ctrl 80
-@33927 tap Left Ctrl 80
-@33951 tap Left Ctrl 80
-@33970 down Left
-@33982 up Left
-@33983 tap Left Ctrl 80
-@34007 tap Left Ctrl 80
-@34031 tap Left Ctrl 80
-@34050 down Left
-@34062 up Left
-@34063 tap Left Ctrl 80
-@34087 tap Left Ctrl 80
-@34111 tap Left Ctrl 80
-@34130 down Left
-@34142 up Left
-@34143 tap Left Ctrl 80
-@34167 tap Left Ctrl 80
-@34191 tap Left Ctrl 80
-@34210 down Left
-@34222 up Left
-@34223 tap Left Ctrl 80
-@34247 tap Left Ctrl 80
-@34271 tap Left Ctrl 80
-@34290 down Left
-@34302 up Left
-@34303 tap Left Ctrl 80
-@34327 tap Left Ctrl 80
-@34351 tap Left Ctrl 80
-@34370 down Left
-@34382 up Left
-@34383 tap Left Ctrl 80
-@34407 tap Left Ctrl 80
-@34431 tap Left Ctrl 80
-@34450 down Left
-@34462 up Left
-@34463 tap Left Ctrl 80
-@34487 tap Left Ctrl 80
-@34511 tap Left Ctrl 80
-@34530 down Left
-@34542 up Left
-@34543 tap Left Ctrl 80
-@34567 tap Left Ctrl 80
-@34591 tap Left Ctrl 80
-@34610 down Left
-@34622 up Left
-@34623 tap Left Ctrl 80
-@34647 tap Left Ctrl 80
-@34671 tap Left Ctrl 80
-@34690 down Right
-@34702 up Right
-@34703 tap Left Ctrl 80
-@34727 tap Left Ctrl 80
-@34751 tap Left Ctrl 80
-@34770 down Right
-@34782 up Right
-@34783 tap Left Ctrl 80
-@34807 tap Left Ctrl 80
-@34831 tap Left Ctrl 80
-@34850 down Right
-@34862 up Right
-@34863 tap Left Ctrl 80
-@34887 tap Left Ctrl 80
-@34911 tap Left Ctrl 80
-@34930 down Right
-@34942 up Right
-@34943 tap Left Ctrl 80
-@34967 tap Left Ctrl 80
-@34991 tap Left Ctrl 80
-@35010 down Right
-@35022 up Right
-@35023 tap Left Ctrl 80
-@35047 tap Left Ctrl 80
-@35071 tap Left Ctrl 80
-@35090 down Right
-@35102 up Right
-@35103 tap Left Ctrl 80
-@35127 tap Left Ctrl 80
-@35151 tap Left Ctrl 80
-@35170 down Right
-@35182 up Right
-@35183 tap Left Ctrl 80
-@35207 tap Left Ctrl 80
-@35231 tap Left Ctrl 80
-@35250 down Right
-@35262 up Right
-@35263 tap Left Ctrl 80
-@35287 tap Left Ctrl 80
-@35311 tap Left Ctrl 80
-@35330 down Right
-@35342 up Right
-@35343 tap Left Ctrl 80
-@35367 tap Left Ctrl 80
-@35391 tap Left Ctrl 80
-@35410 down Right
-@35422 up Right
-@35423 tap Left Ctrl 80
-@35447 tap Left Ctrl 80
-@35471 tap Left Ctrl 80
-@35500 cmd invulnerable
-@35530 down Left
-@35542 up Left
-@35543 tap Left Ctrl 80
-@35567 tap Left Ctrl 80
-@35591 tap Left Ctrl 80
-@35610 down Left
-@35622 up Left
-@35623 tap Left Ctrl 80
-@35647 tap Left Ctrl 80
-@35671 tap Left Ctrl 80
-@35690 down Left
-@35702 up Left
-@35703 tap Left Ctrl 80
-@35727 tap Left Ctrl 80
-@35751 tap Left Ctrl 80
-@35770 down Left
-@35782 up Left
-@35783 tap Left Ctrl 80
-@35807 tap Left Ctrl 80
-@35831 tap Left Ctrl 80
-@35850 down Left
-@35862 up Left
-@35863 tap Left Ctrl 80
-@35887 tap Left Ctrl 80
-@35911 tap Left Ctrl 80
-@35930 down Left
-@35942 up Left
-@35943 tap Left Ctrl 80
-@35967 tap Left Ctrl 80
-@35991 tap Left Ctrl 80
-@36010 down Left
-@36022 up Left
-@36023 tap Left Ctrl 80
-@36047 tap Left Ctrl 80
-@36071 tap Left Ctrl 80
-@36090 down Left
-@36102 up Left
-@36103 tap Left Ctrl 80
-@36127 tap Left Ctrl 80
-@36151 tap Left Ctrl 80
-@36170 down Left
-@36182 up Left
-@36183 tap Left Ctrl 80
-@36207 tap Left Ctrl 80
-@36231 tap Left Ctrl 80
-@36250 down Left
-@36262 up Left
-@36263 tap Left Ctrl 80
-@36287 tap Left Ctrl 80
-@36311 tap Left Ctrl 80
-@36330 down Right
-@36342 up Right
-@36343 tap Left Ctrl 80
-@36367 tap Left Ctrl 80
-@36391 tap Left Ctrl 80
-@36410 down Right
-@36422 up Right
-@36423 tap Left Ctrl 80
-@36447 tap Left Ctrl 80
-@36471 tap Left Ctrl 80
-@36490 down Right
-@36502 up Right
-@36503 tap Left Ctrl 80
-@36527 tap Left Ctrl 80
-@36551 tap Left Ctrl 80
-@36570 down Right
-@36582 up Right
-@36583 tap Left Ctrl 80
-@36607 tap Left Ctrl 80
-@36631 tap Left Ctrl 80
-@36650 down Right
-@36662 up Right
-@36663 tap Left Ctrl 80
-@36687 tap Left Ctrl 80
-@36711 tap Left Ctrl 80
-@36730 down Right
-@36742 up Right
-@36743 tap Left Ctrl 80
-@36767 tap Left Ctrl 80
-@36791 tap Left Ctrl 80
-@36810 down Right
-@36822 up Right
-@36823 tap Left Ctrl 80
-@36847 tap Left Ctrl 80
-@36871 tap Left Ctrl 80
-@36890 down Right
-@36902 up Right
-@36903 tap Left Ctrl 80
-@36927 tap Left Ctrl 80
-@36951 tap Left Ctrl 80
-@36970 down Right
-@36982 up Right
-@36983 tap Left Ctrl 80
-@37007 tap Left Ctrl 80
-@37031 tap Left Ctrl 80
-@37050 down Right
-@37062 up Right
-@37063 tap Left Ctrl 80
-@37087 tap Left Ctrl 80
-@37111 tap Left Ctrl 80
-@37140 cmd invulnerable
-@37170 down Left
-@37182 up Left
-@37183 tap Left Ctrl 80
-@37207 tap Left Ctrl 80
-@37231 tap Left Ctrl 80
-@37250 down Left
-@37262 up Left
-@37263 tap Left Ctrl 80
-@37287 tap Left Ctrl 80
-@37311 tap Left Ctrl 80
-@37330 down Left
-@37342 up Left
-@37343 tap Left Ctrl 80
-@37367 tap Left Ctrl 80
-@37391 tap Left Ctrl 80
-@37410 down Left
-@37422 up Left
-@37423 tap Left Ctrl 80
-@37447 tap Left Ctrl 80
-@37471 tap Left Ctrl 80
-@37490 down Left
-@37502 up Left
-@37503 tap Left Ctrl 80
-@37527 tap Left Ctrl 80
-@37551 tap Left Ctrl 80
-@37570 down Left
-@37582 up Left
-@37583 tap Left Ctrl 80
-@37607 tap Left Ctrl 80
-@37631 tap Left Ctrl 80
-@37650 down Left
-@37662 up Left
-@37663 tap Left Ctrl 80
-@37687 tap Left Ctrl 80
-@37711 tap Left Ctrl 80
-@37730 down Left
-@37742 up Left
-@37743 tap Left Ctrl 80
-@37767 tap Left Ctrl 80
-@37791 tap Left Ctrl 80
-@37810 down Left
-@37822 up Left
-@37823 tap Left Ctrl 80
-@37847 tap Left Ctrl 80
-@37871 tap Left Ctrl 80
-@37890 down Left
-@37902 up Left
-@37903 tap Left Ctrl 80
-@37927 tap Left Ctrl 80
-@37951 tap Left Ctrl 80
-@37970 down Right
-@37982 up Right
-@37983 tap Left Ctrl 80
-@38007 tap Left Ctrl 80
-@38031 tap Left Ctrl 80
-@38050 down Right
-@38062 up Right
-@38063 tap Left Ctrl 80
-@38087 tap Left Ctrl 80
-@38111 tap Left Ctrl 80
-@38130 down Right
-@38142 up Right
-@38143 tap Left Ctrl 80
-@38167 tap Left Ctrl 80
-@38191 tap Left Ctrl 80
-@38210 down Right
-@38222 up Right
-@38223 tap Left Ctrl 80
-@38247 tap Left Ctrl 80
-@38271 tap Left Ctrl 80
-@38290 down Right
-@38302 up Right
-@38303 tap Left Ctrl 80
-@38327 tap Left Ctrl 80
-@38351 tap Left Ctrl 80
-@38370 down Right
-@38382 up Right
-@38383 tap Left Ctrl 80
-@38407 tap Left Ctrl 80
-@38431 tap Left Ctrl 80
-@38450 down Right
-@38462 up Right
-@38463 tap Left Ctrl 80
-@38487 tap Left Ctrl 80
-@38511 tap Left Ctrl 80
-@38530 down Right
-@38542 up Right
-@38543 tap Left Ctrl 80
-@38567 tap Left Ctrl 80
-@38591 tap Left Ctrl 80
-@38610 down Right
-@38622 up Right
-@38623 tap Left Ctrl 80
-@38647 tap Left Ctrl 80
-@38671 tap Left Ctrl 80
-@38690 down Right
-@38702 up Right
-@38703 tap Left Ctrl 80
-@38727 tap Left Ctrl 80
-@38751 tap Left Ctrl 80
-@38780 cmd invulnerable
-@38810 down Left
-@38822 up Left
-@38823 tap Left Ctrl 80
-@38847 tap Left Ctrl 80
-@38871 tap Left Ctrl 80
-@38890 down Left
-@38902 up Left
-@38903 tap Left Ctrl 80
-@38927 tap Left Ctrl 80
-@38951 tap Left Ctrl 80
-@38970 down Left
-@38982 up Left
-@38983 tap Left Ctrl 80
-@39007 tap Left Ctrl 80
-@39031 tap Left Ctrl 80
-@39050 down Left
-@39062 up Left
-@39063 tap Left Ctrl 80
-@39087 tap Left Ctrl 80
-@39111 tap Left Ctrl 80
-@39130 down Left
-@39142 up Left
-@39143 tap Left Ctrl 80
-@39167 tap Left Ctrl 80
-@39191 tap Left Ctrl 80
-@39210 down Left
-@39222 up Left
-@39223 tap Left Ctrl 80
-@39247 tap Left Ctrl 80
-@39271 tap Left Ctrl 80
-@39290 down Left
-@39302 up Left
-@39303 tap Left Ctrl 80
-@39327 tap Left Ctrl 80
-@39351 tap Left Ctrl 80
-@39370 down Left
-@39382 up Left
-@39383 tap Left Ctrl 80
-@39407 tap Left Ctrl 80
-@39431 tap Left Ctrl 80
-@39450 down Left
-@39462 up Left
-@39463 tap Left Ctrl 80
-@39487 tap Left Ctrl 80
-@39511 tap Left Ctrl 80
-@39530 down Left
-@39542 up Left
-@39543 tap Left Ctrl 80
-@39567 tap Left Ctrl 80
-@39591 tap Left Ctrl 80
-@39610 down Right
-@39622 up Right
-@39623 tap Left Ctrl 80
-@39647 tap Left Ctrl 80
-@39671 tap Left Ctrl 80
-@39690 down Right
-@39702 up Right
-@39703 tap Left Ctrl 80
-@39727 tap Left Ctrl 80
-@39751 tap Left Ctrl 80
-@39770 down Right
-@39782 up Right
-@39783 tap Left Ctrl 80
-@39807 tap Left Ctrl 80
-@39831 tap Left Ctrl 80
-@39850 down Right
-@39862 up Right
-@39863 tap Left Ctrl 80
-@39887 tap Left Ctrl 80
-@39911 tap Left Ctrl 80
-@39930 down Right
-@39942 up Right
-@39943 tap Left Ctrl 80
-@39967 tap Left Ctrl 80
-@39991 tap Left Ctrl 80
-@40010 down Right
-@40022 up Right
-@40023 tap Left Ctrl 80
-@40047 tap Left Ctrl 80
-@40071 tap Left Ctrl 80
-@40090 down Right
-@40102 up Right
-@40103 tap Left Ctrl 80
-@40127 tap Left Ctrl 80
-@40151 tap Left Ctrl 80
-@40170 down Right
-@40182 up Right
-@40183 tap Left Ctrl 80
-@40207 tap Left Ctrl 80
-@40231 tap Left Ctrl 80
-@40250 down Right
-@40262 up Right
-@40263 tap Left Ctrl 80
-@40287 tap Left Ctrl 80
-@40311 tap Left Ctrl 80
-@40330 down Right
-@40342 up Right
-@40343 tap Left Ctrl 80
-@40367 tap Left Ctrl 80
-@40391 tap Left Ctrl 80
-@40420 cmd invulnerable
-@40450 down Left
-@40462 up Left
-@40463 tap Left Ctrl 80
-@40487 tap Left Ctrl 80
-@40511 tap Left Ctrl 80
-@40530 down Left
-@40542 up Left
-@40543 tap Left Ctrl 80
-@40567 tap Left Ctrl 80
-@40591 tap Left Ctrl 80
-@40610 down Left
-@40622 up Left
-@40623 tap Left Ctrl 80
-@40647 tap Left Ctrl 80
-@40671 tap Left Ctrl 80
-@40690 down Left
-@40702 up Left
-@40703 tap Left Ctrl 80
-@40727 tap Left Ctrl 80
-@40751 tap Left Ctrl 80
-@40770 down Left
-@40782 up Left
-@40783 tap Left Ctrl 80
-@40807 tap Left Ctrl 80
-@40831 tap Left Ctrl 80
-@40850 down Left
-@40862 up Left
-@40863 tap Left Ctrl 80
-@40887 tap Left Ctrl 80
-@40911 tap Left Ctrl 80
-@40930 down Left
-@40942 up Left
-@40943 tap Left Ctrl 80
-@40967 tap Left Ctrl 80
-@40991 tap Left Ctrl 80
-@41010 down Left
-@41022 up Left
-@41023 tap Left Ctrl 80
-@41047 tap Left Ctrl 80
-@41071 tap Left Ctrl 80
-@41090 down Left
-@41102 up Left
-@41103 tap Left Ctrl 80
-@41127 tap Left Ctrl 80
-@41151 tap Left Ctrl 80
-@41170 down Left
-@41182 up Left
-@41183 tap Left Ctrl 80
-@41207 tap Left Ctrl 80
-@41231 tap Left Ctrl 80
-@41250 down Right
-@41262 up Right
-@41263 tap Left Ctrl 80
-@41287 tap Left Ctrl 80
-@41311 tap Left Ctrl 80
-@41330 down Right
-@41342 up Right
-@41343 tap Left Ctrl 80
-@41367 tap Left Ctrl 80
-@41391 tap Left Ctrl 80
-@41410 down Right
-@41422 up Right
-@41423 tap Left Ctrl 80
-@41447 tap Left Ctrl 80
-@41471 tap Left Ctrl 80
-@41490 down Right
-@41502 up Right
-@41503 tap Left Ctrl 80
-@41527 tap Left Ctrl 80
-@41551 tap Left Ctrl 80
-@41570 down Right
-@41582 up Right
-@41583 tap Left Ctrl 80
-@41607 tap Left Ctrl 80
-@41631 tap Left Ctrl 80
-@41650 down Right
-@41662 up Right
-@41663 tap Left Ctrl 80
-@41687 tap Left Ctrl 80
-@41711 tap Left Ctrl 80
-@41730 down Right
-@41742 up Right
-@41743 tap Left Ctrl 80
-@41767 tap Left Ctrl 80
-@41791 tap Left Ctrl 80
-@41810 down Right
-@41822 up Right
-@41823 tap Left Ctrl 80
-@41847 tap Left Ctrl 80
-@41871 tap Left Ctrl 80
-@41890 down Right
-@41902 up Right
-@41903 tap Left Ctrl 80
-@41927 tap Left Ctrl 80
-@41951 tap Left Ctrl 80
-@41970 down Right
-@41982 up Right
-@41983 tap Left Ctrl 80
-@42007 tap Left Ctrl 80
-@42031 tap Left Ctrl 80
-@42060 cmd invulnerable
-@42090 down Left
-@42102 up Left
-@42103 tap Left Ctrl 80
-@42127 tap Left Ctrl 80
-@42151 tap Left Ctrl 80
-@42170 down Left
-@42182 up Left
-@42183 tap Left Ctrl 80
-@42207 tap Left Ctrl 80
-@42231 tap Left Ctrl 80
-@42250 down Left
-@42262 up Left
-@42263 tap Left Ctrl 80
-@42287 tap Left Ctrl 80
-@42311 tap Left Ctrl 80
-@42330 down Left
-@42342 up Left
-@42343 tap Left Ctrl 80
-@42367 tap Left Ctrl 80
-@42391 tap Left Ctrl 80
-@42410 down Left
-@42422 up Left
-@42423 tap Left Ctrl 80
-@42447 tap Left Ctrl 80
-@42471 tap Left Ctrl 80
-@42490 down Left
-@42502 up Left
-@42503 tap Left Ctrl 80
-@42527 tap Left Ctrl 80
-@42551 tap Left Ctrl 80
-@42570 down Left
-@42582 up Left
-@42583 tap Left Ctrl 80
-@42607 tap Left Ctrl 80
-@42631 tap Left Ctrl 80
-@42650 down Left
-@42662 up Left
-@42663 tap Left Ctrl 80
-@42687 tap Left Ctrl 80
-@42711 tap Left Ctrl 80
-@42730 down Left
-@42742 up Left
-@42743 tap Left Ctrl 80
-@42767 tap Left Ctrl 80
-@42791 tap Left Ctrl 80
-@42810 down Left
-@42822 up Left
-@42823 tap Left Ctrl 80
-@42847 tap Left Ctrl 80
-@42871 tap Left Ctrl 80
-@42890 down Right
-@42902 up Right
-@42903 tap Left Ctrl 80
-@42927 tap Left Ctrl 80
-@42951 tap Left Ctrl 80
-@42970 down Right
-@42982 up Right
-@42983 tap Left Ctrl 80
-@43007 tap Left Ctrl 80
-@43031 tap Left Ctrl 80
-@43050 down Right
-@43062 up Right
-@43063 tap Left Ctrl 80
-@43087 tap Left Ctrl 80
-@43111 tap Left Ctrl 80
-@43130 down Right
-@43142 up Right
-@43143 tap Left Ctrl 80
-@43167 tap Left Ctrl 80
-@43191 tap Left Ctrl 80
-@43210 down Right
-@43222 up Right
-@43223 tap Left Ctrl 80
-@43247 tap Left Ctrl 80
-@43271 tap Left Ctrl 80
-@43290 down Right
-@43302 up Right
-@43303 tap Left Ctrl 80
-@43327 tap Left Ctrl 80
-@43351 tap Left Ctrl 80
-@43370 down Right
-@43382 up Right
-@43383 tap Left Ctrl 80
-@43407 tap Left Ctrl 80
-@43431 tap Left Ctrl 80
-@43450 down Right
-@43462 up Right
-@43463 tap Left Ctrl 80
-@43487 tap Left Ctrl 80
-@43511 tap Left Ctrl 80
-@43530 down Right
-@43542 up Right
-@43543 tap Left Ctrl 80
-@43567 tap Left Ctrl 80
-@43591 tap Left Ctrl 80
-@43610 down Right
-@43622 up Right
-@43623 tap Left Ctrl 80
-@43647 tap Left Ctrl 80
-@43671 tap Left Ctrl 80
-@43700 cmd invulnerable
-@43730 down Left
-@43742 up Left
-@43743 tap Left Ctrl 80
-@43767 tap Left Ctrl 80
-@43791 tap Left Ctrl 80
-@43810 down Left
-@43822 up Left
-@43823 tap Left Ctrl 80
-@43847 tap Left Ctrl 80
-@43871 tap Left Ctrl 80
-@43890 down Left
-@43902 up Left
-@43903 tap Left Ctrl 80
-@43927 tap Left Ctrl 80
-@43951 tap Left Ctrl 80
-@43970 down Left
-@43982 up Left
-@43983 tap Left Ctrl 80
-@44007 tap Left Ctrl 80
-@44031 tap Left Ctrl 80
-@44050 down Left
-@44062 up Left
-@44063 tap Left Ctrl 80
-@44087 tap Left Ctrl 80
-@44111 tap Left Ctrl 80
-@44130 down Left
-@44142 up Left
-@44143 tap Left Ctrl 80
-@44167 tap Left Ctrl 80
-@44191 tap Left Ctrl 80
-@44210 down Left
-@44222 up Left
-@44223 tap Left Ctrl 80
-@44247 tap Left Ctrl 80
-@44271 tap Left Ctrl 80
-@44290 down Left
-@44302 up Left
-@44303 tap Left Ctrl 80
-@44327 tap Left Ctrl 80
-@44351 tap Left Ctrl 80
-@44370 down Left
-@44382 up Left
-@44383 tap Left Ctrl 80
-@44407 tap Left Ctrl 80
-@44431 tap Left Ctrl 80
-@44450 down Left
-@44462 up Left
-@44463 tap Left Ctrl 80
-@44487 tap Left Ctrl 80
-@44511 tap Left Ctrl 80
-@44530 down Right
-@44542 up Right
-@44543 tap Left Ctrl 80
-@44567 tap Left Ctrl 80
-@44591 tap Left Ctrl 80
-@44610 down Right
-@44622 up Right
-@44623 tap Left Ctrl 80
-@44647 tap Left Ctrl 80
-@44671 tap Left Ctrl 80
-@44690 down Right
-@44702 up Right
-@44703 tap Left Ctrl 80
-@44727 tap Left Ctrl 80
-@44751 tap Left Ctrl 80
-@44770 down Right
-@44782 up Right
-@44783 tap Left Ctrl 80
-@44807 tap Left Ctrl 80
-@44831 tap Left Ctrl 80
-@44850 down Right
-@44862 up Right
-@44863 tap Left Ctrl 80
-@44887 tap Left Ctrl 80
-@44911 tap Left Ctrl 80
-@44930 down Right
-@44942 up Right
-@44943 tap Left Ctrl 80
-@44967 tap Left Ctrl 80
-@44991 tap Left Ctrl 80
-@45010 down Right
-@45022 up Right
-@45023 tap Left Ctrl 80
-@45047 tap Left Ctrl 80
-@45071 tap Left Ctrl 80
-@45090 down Right
-@45102 up Right
-@45103 tap Left Ctrl 80
-@45127 tap Left Ctrl 80
-@45151 tap Left Ctrl 80
-@45170 down Right
-@45182 up Right
-@45183 tap Left Ctrl 80
-@45207 tap Left Ctrl 80
-@45231 tap Left Ctrl 80
-@45250 down Right
-@45262 up Right
-@45263 tap Left Ctrl 80
-@45287 tap Left Ctrl 80
-@45311 tap Left Ctrl 80
-@45340 cmd invulnerable
-@45370 down Left
-@45382 up Left
-@45383 tap Left Ctrl 80
-@45407 tap Left Ctrl 80
-@45431 tap Left Ctrl 80
-@45450 down Left
-@45462 up Left
-@45463 tap Left Ctrl 80
-@45487 tap Left Ctrl 80
-@45511 tap Left Ctrl 80
-@45530 down Left
-@45542 up Left
-@45543 tap Left Ctrl 80
-@45567 tap Left Ctrl 80
-@45591 tap Left Ctrl 80
-@45610 down Left
-@45622 up Left
-@45623 tap Left Ctrl 80
-@45647 tap Left Ctrl 80
-@45671 tap Left Ctrl 80
-@45690 down Left
-@45702 up Left
-@45703 tap Left Ctrl 80
-@45727 tap Left Ctrl 80
-@45751 tap Left Ctrl 80
-@45770 down Left
-@45782 up Left
-@45783 tap Left Ctrl 80
-@45807 tap Left Ctrl 80
-@45831 tap Left Ctrl 80
-@45850 down Left
-@45862 up Left
-@45863 tap Left Ctrl 80
-@45887 tap Left Ctrl 80
-@45911 tap Left Ctrl 80
-@45930 down Left
-@45942 up Left
-@45943 tap Left Ctrl 80
-@45967 tap Left Ctrl 80
-@45991 tap Left Ctrl 80
-@46010 down Left
-@46022 up Left
-@46023 tap Left Ctrl 80
-@46047 tap Left Ctrl 80
-@46071 tap Left Ctrl 80
-@46090 down Left
-@46102 up Left
-@46103 tap Left Ctrl 80
-@46127 tap Left Ctrl 80
-@46151 tap Left Ctrl 80
-@46170 down Right
-@46182 up Right
-@46183 tap Left Ctrl 80
-@46207 tap Left Ctrl 80
-@46231 tap Left Ctrl 80
-@46250 down Right
-@46262 up Right
-@46263 tap Left Ctrl 80
-@46287 tap Left Ctrl 80
-@46311 tap Left Ctrl 80
-@46330 down Right
-@46342 up Right
-@46343 tap Left Ctrl 80
-@46367 tap Left Ctrl 80
-@46391 tap Left Ctrl 80
-@46410 down Right
-@46422 up Right
-@46423 tap Left Ctrl 80
-@46447 tap Left Ctrl 80
-@46471 tap Left Ctrl 80
-@46490 down Right
-@46502 up Right
-@46503 tap Left Ctrl 80
-@46527 tap Left Ctrl 80
-@46551 tap Left Ctrl 80
-@46570 down Right
-@46582 up Right
-@46583 tap Left Ctrl 80
-@46607 tap Left Ctrl 80
-@46631 tap Left Ctrl 80
-@46650 down Right
-@46662 up Right
-@46663 tap Left Ctrl 80
-@46687 tap Left Ctrl 80
-@46711 tap Left Ctrl 80
-@46730 down Right
-@46742 up Right
-@46743 tap Left Ctrl 80
-@46767 tap Left Ctrl 80
-@46791 tap Left Ctrl 80
-@46810 down Right
-@46822 up Right
-@46823 tap Left Ctrl 80
-@46847 tap Left Ctrl 80
-@46871 tap Left Ctrl 80
-@46890 down Right
-@46902 up Right
-@46903 tap Left Ctrl 80
-@46927 tap Left Ctrl 80
-@46951 tap Left Ctrl 80
-@46980 cmd invulnerable
-@47010 down Left
-@47022 up Left
-@47023 tap Left Ctrl 80
-@47047 tap Left Ctrl 80
-@47071 tap Left Ctrl 80
-@47090 down Left
-@47102 up Left
-@47103 tap Left Ctrl 80
-@47127 tap Left Ctrl 80
-@47151 tap Left Ctrl 80
-@47170 down Left
-@47182 up Left
-@47183 tap Left Ctrl 80
-@47207 tap Left Ctrl 80
-@47231 tap Left Ctrl 80
-@47250 down Left
-@47262 up Left
-@47263 tap Left Ctrl 80
-@47287 tap Left Ctrl 80
-@47311 tap Left Ctrl 80
-@47330 down Left
-@47342 up Left
-@47343 tap Left Ctrl 80
-@47367 tap Left Ctrl 80
-@47391 tap Left Ctrl 80
-@47410 down Left
-@47422 up Left
-@47423 tap Left Ctrl 80
-@47447 tap Left Ctrl 80
-@47471 tap Left Ctrl 80
-@47490 down Left
-@47502 up Left
-@47503 tap Left Ctrl 80
-@47527 tap Left Ctrl 80
-@47551 tap Left Ctrl 80
-@47570 down Left
-@47582 up Left
-@47583 tap Left Ctrl 80
-@47607 tap Left Ctrl 80
-@47631 tap Left Ctrl 80
-@47650 down Left
-@47662 up Left
-@47663 tap Left Ctrl 80
-@47687 tap Left Ctrl 80
-@47711 tap Left Ctrl 80
-@47730 down Left
-@47742 up Left
-@47743 tap Left Ctrl 80
-@47767 tap Left Ctrl 80
-@47791 tap Left Ctrl 80
-@47810 down Right
-@47822 up Right
-@47823 tap Left Ctrl 80
-@47847 tap Left Ctrl 80
-@47871 tap Left Ctrl 80
-@47890 down Right
-@47902 up Right
-@47903 tap Left Ctrl 80
-@47927 tap Left Ctrl 80
-@47951 tap Left Ctrl 80
-@47970 down Right
-@47982 up Right
-@47983 tap Left Ctrl 80
-@48007 tap Left Ctrl 80
-@48031 tap Left Ctrl 80
-@48050 down Right
-@48062 up Right
-@48063 tap Left Ctrl 80
-@48087 tap Left Ctrl 80
-@48111 tap Left Ctrl 80
-@48130 down Right
-@48142 up Right
-@48143 tap Left Ctrl 80
-@48167 tap Left Ctrl 80
-@48191 tap Left Ctrl 80
-@48210 down Right
-@48222 up Right
-@48223 tap Left Ctrl 80
-@48247 tap Left Ctrl 80
-@48271 tap Left Ctrl 80
-@48290 down Right
-@48302 up Right
-@48303 tap Left Ctrl 80
-@48327 tap Left Ctrl 80
-@48351 tap Left Ctrl 80
-@48370 down Right
-@48382 up Right
-@48383 tap Left Ctrl 80
-@48407 tap Left Ctrl 80
-@48431 tap Left Ctrl 80
-@48450 down Right
-@48462 up Right
-@48463 tap Left Ctrl 80
-@48487 tap Left Ctrl 80
-@48511 tap Left Ctrl 80
-@48530 down Right
-@48542 up Right
-@48543 tap Left Ctrl 80
-@48567 tap Left Ctrl 80
-@48591 tap Left Ctrl 80
-@48620 cmd invulnerable
-@48650 down Left
-@48662 up Left
-@48663 tap Left Ctrl 80
-@48687 tap Left Ctrl 80
-@48711 tap Left Ctrl 80
-@48730 down Left
-@48742 up Left
-@48743 tap Left Ctrl 80
-@48767 tap Left Ctrl 80
-@48791 tap Left Ctrl 80
-@48810 down Left
-@48822 up Left
-@48823 tap Left Ctrl 80
-@48847 tap Left Ctrl 80
-@48871 tap Left Ctrl 80
-@48890 down Left
-@48902 up Left
-@48903 tap Left Ctrl 80
-@48927 tap Left Ctrl 80
-@48951 tap Left Ctrl 80
-@48970 down Left
-@48982 up Left
-@48983 tap Left Ctrl 80
-@49007 tap Left Ctrl 80
-@49031 tap Left Ctrl 80
-@49050 down Left
-@49062 up Left
-@49063 tap Left Ctrl 80
-@49087 tap Left Ctrl 80
-@49111 tap Left Ctrl 80
-@49130 down Left
-@49142 up Left
-@49143 tap Left Ctrl 80
-@49167 tap Left Ctrl 80
-@49191 tap Left Ctrl 80
-@49210 down Left
-@49222 up Left
-@49223 tap Left Ctrl 80
-@49247 tap Left Ctrl 80
-@49271 tap Left Ctrl 80
-@49290 down Left
-@49302 up Left
-@49303 tap Left Ctrl 80
-@49327 tap Left Ctrl 80
-@49351 tap Left Ctrl 80
-@49370 down Left
-@49382 up Left
-@49383 tap Left Ctrl 80
-@49407 tap Left Ctrl 80
-@49431 tap Left Ctrl 80
-@49450 down Right
-@49462 up Right
-@49463 tap Left Ctrl 80
-@49487 tap Left Ctrl 80
-@49511 tap Left Ctrl 80
-@49530 down Right
-@49542 up Right
-@49543 tap Left Ctrl 80
-@49567 tap Left Ctrl 80
-@49591 tap Left Ctrl 80
-@49610 down Right
-@49622 up Right
-@49623 tap Left Ctrl 80
-@49647 tap Left Ctrl 80
-@49671 tap Left Ctrl 80
-@49690 down Right
-@49702 up Right
-@49703 tap Left Ctrl 80
-@49727 tap Left Ctrl 80
-@49751 tap Left Ctrl 80
-@49770 down Right
-@49782 up Right
-@49783 tap Left Ctrl 80
-@49807 tap Left Ctrl 80
-@49831 tap Left Ctrl 80
-@49850 down Right
-@49862 up Right
-@49863 tap Left Ctrl 80
-@49887 tap Left Ctrl 80
-@49911 tap Left Ctrl 80
-@49930 down Right
-@49942 up Right
-@49943 tap Left Ctrl 80
-@49967 tap Left Ctrl 80
-@49991 tap Left Ctrl 80
-@50010 down Right
-@50022 up Right
-@50023 tap Left Ctrl 80
-@50047 tap Left Ctrl 80
-@50071 tap Left Ctrl 80
-@50090 down Right
-@50102 up Right
-@50103 tap Left Ctrl 80
-@50127 tap Left Ctrl 80
-@50151 tap Left Ctrl 80
-@50170 down Right
-@50182 up Right
-@50183 tap Left Ctrl 80
-@50207 tap Left Ctrl 80
-@50231 tap Left Ctrl 80
-@50260 cmd invulnerable
-@50290 down Left
-@50302 up Left
-@50303 tap Left Ctrl 80
-@50327 tap Left Ctrl 80
-@50351 tap Left Ctrl 80
-@50370 down Left
-@50382 up Left
-@50383 tap Left Ctrl 80
-@50407 tap Left Ctrl 80
-@50431 tap Left Ctrl 80
-@50450 down Left
-@50462 up Left
-@50463 tap Left Ctrl 80
-@50487 tap Left Ctrl 80
-@50511 tap Left Ctrl 80
-@50530 down Left
-@50542 up Left
-@50543 tap Left Ctrl 80
-@50567 tap Left Ctrl 80
-@50591 tap Left Ctrl 80
-@50610 down Left
-@50622 up Left
-@50623 tap Left Ctrl 80
-@50647 tap Left Ctrl 80
-@50671 tap Left Ctrl 80
-@50690 down Left
-@50702 up Left
-@50703 tap Left Ctrl 80
-@50727 tap Left Ctrl 80
-@50751 tap Left Ctrl 80
-@50770 down Left
-@50782 up Left
-@50783 tap Left Ctrl 80
-@50807 tap Left Ctrl 80
-@50831 tap Left Ctrl 80
-@50850 down Left
-@50862 up Left
-@50863 tap Left Ctrl 80
-@50887 tap Left Ctrl 80
-@50911 tap Left Ctrl 80
-@50930 down Left
-@50942 up Left
-@50943 tap Left Ctrl 80
-@50967 tap Left Ctrl 80
-@50991 tap Left Ctrl 80
-@51010 down Left
-@51022 up Left
-@51023 tap Left Ctrl 80
-@51047 tap Left Ctrl 80
-@51071 tap Left Ctrl 80
-@51090 down Right
-@51102 up Right
-@51103 tap Left Ctrl 80
-@51127 tap Left Ctrl 80
-@51151 tap Left Ctrl 80
-@51170 down Right
-@51182 up Right
-@51183 tap Left Ctrl 80
-@51207 tap Left Ctrl 80
-@51231 tap Left Ctrl 80
-@51250 down Right
-@51262 up Right
-@51263 tap Left Ctrl 80
-@51287 tap Left Ctrl 80
-@51311 tap Left Ctrl 80
-@51330 down Right
-@51342 up Right
-@51343 tap Left Ctrl 80
-@51367 tap Left Ctrl 80
-@51391 tap Left Ctrl 80
-@51410 down Right
-@51422 up Right
-@51423 tap Left Ctrl 80
-@51447 tap Left Ctrl 80
-@51471 tap Left Ctrl 80
-@51490 down Right
-@51502 up Right
-@51503 tap Left Ctrl 80
-@51527 tap Left Ctrl 80
-@51551 tap Left Ctrl 80
-@51570 down Right
-@51582 up Right
-@51583 tap Left Ctrl 80
-@51607 tap Left Ctrl 80
-@51631 tap Left Ctrl 80
-@51650 down Right
-@51662 up Right
-@51663 tap Left Ctrl 80
-@51687 tap Left Ctrl 80
-@51711 tap Left Ctrl 80
-@51730 down Right
-@51742 up Right
-@51743 tap Left Ctrl 80
-@51767 tap Left Ctrl 80
-@51791 tap Left Ctrl 80
-@51810 down Right
-@51822 up Right
-@51823 tap Left Ctrl 80
-@51847 tap Left Ctrl 80
-@51871 tap Left Ctrl 80
-@51900 cmd invulnerable
-@51930 down Left
-@51942 up Left
-@51943 tap Left Ctrl 80
-@51967 tap Left Ctrl 80
-@51991 tap Left Ctrl 80
-@52010 down Left
-@52022 up Left
-@52023 tap Left Ctrl 80
-@52047 tap Left Ctrl 80
-@52071 tap Left Ctrl 80
-@52090 down Left
-@52102 up Left
-@52103 tap Left Ctrl 80
-@52127 tap Left Ctrl 80
-@52151 tap Left Ctrl 80
-@52170 down Left
-@52182 up Left
-@52183 tap Left Ctrl 80
-@52207 tap Left Ctrl 80
-@52231 tap Left Ctrl 80
-@52250 down Left
-@52262 up Left
-@52263 tap Left Ctrl 80
-@52287 tap Left Ctrl 80
-@52311 tap Left Ctrl 80
-@52330 down Left
-@52342 up Left
-@52343 tap Left Ctrl 80
-@52367 tap Left Ctrl 80
-@52391 tap Left Ctrl 80
-@52410 down Left
-@52422 up Left
-@52423 tap Left Ctrl 80
-@52447 tap Left Ctrl 80
-@52471 tap Left Ctrl 80
-@52490 down Left
-@52502 up Left
-@52503 tap Left Ctrl 80
-@52527 tap Left Ctrl 80
-@52551 tap Left Ctrl 80
-@52570 down Left
-@52582 up Left
-@52583 tap Left Ctrl 80
-@52607 tap Left Ctrl 80
-@52631 tap Left Ctrl 80
-@52650 down Left
-@52662 up Left
-@52663 tap Left Ctrl 80
-@52687 tap Left Ctrl 80
-@52711 tap Left Ctrl 80
-@52730 down Right
-@52742 up Right
-@52743 tap Left Ctrl 80
-@52767 tap Left Ctrl 80
-@52791 tap Left Ctrl 80
-@52810 down Right
-@52822 up Right
-@52823 tap Left Ctrl 80
-@52847 tap Left Ctrl 80
-@52871 tap Left Ctrl 80
-@52890 down Right
-@52902 up Right
-@52903 tap Left Ctrl 80
-@52927 tap Left Ctrl 80
-@52951 tap Left Ctrl 80
-@52970 down Right
-@52982 up Right
-@52983 tap Left Ctrl 80
-@53007 tap Left Ctrl 80
-@53031 tap Left Ctrl 80
-@53050 down Right
-@53062 up Right
-@53063 tap Left Ctrl 80
-@53087 tap Left Ctrl 80
-@53111 tap Left Ctrl 80
-@53130 down Right
-@53142 up Right
-@53143 tap Left Ctrl 80
-@53167 tap Left Ctrl 80
-@53191 tap Left Ctrl 80
-@53210 down Right
-@53222 up Right
-@53223 tap Left Ctrl 80
-@53247 tap Left Ctrl 80
-@53271 tap Left Ctrl 80
-@53290 down Right
-@53302 up Right
-@53303 tap Left Ctrl 80
-@53327 tap Left Ctrl 80
-@53351 tap Left Ctrl 80
-@53370 down Right
-@53382 up Right
-@53383 tap Left Ctrl 80
-@53407 tap Left Ctrl 80
-@53431 tap Left Ctrl 80
-@53450 down Right
-@53462 up Right
-@53463 tap Left Ctrl 80
-@53487 tap Left Ctrl 80
-@53511 tap Left Ctrl 80
-@53540 cmd invulnerable
-@53570 down Left
-@53582 up Left
-@53583 tap Left Ctrl 80
-@53607 tap Left Ctrl 80
-@53631 tap Left Ctrl 80
-@53650 down Left
-@53662 up Left
-@53663 tap Left Ctrl 80
-@53687 tap Left Ctrl 80
-@53711 tap Left Ctrl 80
-@53730 down Left
-@53742 up Left
-@53743 tap Left Ctrl 80
-@53767 tap Left Ctrl 80
-@53791 tap Left Ctrl 80
-@53810 down Left
-@53822 up Left
-@53823 tap Left Ctrl 80
-@53847 tap Left Ctrl 80
-@53871 tap Left Ctrl 80
-@53890 down Left
-@53902 up Left
-@53903 tap Left Ctrl 80
-@53927 tap Left Ctrl 80
-@53951 tap Left Ctrl 80
-@53970 down Left
-@53982 up Left
-@53983 tap Left Ctrl 80
-@54007 tap Left Ctrl 80
-@54031 tap Left Ctrl 80
-@54050 down Left
-@54062 up Left
-@54063 tap Left Ctrl 80
-@54087 tap Left Ctrl 80
-@54111 tap Left Ctrl 80
-@54130 down Left
-@54142 up Left
-@54143 tap Left Ctrl 80
-@54167 tap Left Ctrl 80
-@54191 tap Left Ctrl 80
-@54210 down Left
-@54222 up Left
-@54223 tap Left Ctrl 80
-@54247 tap Left Ctrl 80
-@54271 tap Left Ctrl 80
-@54290 down Left
-@54302 up Left
-@54303 tap Left Ctrl 80
-@54327 tap Left Ctrl 80
-@54351 tap Left Ctrl 80
-@54370 down Right
-@54382 up Right
-@54383 tap Left Ctrl 80
-@54407 tap Left Ctrl 80
-@54431 tap Left Ctrl 80
-@54450 down Right
-@54462 up Right
-@54463 tap Left Ctrl 80
-@54487 tap Left Ctrl 80
-@54511 tap Left Ctrl 80
-@54530 down Right
-@54542 up Right
-@54543 tap Left Ctrl 80
-@54567 tap Left Ctrl 80
-@54591 tap Left Ctrl 80
-@54610 down Right
-@54622 up Right
-@54623 tap Left Ctrl 80
-@54647 tap Left Ctrl 80
-@54671 tap Left Ctrl 80
-@54690 down Right
-@54702 up Right
-@54703 tap Left Ctrl 80
-@54727 tap Left Ctrl 80
-@54751 tap Left Ctrl 80
-@54770 down Right
-@54782 up Right
-@54783 tap Left Ctrl 80
-@54807 tap Left Ctrl 80
-@54831 tap Left Ctrl 80
-@54850 down Right
-@54862 up Right
-@54863 tap Left Ctrl 80
-@54887 tap Left Ctrl 80
-@54911 tap Left Ctrl 80
-@54930 down Right
-@54942 up Right
-@54943 tap Left Ctrl 80
-@54967 tap Left Ctrl 80
-@54991 tap Left Ctrl 80
-@55010 down Right
-@55022 up Right
-@55023 tap Left Ctrl 80
-@55047 tap Left Ctrl 80
-@55071 tap Left Ctrl 80
-@55090 down Right
-@55102 up Right
-@55103 tap Left Ctrl 80
-@55127 tap Left Ctrl 80
-@55151 tap Left Ctrl 80
-# Line up with the gem from the right wall.
-@55180 down Right
-@55320 up Right
-@55340 down Left
-@55394 up Left
-@55396 tap Space 400
-@55880 quit
+@17484 up Right
+@18043 cmd invulnerable
+@18044 watch Katherine 50 3000
+@18048 tap Space 150
+@18049 down Right
+@18080 up Right
+@18085 tap Left Ctrl 80
+@18109 tap Left Ctrl 80
+@18133 tap Left Ctrl 80
+@18169 down Right
+@18180 up Right
+@18182 tap Left Ctrl 80
+@18206 tap Left Ctrl 80
+@18230 tap Left Ctrl 80
+@18239 tap Left Ctrl 80
+@18263 tap Left Ctrl 80
+@18287 tap Left Ctrl 80
+@18300 tap Left Ctrl 80
+@18324 tap Left Ctrl 80
+@18348 tap Left Ctrl 80
+@18372 tap Left Ctrl 80
+@18381 tap Left Ctrl 80
+@18405 tap Left Ctrl 80
+@18429 tap Left Ctrl 80
+@18453 tap Left Ctrl 80
+@18477 tap Left Ctrl 80
+@18502 tap Left Ctrl 80
+@18526 tap Left Ctrl 80
+@18550 down Left
+@18566 up Left
+@18593 down Left
+@18602 up Left
+@18604 tap Left Ctrl 80
+@18628 tap Left Ctrl 80
+@18652 tap Left Ctrl 80
+@18676 tap Left Ctrl 80
+@18955 down Right
+@18969 up Right
+@19031 down Left
+@19068 up Left
+@19088 tap Space 400
+@19149 down Right
+@19160 tap Space 400
+@19181 up Right
+@19811 quit

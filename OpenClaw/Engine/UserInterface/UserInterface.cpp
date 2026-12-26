@@ -1,3 +1,4 @@
+#include "../Platform/VideoMode.h"
 #include "../PortFeatures.h"
 #include "KeyScancode.h"
 #include "../GameApp/Difficulty.h"
@@ -6,6 +7,7 @@
 #include "../Util/MemStats.h"
 #include <set>
 #include "UserInterface.h"
+#include "TouchPad.h"
 #include <algorithm>
 #include <map>
 #include "../GameApp/GameLanguages.h"
@@ -175,8 +177,8 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem, std::strin
     }
 
     std::string imagePath = pElem->GetText();
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
-    STARTUP_TRACE("menu:       picture " + imagePath);
+#if defined(RECLAW_LOWMEM)
+    LOWMEM_TRACE("menu:       picture " + imagePath);
 #endif
     // Length has to be atleast 5: A.BCD - one char for name, dot and 3 chars extension
     if (imagePath.length() <= 5)
@@ -525,10 +527,17 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
     {
         pEventData.reset(new EventData_Menu_Open_Language());
     }
-    else if (eventType == "OpenResolution")
+    else if (eventType == "OpenVideoMode")
     {
-        // Options > Graphics > Resolution (PC): the list (through the Language delegate)
-        pEventData.reset(new EventData_Menu_Open_Language("resolution"));
+        // Options > Graphics > TV picture (PS2, Dreamcast)
+        pEventData.reset(new EventData_Menu_Open_Language("videomode"));
+    }
+    else if (eventType == "NextChoice")
+    {
+        // <Setting>font / view / filter / difficulty / resolution</Setting>: its next value
+        std::string setting;
+        ParseValueFromXmlElem(&setting, pElem->FirstChildElement("Setting"));
+        pEventData.reset(new EventData_Menu_Open_Language("choice:" + setting));
     }
     else if (eventType == "CycleLanguage")
     {
@@ -973,7 +982,13 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
     // This is hack for now
     if (backgroundImagePath == "IngameMenuBackground")
     {
+#if defined(RECLAW_LOWMEM)
+        // (one colour, stretched over the screen when drawn: 1.2 MB for a moment
+        // and 0.6 MB of the picture memory for a whole screen of it)
+        Point windowSize(8, 8);
+#else
         Point windowSize = g_pApp->GetWindowSize();
+#endif
         m_pBackground = shared_ptr<Image>(new Image(Util::CreateSDLTextureRect(
             (int)windowSize.x, (int)windowSize.y, COLOR_BLACK, m_pRenderer, 127)));
     }
@@ -1010,7 +1025,7 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
         ParseValueFromXmlElem(&pageName, pMenuPageElem->FirstChildElement("PageName"));
         assert(!pageName.empty());
         MenuPage pageType = StringToMenuPageEnum(pageName);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         if (pageType != m_DefaultMenuPage)
         {
             m_LazyPages[pageType] = shared_ptr<TiXmlNode>(pMenuPageElem->Clone());
@@ -1116,7 +1131,7 @@ bool ScreenElementMenu::ActivatePage(MenuPage pageType)
         }
         retirePrevious();   // (first: the memory is needed for the new page)
         if (!m_RetiredPages.empty() && m_RetiredPages.back() == m_pActiveMenuPage) m_pActiveMenuPage.reset();
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         // The files in the resource cache (PS2, level 1: 1.6 MB) leave it
         // first - the pause menu's Cheats page ran out of memory in a level
         // (24 MB of 26 in use) and the game restarted. Whatever is still in
@@ -1191,6 +1206,16 @@ void ScreenElementMenu::FocusVisibleItem(const std::string& namePrefix)
             return;
         }
     }
+}
+
+void ScreenElementMenu::HoldFocusAfterResize()
+{
+    if (m_pActiveMenuPage) m_pActiveMenuPage->HoldFocus();
+}
+
+void ScreenElementMenuPage::HoldFocus()
+{
+    m_HoldFocusUntil = SDL_GetTicks() + 300;
 }
 
 void ScreenElementMenu::SetMenuItemVisibleOnAllPages(const std::string& menuItemName, bool visible)
@@ -1336,8 +1361,25 @@ void ScreenElementMenuPage::VOnRender(uint32 msDiff)
         }
     }
 
-    // Draw spinning coins flanking the active menu item
     shared_ptr<ScreenElementMenuItem> pActive = GetActiveMenuItem();
+    if (m_HoldFocusUntil != 0)
+    {
+        int mouseX = 0, mouseY = 0;
+        g_pApp->GetMouseState(&mouseX, &mouseY);
+        if (m_bMouseMode && pActive)
+        {
+            const SDL_Rect r = pActive->GetMenuItemRect();
+            const SDL_Point at = { (int)((mouseX - g_MenuOffset.x) / g_MenuScale.x), (int)((mouseY - g_MenuOffset.y) / g_MenuScale.y) };
+            if (!SDL_PointInRect(&at, &r))
+                g_pApp->WarpMouse((int)(g_MenuOffset.x + (r.x + r.w / 2) * g_MenuScale.x),
+                                  (int)(g_MenuOffset.y + (r.y + r.h / 2) * g_MenuScale.y));
+        }
+        m_LastMouseX = mouseX;
+        m_LastMouseY = mouseY;
+        if ((int32)(SDL_GetTicks() - m_HoldFocusUntil) >= 0) m_HoldFocusUntil = 0;
+    }
+
+    // Draw spinning coins flanking the active menu item
     if (pActive && pActive->VIsVisible() && !m_CoinFrames.empty())
     {
         SDL_Rect itemRect = pActive->GetMenuItemRect();
@@ -1470,6 +1512,8 @@ bool ScreenElementMenuPage::VOnEvent(SDL_Event& evt)
             return true;
         }
 
+        if (m_HoldFocusUntil != 0) return true;   // (see HoldFocus())
+
         if (mouseX != m_LastMouseX || mouseY != m_LastMouseY)
         {
             m_LastMouseX = mouseX;
@@ -1562,6 +1606,20 @@ bool ScreenElementMenuPage::VOnEvent(SDL_Event& evt)
                     }
                 }
             }
+
+            // A page with nothing to press (GAME OVER): a tap or a click
+            // anywhere does what Enter does there
+            bool anyButton = false;
+            for (shared_ptr<ScreenElementMenuItem> pMenuItem : m_MenuItems)
+            {
+                if (pMenuItem->CanBeFocused()) { anyButton = true; break; }
+            }
+            auto enterIt = m_KeyToEventMap.find(SDL_SCANCODE_RETURN);
+            if (!anyButton && enterIt != m_KeyToEventMap.end())
+            {
+                IEventMgr::Get()->VQueueEvent(enterIt->second);
+                return true;
+            }
         }
     }
     else if (evt.type == SDL_MOUSEBUTTONUP)
@@ -1609,15 +1667,24 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
         pMenuItemElem != NULL;
         pMenuItemElem = pMenuItemElem->NextSiblingElement("MenuItem"))
     {
+        // <Only>touch</Only> / <Only>notouch</Only>: an item for the builds with /
+        // without on-screen controls (not made at all elsewhere: no memory taken)
+        std::string only;
+        if (ParseValueFromXmlElem(&only, pMenuItemElem->FirstChildElement("Only")) &&
+            (only == "pc" ? !BaseGameApp::ResolutionSupported() : only == "filters" ? !BaseGameApp::FilterSupported() : (only == "touch") != TouchPad::HasScreen()))
+        {
+            continue;
+        }
+
         shared_ptr<ScreenElementMenuItem> pItem(new ScreenElementMenuItem(m_pRenderer));
         const Uint32 itemT0 = SDL_GetTicks();
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         {
             std::string traceName;
             ParseValueFromXmlElem(&traceName, pMenuItemElem->FirstChildElement("Name"));
             char sp[32];
             snprintf(sp, sizeof(sp), ", sp %p", __builtin_frame_address(0));
-            STARTUP_TRACE("menu:   item " + traceName + ", " + MemStats::Report() + sp);
+            LOWMEM_TRACE("menu:   item " + traceName + ", " + MemStats::Report() + sp);
         }
 #endif
         bool itemOk = false;
@@ -1633,8 +1700,8 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
         {
             LOG_ERROR("Unknown exception while building a menu item");
         }
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
-        STARTUP_TRACE(std::string("menu:   item ") + (itemOk ? "ok" : "FAILED"));
+#if defined(RECLAW_LOWMEM)
+        LOWMEM_TRACE(std::string("menu:   item ") + (itemOk ? "ok" : "FAILED"));
 #endif
         if (!itemOk)
         {
@@ -1957,6 +2024,9 @@ void ScreenElementMenuPage::ApplyAutoLayout()
     if (rows.size() > 1 && top + step * (int)(rows.size() - 1) > bottom)
     {
         step = std::max(32, (bottom - top) / (int)(rows.size() - 1)); // letters ~30 px tall: never closer
+        // (too many rows even so: the first ones higher, so the last stays on the screen)
+        const int last = 440;
+        if (top + step * (int)(rows.size() - 1) > last) top = std::max(100, last - step * (int)(rows.size() - 1));
     }
     std::map<double, double> newY;
     for (size_t i = 0; i < rows.size(); ++i) newY[rows[i]] = top + step * (double)i;
@@ -2121,8 +2191,21 @@ void ScreenElementMenuItem::VOnUpdate(uint32 msDiff)
 // (see VOnUpdate). SLIDER_TRACK_PIXELS is that 200px span.
 static const int SLIDER_TRACK_PIXELS = 200;
 
+// The touch controls' visibility: the space between text and track (the coin), the knob's
+// size, and what the track and the sample button take beside the text.
+static const int TOUCH_TRACK_GAP = 34, TOUCH_KNOB = 16, TOUCH_SAMPLE = 34;
+static const int TOUCH_SIDE = TOUCH_TRACK_GAP + SLIDER_TRACK_PIXELS + TOUCH_KNOB + 14 + TOUCH_SAMPLE;
+
 SDL_Rect ScreenElementMenuItem::GetSliderTrackRect()
 {
+    if (IsTouchOpacity())
+    {
+        const SDL_Rect text = GetMenuItemRect();
+        SDL_Rect track = { text.x + text.w + TOUCH_TRACK_GAP, text.y + text.h / 2 - 16,
+                           SLIDER_TRACK_PIXELS + TOUCH_KNOB, 32 };
+        return track;
+    }
+
     int knobW, knobH;
     SDL_QueryTexture(m_Images[m_State]->GetTexture(), NULL, NULL, &knobW, &knobH);
 
@@ -2141,6 +2224,12 @@ void ScreenElementMenuItem::SetVolumeFromPointerX(int menuX)
 {
     if (!IsSlider())
     {
+        return;
+    }
+    if (IsTouchOpacity())
+    {
+        const int percent = (menuX - GetSliderTrackRect().x - TOUCH_KNOB / 2) * 100 / SLIDER_TRACK_PIXELS;
+        TouchPad::SetOpacity((max(0, min(100, percent)) + 5) / 10 * 10);
         return;
     }
 
@@ -2173,6 +2262,59 @@ void ScreenElementMenuItem::SetVolumeFromPointerX(int menuX)
 
 void ScreenElementMenuItem::VOnRender(uint32 msDiff)
 {
+    RenderItem(msDiff);
+    if (IsTouchOpacity()) RenderTouchOpacity();
+}
+
+// The slider beside the text, and a button as visible as it will be in the game.
+void ScreenElementMenuItem::RenderTouchOpacity()
+{
+    const SDL_Rect track = GetSliderTrackRect();
+    const float cy = track.y + track.h / 2.0f;
+    auto box = [&](float x, float y, float w, float h, SDL_Color c)
+    {
+        SDL_Rect r = { (int)(g_MenuOffset.x + x * g_MenuScale.x), (int)(g_MenuOffset.y + y * g_MenuScale.y),
+                       std::max(1, (int)(w * g_MenuScale.x)), std::max(1, (int)(h * g_MenuScale.y)) };
+        SDL_SetRenderDrawColor(m_pRenderer, c.r, c.g, c.b, c.a);
+        SDL_RenderFillRect(m_pRenderer, &r);
+    };
+    const SDL_Color edge = { 40, 20, 5, 220 }, gold = { 226, 182, 92, 255 }, light = { 250, 224, 150, 255 };
+    const SDL_Color dark = { 110, 78, 34, 255 }, white = { 255, 255, 255, 255 };
+    const bool active = m_State == MenuItemState_Active;
+    const float x0 = track.x + TOUCH_KNOB / 2.0f, len = (float)SLIDER_TRACK_PIXELS;
+    const float knob = x0 + len * TouchPad::Opacity() / 100.0f;
+    SDL_SetRenderDrawBlendMode(m_pRenderer, SDL_BLENDMODE_BLEND);
+    box(x0 - 2, cy - 5, len + 4, 10, edge);
+    box(x0, cy - 3, len, 6, dark);
+    if (knob > x0) box(x0, cy - 3, knob - x0, 6, gold);
+    box(knob - TOUCH_KNOB / 2.0f, cy - 12, (float)TOUCH_KNOB, 24, edge);
+    box(knob - TOUCH_KNOB / 2.0f + 2, cy - 10, TOUCH_KNOB - 4.0f, 20, active ? white : light);
+
+    TouchPad::DrawSample(m_pRenderer,
+        (float)(g_MenuOffset.x + (track.x + track.w + 14 + TOUCH_SAMPLE / 2.0) * g_MenuScale.x),
+        (float)(g_MenuOffset.y + cy * g_MenuScale.y), (float)(TOUCH_SAMPLE / 2.0 * g_MenuScale.y));
+}
+
+void ScreenElementMenuItem::RenderItem(uint32 msDiff)
+{
+    // Credits and controls: the whole screen written in the chosen font (the
+    // picture from ASSETS when it cannot be)
+    if (m_FontScreen != 0)
+    {
+        if (m_FontScreenMade != MenuFont::Current())
+        {
+            m_FontScreenMade = MenuFont::Current();
+            m_FontScreenImage = m_FontScreen == 1 ? CreditsScreen::Build() : ControlsScreen::Build();
+        }
+        if (m_FontScreenImage && m_FontScreenImage->GetTexture())
+        {
+            SDL_Rect r = { (int)(g_MenuOffset.x + m_Position.x * g_MenuScale.x), (int)(g_MenuOffset.y + m_Position.y * g_MenuScale.y),
+                           (int)(m_FontScreenImage->GetWidth() * g_MenuScale.x), (int)(m_FontScreenImage->GetHeight() * g_MenuScale.y) };
+            SDL_RenderCopy(m_pRenderer, m_FontScreenImage->GetTexture(), NULL, &r);
+            return;
+        }
+    }
+
     // Options > Graphics > Font: ReClaw
     if ((MenuFont::IsReclaw() || m_bTextFallback) && !m_ReclawText.empty())
     {
@@ -2286,6 +2428,11 @@ bool ScreenElementMenuItem::TryHandleKey(SDL_Keycode key)
     {
         return false;
     }
+    if (IsTouchOpacity() && (key == SDLK_LEFT || key == SDLK_RIGHT))
+    {
+        TouchPad::SetOpacity(TouchPad::Opacity() + (key == SDLK_RIGHT ? 10 : -10));
+        return true;
+    }
 
     auto findIt = m_KeyToEventMap.find(SDL_GetScancodeFromKey(key));
     if (findIt == m_KeyToEventMap.end())
@@ -2331,9 +2478,9 @@ bool ScreenElementMenuItem::VOnEvent(SDL_Event& evt)
 }
 
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
 // (PS2: building one menu item ends the menu without an error - where)
-#define ITEM_STEP(what) STARTUP_TRACE(std::string("menu:     ") + (what))
+#define ITEM_STEP(what) LOWMEM_TRACE(std::string("menu:     ") + (what))
 #else
 #define ITEM_STEP(what) do { } while (0)
 #endif
@@ -2381,6 +2528,11 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             // (0 = always), and only when the movies were found at all.
             int level = 0;
             ParseValueFromXmlElem(&level, pStateConditionElem->FirstChildElement("Level"));
+            // (checked again on every page opening: the difficulty may change)
+            m_StateCondition.conditionType = conditionTypeStr;
+            m_StateCondition.conditionForState = conditionForStateStr;
+            m_StateCondition.defaultState = menuItemStateStr;
+            m_StateCondition.level = level;
             // Levels past the last one (the ending) stay locked for now.
             if (MoviePlayer::IsAvailable() && level <= LEVELS_COUNT &&
                 (level <= 0 || g_pApp->GetGameLogic()->GetGameSaveMgr()->HasCheckpointSave(level, 0)))
@@ -2486,7 +2638,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr == "GraphicsOptions" || conditionTypeStr == "AspectWide" || conditionTypeStr == "AspectClassic" ||
                  conditionTypeStr.compare(0, 7, "Filter:") == 0 || conditionTypeStr == "CrtOn" || conditionTypeStr == "CrtOff" ||
-                 conditionTypeStr == "PcOnly")
+                 conditionTypeStr == "PcOnly" || conditionTypeStr.compare(0, 11, "Resolution:") == 0 || conditionTypeStr == "VideoModes")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -2652,6 +2804,13 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             fontText = pFontElem->Attribute("en");
             if (fontText && Lang::Code() != "en") fontText = (translated = Lang::Tr(fontText, fontText)).c_str();
         }
+        // <GameFontValue>1280x720</GameFontValue>: after the text, the same in every language
+        std::string value;
+        if (fontText && ParseValueFromXmlElem(&value, pElem->FirstChildElement("GameFontValue")))
+        {
+            std::transform(value.begin(), value.end(), value.begin(), ::toupper);
+            fontText = (translated = std::string(fontText) + ": " + value).c_str();
+        }
         // no text in this language (no en="..."): the picture's text
         if (!fontText && !pictureText.empty()) fontText = pictureText.c_str();
         if (fontText && GameFont::Available())
@@ -2720,23 +2879,13 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
     // <GameFontCredits />: the credits screen in the game's menu letters.
     if (pElem->FirstChildElement("GameFontCredits"))
     {
-        if (shared_ptr<Image> pImage = CreditsScreen::Build())
-        {
-            m_Images[MenuItemState_Disabled] = pImage;
-            m_Images[MenuItemState_Inactive] = pImage;
-            m_Images[MenuItemState_Active] = pImage;
-        }
+        m_FontScreen = 1;   // (made when drawn, again for another font)
     }
 
     // <GameFontControls />: the controls screen in the game's menu letters.
     if (pElem->FirstChildElement("GameFontControls"))
     {
-        if (shared_ptr<Image> pImage = ControlsScreen::Build())
-        {
-            m_Images[MenuItemState_Disabled] = pImage;
-            m_Images[MenuItemState_Inactive] = pImage;
-            m_Images[MenuItemState_Active] = pImage;
-        }
+        m_FontScreen = 2;
     }
 
     ITEM_STEP("credits/controls");
@@ -2754,6 +2903,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             const char* t = polish ? pFontElem->GetText() : pFontElem->Attribute("en");
             if (t && !polish && code != "en") t = Lang::Tr(t, t);
             if (t) m_ReclawText = MenuFont::Prettify(t, sentenceCase);
+            std::string value;
+            if (t && ParseValueFromXmlElem(&value, pElem->FirstChildElement("GameFontValue"))) m_ReclawText += ": " + value;
         }
         // The Japanese release's quit question and its Yes / No are in
         // Japanese ("終了しますか？", "はい(Y)", "いいえ(N)"): those pictures
@@ -2806,6 +2957,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             auto it = m_Images.find(MenuItemState_Inactive);
             if (it == m_Images.end()) it = m_Images.begin();
             int width = it->second->GetWidth();
+            if (IsTouchOpacity()) width += TOUCH_SIDE;   // text and slider centred together
             m_Position.x -= width / 2;
             m_DefaultPosition.x -= width / 2;
         }
@@ -2957,6 +3109,8 @@ bool ScreenElementMenuItem::Press()
 {
     if (CanBeFocused())
     {
+        // the slider's text: only chosen (the slider is moved with left / right or a finger)
+        if (IsTouchOpacity()) return Focus();
         if (m_GeneratedEventList.empty())
         {
             LOG_WARNING("No press events for item: " + m_Name);
@@ -3058,6 +3212,12 @@ void ScreenElementMenuItem::ReEvaluateStateCondition()
         conditionMet = g_pApp->GetGameLogic()->GetGameSaveMgr()->HasCheckpointSave(
             m_StateCondition.level, m_StateCondition.checkpoint);
     }
+    else if (m_StateCondition.conditionType == "MovieUnlocked")
+    {
+        const int level = m_StateCondition.level;
+        conditionMet = MoviePlayer::IsAvailable() && level <= LEVELS_COUNT &&
+            (level <= 0 || g_pApp->GetGameLogic()->GetGameSaveMgr()->HasCheckpointSave(level, 0));
+    }
     else if (m_StateCondition.conditionType == "SaveDataExists")
     {
         conditionMet = g_pApp->GetGameLogic()->GetGameSaveMgr()->HasProgress();
@@ -3108,19 +3268,23 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     {
         // Main menu > Quit: PC only, as in CLAW.EXE (the browser tab is
         // just closed, consoles go back with the system's own button)
-#if defined(RECLAW_DESKTOP_FULLSCREEN)
+        // (Linux handhelds too: their launchers start the game as a program)
+#if defined(RECLAW_DESKTOP_FULLSCREEN) || defined(RECLAW_LINUX_HANDHELD)
         m_bVisible = true;
 #else
         m_bVisible = false;
 #endif
     }
-    else if (m_VisibilityConditionType == "PcOnly")
+    else if (m_VisibilityConditionType.compare(0, 11, "Resolution:") == 0)
     {
-#if defined(RECLAW_DESKTOP_FULLSCREEN)
-        m_bVisible = true;
-#else
-        m_bVisible = false;
-#endif
+        // Options > Graphics > Resolution (PC only): "Resolution:1280x720", "Resolution:" = default
+        m_bVisible = BaseGameApp::ResolutionSupported() &&
+                     m_VisibilityConditionType.substr(11) == BaseGameApp::ListedResolution();
+    }
+    else if (m_VisibilityConditionType == "VideoModes")
+    {
+        // Options > Graphics > TV picture: PS2 and Dreamcast only
+        m_bVisible = VideoMode::Supported();
     }
     else if (m_VisibilityConditionType == "PcFullscreenOn" || m_VisibilityConditionType == "PcFullscreenOff")
     {
@@ -3149,13 +3313,13 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     else if (m_VisibilityConditionType.compare(0, 7, "Filter:") == 0)
     {
 #ifndef __EMSCRIPTEN__
-        m_bVisible = atoi(m_VisibilityConditionType.c_str() + 7) == BaseGameApp::Filter();
+        m_bVisible = BaseGameApp::FilterSupported() && atoi(m_VisibilityConditionType.c_str() + 7) == BaseGameApp::Filter();
 #endif
     }
     else if (m_VisibilityConditionType == "AspectWide" || m_VisibilityConditionType == "AspectClassic")
     {
 #ifndef __EMSCRIPTEN__
-        m_bVisible = BaseGameApp::AspectClassic() == (m_VisibilityConditionType == "AspectClassic");
+        m_bVisible = BaseGameApp::AspectSupported() && BaseGameApp::AspectClassic() == (m_VisibilityConditionType == "AspectClassic");
 #endif
     }
     else if (m_VisibilityConditionType == "SmoothOn")
@@ -3193,7 +3357,7 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     }
     else if (m_VisibilityConditionType.compare(0, 9, "ViewZoom:") == 0)
     {
-        // 3DS, PS3 (GPU drawing), Switch, Vita: the item of the current zoom
+        // 3DS, PS3 (GPU drawing), Switch, Vita, PC, Android: the item of the current zoom
         m_bVisible = BaseGameApp::ViewZoomSupported() && atoi(m_VisibilityConditionType.c_str() + 9) == BaseGameApp::ViewZoom();
     }
     else if (m_VisibilityConditionType == "WebOnly")

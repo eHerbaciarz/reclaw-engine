@@ -628,7 +628,8 @@ DamageType StringToDamageTypeEnum(const std::string& str)
         { "DamageType_FrostSword", DamageType_FrostSword },
         { "DamageType_GabrielCannonBall", DamageType_GabrielCannonBall },
         { "DamageType_Trident", DamageType_Trident },
-        { "DamageType_SirenProjectile", DamageType_SirenProjectile }
+        { "DamageType_SirenProjectile", DamageType_SirenProjectile },
+        { "DamageType_BearHug", DamageType_BearHug }
     };
 
     auto findIt = s_StringToDamageTypeEnumMap.find(str);

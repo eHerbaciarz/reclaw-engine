@@ -30,8 +30,18 @@ namespace SecondScreen
     // Just the map picture (while a level loads).
     void ShowBackgroundOnly();
 
-    // 3DS: in the menus the bottom screen shows the menu too, and touching it
-    // works like the mouse on the menu (moves the sword cursor, picks the
-    // item). Takes the touch screen's finger events; true = used.
+    // Screens with their own loop (lists, custom levels, the movie menu), after
+    // each frame shown: 3DS - the bottom screen shows them too. MirrorEnd: such
+    // a screen closed outside the menus (the map picture again).
+    void MirrorNow();
+    void MirrorEnd();
+
+    // A touch (0..1 of the touch screen) as a place on the game's screen (0..1):
+    // the 3DS's bottom screen shows the middle of the top one. Elsewhere the same.
+    void TouchToGame(float& x, float& y);
+
+    // 3DS, Wii U: in the menus the touch screen shows the menu too, and touching
+    // it works like the mouse on the menu (moves the sword cursor, picks the
+    // item); on the score screen a touch anywhere is a click. Takes the touch screen's finger events; true = used.
     bool HandleTouch(const SDL_Event& evt);
 }

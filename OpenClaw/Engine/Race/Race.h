@@ -41,12 +41,21 @@ namespace Race
         TreasureHunt,
         KingOfHill,
         Survival,
+        Coop,
+        BossRush,
+        HotBomb,
+        SharedLoot,
+        Tag,
+        Crown,
     };
 
     struct Setup
     {
         Mode mode = Mode::None;
         int level = 1;
+        uint32_t previousMs = 0;
+        bool internet = false;
+        bool direct = false;
         bool host = true;              // network: this console created the race
     };
 
@@ -63,6 +72,12 @@ namespace Race
     bool IsTreasureHunt();
     bool IsKingOfHill();
     bool IsSurvival();
+    bool IsTeamMode();
+    void OnTreasureCollected(uint32_t actorId);
+    bool OnTeamDeath(uint32_t actorId);
+    int NextBossLevel(int afterLevel);
+    void OnMenu();
+    bool TakeNextStage(Setup& setup);
     const Setup& GetSetup();
 
     // Level loaded: creates player 2 / the ghost, starts the countdown.

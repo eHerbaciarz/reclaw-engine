@@ -2,7 +2,7 @@
 //   platform/android/fetch-deps.sh      (SDL2 sources and its Java glue)
 //   cd platform/android && ./gradlew assembleRelease
 // CLAW.REZ from your copy of the game goes to
-// Android/data/org.reclaw.game/files/CLAW.REZ (USB or a file manager).
+// Games/Reclaw/data on the selected volume.
 
 plugins {
     id 'com.android.application'
@@ -17,7 +17,7 @@ android {
         applicationId 'org.reclaw.game'
         minSdk 21
         targetSdk 34
-        versionCode 3
+        versionCode 4
         versionName '0.3-alpha'
         externalNativeBuild {
             cmake {
@@ -55,3 +55,5 @@ def stageBundle = tasks.register('stageBundle', Exec) {
     commandLine 'bash', "$rootDir/../../scripts/stage_bundle.sh", assets, "$rootDir/config.xml"
 }
 preBuild.dependsOn stageBundle
+
+dependencies { implementation 'androidx.documentfile:documentfile:1.0.1' }

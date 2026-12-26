@@ -46,14 +46,14 @@
     </PatrolEnemyAIStateComponent>
     <RollEnemyAIStateComponent>
         <StatePriority>100</StatePriority>
-        <RollSpeed>4</RollSpeed>
+        <RollSpeed>3.3333</RollSpeed>
         <ForwardRollAnimation>forwardroll</ForwardRollAnimation>
         <BackwardRollAnimation>backwardroll</BackwardRollAnimation>
         <RollSensorFixtureDef>
             <FixtureType>Trigger_RollAreaSensor</FixtureType>
             <CollisionShape>Rectangle</CollisionShape>
             <IsSensor>true</IsSensor>
-            <Size width="400" height="60" />
+            <Size width="1000" height="60" />
             <Offset x="0" y="0" />
             <CollisionFlag>4</CollisionFlag>
             <CollisionMask>2</CollisionMask>
@@ -65,6 +65,8 @@
     <RangedAttackAIStateComponent>
         <StatePriority>10</StatePriority>
         <AttackDelay>250</AttackDelay>
+        <PickOneAttack>true</PickOneAttack>
+        <LowWhenDucking>true</LowWhenDucking>
         <Attacks>
             <AttackAction>
                 <Animation>strike1</Animation>
@@ -114,6 +116,12 @@
             <AttackSpeechSound>/LEVEL9/SOUNDS/PEGLEG/00410002.WAV</AttackSpeechSound>
             <AttackSpeechSoundPlayChance>65</AttackSpeechSoundPlayChance>
         </AttackSpeech>
+        <!-- CLAW.EXE: a shot every 1.33 s (measured), high or low -->
+        <AttackPause>
+            <Animation>idle</Animation>
+            <MinInterval>1300</MinInterval>
+            <MaxInterval>1360</MaxInterval>
+        </AttackPause>
     </RangedAttackAIStateComponent>
     <FollowableComponent>
         <Offset x="-5" y="-82" />

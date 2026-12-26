@@ -1,6 +1,7 @@
 #include "ControlsScreen.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -46,6 +47,10 @@ namespace
         // PortMaster handhelds: PortMaster's controller mapping follows the
         // printed labels (SDL A = the button marked A, on the right)
         { "handheld",    { "a", "b", "x", "y", "l1", "l2", "r2", "r1", "start", "select", "a", "b" } },
+        // Wii Remote held sideways (SDL's mapping; - changes the weapon, SdlGamepadInput)
+        { "wii",         { "1", "2", "a", "b", "minus", "minus", "minus", "minus", "plus", "home", "2", "1" } },
+        // Dreamcast: no shoulder or Select buttons; the triggers do both (SdlGamepadInput)
+        { "dreamcast",   { "a", "b", "x", "y", "l", "l", "r", "r", "start", "r", "a", "b" } },
         { "pc",          { "spacja", "alt", "ctrl", "z", "shift", "f5", "f8", "f6", "esc", "tab", "enter", "esc" } },
     };
 
@@ -81,13 +86,20 @@ namespace ControlsScreen
     {
         // (menus with small letters - Spanish, Portuguese, Russian - lack
         // some of the letters this screen needs: the ordinary screen then)
-        if (!GameFont::Available() || GameFont::MixedCase() || Lang::Mismatch()) return nullptr;
+        // (Font: ReClaw has them all)
+        const bool reclaw = MenuFont::IsReclaw();
+        if (!reclaw && (!GameFont::Available() || GameFont::MixedCase() || Lang::Mismatch())) return nullptr;
+        // Font: ReClaw - made at the size it is drawn at, like the menus in it
+        const double k = reclaw ? std::max(0.5, std::min(2.5, g_pApp->GetWindowSize().y / 480.0)) : 1.0;
+        auto K = [k](double v) { return (int)std::lround(v * k); };
+        const std::string langCode = Lang::Code();
+        const bool sentenceCase = langCode != "en" && langCode != "de";
 
         std::string styleName = Platform::ControlsStyle();
         const Style* style = &kStyles[0];
         for (const Style& s : kStyles) if (styleName == s.name) { style = &s; break; }
         const char* const* b = style->b;
-        const bool experimental = PortSettings::GetBool("experimental", false);
+        const bool experimental = Platform::SupportsSaveStates();   // (experimental=1, not on PS2, PSP, Wii...)
 
         struct Row { std::vector<std::string> keys; const char* text; };
         std::vector<Row> left = {
@@ -117,15 +129,21 @@ namespace ControlsScreen
         const int rowsMax = (int)std::max(left.size(), right.size());
         const int step = rowsMax > 7 ? 21 : 25;
         Pixels canvas;
-        canvas.w = kWidth;
-        canvas.h = kTop + step * rowsMax + 8;
+        canvas.w = K(kWidth);
+        canvas.h = K(kTop + step * rowsMax + 8);
         canvas.px.assign((size_t)canvas.w * canvas.h, 0);
 
         // Title, full size, underlined like the original page titles.
         Pixels title;
-        if (GameFont::RenderPixels(Lang::Tr("STEROWANIE", "CONTROLS"), GameFont::Look::Normal, -2, title))
+        if (reclaw)
         {
-            GameFont::Paste(canvas, GameFont::WithShadow(title, 3, 3, 170), (kWidth - title.w) / 2, -GameFont::ExtraTop());
+            const std::string t = MenuFont::Prettify(Lang::Tr("STEROWANIE", "CONTROLS"), sentenceCase);
+            if (MenuFont::RenderPixels(t, 0, 38, k, title))
+                GameFont::Paste(canvas, title, (canvas.w - title.w) / 2, std::max(0, K(17) - title.h / 2));
+        }
+        else if (GameFont::RenderPixels(Lang::Tr("STEROWANIE", "CONTROLS"), GameFont::Look::Normal, -2, title))
+        {
+            GameFont::Paste(canvas, MenuFont::IsShaded() ? GameFont::WithShadow(title, 3, 3, 170) : title, (kWidth - title.w) / 2, -GameFont::ExtraTop());
         }
 
         // Letters' baseline inside a GameFont picture.
@@ -138,41 +156,56 @@ namespace ControlsScreen
                 // keys, right-aligned
                 std::vector<Pixels> badges;
                 int keysW = 0;
-                for (const std::string& k : row.keys)
+                for (const std::string& key : row.keys)
                 {
                     Pixels badge;
-                    if (LoadBadge(k, badge))
+                    if (LoadBadge(key, badge))
                     {
-                        keysW += (badges.empty() ? 0 : 3) + badge.w;
+                        if (reclaw) badge = GameFont::Resize(badge, K(badge.w), K(badge.h));
+                        keysW += (badges.empty() ? 0 : K(3)) + badge.w;
                         badges.push_back(badge);
                     }
                     else
                     {
-                        LOG_WARNING("Controls screen: no badge " + k);
+                        LOG_WARNING("Controls screen: no badge " + key);
                     }
                 }
-                int x = keyRight - keysW;
+                int x = K(keyRight) - keysW;
                 for (const Pixels& badge : badges)
                 {
-                    GameFont::Paste(canvas, badge, x, cy - badge.h / 2);
-                    x += badge.w + 3;
+                    GameFont::Paste(canvas, badge, x, K(cy) - badge.h / 2);
+                    x += badge.w + K(3);
                 }
                 // action, smaller when it would not fit the column
                 Pixels text;
-                if (GameFont::RenderPixels(row.text, GameFont::Look::Normal, -1, text))
+                if (reclaw)
+                {
+                    const std::string t = MenuFont::Prettify(row.text, sentenceCase);
+                    const int room = K(textRight - (keyRight + kGap));
+                    int size = 17;
+                    if (MenuFont::RenderPixels(t, 0, size, k, text) && text.w > room)
+                    {
+                        size = std::max(9, size * room / text.w);
+                        MenuFont::RenderPixels(t, 0, size, k, text);
+                    }
+                    GameFont::Paste(canvas, text, K(keyRight + kGap), K(cy) - text.h / 2);
+                }
+                else if (GameFont::RenderPixels(row.text, GameFont::Look::Normal, -1, text))
                 {
                     int percent = kTextPercent;
                     int room = textRight - (keyRight + kGap);
                     if (text.w * percent / 100 > room) percent = std::max(35, room * 100 / text.w);
                     Pixels small = GameFont::Scale(text, percent);
                     int base = baseline * percent / 100;
-                    GameFont::Paste(canvas, GameFont::WithShadow(small, 2, 2, 200), keyRight + kGap, cy + 6 - base);
+                    GameFont::Paste(canvas, MenuFont::IsShaded() ? GameFont::WithShadow(small, 2, 2, 200) : small, keyRight + kGap, cy + 6 - base);
                 }
                 y += step;
             }
         };
         drawColumn(left, kLeftKeys, kRightKeys - 46);
         drawColumn(right, kRightKeys, kWidth - 8);
-        return GameFont::ToImage(canvas);
+        std::shared_ptr<Image> image = GameFont::ToImage(canvas);
+        if (image) image->SetLogicalSize(kWidth, (int)std::lround(canvas.h / k));
+        return image;
     }
 }

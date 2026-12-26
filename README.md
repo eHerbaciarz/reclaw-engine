@@ -80,14 +80,55 @@ ReClaw is an alpha. Not working yet or incomplete:
 Please report bugs with `reclaw.log` (or `reclaw_previous.log` after a crash)
 from the `save/` folder.
 
+### Where to put the game's files
+
+Everything goes straight into the **`data/`** folder of ReClaw. There are no
+language folders to choose from – ReClaw recognises the language by itself.
+
+| What you have | Copy to `data/` |
+|---|---|
+| The game's CD, or an installed game with a big `CLAW.REZ` (about 100 MB) | `CLAW.REZ` |
+| A release with the game unpacked (its `CLAW.REZ` is tiny, e.g. 168 bytes) | the `Assets` folder, and `Sounds` if there is one |
+| The movies (optional) | `CLAW.FEC` |
+
+| Platform | The `data/` folder |
+|---|---|
+| Nintendo Switch | `sd:/switch/reclaw/data/` |
+| PS Vita | `ux0:data/reclaw/data/` |
+| Nintendo 3DS | `sdmc:/3ds/reclaw/data/` |
+| PS3 | `/dev_hdd0/game/RCLW00001/USRDIR/data/` |
+| Android | `Games/Reclaw/data/` on the phone or SD card, then **Choose folder** in ReClaw and select `Games/Reclaw` |
+| Windows | `data\` next to `ReClaw.exe` |
+| macOS | `data/` next to `ReClaw.app` |
+
+On Android the `Assets` and `Sounds` folders need a version newer than
+0.4 alpha (that one copies only `CLAW.REZ` and `CLAW.FEC`).
+
+### Languages
+
+| Language | The game (your `CLAW.REZ`) | ReClaw's own menus and texts |
+|---|---|---|
+| English | recognised by itself | yes |
+| Polish | recognised by itself | yes |
+| German | recognised by itself | yes |
+| Russian (Russobit-M, and the bootleg with the Crazy Hook package) | recognised by itself | yes |
+| French, Spanish, Italian, Portuguese | not recognised by itself: choose the language of the menus in **Options → Language** | yes |
+| Other releases (e.g. Japanese) | not recognised by itself | English |
+
+The voices, the pictures and the movies are in the language of your copy of
+the game. A few of ReClaw's texts are translated only into Polish so far and
+show in English in the other languages.
+
+Two or more releases side by side: make a folder for each in `data/`, named
+with the language code (`data/en/`, `data/pl/`, `data/de/`...), and switch in
+**Options → Language**.
+
 ### The ReClaw folder
 
 ```
 reclaw/
 ├── reclaw.nro          (Switch)
-├── data/
-│   ├── pl/             CLAW.REZ, CLAW.FEC of the Polish release (or an unpacked Assets)
-│   └── en/             CLAW.REZ, CLAW.FEC of the English release
+├── data/               CLAW.REZ, CLAW.FEC (or the unpacked Assets and Sounds folders)
 ├── lang/
 │   ├── pl/
 │   │   └── menu/strings.txt      texts of the port's menus and screens
@@ -97,13 +138,6 @@ reclaw/
 ```
 
 The game creates these folders on its first start.
-
-Each sub-folder of `data/` with CLAW.REZ is one language (the folder name is
-the language code, `de/`, `fr/`... work too). With one folder the game uses
-that language and Options → Language is greyed out. With several: English
-(`en`) on the first start, then the language chosen in **Options →
-Language** – saved in `save/config.xml`, applied when the game is started
-again. CLAW.REZ put straight into `data/` also works (as the only language).
 
 
 ## What ReClaw adds
@@ -154,7 +188,7 @@ and is built with its homebrew SDK (devkitPro, VitaSDK, PSL1GHT) – see
 
 GPL-3.0, like the projects it is based on – see [LICENSE.txt](LICENSE.txt).
 Third-party parts keep their own licenses (Box2D, TinyXML, TinySoundFont,
-libsmacker, SDL2, fonts – see `ThirdParty/` and the font folders).
+libsmacker, Lua, SDL2, fonts – see `ThirdParty/` and the font folders).
 
 ---
 
@@ -237,14 +271,55 @@ ReClaw to wersja alfa. Jeszcze nie działa albo jest niekompletne:
 Błędy najlepiej zgłaszać z plikiem `reclaw.log` (albo `reclaw_previous.log`
 po wywałce) z folderu `save/`.
 
+### Gdzie wrzucić pliki gry
+
+Wszystko trafia prosto do folderu **`data/`** w folderze ReClaw. Nie ma
+folderów języków do wyboru – ReClaw sam rozpoznaje język.
+
+| Co masz | Co skopiować do `data/` |
+|---|---|
+| Płytę z grą albo zainstalowaną grę z dużym `CLAW.REZ` (około 100 MB) | `CLAW.REZ` |
+| Wydanie z rozpakowaną grą (jej `CLAW.REZ` jest malutki, np. 168 bajtów) | folder `Assets` oraz `Sounds`, jeśli jest |
+| Filmy (opcjonalnie) | `CLAW.FEC` |
+
+| Platforma | Folder `data/` |
+|---|---|
+| Nintendo Switch | `sd:/switch/reclaw/data/` |
+| PS Vita | `ux0:data/reclaw/data/` |
+| Nintendo 3DS | `sdmc:/3ds/reclaw/data/` |
+| PS3 | `/dev_hdd0/game/RCLW00001/USRDIR/data/` |
+| Android | `Games/Reclaw/data/` w telefonie albo na karcie SD, potem w ReClaw **Choose folder** i wybór `Games/Reclaw` |
+| Windows | `data\` obok `ReClaw.exe` |
+| macOS | `data/` obok `ReClaw.app` |
+
+Na Androidzie foldery `Assets` i `Sounds` wymagają wersji nowszej niż
+0.4 alfa (tamta kopiuje tylko `CLAW.REZ` i `CLAW.FEC`).
+
+### Języki
+
+| Język | Gra (Twój `CLAW.REZ`) | Menu i teksty ReClaw |
+|---|---|---|
+| Polski | rozpoznawany sam | tak |
+| Angielski | rozpoznawany sam | tak |
+| Niemiecki | rozpoznawany sam | tak |
+| Rosyjski (Russobit-M oraz bootleg z paczką Crazy Hook) | rozpoznawany sam | tak |
+| Francuski, hiszpański, włoski, portugalski | nierozpoznawany sam: język menu wybierz w **Opcje → Język** | tak |
+| Inne wydania (np. japońskie) | nierozpoznawany sam | po angielsku |
+
+Głosy, obrazki i filmy są w języku Twojej kopii gry. Kilka tekstów
+ReClaw jest na razie tylko po polsku i angielsku – w innych językach widać je
+po angielsku.
+
+Kilka wydań obok siebie: załóż w `data/` folder dla każdego, nazwany kodem
+języka (`data/pl/`, `data/en/`, `data/de/`...), a język przełączysz
+w **Opcje → Język**.
+
 ### Folder ReClaw
 
 ```
 reclaw/
 ├── reclaw.nro          (Switch)
-├── data/
-│   ├── pl/             CLAW.REZ, CLAW.FEC z polskiego wydania (albo rozpakowane Assets)
-│   └── en/             CLAW.REZ, CLAW.FEC z angielskiego wydania
+├── data/               CLAW.REZ, CLAW.FEC (albo rozpakowane foldery Assets i Sounds)
 ├── lang/
 │   ├── pl/
 │   │   └── menu/strings.txt      teksty menu i ekranów portu
@@ -254,13 +329,6 @@ reclaw/
 ```
 
 Gra sama tworzy te foldery przy pierwszym uruchomieniu.
-
-Każdy podfolder `data/` z plikiem CLAW.REZ to jeden język (nazwa folderu to
-kod języka, działają też `de/`, `fr/`...). Przy jednym folderze gra używa
-tego języka, a Opcje → Język są wyszarzone. Przy kilku: przy pierwszym
-uruchomieniu angielski (`en`), potem język wybrany w **Opcje → Język** –
-zapisany w `save/config.xml`, działa od następnego uruchomienia gry.
-CLAW.REZ wrzucony prosto do `data/` też działa (jako jedyny język).
 
 ### Co dodaje ReClaw
 
@@ -310,4 +378,4 @@ i buduje się jej homebrewowym SDK (devkitPro, VitaSDK, PSL1GHT) – zobacz
 
 GPL-3.0, tak jak projekty, na których się opiera – zobacz [LICENSE.txt](LICENSE.txt).
 Części zewnętrzne mają własne licencje (Box2D, TinyXML, TinySoundFont,
-libsmacker, SDL2, czcionki – zobacz `ThirdParty/` i foldery czcionek).
+libsmacker, Lua, SDL2, czcionki – zobacz `ThirdParty/` i foldery czcionek).

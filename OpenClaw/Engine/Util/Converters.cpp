@@ -3,7 +3,9 @@
 #include <cstring>
 #include <cstdio>
 #include "Converters.h"
+#include "../GameApp/BaseGameLogic.h"
 #include "../Events/Events.h"
+#include "../Lua/LuaLevel.h"
 
 void FixupWwdObject(WwdObject* pObj, int levelNumber);
 
@@ -32,6 +34,14 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
         std::string imageSet = actorProperties.imageSet;
         std::string sound = actorProperties.sound;
 
+        // An object of a script (CrazyHook levels)
+        if (logic == "CustomLogic")
+        {
+            if (TiXmlElement* pElem = LuaLevel::ObjectToXml(&actorProperties)) root->LinkEndChild(pElem);
+            else notLoadedActorList.push_back(logic);
+            continue;
+        }
+
         // Get image set of actor, e.g. /LEVEL1/IMAGES/SOLDIER/*.PID
         // TODO: This is code duplication. Fix it
         std::string tmpImagesRootPath = imagesRootPath;
@@ -53,10 +63,6 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
             std::replace(tmpImageSet.begin(), tmpImageSet.end(), '_', '/');
             imageSetValid = true;
 
-        }
-        else
-        {
-            LOG_WARNING("Unknown actor image path: " + std::string(wwdObject->imageSet));
         }
 
 
@@ -81,33 +87,34 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
         // Here should be any objects that cant for some reason by created in that function
         if (logic.find("StackedCrates") != std::string::npos)
         {
-            if (wwdObject->height == 0)
+            // CLAW.EXE 0x490b20: one crate for each item set in the object, from the
+            // bottom up; the height some levels give is not used
+            std::vector<int> items;
+            for (int item : { (int)wwdObject->powerup,
+                              (int)wwdObject->userRect1.left, (int)wwdObject->userRect1.top,
+                              (int)wwdObject->userRect1.right, (int)wwdObject->userRect1.bottom,
+                              (int)wwdObject->userRect2.left, (int)wwdObject->userRect2.top,
+                              (int)wwdObject->userRect2.right, (int)wwdObject->userRect2.bottom })
             {
-                wwdObject->height = 1;
+                if (item > 0) { items.push_back(item); }
             }
-            assert(wwdObject->height > 0 && wwdObject->height <= 8 && "Invalid stacked crate height. Should be between 1 and 8");
+            if (items.empty()) { items.push_back(PickupType_Default); }
 
-            for (int crateIdx = 0; crateIdx < wwdObject->height; crateIdx++)
+            for (int crateIdx = 0; crateIdx < (int)items.size(); crateIdx++)
             {
                 std::vector<PickupType> loot;
-                // Is there a better way ?
-                if (crateIdx == 0) { loot.push_back(PickupType(wwdObject->userRect1.left)); }
-                else if (crateIdx == 1) { loot.push_back(PickupType(wwdObject->userRect1.top)); }
-                else if (crateIdx == 2) { loot.push_back(PickupType(wwdObject->userRect1.right)); }
-                else if (crateIdx == 3) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
-                else if (crateIdx == 4) { loot.push_back(PickupType(wwdObject->userRect1.left)); }
-                else if (crateIdx == 5) { loot.push_back(PickupType(wwdObject->userRect1.top)); }
-                else if (crateIdx == 6) { loot.push_back(PickupType(wwdObject->userRect1.right)); }
-                else if (crateIdx == 7) { loot.push_back(PickupType(wwdObject->userRect1.bottom)); }
+                if (items[crateIdx] == PickupType_Default) { loot.push_back(PickupType_Default); }
+                AddWwdLoot(loot, items[crateIdx]);
 
-                int positionOffset = -(crateIdx * 60);
+                int positionOffset = -(crateIdx * 40);
 
                 std::string crateImageSet = "/LEVEL" + ToStr(levelNumber) + "/IMAGES/CRATES/*";
                 root->LinkEndChild(ActorTemplates::CreateXmlData_CrateActor(
                     crateImageSet,
                     Point(wwdObject->x, wwdObject->y + positionOffset),
                     loot,
-                    5, wwdObject->z + crateIdx));
+                    5, wwdObject->z + crateIdx,
+                    wwdObject->id, crateIdx, wwdObject->y));
             }
         }
         else if (levelNumber == 3 && sound == "LEVEL_AMBIENT_ANVIL")
@@ -124,7 +131,7 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
                 case 5: proto = ActorPrototype_Level5_CrumblingPeg; break;
                 case 11: proto = ActorPrototype_Level11_BreakPlank; break;
                 case 12: proto = ActorPrototype_Level12_CrumblingPeg; break;
-                default: notLoadedActorList.push_back(actorProperties.logic); continue;
+                default: proto = ActorPrototype_Level5_CrumblingPeg; break;   // (custom levels)
             }
 
             // Temporary hack
@@ -145,9 +152,9 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
                 position.x += 64;
             }
         }
-        else if (levelNumber == 12 &&
-            (logic == "AquatisCrack" || logic == "AquatisDynamite" ||
-             logic == "Tentacle" || logic == "AquatisStalactite"))
+        // (on any level: custom levels put Aquatis elsewhere too)
+        else if (logic == "AquatisCrack" || logic == "AquatisDynamite" ||
+             logic == "Tentacle" || logic == "AquatisStalactite")
         {
             // Aquatis encounter (AquatisEncounter.cpp)
             ActorPrototype aqProto = ActorPrototype_Level12_AquatisCrack;
@@ -175,11 +182,7 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
             }
             continue;
         }
-        else if (logic == "AquatisCrack")
-        {
-            continue;
-        }
-        else if (levelNumber == 12 && logic == "Shake")
+        else if (logic == "Shake")   // (custom levels use it on any level)
         {
             // CLAW.EXE 0x48b970: shakes the view while Claw is in its attack rectangle
             if (TiXmlElement* pElem = ActorTemplates::CreateXmlData_Actor(ActorPrototype_Level12_ShakeArea, Point(wwdObject->x, wwdObject->y)))
@@ -216,6 +219,28 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
                             LOG_WARNING(std::string("Z ") + actorProperties.logic + " " + pZ->GetText() + " -> " + ToStr(actorProperties.z));
                         pZ->Clear();
                         pZ->LinkEndChild(new TiXmlText(ToStr(actorProperties.z).c_str()));
+                    }
+                }
+                // The map's own flags (hidden, mirrored, upside down): custom levels hide pegs,
+                // blowers and belts, and some of the prototypes always show them
+                TiXmlElement* pLook = pActorElem->FirstChildElement("ActorRenderComponent");
+                if (pLook && ClawLevelUtil::IsCustomLevel() && !pActorElem->FirstChildElement("EnemyAIComponent"))
+                {
+                    const struct { int flag; const char* name; const char* value; } looks[] = {
+                        { WAP_OBJECT_DRAW_FLAG_NO_DRAW, "Visible", "false" },
+                        { WAP_OBJECT_DRAW_FLAG_MIRROR, "Mirrored", "true" },
+                        { WAP_OBJECT_DRAW_FLAG_INVERT, "Inverted", "true" } };
+                    for (const auto& look : looks)
+                    {
+                        if (!(actorProperties.drawFlags & look.flag)) { continue; }
+                        TiXmlElement* pElem = pLook->FirstChildElement(look.name);
+                        if (!pElem)
+                        {
+                            pElem = new TiXmlElement(look.name);
+                            pLook->LinkEndChild(pElem);
+                        }
+                        pElem->Clear();
+                        pElem->LinkEndChild(new TiXmlText(look.value));
                     }
                 }
                 root->LinkEndChild(pActorElem);
@@ -436,7 +461,7 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
 
         uint32 tilesCount = wwdPlane.tilesCount;
         int32* pTiles = wwdPlane.tiles;
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         // (small consoles: an element per tile took tens of MB - the PS2 ran
         // out of memory here; one text of numbers instead)
         {
@@ -482,16 +507,17 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
     std::vector<std::string> notLoadedActorList;
 
     // CLAW.EXE: a boss object's SpeedX/SpeedY is where its gem flies to.
-    EndLevelPickupComponent::SetBossGemTarget(Point(0, 0));
+    // (custom levels: every boss has his own; 0,0: it stays where he fell, 0x43e2e0)
+    EndLevelPickupComponent::ClearBossGemTargets();
     for (uint32 actorIdx = 0; actorIdx < actorsCount; actorIdx++)
     {
         const WwdObject& o = wwdActors[actorIdx];
         static const char* kBosses[] = { "Raux", "Katherine", "Wolvington", "Gabriel", "Marrow", "Aquatis", "RedTail", "Omar" };
         for (const char* boss : kBosses)
         {
-            if (o.logic && strcmp(o.logic, boss) == 0 && (o.speedX != 0 || o.speedY != 0))
+            if (o.logic && strcmp(o.logic, boss) == 0)
             {
-                EndLevelPickupComponent::SetBossGemTarget(Point(o.speedX, o.speedY));
+                EndLevelPickupComponent::AddBossGemTarget(Point(o.x, o.y), Point(o.speedX, o.speedY));
             }
         }
     }
@@ -513,7 +539,12 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
             LOG_ERROR("NOT LOADED: " + actorLogic);
         }
 
-        FAIL("Failed to load level " + ToStr(levelNumber) + " due to unimplemented actor prototypes");
+        // A custom level still starts, without these objects (FAIL quits the game)
+        BaseGameLogic* pLogic = g_pApp->GetGameLogic();
+        if (!(pLogic && pLogic->GetCurrentLevelData() && pLogic->GetCurrentLevelData()->IsCustomLevel()))
+        {
+            FAIL("Failed to load level " + ToStr(levelNumber) + " due to unimplemented actor prototypes");
+        }
     }
 
     root->LinkEndChild(CreateClawActor(wapWwd));

@@ -167,9 +167,14 @@ bool Actor::IsPausableWhenFar()
             "AnimationComponent", "ActorRenderComponent", "PositionComponent", "PhysicsComponent",
             "TriggerComponent", "SoundTriggerComponent", "CollisionComponent", "PickupComponent",
             "TreasurePickupComponent", "LifePickupComponent", "HealthPickupComponent", "AmmoPickupComponent",
-            "PowerupPickupComponent", "CheckpointComponent", "GlitterComponent", "LootComponent",
+            "PowerupPickupComponent", "CheckpointComponent", "GlitterComponent", "LootComponent", "BouncingGoodieComponent",
+            "StackedCrateComponent",
             "DestroyableComponent", "ConcreteComponent",
             "HealthComponent", "SingleAnimationComponent",   // statues, barrels, one-shot effects
+#if defined(RECLAW_PAUSE_FAR_MORE)
+            // (kegs and crumbling pegs do something only next to Claw)
+            "PowderKegComponent", "ExplodeableComponent", "CrumblingPegAIComponent",
+#endif
         };
         bool ok = !_components.empty();
         for (auto &component : _components)

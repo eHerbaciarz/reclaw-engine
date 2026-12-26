@@ -1,6 +1,8 @@
 #ifndef ANIMATION_H_
 #define ANIMATION_H_
 
+#include <memory>
+#include <string>
 #include <vector>
 
 #include "../../SharedDefines.h"
@@ -18,6 +20,7 @@ struct AnimationFrame
         duration = 0;
         eventName = "";
         hasEvent = false;
+        offsetX = offsetY = 0;
     }
 
     uint32 imageId;
@@ -26,6 +29,28 @@ struct AnimationFrame
     uint32 duration;
     std::string eventName;
     bool hasEvent;
+    // From the .ANI (position mode 1): this frame's picture is drawn so far from
+    // the object's position (CLAW.EXE 0x4c8745, 0x4d3dfb; x the other way when mirrored)
+    int32 offsetX, offsetY;
+};
+
+// The frames of an animation, never changed once made. Small consoles: shared
+// by all the actors that have it (300 coins with nine frames each - ~0.7 KB an actor).
+class AnimationFrameList
+{
+public:
+    typedef std::vector<AnimationFrame> Frames;
+    // key: what the frames were made from (empty: not shared)
+    void Set(Frames&& frames, const std::string& key);
+    bool UseShared(const std::string& key);
+    const Frames& Get() const { static const Frames s_None; return m_pFrames ? *m_pFrames : s_None; }
+    bool empty() const { return Get().empty(); }
+    size_t size() const { return Get().size(); }
+    const AnimationFrame& operator[](size_t i) const { return (*m_pFrames)[i]; }
+    void clear() { m_pFrames.reset(); }
+
+private:
+    std::shared_ptr<const Frames> m_pFrames;
 };
 
 // AnimationComponent and Animation are tightly coupled together
@@ -42,12 +67,14 @@ public:
 
     inline std::string GetName() const { return _name; }
 
-    AnimationFrame* GetCurrentAnimationFrame() { return &_currentAnimationFrame; }
+    // (one of the shared frames: only read it)
+    AnimationFrame* GetCurrentAnimationFrame() { return const_cast<AnimationFrame*>(_currentAnimationFrame); }
 
     void Update(uint32 msDiff);
     void Reset();
     void SetNextFrame();
-    void SetAnimationFrame(int idx) { assert(idx < (int)_animationFrames.size()); _currentAnimationFrame = _animationFrames[idx]; }
+    // Goes to this frame and shows its picture
+    void SetAnimationFrame(int idx);
 
     void Pause() { _paused = true; }
     void Resume() { _paused = false; }
@@ -55,10 +82,10 @@ public:
 
     void SetReverseAnim(bool reverse) { _reversed = reverse; }
 
-    const std::vector<AnimationFrame>& GetAnimFrames() const { return _animationFrames; }
+    const std::vector<AnimationFrame>& GetAnimFrames() const { return _animationFrames.Get(); }
     uint32 GetAnimFramesSize() const { return _animationFrames.size(); }
-    bool IsAtLastAnimFrame() const { return _currentAnimationFrame.idx + 1 == _animationFrames.size(); }
-    bool IsAtFirstAnimFrame() const { return _currentAnimationFrame.idx == 0; }
+    bool IsAtLastAnimFrame() const { return _currentAnimationFrame->idx + 1 == _animationFrames.size(); }
+    bool IsAtFirstAnimFrame() const { return _currentAnimationFrame->idx == 0; }
     bool IsPaused() const { return _paused; }
 
     const AnimationComponent* GetOwnerComponent() const { return m_pOwner; }
@@ -67,7 +94,6 @@ public:
     void SerializeState(StateArchive& ar);
 
 private:
-    void AddAnimationFrame(AnimationFrame& animFrame) { _animationFrames.push_back(animFrame); }
     void SetName(const char* name) { _name = name; }
     void SetOwner(AnimationComponent* owner) { assert(!m_pOwner && owner); m_pOwner = owner; }
 
@@ -78,7 +104,8 @@ private:
     void PlayFrameSound(const std::string& sound);
 
     std::string _name;
-    AnimationFrame _currentAnimationFrame;
+    const AnimationFrame* _currentAnimationFrame = NoFrame();   // (a copy took 72 bytes in every actor)
+    static const AnimationFrame* NoFrame() { static const AnimationFrame s_None; return &s_None; }
     int32 _currentTime;
     int32 _delay;
     bool _paused;
@@ -87,7 +114,7 @@ private:
 
     AnimationComponent* m_pOwner;
 
-    std::vector<AnimationFrame> _animationFrames;
+    AnimationFrameList _animationFrames;
 };
 
 #endif

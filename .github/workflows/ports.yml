@@ -1,4 +1,4 @@
-name: ReClaw ports (Linux, macOS, Windows, Vita, 3DS, Wii U, PS3, PS4, PS2, Dreamcast, Android)
+name: ReClaw ports (Linux, macOS, Windows, Vita, 3DS, Wii U, PS3, PS4, PS2, Dreamcast, PSP, Wii, PS Classic, Android)
 
 # Every package contains the engine and the port's own files only. No game
 # data: players copy CLAW.REZ from their own copy of Claw (1997).
@@ -109,7 +109,7 @@ jobs:
           unzip -Z1 dist/reclaw-macos-*.zip > /tmp/reclaw-entries
           grep -Fx save/README.txt /tmp/reclaw-entries
           grep -Fx movies/README.txt /tmp/reclaw-entries
-          for dir in data data/pl data/en; do
+          for dir in data; do
             grep -Fx "$dir/README - COPY REZ HERE.txt" /tmp/reclaw-entries
           done
       - uses: actions/upload-artifact@v7
@@ -117,6 +117,84 @@ jobs:
           archive: false
           path: dist/reclaw-macos-${{ matrix.arch }}.zip
           if-no-files-found: error
+      # The package started on this Mac, as a player would have it (no game data)
+      - name: Start test
+        timeout-minutes: 5
+        run: platform/macos/start_test.sh dist/reclaw-macos-${{ matrix.arch }}.zip start-test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-start-test-${{ matrix.arch }}
+          path: start-test/
+          if-no-files-found: ignore
+
+  # The same game for older Macs: everything (SDL2 too) compiled here for an old
+  # macOS. Homebrew's / MacPorts' libraries only run on about the runner's macOS.
+  macos-legacy:
+    name: macOS legacy (${{ matrix.cpu }}, ${{ matrix.min }}+)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cpu: Apple Silicon
+            arch: arm64
+            runner: macos-latest
+            min: '11.0'
+          - cpu: Intel
+            arch: x86_64
+            runner: macos-15-intel
+            min: '10.15'
+    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    runs-on: ${{ matrix.runner }}
+    env:
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.min }}   # (clang, CMake, FFmpeg and package.sh read it)
+      RECLAW_MAC_SUFFIX: -legacy
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sources of SDL2 and its add-ons
+        run: bash platform/deps/fetch.sh
+      - name: Build
+        run: |
+          set -o pipefail
+          if bash scripts/build_ffmpeg_min.sh macos /tmp/ffmpeg-macos > /tmp/ffmpeg-macos.log 2>&1; then
+            export RECLAW_FFMPEG=/tmp/ffmpeg-macos; echo "FFmpeg (macos): built"
+          else
+            echo "::warning::FFmpeg (macos legacy) not built - this build plays .mpg movies only"
+            tail -n 40 /tmp/ffmpeg-macos.log
+          fi
+          cmake -S platform/linux -B build-macos -DCMAKE_BUILD_TYPE=Release -DRECLAW_BUNDLED_SDL=ON \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            "-DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local;/opt/local"
+          cmake --build build-macos -j"$(sysctl -n hw.ncpu)" 2>&1 | tee /tmp/build.log || {
+            grep -E "error:|Undefined symbols|ld:" /tmp/build.log | head -8 | sed 's/^/::error::/'; exit 1; }
+          # calls newer than the oldest macOS (they would crash there)
+          grep "Wunguarded-availability" /tmp/build.log | sort -u | head -8 | sed 's/^/::warning::/' || true
+      - name: Package
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          platform/macos/package.sh build-macos dist
+          BIN=dist/ReClaw.app/Contents/MacOS/reclaw
+          lipo "$BIN" -verify_arch "${{ matrix.arch }}"
+          MIN="$(vtool -show-build "$BIN" | awk '$1=="minos" || $1=="version" {print $2; exit}')"
+          PLIST="$(plutil -extract LSMinimumSystemVersion raw dist/ReClaw.app/Contents/Info.plist)"
+          echo "::notice::${{ matrix.arch }}: program needs macOS $MIN, Info.plist $PLIST, bundled libraries: $(ls dist/ReClaw.app/Contents/Frameworks | wc -l | tr -d ' ')"
+          [ "$MIN" = "${{ matrix.min }}" ] && [ "$PLIST" = "${{ matrix.min }}" ] || { echo "::error::wrong oldest macOS"; exit 1; }
+          # nothing but macOS' own libraries
+          if otool -L "$BIN" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib|/System/Library)/'; then echo "::error::linked to external libraries"; exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/reclaw-macos-legacy-${{ matrix.arch }}.zip
+          if-no-files-found: error
+      - name: Start test
+        timeout-minutes: 5
+        run: platform/macos/start_test.sh dist/reclaw-macos-legacy-${{ matrix.arch }}.zip start-test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-legacy-start-test-${{ matrix.arch }}
+          path: start-test/
+          if-no-files-found: ignore
 
   ps2:
     name: PlayStation 2 (.elf, experimental)
@@ -195,6 +273,8 @@ jobs:
         run: |
           bash platform/deps/fetch.sh
           git clone --depth 1 -b dreamcastSDL2 https://github.com/GPF/SDL2 /tmp/sdl2-dc
+          # (the patch stops the build if the branch has moved on: remake it then)
+          git -C /tmp/sdl2-dc apply "$PWD/platform/deps/patches/SDLdc-textures.patch"
       - name: Build
         shell: bash
         run: |
@@ -211,6 +291,9 @@ jobs:
           mkdir -p /tmp/kos-env && cp "$KOS_BASE"/environ*.sh /tmp/kos-env/ && ls /tmp/kos-env
           rm -rf /tmp/kos-new && git clone -q --depth 1 https://github.com/KallistiOS/KallistiOS /tmp/kos-new
           git -C /tmp/kos-new log -1 --format="KallistiOS %h %ad"
+          # (reading a file from the disc failed at random: "Previous DMA request is in progress";
+          # if this stops the build, KallistiOS has changed: remake or drop the patch)
+          git -C /tmp/kos-new apply "$PWD/platform/deps/patches/KOS-cdrom-dma.patch"
           ls /tmp/kos-new/environ* /tmp/kos-new/doc/environ* 2>/dev/null || true
           rm -rf "$KOS_BASE" && mv /tmp/kos-new "$KOS_BASE" && cp /tmp/kos-env/environ*.sh "$KOS_BASE/"
           source "$ENV"
@@ -250,7 +333,7 @@ jobs:
           # no 8 MB soundfont in 16 MB of RAM (music is off in config.xml)
           rm -rf dist/reclaw-dreamcast/disc/music
           scripts/make_reclaw_tree.sh dist/reclaw-dreamcast/disc
-          printf '%s\n' 'Temporary saves use /ram/save/ and are lost on shutdown.' 'Zapisy są w RAM i znikają po wyłączeniu konsoli.' > dist/reclaw-dreamcast/disc/save/README.txt
+          printf '%s\n' 'Temporary saves use the RAM disk (/ram/) and are lost on shutdown.' 'Zapisy są w RAM i znikają po wyłączeniu konsoli.' > dist/reclaw-dreamcast/disc/save/README.txt
           cp platform/dreamcast/README.txt dist/reclaw-dreamcast/
           # GD-ROM (.gdi made by reclaw_disc.py): the program unscrambled, and
           # the bootstrap (IP.BIN) made by KallistiOS's makeip
@@ -398,7 +481,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Tools and libraries
         run: |
-          dkp-pacman -Sy --noconfirm --needed 3ds-dev 3ds-zlib
+          # (pkg.devkitpro.org sometimes answers 403: the image already has the
+          # libraries most of the time, else three tries)
+          have() { [ -f "$DEVKITPRO/libctru/lib/libctru.a" ] && [ -f "$DEVKITPRO/libctru/lib/libcitro3d.a" ] &&
+                   [ -f "$DEVKITPRO/portlibs/3ds/lib/libz.a" ] && [ -x "$DEVKITPRO/tools/bin/3dsxtool" ]; }
+          if ! have; then
+            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed 3ds-dev 3ds-zlib && break; sleep 30; done
+          fi
+          have || { echo "::error::no 3DS libraries (pkg.devkitpro.org not answering)"; exit 1; }
           (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
           platform/deps/fetch.sh
       - name: Build
@@ -482,6 +572,83 @@ jobs:
         with:
           name: reclaw-wiiu
           path: dist/
+
+  psp:
+    name: PSP (EBOOT.PBP, experimental)
+    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain and sources
+        run: |
+          curl -fsSL https://github.com/pspdev/pspdev/releases/latest/download/pspdev-ubuntu-latest-x86_64.tar.gz | tar xz -C "$HOME"
+          echo "PSPDEV=$HOME/pspdev" >> "$GITHUB_ENV"
+          echo "$HOME/pspdev/bin" >> "$GITHUB_PATH"
+          bash platform/deps/fetch.sh
+      - name: Build
+        run: |
+          cmake -S platform/psp -B build-psp -DCMAKE_TOOLCHAIN_FILE="$PSPDEV/psp/share/pspdev.cmake" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --build build-psp -j"$(nproc)"
+      - name: Package
+        run: platform/psp/package.sh build-psp dist
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/reclaw-psp.zip
+          if-no-files-found: error
+
+  wii:
+    name: Wii (boot.dol, experimental)
+    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitppc:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools and libraries
+        run: |
+          if [ ! -f "$DEVKITPRO/cmake/Wii.cmake" ] || [ ! -f "$DEVKITPRO/libogc/include/fat.h" ] || [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libz.a" ]; then
+            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed wii-dev ppc-zlib && break; sleep 30; done
+          fi
+          ls "$DEVKITPRO/cmake/Wii.cmake" "$DEVKITPRO/portlibs/ppc/lib/libz.a"
+          (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
+          platform/deps/fetch.sh wii
+      - name: Build
+        run: |
+          cmake -S platform/wii -B build-wii -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Wii.cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --build build-wii -j"$(nproc)"
+      - name: Package
+        run: platform/wii/package.sh build-wii dist
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/reclaw-wii.zip
+          if-no-files-found: error
+
+  psclassic:
+    name: PlayStation Classic (Project Eris, experimental)
+    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    runs-on: ubuntu-latest
+    env:
+      ZIG_TARGET: arm-linux-gnueabihf.2.23
+      RECLAW_DEPS: /tmp/reclaw-deps/psclassic
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler and libraries
+        run: |
+          pip install --break-system-packages ziglang
+          platform/deps/fetch.sh
+          platform/handheld-linux/build-deps.sh "$ZIG_TARGET" "$RECLAW_DEPS"
+      - name: Build
+        run: |
+          cmake -S platform/handheld-linux -B build-psc -DRECLAW_TARGET=psclassic -DCMAKE_TOOLCHAIN_FILE="$PWD/platform/handheld-linux/zig.toolchain.cmake" -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-psc -j"$(nproc)"
+      - name: Package
+        run: platform/handheld-linux/package-psclassic.sh build-psc dist
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/reclaw-psclassic.zip
+          if-no-files-found: error
 
   ps3:
     name: PlayStation 3 (.pkg)
@@ -635,8 +802,12 @@ jobs:
           cp platform/android/app/build/outputs/apk/release/app-release.apk dist/ReClaw.apk
       - name: Include user folder template
         run: |
-          scripts/make_reclaw_tree.sh dist/Android/data/org.reclaw.game/files
-          printf '%s\n' 'User files / Pliki użytkownika: Android/data/org.reclaw.game/files/' 'Copy the contents of the matching folder after installation. Keep existing saves.' 'Po instalacji skopiuj zawartość odpowiedniego folderu. Zachowaj stare zapisy.' > dist/README.txt
+          scripts/make_reclaw_tree.sh dist/Games/Reclaw
+          printf '%s\n' 'Install ReClaw.apk. Copy Games to your SD card or phone storage.' 'Place CLAW.REZ (or the Assets and Sounds folders of an unpacked game) in Games/Reclaw/data. Optional videos go in movies.' 'Launch ReClaw, tap Choose folder and select Games/Reclaw. Allow access.' 'The engine keeps a local copy. Saves are backed up to save when you pause the game.' 'Keep the card mounted. Back up existing saves before changing installations.' > dist/README.txt
+          for dir in data save movies; do
+            test -n "$(find "dist/Games/Reclaw/$dir" -maxdepth 1 -name "README*" -print -quit)"
+          done
+          test -s dist/ReClaw.apk
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-android

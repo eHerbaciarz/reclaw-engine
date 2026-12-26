@@ -25,7 +25,7 @@
     <TakeDamageAIStateComponent>
         <StatePriority>0</StatePriority>
         <TakeDamageAnimation>hithigh</TakeDamageAnimation>
-        <InvulnerabilityTime>1000</InvulnerabilityTime>
+        <InvulnerabilityTime>800</InvulnerabilityTime> <!-- CLAW.EXE: the hit animation (300 ms) + 500 -->
     </TakeDamageAIStateComponent>
     <PatrolEnemyAIStateComponent>
         <IsAlwaysIdle>false</IsAlwaysIdle>
@@ -44,8 +44,7 @@
             <ParryChance DamageType="DamageType_Bullet" Chance="100" />
             <ParryChance DamageType="DamageType_Magic" Chance="100" />
             <ParryChance DamageType="DamageType_Explosion" Chance="100" />
-            <!-- CLAW.EXE 0x4a42e0: blocks a sword swing aimed at him half the time -->
-            <ParryChance DamageType="DamageType_MeleeAttack" Chance="50" />
+            <!-- (CLAW.EXE: he never blocks the sword - he jumps back from it, 0x4a42e0) -->
         </ParryChances>
         <ParrySounds>
             <ParrySound>/LEVEL6/SOUNDS/BLOCK2.WAV</ParrySound>
@@ -53,23 +52,47 @@
         <ParryAnimFrameIdx>0</ParryAnimFrameIdx>
         <ParryAnimation>block</ParryAnimation>
     </ParryEnemyAIStateComponent>
-    <!-- CLAW.EXE 0x4a44d0: his own choices (blows, magic series, run and
-         uppercut, step back); the advance is his patrol at 60 px/s -->
-    <WolvingtonMovesAIStateComponent>
+    <!-- CLAW.EXE's Wolvington (0x4a36c0, class 0x4a3830 on the boss base 0x40e5c0), read from its
+         code (docs/ORYGINAL_BOSSOWIE.md): zones 500 (0), 300 (1), 200 (2), 56 (3, 4) px to each side,
+         40 up and down, no range of his own in the level. Uppercut STRIKE2 (-59,-63)-(-36,-8), low
+         sword STRIKE1 (-95,1)-(-24,42), 5 each. Speeds: advance 60, fast 120, run 480, step back 150. -->
+    <RauxMovesAIStateComponent>
         <StatePriority>30</StatePriority>
-        <NearRange>200</NearRange>
-        <CloseRange>56</CloseRange>
-        <FarRange>500</FarRange>
-        <BlowChance>500</BlowChance>
+        <HomeMode>Wolvington</HomeMode>
+        <NearRange>56</NearRange>
+        <MidRange>56</MidRange>
+        <FarRange>200</FarRange>
+        <Zone1Range>300</Zone1Range>
+        <Zone0Range>500</Zone0Range>
+        <LevelRange>40</LevelRange>
+        <Zone1LevelRange>40</Zone1LevelRange>
+        <AdvanceSpeed>60</AdvanceSpeed>
+        <FastAdvanceSpeed>120</FastAdvanceSpeed>
+        <StepSpeed>150</StepSpeed>
+        <PacingSpeed>120</PacingSpeed>
+        <RunSpeed>480</RunSpeed>
         <MagicChance>100</MagicChance>
         <RunChance>200</RunChance>
-        <RunSpeed>480</RunSpeed>
-        <BackSpeed>150</BackSpeed>
-        <UppercutDamage>5</UppercutDamage>
-        <SwordDamage>5</SwordDamage>
-        <CounterDelayMs>500</CounterDelayMs>
+        <BlowChance>500</BlowChance>
+        <JumpBackChance>99</JumpBackChance>
+        <IdleMinMs>2000</IdleMinMs>
+        <PauseAnimation>home</PauseAnimation>
+        <JumpBackAnimation>jump</JumpBackAnimation>
+        <StrikeAnimation>strike2</StrikeAnimation>
+        <StrikeFrame>5</StrikeFrame>
+        <AttackOffset x="-47.5" y="-35.5" />
+        <AttackSize width="23" height="55" />
+        <DuckStrikeAnimation>strike1</DuckStrikeAnimation>
+        <DuckStrikeFrame>3</DuckStrikeFrame>
+        <DuckAttackOffset x="-59.5" y="21.5" />
+        <DuckAttackSize width="71" height="41" />
+        <Damage>5</Damage>
         <MagicPrototype>ActorPrototype_Level6_WolvingtonMagic</MagicPrototype>
-    </WolvingtonMovesAIStateComponent>
+        <MagicHighSound>/LEVEL6/SOUNDS/WOLVINGTON/WMAGIC.WAV</MagicHighSound>
+        <MagicLowSound>/LEVEL6/SOUNDS/WOLVINGTON/WMAGICLOW.WAV</MagicLowSound>
+        <StrikeSound>/LEVEL6/SOUNDS/WOLVINGTON/UPPERCUT.WAV</StrikeSound>
+        <JumpBackSound>/LEVEL6/SOUNDS/WOLVINGTON/00880005.WAV</JumpBackSound>
+    </RauxMovesAIStateComponent>
     <WolvingtonBossAIStateComponent>
         <StatePriority>100</StatePriority>
         <BossDialogAnimation>idle</BossDialogAnimation>

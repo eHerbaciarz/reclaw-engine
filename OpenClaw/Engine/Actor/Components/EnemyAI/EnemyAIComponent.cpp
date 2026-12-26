@@ -109,6 +109,9 @@ void EnemyAIComponent::VPostPostInit()
 
 void EnemyAIComponent::VUpdate(uint32 msDiff)
 {
+    m_AttackPauseMs = std::max(0, m_AttackPauseMs - (int)msDiff);
+    m_LiftLockMs = std::max(0, m_LiftLockMs - (int)msDiff);
+    m_SinceAttackMs = std::min(1000000, m_SinceAttackMs + (int)msDiff);
     if (m_LiftState != Lift_None && !m_bDead)
     {
         UpdateLift(msDiff);
@@ -255,6 +258,7 @@ void EnemyAIComponent::VOnHealthChanged(int32 oldHealth, int32 newHealth, Damage
     // If he died we do not care
     auto pTiger = MakeStrongPtr(m_pOwner->GetComponent<TigerGuardAIStateComponent>(TigerGuardAIStateComponent::g_Name));
     // A heal (Omar given a segment back) is no hit
+    if (m_bThrowDamage) return;     // (CLAW.EXE: only taken off, he just gets up)
     if (newHealth >= 0 && newHealth < oldHealth && !(pTiger && pTiger->IsUnflinching()))
     {
         if (HasState("TakeDamageState"))
@@ -522,7 +526,7 @@ bool EnemyAIComponent::TryPlaySpeechSound(int chance, const SoundList& speechSou
 
 bool EnemyAIComponent::CanBeLifted()
 {
-    if (m_bDead || m_LiftState != Lift_None || m_bPhased)
+    if (m_bDead || m_LiftState != Lift_None || m_bPhased || m_LiftLockMs > 0)
     {
         return false;
     }
@@ -593,7 +597,10 @@ void EnemyAIComponent::OnLifted(uint32 carrierId)
     m_LiftState = Lift_Carried;
     m_CarrierId = carrierId;
     m_ThrowTime = 0;
-    g_pApp->GetGameLogic()->VGetGamePhysics()->VDeactivate(m_pOwner->GetGUID());
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    const SDL_Rect body = pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
+    if (body.h > 0) m_FeetOffset = std::max<double>(10.0, std::min<double>(100.0, body.y + body.h - m_pPositionComponent->GetY()));
+    pPhysics->VDeactivate(m_pOwner->GetGUID());
     SetLiftAnimation({ "lifted", "hithigh" });
     UpdateLift(0);
 }
@@ -603,6 +610,8 @@ void EnemyAIComponent::Throw(const Point& position, const Point& velocityPxPerSe
     m_LiftState = Lift_Thrown;
     m_ThrowVelocity = velocityPxPerSec;
     m_ThrowTime = 0;
+    m_ThrowBounces = 0;
+    m_HitInFlight.clear();
     m_pPositionComponent->SetPosition(position);
     if (m_pRenderComponent)
     {
@@ -613,16 +622,16 @@ void EnemyAIComponent::Throw(const Point& position, const Point& velocityPxPerSe
 
 void EnemyAIComponent::DropFromCarrier(const Point& position)
 {
-    // CLAW.EXE LS_DROPPED: he falls where he was held and goes on after a moment
-    m_LiftState = Lift_None;
+    // CLAW.EXE LS_DROPPED (0x441a20): he falls from where he was held and
+    // goes on after a second; nothing hurts him meanwhile
+    m_LiftState = Lift_Dropped;
     m_CarrierId = 0;
-    m_bPhased = false;
+    m_ThrowTime = 0;
     shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
     pPhysics->VSetPosition(m_pOwner->GetGUID(), position);
     m_pPositionComponent->SetPosition(position);
     pPhysics->VActivate(m_pOwner->GetGUID());
     pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
-    EnterBestState(true);
 }
 
 void EnemyAIComponent::UpdateLift(uint32 msDiff)
@@ -636,7 +645,7 @@ void EnemyAIComponent::UpdateLift(uint32 msDiff)
             return;
         }
         // above Claw's head, struggling, facing where Claw faces
-        Point pos = pCarrier->GetPositionComponent()->GetPosition() + Point(0, -72);
+        Point pos = pCarrier->GetPositionComponent()->GetPosition() + Point(0, GetCarryOffset().y);
         m_pPositionComponent->SetPosition(pos);
         g_pApp->GetGameLogic()->VGetGamePhysics()->VSetPosition(m_pOwner->GetGUID(), pos);
         if (auto pCtrl = MakeStrongPtr(pCarrier->GetComponent<ClawControllableComponent>(ClawControllableComponent::g_Name)))
@@ -645,6 +654,9 @@ void EnemyAIComponent::UpdateLift(uint32 msDiff)
             {
                 m_pRenderComponent->SetMirrored(pCtrl->GetFacing() == Direction_Left);
             }
+            pos.x += GetCarryOffset().x * (pCtrl->GetFacing() == Direction_Left ? -1.0 : 1.0);
+            m_pPositionComponent->SetPosition(pos);
+            g_pApp->GetGameLogic()->VGetGamePhysics()->VSetPosition(m_pOwner->GetGUID(), pos);
             // CLAW.EXE: "lifted" while Claw picks him up, then "lifted2" above his head
             auto pClawAnim = MakeStrongPtr(pCarrier->GetComponent<AnimationComponent>(AnimationComponent::g_Name));
             const std::string clawAnim = pClawAnim ? pClawAnim->GetCurrentAnimationName() : "";
@@ -676,22 +688,69 @@ void EnemyAIComponent::UpdateLift(uint32 msDiff)
         return;
     }
 
-    // Thrown: flies under the objects' gravity (2000 px/s²) until it hits
-    // a wall, the floor or another enemy
+    if (m_LiftState == Lift_Dropped)
+    {
+        m_ThrowTime += msDiff;
+        if (m_ThrowTime >= 1000)
+        {
+            m_LiftState = Lift_None;
+            m_bPhased = false;
+            EnterBestState(true);
+        }
+        return;
+    }
+    if (m_LiftState == Lift_Lying)
+    {
+        m_ThrowTime += msDiff;
+        if (m_ThrowTime >= 500)
+        {
+            // CLAW.EXE 0x44f390 / 0x4051b0: the fall takes 4 health (8 here,
+            // everybody has twice as much); he dies of it or gets up.
+            // (1 s more: MK's recording 08.12, he is gone after ~1.5 s)
+            EndThrow(8, 1000);
+        }
+        return;
+    }
+    UpdateThrown(msDiff);
+}
+
+void EnemyAIComponent::UpdateThrown(uint32 msDiff)
+{
+    // Flies under the objects' gravity (2000 px/s2). CLAW.EXE: a wall only
+    // stops him sideways; on the floor he bounces twice with a third of his
+    // speed (0x440e50), then lies for half a second.
+    const double kLying = 30.0;     // the middle of the thrown picture above the floor
     const double dt = msDiff / 1000.0;
     m_ThrowTime += msDiff;
-    Point from = m_pPositionComponent->GetPosition();
+    const Point from = m_pPositionComponent->GetPosition();
     m_ThrowVelocity.y += 2000.0 * dt;
     Point to(from.x + m_ThrowVelocity.x * dt, from.y + m_ThrowVelocity.y * dt);
 
     shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
-    const double dirX = m_ThrowVelocity.x < 0 ? -1.0 : 1.0;
-    // body edges: ~25 px to the sides, ~45 px down to the feet
-    RaycastResult wall = pPhysics->VRayCast(Point(from.x, from.y), Point(to.x + dirX * 25, to.y), CollisionFlag_Solid);
-    RaycastResult floor;
+    if (fabs(m_ThrowVelocity.x) > 0.01)
+    {
+        const double dirX = m_ThrowVelocity.x < 0 ? -1.0 : 1.0;
+        if (pPhysics->VRayCast(from, Point(to.x + dirX * 25, from.y), CollisionFlag_Solid).foundIntersection)
+        {
+            to.x = from.x;
+            m_ThrowVelocity.x = 0;
+        }
+    }
+    bool landed = false;
     if (m_ThrowVelocity.y > 0)
     {
-        floor = pPhysics->VRayCast(Point(to.x, from.y), Point(to.x, to.y + 45), CollisionFlag_Solid | CollisionFlag_Ground);
+        RaycastResult floor = pPhysics->VRayCast(Point(to.x, from.y), Point(to.x, to.y + kLying), CollisionFlag_Solid | CollisionFlag_Ground);
+        if (floor.foundIntersection)
+        {
+            landed = true;
+            m_FloorY = from.y + floor.deltaY;
+            to.y = m_FloorY - kLying;
+        }
+    }
+    else if (pPhysics->VRayCast(Point(to.x, from.y), Point(to.x, to.y - 25), CollisionFlag_Solid).foundIntersection)
+    {
+        to.y = from.y;
+        m_ThrowVelocity.y = 0;
     }
 
     m_pPositionComponent->SetPosition(to);
@@ -699,29 +758,37 @@ void EnemyAIComponent::UpdateLift(uint32 msDiff)
     shared_ptr<EventData_Move_Actor> pEvent(new EventData_Move_Actor(m_pOwner->GetGUID(), to));
     IEventMgr::Get()->VTriggerEvent(pEvent);
 
-    if (floor.foundIntersection && !wall.foundIntersection)
-    {
-        // CLAW.EXE: he lands on the floor and lies there in the thrown
-        // pose for a while (MK's recording 08.12: ~1.5 s), then he is gone
-        // (the floor is where the ray down from his flight met it; the
-        // thrown picture is ~70 px high, so its middle ~30 px above)
-        Point lie(to.x, from.y + floor.deltaY - 30);
-        m_pPositionComponent->SetPosition(lie);
-        pPhysics->VSetPosition(m_pOwner->GetGUID(), lie);
-        shared_ptr<EventData_Move_Actor> pLie(new EventData_Move_Actor(m_pOwner->GetGUID(), lie));
-        IEventMgr::Get()->VTriggerEvent(pLie);
-        m_LyingMs = 1500;
-        LandThrown(nullptr);
-        return;
-    }
-    if (wall.foundIntersection || floor.foundIntersection || m_ThrowTime > 4000)
-    {
-        LandThrown(nullptr);
-        return;
-    }
+    HitEnemiesInFlight();
 
-    // Another enemy in the way
-    SDL_Rect me = { (int)to.x - 25, (int)to.y - 40, 50, 80 };
+    if (landed)
+    {
+        if (++m_ThrowBounces > 2)
+        {
+            m_LiftState = Lift_Lying;
+            m_ThrowTime = 0;
+        }
+        else
+        {
+            m_ThrowVelocity.x /= 3.0;
+            m_ThrowVelocity.y /= -3.0;
+        }
+    }
+    else if (m_ThrowBounces == 0 && m_ThrowTime >= 2000)
+    {
+        // CLAW.EXE 0x44f670: two seconds without a floor (a pit) - gone, his
+        // treasure stays
+        EndThrow(1000000, 1);
+    }
+}
+
+void EnemyAIComponent::HitEnemiesInFlight()
+{
+    // CLAW.EXE: he hurts the enemies he flies into with his own damage (10,
+    // here 20: twice the health) and flies on
+    const Point pos = m_pPositionComponent->GetPosition();
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    const SDL_Rect me = { (int)pos.x - 25, (int)pos.y - 30, 50, 60 };
+    std::vector<StrongActorPtr> hit;    // (damage may change the actor map)
     for (const auto& kv : g_pApp->GetGameLogic()->GetActorMap())
     {
         const StrongActorPtr& pActor = kv.second;
@@ -730,40 +797,63 @@ void EnemyAIComponent::UpdateLift(uint32 msDiff)
             continue;
         }
         shared_ptr<EnemyAIComponent> pOther = MakeStrongPtr(pActor->GetComponent<EnemyAIComponent>(EnemyAIComponent::g_Name));
-        if (!pOther || pOther->IsDead() || pOther->IsLiftedOrThrown())
+        if (!pOther || pOther->IsDead() || pOther->IsLiftedOrThrown() ||
+            std::find(m_HitInFlight.begin(), m_HitInFlight.end(), pActor->GetGUID()) != m_HitInFlight.end())
         {
             continue;
         }
+        bool boss = false;      // (they block it)
+        for (const auto& state : pOther->m_StateMap)
+        {
+            if (dynamic_cast<BaseBossAIStateComponennt*>(state.second)) boss = true;
+        }
+        if (boss) continue;
         SDL_Rect other = pPhysics->VGetAABB(pActor->GetGUID(), true);
         if (other.w > 0 && SDL_HasIntersection(&me, &other))
         {
-            LandThrown(pActor.get());
-            return;
+            m_HitInFlight.push_back(pActor->GetGUID());
+            hit.push_back(pActor);
+        }
+    }
+    for (const StrongActorPtr& pActor : hit)
+    {
+        if (auto pHealth = MakeStrongPtr(pActor->GetComponent<HealthComponent>(HealthComponent::g_Name)))
+        {
+            pHealth->AddHealth(-20, DamageType_None, pActor->GetPositionComponent()->GetPosition(), m_CarrierId);
         }
     }
 }
 
-void EnemyAIComponent::LandThrown(Actor* pHitEnemy)
+void EnemyAIComponent::EndThrow(int damage, int lyingMs)
 {
     const uint32 thrower = m_CarrierId;
-    const Point pos = m_pPositionComponent->GetPosition();
     m_LiftState = Lift_None;
     m_CarrierId = 0;
     m_bPhased = false;
 
-    // The enemy it hit is knocked out with it; both count as Claw's kills
-    if (pHitEnemy)
+    auto pHealth = MakeStrongPtr(m_pOwner->GetComponent<HealthComponent>(HealthComponent::g_Name));
+    if (pHealth && pHealth->GetCurrentHealth() > 0)
     {
-        if (auto pHealth = MakeStrongPtr(pHitEnemy->GetComponent<HealthComponent>(HealthComponent::g_Name)))
-        {
-            pHealth->AddHealth(-(pHealth->GetCurrentHealth() + 1000), DamageType_MeleeAttack, pos, thrower);
-        }
+        m_LyingMs = lyingMs;
+        m_bThrowDamage = true;
+        pHealth->AddHealth(-damage, DamageType_None, m_pPositionComponent->GetPosition(), thrower);
+        m_bThrowDamage = false;
     }
-    if (auto pHealth = MakeStrongPtr(m_pOwner->GetComponent<HealthComponent>(HealthComponent::g_Name)))
+    if (m_bDead)
     {
-        if (pHealth->GetCurrentHealth() > 0)
-        {
-            pHealth->AddHealth(-(pHealth->GetCurrentHealth() + 1000), DamageType_MeleeAttack, pos, thrower);
-        }
+        return;
     }
+
+    // Gets up where he lies
+    m_LyingMs = 0;
+    m_LiftLockMs = 1500;
+    shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
+    const Point stand(m_pPositionComponent->GetX(), m_FloorY - m_FeetOffset - 1.0);
+    m_pPositionComponent->SetPosition(stand);
+    pPhysics->VSetPosition(m_pOwner->GetGUID(), stand);
+    pPhysics->VActivate(m_pOwner->GetGUID());
+    pPhysics->VSetLinearSpeed(m_pOwner->GetGUID(), Point(0, 0));
+    shared_ptr<EventData_Move_Actor> pEvent(new EventData_Move_Actor(m_pOwner->GetGUID(), stand));
+    IEventMgr::Get()->VTriggerEvent(pEvent);
+    EnterBestState(true);
 }

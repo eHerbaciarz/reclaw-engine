@@ -25,6 +25,8 @@ public:
     // Switch, Vita: the game's pictures (sprites, tiles) sampled smoothly or
     // as sharp pixels; applies to the loaded ones at once.
     static void SetSmooth(bool on);
+    // The renderer is gone and its textures with it: pictures freed later leave them alone
+    static void OnRendererDestroyed();
     // filterable: a picture of the level (sprites, tiles, HUD), made bigger by
     // the pixel filter of Options > Graphics when one is on
     static Image* CreateImage(WapPid* pid, SDL_Renderer* renderer, bool filterable = false,
@@ -49,6 +51,13 @@ public:
     static SDL_Color ColorKeyFromTopLeft() { return SDL_Color{ 0, 0, 0, 1 }; }
     static Image* CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* renderer, bool useColorKey = false, SDL_Color colorKey = { 0, 0, 0, 0 });
     static Image* CreatePngImage(char* rawBuffer, uint32_t size, SDL_Renderer* renderer);
+#if defined(RECLAW_DREAMCAST)
+    // From the file's bytes: 1 byte a pixel on the way, not 4 + 1 (a 340 KB
+    // block for the big pictures, too much late in a big level). NULL: a kind
+    // of picture this does not do, take the usual way.
+    static Image* CreateImageFromPidData(const char* data, uint32_t size, const WapPal* palette, SDL_Renderer* renderer,
+                                         const char* resource);
+#endif
     static Image* CreateImageFromColor(SDL_Color color, int w, int h, SDL_Renderer* pRenderer);
 
     inline SDL_Texture* GetTexture() { return m_pTexture; }

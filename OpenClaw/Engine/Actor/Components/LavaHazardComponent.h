@@ -54,6 +54,15 @@ private:
     Point m_ProjectileOffset;
     int m_ProjectileFlightTime;
     bool m_bHideWhenIdle;
+    // CLAW.EXE: what hurts in each picture (0x50fc30 geyser, 0x50fe48 mouth), left, top, right, bottom
+    // from the middle of the object; without them the picture itself does
+    std::vector<SDL_Rect> m_HitRects;
+    int m_RepeatFrom = -1, m_RepeatTo = -1;     // frames played twice (the geyser's 10-12)
+    std::string m_EndSound;                     // at frame m_EndSoundFrame
+    int m_EndSoundFrame = -1;
+    int m_Throws = 1;                           // balls in a row, the pause after the last
+    Point m_ThrowSpeed;                         // px/s, x to Claw's side (0, 0: aimed at him)
+    double m_ThrowGravity = 0.0;                // px/s^2
 
     // Internal state
     AnimationComponent* m_pAnimationComponent;
@@ -63,6 +72,9 @@ private:
     int m_HitCooldownLeft;
     int m_CurrentFrameIdx;
     bool m_bPlaying;
+    bool m_bRepeated = false;
+    int m_ThrowsLeft = 0;
+    void PlayLavaSound(const std::string& path);
 };
 
 

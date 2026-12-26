@@ -4,14 +4,20 @@
 #include <assert.h>
 #include <SDL2/SDL_image.h>
 #include "Image.h"
+#include "../Resource/Loaders/ResourceCorrection.h"
 #include "../SharedDefines.h"
 #include <set>
 #include <map>
 #include <vector>
+#include <memory>
+#include <new>
 #include <cstring>
 #include "PixelFilters.h"
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#define RECLAW_PALETTED 1   // 8-bit textures with palettes
+#endif
 #include "../../../platform/common/reclaw_bleed.h"
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PALETTED)
 #include "../GameApp/BaseGameApp.h"
 #include "../Logger/Logger.h"
 #endif
@@ -46,6 +52,12 @@ namespace
         (void)t;
 #endif
     }
+}
+
+static bool g_RendererGone = false;
+void Image::OnRendererDestroyed()
+{
+    g_RendererGone = true;
 }
 
 void Image::SetSmooth(bool on)
@@ -96,6 +108,9 @@ Image::Image(SDL_Texture* pSDLTexture)
 
 Image::~Image()
 {
+#if !defined(RECLAW_GPU)
+    if (g_RendererGone) return;   // (quitting: SDL freed the textures with the renderer)
+#endif
     FilterSources().erase(this);
     RemoveSmoothTexture(m_pMirrored);
     RemoveSmoothTexture(m_pTexture);
@@ -255,14 +270,22 @@ static SDL_Surface* ScaleDown(SDL_Surface* src, float scale)
 }
 #endif
 
-#if defined(RECLAW_PS2)
-// PS2: the game's pictures as 8-bit textures with a palette (CLUT) - half the
+#if defined(RECLAW_PALETTED)
+// PS2, Dreamcast: the game's pictures as 8-bit textures with a palette (CLUT) - half the
 // memory of 16-bit ones and the original's exact colours. libwap gives the
 // pixels as colours: they are matched back to the level's palette (all the
 // level's pictures then share one CLUT); a picture with colours of its own
 // (embedded palette) gets a palette made from them. NULL: not possible here
 // (16-bit then).
+#if defined(RECLAW_DREAMCAST)
+// (platform/deps/patches/SDLdc-textures.patch; the PVR holds four palettes)
+extern "C" int SDL_DC_SetTexturePalette(SDL_Texture* texture, const SDL_Color* colors, int ncolors);
+extern "C" void SDL_DC_SetSeeThroughIndex(int index);   // of the next 8-bit texture made
+static bool g_NoVideoMemory = false;   // the last picture did not fit (16-bit would not either)
+#define SDL_PS2_SetTexturePalette SDL_DC_SetTexturePalette
+#else
 extern "C" int SDL_PS2_SetTexturePalette(SDL_Texture* texture, const SDL_Color* colors, int ncolors);
+#endif
 
 namespace
 {
@@ -430,9 +453,20 @@ namespace
             colors = own;
         }
 
+#if defined(RECLAW_DREAMCAST)
+        if (!opaque) SDL_DC_SetSeeThroughIndex(matched ? g_LevelPalette.transparent : 0);
+        SDL_ClearError();
+#endif
         SDL_Texture* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_INDEX8, SDL_TEXTUREACCESS_STATIC, (int)width, (int)height);
+#if defined(RECLAW_DREAMCAST)
+        g_NoVideoMemory = !texture || SDL_UpdateTexture(texture, NULL, indices.data(), (int)width) != 0;
+        if (g_NoVideoMemory && texture) { SDL_DestroyTexture(texture); texture = NULL; }
+#endif
         if (!texture) { ++g_NotPaletted; return NULL; }
-        if (SDL_UpdateTexture(texture, NULL, indices.data(), (int)width) != 0 ||
+        if (
+#if !defined(RECLAW_DREAMCAST)
+            SDL_UpdateTexture(texture, NULL, indices.data(), (int)width) != 0 ||
+#endif
             SDL_PS2_SetTexturePalette(texture, colors, 256) != 0)
         {
             SDL_DestroyTexture(texture);
@@ -457,11 +491,18 @@ SDL_Texture* Image::GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
     uint32_t width = pid->width;
     uint32_t height = pid->height;
 
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PALETTED)
     if (SDL_Texture* paletted = PalettedTextureFromPid(pid, renderer))
     {
         return paletted;
     }
+#if defined(RECLAW_DREAMCAST)
+    if (g_NoVideoMemory)
+    {
+        g_NoVideoMemory = false;
+        return NULL;
+    }
+#endif
 #endif
 
 #if defined(__3DS__) || defined(__PSL1GHT__)
@@ -522,10 +563,30 @@ SDL_Texture* Image::GetTextureFromPid(WapPid* pid, SDL_Renderer* renderer)
     bool opaque = true;
     {
         uint32_t colorsCount = std::min<uint32_t>(pid->colorsCount, width * height);
+#if defined(RECLAW_SMOOTH_WHEN_ZOOMED)
+        // Smooth sampling (view zoomed out) mixes a sprite's edge with the
+        // see-through pixels next to it: they take an opaque neighbour's
+        // colour (no dark outlines) and stay see-through.
+        std::vector<uint32_t> argb, bled;
+        const uint32_t* prepared = nullptr;
+        if (pid->colorsCount == width * height)
+        {
+            argb.resize(colorsCount);
+            for (uint32_t i = 0; i < colorsCount; ++i)
+            {
+                const WAP_ColorRGBA& p = pid->colors[i];
+                argb[i] = ((uint32_t)(p.a >= 128 ? 255 : 0) << 24) | ((uint32_t)p.r << 16) | ((uint32_t)p.g << 8) | p.b;
+            }
+            prepared = ReclawBleedAlpha(argb.data(), (int)width, (int)width, (int)height, bled);
+        }
+#endif
         for (uint32_t i = 0; i < colorsCount; i++)
         {
             WAP_ColorRGBA c = pid->colors[i];
             Uint8 a = c.a >= 128 ? 255 : 0;
+#if defined(RECLAW_SMOOTH_WHEN_ZOOMED)
+            if (prepared) { c.r = (uint8_t)(prepared[i] >> 16); c.g = (uint8_t)(prepared[i] >> 8); c.b = (uint8_t)prepared[i]; }
+#endif
             if (!a) opaque = false;
             Uint16* row = (Uint16*)((Uint8*)surface->pixels + (i / width) * surface->pitch);
             row[i % width] = (Uint16)SDL_MapRGBA(surface->format, c.r, c.g, c.b, a);
@@ -667,6 +728,98 @@ SDL_Texture* Image::FilteredTextureFromPid(WapPid* pid, SDL_Renderer* renderer, 
     return texture;
 }
 
+#if defined(RECLAW_DREAMCAST)
+Image* Image::CreateImageFromPidData(const char* data, uint32_t size, const WapPal* palette, SDL_Renderer* renderer,
+                                     const char* resource)
+{
+    const WapPal* level = g_pApp ? g_pApp->GetCurrentPalette() : NULL;
+    if (!data || size <= 32 || !palette || !level || g_Filter != 0 || !PalettedTexturesSupported(renderer)) return NULL;
+    uint32_t head[8];
+    memcpy(head, data, sizeof(head));
+    const uint32_t flags = head[1], width = head[2], height = head[3];
+    if ((flags & WAP_PID_FLAG_EMBEDDED_PALETTE) || width == 0 || height == 0 || width > 1024 || height > 1024) return NULL;
+    if (palette != level && memcmp(palette->colors, level->colors, sizeof(g_LevelPalette.source)) != 0) return NULL;
+    if (!g_LevelPalette.valid || memcmp(g_LevelPalette.source, level->colors, sizeof(g_LevelPalette.source)) != 0)
+        g_LevelPalette.Build(level);
+    if (g_LevelPalette.transparent < 0) return NULL;
+
+    // (as WAP_PidLoadFromData reads them)
+    const Uint8* in = (const Uint8*)data + 32;
+    const Uint8* const end = (const Uint8*)data + size;
+    const uint32_t count = width * height;
+    const Uint8 clear = (Uint8)g_LevelPalette.transparent;
+    std::unique_ptr<Uint8[]> pixels(new (std::nothrow) Uint8[count]);
+    if (!pixels) return NULL;
+    bool opaque = true;
+    uint32_t at = 0;
+    while (at < count)
+    {
+        if (in >= end) return NULL;
+        uint32_t n = *in++;
+        if (flags & WAP_PID_FLAG_COMPRESSION)
+        {
+            if (n > 128)
+            {
+                n = std::min<uint32_t>(n - 128, count - at);
+                memset(&pixels[at], clear, n);
+                at += n;
+                opaque = false;
+                continue;
+            }
+            if ((uint32_t)(end - in) < std::min<uint32_t>(n, count - at)) return NULL;
+            for (; n > 0 && at < count; --n)
+            {
+                const Uint8 c = *in++;
+                const bool see = level->colors[c].a < 128;
+                if (see) opaque = false;
+                pixels[at++] = see ? clear : c;
+            }
+        }
+        else
+        {
+            uint32_t run = 1;
+            if (n > 192)
+            {
+                run = n - 192;
+                if (in >= end) return NULL;
+                n = *in++;
+            }
+            const bool see = level->colors[n].a < 128;
+            if (see) opaque = false;
+            run = std::min<uint32_t>(run, count - at);
+            memset(&pixels[at], see ? clear : (Uint8)n, run);
+            at += run;
+        }
+    }
+
+    if (!opaque) SDL_DC_SetSeeThroughIndex(clear);
+    SDL_Texture* texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_INDEX8, SDL_TEXTUREACCESS_STATIC, (int)width, (int)height);
+    if (!texture) return NULL;
+    if (SDL_UpdateTexture(texture, NULL, pixels.get(), (int)width) != 0 ||
+        SDL_PS2_SetTexturePalette(texture, g_LevelPalette.colors, 256) != 0)
+    {
+        SDL_DestroyTexture(texture);
+        return NULL;
+    }
+    SDL_SetTextureBlendMode(texture, opaque ? SDL_BLENDMODE_NONE : SDL_BLENDMODE_BLEND);
+    ++g_Paletted;
+
+    WapPid offsets = {};
+    offsets.offsetX = (int32_t)head[4];
+    offsets.offsetY = (int32_t)head[5];
+    if (resource) OnPidLoaded(resource, &offsets);
+    Image* image = new Image();
+    image->m_Width = (int)width;
+    image->m_Height = (int)height;
+    image->m_OffsetX = offsets.offsetX;
+    image->m_OffsetY = offsets.offsetY;
+    image->m_pTexture = texture;
+    TrackTexture(texture, +1);
+    AddSmoothTexture(texture);
+    return image;
+}
+#endif
+
 Image* Image::CreateImage(WapPid* pid, SDL_Renderer* renderer, bool filterable,
                           const char* sourcePath, WapPal* sourcePalette)
 {
@@ -693,7 +846,7 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
         delete pImage;
         return NULL;
     }
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     {
         char t[96];
         snprintf(t, sizeof(t), "pcx: %dx%d, %d bit", pSurface->w, pSurface->h, pSurface->format ? pSurface->format->BitsPerPixel : 0);
@@ -828,7 +981,7 @@ Image* Image::CreatePcxImage(char* rawBuffer, uint32_t size, SDL_Renderer* rende
 
     LOWMEM_TRACE("pcx: texture");
     SDL_Texture* pTexture = NULL;
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PALETTED)
     pTexture = PalettedTextureFromSurface(pSurface, renderer);   // (half the memory)
 #endif
     if (!pTexture) pTexture = SDL_CreateTextureFromSurface(renderer, pSurface);

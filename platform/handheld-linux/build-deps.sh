@@ -36,7 +36,8 @@ cm() { # src build args...
     local s=$1 b=$2; shift 2
     rm -rf "$b"
     cmake -S "$s" -B "$b" -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_INSTALL_PREFIX="$PREFIX" \
-        -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON "$@"
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5 "$@"   # (CMake 4 refuses these old SDL / zlib versions without it)
     cmake --build "$b" -j"$(nproc)"
     cmake --install "$b"
 }

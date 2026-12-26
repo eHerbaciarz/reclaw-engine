@@ -16,6 +16,7 @@ public:
     Resource(const std::string &name);
 
     inline std::string GetName() { return _name; }
+    const std::string& GetNameRef() const { return _name; }
 
 protected:
     std::string _name;
@@ -70,6 +71,9 @@ public:
     virtual std::string VGetResourceName(int32 num) const = 0;
     virtual bool VIsUsingDevelopmentDIrectories() const = 0;
     virtual std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath) = 0;
+    // The names of all the files under a folder ("/claw/anis"), its folders'
+    // included, in VGetResourceName's order. False: not supported here.
+    virtual bool VGetFilesUnder(const std::string& directory, std::vector<std::string>& out) { return false; }
     virtual ~IResourceFile() { }
 };
 
@@ -102,6 +106,7 @@ public:
     virtual std::string VGetResourceName(int32 num) const;
     virtual bool VIsUsingDevelopmentDIrectories() const { return false; }
     virtual std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath);
+    virtual bool VGetFilesUnder(const std::string& directory, std::vector<std::string>& out) override;
 
 private:
     RezArchive* _rezArchive;
@@ -138,8 +143,9 @@ public:
     virtual ~ResourceHandle();
 
     const std::string GetName() { return _resource.GetName(); }
+    const std::string& GetNameRef() const { return _resource.GetNameRef(); }
     uint32 GetSize() const { return _size; }
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // The file's bytes given back once what was made from them (a picture)
     // exists; the handle stays (no longer counted in the cache's size)
     void FreeData();
@@ -190,10 +196,19 @@ public:
     std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath);
 
     void Flush();
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // Files under known names are other ones now: nothing loaded so far stays
+    void FilesChanged();
+#if defined(RECLAW_LOWMEM)
     // One resource out of the cache now (with what was made from it); read
     // again when next asked for
     void Drop(const std::string& name);
+    // Memory ran out: a sound nobody has asked for the longest leaves the
+    // caches (read again from the disc when next played). false: none left, or
+    // not now (a cache is being changed, another thread).
+    static bool GiveBackMemory();
+    // Sounds make room until so much is free (Dreamcast; elsewhere nothing).
+    // What cannot ask for memory twice - a file, a picture - finds it then.
+    static void KeepFree(size_t bytes);
 #endif
 
     bool IsUsingDevelopmentDirectories() { assert(_resourceFile != NULL); return _resourceFile->VIsUsingDevelopmentDIrectories(); }
@@ -213,9 +228,18 @@ protected:
     void FreeOneResource();
 
 private:
+#if defined(RECLAW_LOWMEM)
+    static std::vector<ResourceCache*>& All() { static std::vector<ResourceCache*> s_All; return s_All; }
+    static int s_Changing;                   // lists being changed (GiveBackMemory must wait)
+    static unsigned long s_Thread;           // the game's thread
+    struct Changing { Changing() { ++s_Changing; } ~Changing() { --s_Changing; } };
+#define RECLAW_CACHE_CHANGING Changing changing
+#else
+#define RECLAW_CACHE_CHANGING do {} while (0)
+#endif
     std::string m_Name;
     IResourceFile* _resourceFile;
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // Match() results by pattern: every animated actor asked for its folder
     // and each answer went through all of CLAW.REZ (~0.2 s on the PS2)
     std::map<std::string, std::vector<std::string>> _matchCache;

@@ -229,6 +229,7 @@ enum PickupType
     PickupType_Powerup_FrostSword,
     PickupType_BossWarp,
     PickupType_Level2_Gem,
+    PickupType_Health_20,       // 61 in CLAW.EXE's table: food worth 20
     PickupType_Max
 };
 
@@ -247,6 +248,7 @@ enum DamageType
     DamageType_GabrielCannonBall,
     DamageType_Trident,
     DamageType_SirenProjectile,
+    DamageType_BearHug,         // LS_HUG: 1 at a time, Claw is held
     DamageType_Max
 };
 
@@ -601,7 +603,9 @@ public:
     virtual void VAddStaticBody(WeakActorPtr pActor, const Point& bodySize, CollisionType collisionType) = 0;
     virtual void VRemoveActor(uint32_t actorId) = 0;
 
-    virtual void VAddActorBody(const ActorBodyDef* actorBodyDef) = 0;
+    // false: the world is stepping, the body is made after the step from this same
+    // definition (it has to live till then)
+    virtual bool VAddActorBody(const ActorBodyDef* actorBodyDef) = 0;
     virtual void VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef* pFixtureDef) = 0;
 
     // Debugging
@@ -642,6 +646,8 @@ public:
     virtual bool VIsActorOverlap(uint32_t actorId, FixtureType overlapType) = 0;
     // Snap to a confirmed, nearby ladder cap before restoring gravity.
     virtual bool VTryStandOnLadderTop(uint32_t actorId, float ladderTopY) { return false; }
+    // Tester (Autoplay.cpp, "map FILE"): the level's tiles and still / moving bodies as text.
+    virtual void VDumpMap(const char* file) {}
 
     virtual RaycastResult VRayCast(const Point& fromPoint, const Point& toPoint, uint32_t filterMask) = 0;
 

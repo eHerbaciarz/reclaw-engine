@@ -38,6 +38,15 @@ public:
 
     void ClawDiedDelegate(IEventDataPtr pEventData);
 
+    // StopElevator with Claw on it: stands still
+    bool IsHeldByClaw() const;
+    bool IsCarryingClaw() const;
+
+    // Moved by a script of a custom level (Lua/LuaLevel.h): it only carries
+    // who stands on it, at the speed given each step
+    void SetScripted() { m_bScripted = true; }
+    void SetScriptedSpeed(const Point& speed);
+
 private:
     // XML Data
     ElevatorDef m_Properties;
@@ -45,6 +54,7 @@ private:
     // Internal state
     Point m_Speed;
 
+    bool m_bScripted = false;
     bool m_bIsTriggered;
     bool m_bIsDone;
 

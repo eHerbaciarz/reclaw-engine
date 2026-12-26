@@ -10,7 +10,10 @@
 #include "BaseGameApp.h"
 #include "../Platform/Platform.h"
 #include "../Race/RaceUi.h"
+#include "../Resource/GameDataCheck.h"
+#include "../Resource/ResourceDirectory.h"
 #include "../UserInterface/Lang.h"
+#include "../UserInterface/GameFont.h"
 #include "../UserInterface/Subtitles.h"
 #include "../Util/PortSettings.h"
 #include "../Video/Native/MoviePlayer.h"
@@ -39,7 +42,9 @@ namespace
         return stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode);
     }
 
-    // The game data inside a language folder: CLAW.REZ (any case) or Assets.
+    // The game data inside a language folder: CLAW.REZ (any case), Assets, or
+    // its contents (CLAW/, GAME/, LEVEL1/...) put straight there. A CLAW.REZ
+    // that is not the game's data does not hide the unpacked files.
     std::string FindData(const std::string& dir)
     {
         std::string rez, assets;
@@ -49,11 +54,13 @@ namespace
         {
             std::string name = e->d_name;
             std::string low = Lower(name);
-            if (low == "claw.rez" && IsFile(dir + name)) rez = dir + name;
-            else if (low == "assets" && IsDir(dir + name)) assets = dir + name;
+            if (low == "claw.rez" && IsFile(dir + name)) { if (GameDataCheck::GoodRez(dir + name)) rez = dir + name; }
+            else if (low == "assets" && ResourceDirectory::LooksLikeAssetsFolder(dir + name)) assets = dir + name;
         }
         closedir(d);
-        return !rez.empty() ? rez : assets;
+        if (!rez.empty()) return rez;
+        if (!assets.empty()) return assets;
+        return ResourceDirectory::LooksLikeAssetsFolder(dir) ? dir : "";
     }
 
 }
@@ -114,7 +121,8 @@ namespace GameLanguages
                 std::string name = e->d_name;
                 if (name.empty() || name[0] == '.') continue;
                 std::string dir = base + name + "/";
-                if (!IsDir(dir) || Lower(name) == "assets") continue;
+                // (Sounds/ has a CLAW/ folder too, but it is not a language)
+                if (!IsDir(dir) || Lower(name) == "assets" || Lower(name) == "sounds") continue;
                 std::string data = FindData(dir);
                 if (!data.empty()) g_Languages.push_back(Entry{ GameLanguages::Canon(name), data });
             }
@@ -126,6 +134,14 @@ namespace GameLanguages
         if (g_Languages.empty() || !pOptions)
         {
             LOG("Languages: no data/<language>/ folders, using the data as found");
+            // The saved language may come from a data/<language>/ folder that is
+            // gone: these releases are told by their menu pictures (Lang::Detect)
+            if (pOptions)
+            {
+                const std::string saved = Canon(pOptions->language);
+                for (const char* known : { "pl", "en", "de", "ru", "ru-bootleg" })
+                    if (saved == known) { pOptions->language.clear(); break; }
+            }
             return;
         }
 
@@ -272,6 +288,7 @@ namespace GameLanguages
         std::string EntryFolder(const Entry& e)
         {
             std::string p = e.data;
+            if (!p.empty() && p.back() == '/') return p;   // (unpacked straight into it)
             while (!p.empty() && p.back() == '/') p.pop_back();
             size_t slash = p.find_last_of('/');
             return slash == std::string::npos ? std::string() : p.substr(0, slash + 1);
@@ -344,14 +361,57 @@ namespace GameLanguages
         return c;
     }
 
-    void Cycle(const std::string& setting)
+    // "Rosyjski", "Russian"... in the language of the menus: the end of the
+    // Language page's own texts (translated in lang/<code>/menu/strings.txt),
+    // so the list is written in one font whatever the letters.
+    std::string ChoiceName(const std::string& code)
     {
-        std::vector<std::string> all = Choices(setting);
-        if (all.empty()) return;
-        std::string cur = Choice(setting);
-        auto it = std::find(all.begin(), all.end(), cur);
-        std::string next = (it == all.end() || it + 1 == all.end()) ? all.front() : *(it + 1);
-        LOG("Language page: " + setting + " " + cur + " -> " + next);
+        static const char* kTexts[][3] = {
+            { "auto", "JĘZYK FILMÓW: JAK GRA", "MOVIE LANGUAGE: AS THE GAME" },
+            { "pl", "JĘZYK FILMÓW: POLSKI", "MOVIE LANGUAGE: POLISH" },
+            { "en", "JĘZYK FILMÓW: ANGIELSKI", "MOVIE LANGUAGE: ENGLISH" },
+            { "de", "JĘZYK FILMÓW: NIEMIECKI", "MOVIE LANGUAGE: GERMAN" },
+            { "fr", "JĘZYK FILMÓW: FRANCUSKI", "MOVIE LANGUAGE: FRENCH" },
+            { "es", "JĘZYK FILMÓW: HISZPAŃSKI", "MOVIE LANGUAGE: SPANISH" },
+            { "it", "JĘZYK FILMÓW: WŁOSKI", "MOVIE LANGUAGE: ITALIAN" },
+            { "pt", "JĘZYK FILMÓW: PORTUGALSKI", "MOVIE LANGUAGE: PORTUGUESE" },
+            { "ru", "JĘZYK FILMÓW: ROSYJSKI", "MOVIE LANGUAGE: RUSSIAN" },
+            { "ru-bootleg", "JĘZYK FILMÓW: ROSYJSKI BOOTLEG", "MOVIE LANGUAGE: RUSSIAN BOOTLEG" },
+            { "jp", "JĘZYK FILMÓW: JAPOŃSKI", "MOVIE LANGUAGE: JAPANESE" },
+        };
+        for (const auto& t : kTexts)
+        {
+            if (code != t[0]) continue;
+            return MenuFont::ValueName(Lang::Tr(t[1], t[2]));
+        }
+        return DisplayName(code);
+    }
+
+    std::string Pick(const std::string& setting)
+    {
+        const std::vector<std::string> all = Choices(setting);
+        if (!g_pApp || all.empty()) return "";
+        const std::string cur = Choice(setting);
+        RaceUi::ListScreen s;
+        s.title = setting == "interface" ? Lang::Tr("Język interfejsu", "Interface language")
+                : setting == "subtitles" ? Lang::Tr("Język napisów", "Subtitle language")
+                : setting == "movies" ? Lang::Tr("Język filmów", "Movie language")
+                : Lang::Tr("Język gry", "Game language");
+        for (size_t i = 0; i < all.size(); ++i)
+        {
+            const std::string name = ChoiceName(all[i]);
+            s.items.push_back(all[i] == cur ? "> " + name + " <" : name);
+            if (all[i] == cur) s.selected = (int)i;
+        }
+        s.footer.push_back(std::string(Platform::BackButtonName()) + Lang::Tr(" - wróć", " - back"));
+        const int choice = RaceUi::Run(g_pApp->GetRenderer(), s);
+        if (choice < 0 || choice >= (int)all.size() || all[choice] == cur) return "";
+        return all[choice];
+    }
+
+    void Set(const std::string& setting, const std::string& next)
+    {
+        LOG("Language page: " + setting + " " + Choice(setting) + " -> " + next);
         if (setting == "game")
         {
             if (!SwitchNow(next)) Choose(next);   // (could not open it: on the next start)

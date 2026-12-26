@@ -9,6 +9,7 @@
 
 #include "PositionComponent.h"
 #include "ControllableComponent.h"
+#include "PickupComponents/PickupComponent.h"
 #include "ControllerComponents/PowerupComponent.h"
 
 #include "../../Events/EventMgr.h"
@@ -83,7 +84,7 @@ bool PhysicsComponent::VInit(TiXmlElement* data)
     }
     if (TiXmlElement* pElem = data->FirstChildElement("GravityScale"))
     {
-        m_ActorBodyDef.gravityScale = std::stof(pElem->GetText());
+        m_pActorBodyDef->gravityScale = std::stof(pElem->GetText());
 
         // Backwards compatibility, can be removed in future
         m_GravityScale = std::stof(pElem->GetText());
@@ -93,8 +94,8 @@ bool PhysicsComponent::VInit(TiXmlElement* data)
     TiXmlElement* pBodySizeElem = data->FirstChildElement("CollisionSize");
     if (pBodySizeElem)
     {
-        pBodySizeElem->Attribute("width", &m_ActorBodyDef.size.x);
-        pBodySizeElem->Attribute("height", &m_ActorBodyDef.size.y);
+        pBodySizeElem->Attribute("width", &m_pActorBodyDef->size.x);
+        pBodySizeElem->Attribute("height", &m_pActorBodyDef->size.y);
 
         // Backwards compatibility, can be removed in future
         pBodySizeElem->Attribute("width", &m_BodySize.x);
@@ -106,74 +107,74 @@ bool PhysicsComponent::VInit(TiXmlElement* data)
     // Allowed types are: "Static", "Kinematic" and "Dynamic"
     if (TiXmlElement* pElem = data->FirstChildElement("BodyType"))
     {
-        m_ActorBodyDef.bodyType = BodyTypeStringToEnum(pElem->GetText());
+        m_pActorBodyDef->bodyType = BodyTypeStringToEnum(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasFootSensor"))
     {
-        m_ActorBodyDef.addFootSensor = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->addFootSensor = std::string(pElem->GetText()) == "true";
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasCapsuleShape"))
     {
-        m_ActorBodyDef.makeCapsule = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->makeCapsule = std::string(pElem->GetText()) == "true";
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasBulletBehaviour"))
     {
-        m_ActorBodyDef.makeBullet = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->makeBullet = std::string(pElem->GetText()) == "true";
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasSensorBehaviour"))
     {
-        m_ActorBodyDef.makeSensor = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->makeSensor = std::string(pElem->GetText()) == "true";
     }
     // Allowed types are: "Solid", "Ground", "Climb", "Death", "Trigger", "Projectile"
     if (TiXmlElement* pElem = data->FirstChildElement("FixtureType"))
     {
-        m_ActorBodyDef.fixtureType = FixtureTypeStringToEnum(pElem->GetText());
+        m_pActorBodyDef->fixtureType = FixtureTypeStringToEnum(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("PositionOffset"))
     {
-        pElem->Attribute("x", &m_ActorBodyDef.positionOffset.x);
-        pElem->Attribute("y", &m_ActorBodyDef.positionOffset.y);
+        pElem->Attribute("x", &m_pActorBodyDef->positionOffset.x);
+        pElem->Attribute("y", &m_pActorBodyDef->positionOffset.y);
     }
     if (TiXmlElement* pElem = data->FirstChildElement("CollisionShape"))
     {
-        m_ActorBodyDef.collisionShape = pElem->GetText();
+        m_pActorBodyDef->collisionShape = pElem->GetText();
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasInitialSpeed"))
     {
-        m_ActorBodyDef.setInitialSpeed = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->setInitialSpeed = std::string(pElem->GetText()) == "true";
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasInitialImpulse"))
     {
-        m_ActorBodyDef.setInitialImpulse = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->setInitialImpulse = std::string(pElem->GetText()) == "true";
     }
     if (TiXmlElement* pElem = data->FirstChildElement("InitialSpeed"))
     {
-        pElem->Attribute("x", &m_ActorBodyDef.initialSpeed.x);
-        pElem->Attribute("y", &m_ActorBodyDef.initialSpeed.y);
+        pElem->Attribute("x", &m_pActorBodyDef->initialSpeed.x);
+        pElem->Attribute("y", &m_pActorBodyDef->initialSpeed.y);
     }
     if (TiXmlElement* pElem = data->FirstChildElement("CollisionFlag"))
     {
-        m_ActorBodyDef.collisionFlag = CollisionFlag(std::stoi(pElem->GetText()));
+        m_pActorBodyDef->collisionFlag = CollisionFlag(std::stoi(pElem->GetText()));
     }
     if (TiXmlElement* pElem = data->FirstChildElement("CollisionMask"))
     {
-        m_ActorBodyDef.collisionMask = std::stoul(pElem->GetText());
+        m_pActorBodyDef->collisionMask = std::stoul(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("Friction"))
     {
-        m_ActorBodyDef.friction = std::stof(pElem->GetText());
+        m_pActorBodyDef->friction = std::stof(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("Density"))
     {
-        m_ActorBodyDef.density = std::stof(pElem->GetText());
+        m_pActorBodyDef->density = std::stof(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("Restitution"))
     {
-        m_ActorBodyDef.restitution = std::stof(pElem->GetText());
+        m_pActorBodyDef->restitution = std::stof(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("PrefabType"))
     {
-        //m_ActorBodyDef.prefabType = pElem->GetText();
+        //m_pActorBodyDef->prefabType = pElem->GetText();
     }
 
     for (TiXmlElement* pFixtureElem = data->FirstChildElement("ActorFixture");
@@ -181,7 +182,7 @@ bool PhysicsComponent::VInit(TiXmlElement* data)
     {
         ActorFixtureDef fixtureDef = ActorTemplates::XmlToActorFixtureDef(pFixtureElem);
 
-        m_ActorBodyDef.fixtureList.push_back(fixtureDef);
+        m_pActorBodyDef->fixtureList.push_back(fixtureDef);
     }
 
     ParseValueFromXmlElem(&m_bClampToGround, data->FirstChildElement("ClampToGround"));
@@ -194,11 +195,11 @@ void PhysicsComponent::VPostInit()
     shared_ptr<PositionComponent> pPositionComponent = m_pOwner->GetPositionComponent();
     assert(pPositionComponent);
 
-    if (m_ActorBodyDef.collisionFlag != CollisionFlag_None)
+    if (m_pActorBodyDef->collisionFlag != CollisionFlag_None)
     {
-        m_ActorBodyDef.position = pPositionComponent->GetPosition();
+        m_pActorBodyDef->position = pPositionComponent->GetPosition();
 
-        if (fabs(m_ActorBodyDef.size.x) < DBL_EPSILON || fabs(m_ActorBodyDef.size.y) < DBL_EPSILON)
+        if (fabs(m_pActorBodyDef->size.x) < DBL_EPSILON || fabs(m_pActorBodyDef->size.y) < DBL_EPSILON)
         {
             shared_ptr<ActorRenderComponent> pRenderComponent =
                 MakeStrongPtr(m_pOwner->GetComponent<ActorRenderComponent>(ActorRenderComponent::g_Name));
@@ -210,25 +211,45 @@ void PhysicsComponent::VPostInit()
                 // No picture to take the size from (wrong image path): a tiny
                 // body instead of a crash while the level loads
                 LOG_ERROR("Actor " + m_pOwner->GetName() + " has no image to size its body from");
-                if (fabs(m_ActorBodyDef.size.x) < DBL_EPSILON) m_ActorBodyDef.size.x = 1;
-                if (fabs(m_ActorBodyDef.size.y) < DBL_EPSILON) m_ActorBodyDef.size.y = 1;
+                if (fabs(m_pActorBodyDef->size.x) < DBL_EPSILON) m_pActorBodyDef->size.x = 1;
+                if (fabs(m_pActorBodyDef->size.y) < DBL_EPSILON) m_pActorBodyDef->size.y = 1;
             }
             else
             {
 
             // Also offset position
-            m_ActorBodyDef.position = Point(m_ActorBodyDef.position.x + pImage->GetOffsetX(), m_ActorBodyDef.position.y + pImage->GetOffsetY());
+            m_pActorBodyDef->position = Point(m_pActorBodyDef->position.x + pImage->GetOffsetX(), m_pActorBodyDef->position.y + pImage->GetOffsetY());
 
-            m_ActorBodyDef.size.x = pImage->GetWidth();
-            m_ActorBodyDef.size.y = pImage->GetHeight();
+            m_pActorBodyDef->size.x = pImage->GetWidth();
+            m_pActorBodyDef->size.y = pImage->GetHeight();
 
             //LOG("-------- X: " + ToStr(pImage->GetOffsetX()) + " Y: " + ToStr(pImage->GetOffsetY()));
 
-            for (ActorFixtureDef fixture : m_ActorBodyDef.fixtureList)
+            for (ActorFixtureDef fixture : m_pActorBodyDef->fixtureList)
             {
                 if (fixture.size.IsZero())
                 {
                     fixture.size = Point(pImage->GetWidth(), pImage->GetHeight());
+                }
+            }
+
+            // Things to pick up are taken from as far as in CLAW.EXE. Claw's box there reaches 49 px up and 48 down
+            // from where he stands in ReClaw, 22 px before and 15 behind him (0x4183ad); his body here is 40 and 55, 20.
+            // Treasure (0x471a23), warps, power-ups and lives (0x472122, 0x472541) are their picture and 6 px left
+            // and right, 10 px up, 2 px down; health, ammo, magic and the piece of the map their picture alone.
+            const bool wide = m_pOwner->GetComponent<TreasurePickupComponent>(TreasurePickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<TeleportPickupComponent>(TeleportPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<PowerupPickupComponent>(PowerupPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<LifePickupComponent>(LifePickupComponent::g_Name).lock();
+            if (wide || m_pOwner->GetComponent<HealthPickupComponent>(HealthPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<AmmoPickupComponent>(AmmoPickupComponent::g_Name).lock() ||
+                m_pOwner->GetComponent<EndLevelPickupComponent>(EndLevelPickupComponent::g_Name).lock())
+            {
+                for (ActorFixtureDef& fixture : m_pActorBodyDef->fixtureList)
+                {
+                    if (fixture.fixtureType != FixtureType_Trigger) continue;
+                    fixture.size = Point(pImage->GetWidth() + (wide ? 9 : -3), pImage->GetHeight() + (wide ? 13 : 1));
+                    fixture.offset = Point(0, wide ? 3.5 : 7.5);
                 }
             }
 
@@ -240,10 +261,20 @@ void PhysicsComponent::VPostInit()
             }
         }
 
-        m_ActorBodyDef.position += m_ActorBodyDef.positionOffset;
-        m_ActorBodyDef.pActor = m_pOwner;
+        m_pActorBodyDef->position += m_pActorBodyDef->positionOffset;
+        m_pActorBodyDef->pActor = m_pOwner;
 
-        m_pPhysics->VAddActorBody(&m_ActorBodyDef);
+        const bool made = m_pPhysics->VAddActorBody(m_pActorBodyDef.get());
+        (void)made;
+#if defined(RECLAW_LOWMEM)
+        // Memory: 0.2 KB an actor, a thousand coins in level 9. (A body asked for
+        // in the middle of a step is made after it, from this.)
+        if (made)
+        {
+            m_MadeBodySize = m_pActorBodyDef->size;
+            m_pActorBodyDef.reset();
+        }
+#endif
     }
     else
     {
@@ -305,6 +336,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
     }
 
     assert(m_NumFootContacts >= 0);
+    LeaveLadderTopEdge();
     //assert(m_IsJumping && m_IsFalling && "Cannot be jumping and falling at the same time");
 
     /*LOG("Jumping: " + ToStr((m_IsJumping)) + ", Falling: " + ToStr(m_IsFalling) + ", JumpHeight: " + ToStr(m_HeightInAir) + ", NumFootContacts: " + ToStr(m_NumFootContacts));
@@ -449,6 +481,8 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
 
     //LOG("Climbing: " + ToStr(m_IsClimbing));
     if (m_ClimbingSpeed.y > -DBL_EPSILON) m_UpHeldSinceLadderTop = false;   // Up let go
+    // Fell off the top after all: Up, still held, may catch the ladder again
+    if (m_IsFalling && m_FallHeight > 16.0f) m_UpHeldSinceLadderTop = false;
     if (m_IsClimbing)
     {
         // TODO: Climbing up when on top of the ladder should be disabled
@@ -521,6 +555,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
             m_IgnoreJump = true;
             m_UpHeldSinceLadderTop = m_ClimbingSpeed.y < -DBL_EPSILON;
             m_HeightInAir = 0;
+            m_FallHeight = 0;
             m_CurrentSpeed = Point(0, 0);
             m_ClimbingSpeed = Point(0, 0);
             m_pPhysics->VSetGravityScale(m_pOwner->GetGUID(), m_GravityScale);
@@ -532,6 +567,7 @@ void PhysicsComponent::VUpdate(uint32 msDiff)
             // An open end or a lost ladder contact is not proof of a floor:
             // never snap to a sensor edge without a real cap underneath.
             m_IsClimbing = false;
+            m_FallHeight = 0;
             if (ascending)
             {
                 SetVelocity(Point(0, 0));
@@ -742,18 +778,20 @@ set_velocity:
                 // where he took off from: the height of the jump is counted
                 // from here (see below)
                 m_OrigJumpStartY = m_pOwner->GetPositionComponent()->GetY() + m_HeightInAir;
-                m_MaxJumpHeight = (int)(250 * m_OrigJumpRate) + 4;
+                // (+10: a ledge at the very top, see OrigJumpLedgeLift)
+                m_MaxJumpHeight = (int)(250 * m_OrigJumpRate) + 10;
                 if (g_pApp->GetGameCheats()->clawInfiniteJump) m_MaxJumpHeight = 100000;
             }
             if (m_OrigJump)
             {
                 // cheat "unlimited jump": he keeps rising while it is held
                 const bool unlimited = g_pApp->GetGameCheats()->clawInfiniteJump;
-                // (CLAW.EXE under Wine, 11.12: held 300 / 400 ms the jump tops out at
-                // 134 px - 231 ms of holding at 0.58 px per ms)
-                if (ySpeed < 0 && (unlimited || m_OrigJumpHoldMs < 231))
+                // (CLAW.EXE 0x41ca10, its code run in an emulator at 30-144 Hz: held for
+                // the whole 250 ms the jump always tops out at 145 px, 170 after the
+                // run build-up, 195 with catnip)
+                if (ySpeed < 0 && (unlimited || m_OrigJumpHoldMs < 250))
                 {
-                    m_OrigJumpHoldMs = std::min(231, m_OrigJumpHoldMs + (int)msDiff);
+                    m_OrigJumpHoldMs = std::min(250, m_OrigJumpHoldMs + (int)msDiff);
                     m_OrigJumpTarget = std::max(m_OrigJumpTarget, m_OrigJumpHoldMs * m_OrigJumpRate);
                     if (unlimited) m_OrigJumpTarget = std::max(m_OrigJumpTarget, (float)(m_OrigJumpStartY - m_pOwner->GetPositionComponent()->GetY()) + 60.0f);
                 }
@@ -769,17 +807,15 @@ set_velocity:
                                      risen - m_OrigJumpLastHeight < 0.05f;
                 m_OrigJumpLastHeight = risen;
                 m_OrigJumpFrames++;
-                // CLAW.EXE: at the top of the rise with his feet a little below the
-                // top of a floor he is passing (a leaf of Katherine's room: 11 px
-                // under it after 134 px) he goes on up onto it - measured under
-                // Wine: 145 px from the floor to the leaf, where the rise alone
-                // gives 134 everywhere else
+                // At the top of the rise with his feet level with a floor he is passing
+                // (a leaf of Katherine's room, 145 px up - the height of a full jump) he
+                // goes on just over it, so that Box2D lets him land on it.
                 if (left <= 0.5f && !blocked && !m_IsFalling && !m_IsClimbing && !m_OrigJumpLedge &&
                     !m_pControllableComponent->VIsAttachedToRope())
                 {
                     m_OrigJumpLedge = true;
                     const float lift = OrigJumpLedgeLift();
-                    if (lift > 0.0f) m_OrigJumpTarget += lift + 3.0f;   // (a little over: Box2D lands only from above)
+                    if (lift > 0.0f) m_OrigJumpTarget += lift + 1.0f;   // (a little over: Box2D lands only from above)
                 }
                 const float left2 = m_OrigJumpTarget - risen;
                         if (left2 <= 0.5f || blocked || m_IsFalling || m_IsClimbing ||
@@ -1228,12 +1264,12 @@ float PhysicsComponent::LadderTopY()
 }
 
 // From Claw's position (centre) down to the soles of his feet.
-// How far above Claw's feet a floor's top is, if it is no more than 16 px up
+// How far above Claw's feet a floor's top is, if it is no more than 1 px up
 // (a one-way floor he is rising through, or a ledge): rays down at his middle
-// and near his sides from 16 px above his feet.
+// and near his sides from 1 px above his feet.
 float PhysicsComponent::OrigJumpLedgeLift()
 {
-    const float kReach = 16.0f;
+    const float kReach = 1.0f;
     SDL_Rect box = m_pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
     if (box.w <= 0 || box.h <= 0) return 0.0f;
     const double feet = box.y + box.h;
@@ -1253,6 +1289,39 @@ float PhysicsComponent::OrigJumpLedgeLift()
 float PhysicsComponent::FootOffset()
 {
     return (float)(m_BodySize.y / 2 + 10);
+}
+
+// Box2D: Claw standing on nothing but the top of a ladder falls once his feet
+// (15 px a side, as kFootInset in the tile physics; CLAW.EXE's body is 32 px
+// wide) are past its end. His sole is wider: beside level 1's first ladder the
+// wall stopped him with a bevelled corner of it still on the top.
+void PhysicsComponent::LeaveLadderTopEdge()
+{
+    const float kFootHalfWidth = 15.0f;
+    // (one contact: the top alone. Next to a floor he must keep it - switched
+    // off it stays off until he has left it, and he would fall stepping back)
+    if (m_IsClimbing || m_NumFootContacts != 1 || m_pTopLadderContact == NULL || !m_pTopLadderContact->IsEnabled())
+    {
+        return;
+    }
+    // (the tile physics' stand-in contact has no fixtures: it sees to this itself)
+    const b2Fixture* pTop = m_pTopLadderContact->GetFixtureA();
+    if (pTop && pTop->GetUserData() != (void*)FixtureType_TopLadderGround) pTop = m_pTopLadderContact->GetFixtureB();
+    if (!pTop || pTop->GetUserData() != (void*)FixtureType_TopLadderGround) return;
+
+    b2AABB aabb;
+    pTop->GetShape()->ComputeAABB(&aabb, pTop->GetBody()->GetTransform(), 0);
+    const float skin = pTop->GetShape()->m_radius;
+    const float left = (float)MetersToPixels(b2Vec2(aabb.lowerBound.x + skin, 0)).x;
+    const float right = (float)MetersToPixels(b2Vec2(aabb.upperBound.x - skin, 0)).x;
+    const float x = (float)m_pOwner->GetPositionComponent()->GetPosition().x;
+    if (x + kFootHalfWidth > left && x - kFootHalfWidth < right) return;
+
+    // As the end of the contact (PhysicsContactListener::EndContact), which
+    // then finds nothing more to do.
+    m_pTopLadderContact->SetEnabled(false);
+    m_pTopLadderContact = NULL;
+    RemoveOverlappingGround(pTop);
 }
 
 bool PhysicsComponent::LadderTopReached(float tolerance)

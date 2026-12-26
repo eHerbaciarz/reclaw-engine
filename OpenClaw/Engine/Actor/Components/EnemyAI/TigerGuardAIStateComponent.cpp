@@ -403,7 +403,7 @@ void TigerGuardAIStateComponent::Strike(double cx, double cy, double w, double h
 void TigerGuardAIStateComponent::VOnAnimationFrameChanged(Animation* pAnimation, AnimationFrame* pLastFrame, AnimationFrame* pNewFrame)
 {
     if (!m_IsActive || m_pAnimationComponent->GetCurrentAnimation() != nullptr &&
-        m_pAnimationComponent->GetCurrentAnimation()->GetCurrentAnimationFrame() != pNewFrame)
+        m_pAnimationComponent->GetCurrentAnimation().get() != pAnimation)
     {
         return;
     }

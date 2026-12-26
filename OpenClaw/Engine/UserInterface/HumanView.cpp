@@ -1,3 +1,4 @@
+#include "../Platform/VideoMode.h"
 #include "../PortFeatures.h"
 #include <new>
 #include "KeyScancode.h"
@@ -5,6 +6,7 @@
 #include <map>
 #include "../Util/StartupTrace.h"
 #include "HumanView.h"
+#include "../Util/Autoplay.h"
 #include "../Video/Native/MoviePlayer.h"
 #include "CustomLevels.h"
 #include "../GameApp/BaseGameApp.h"
@@ -24,12 +26,13 @@
 #include "../Resource/Loaders/WavLoader.h"
 #include "../Resource/Loaders/PidLoader.h"
 #include "../Resource/ResourceMgr.h"
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
 #include <malloc.h>
 #endif
 #include "../Resource/Loaders/XmlLoader.h"
 #include "../Resource/Loaders/PcxLoader.h"
 #include "../Graphics2D/Image.h"
+#include "../Graphics2D/PixelFilters.h"
 #include "../Util/PrimeSearch.h"
 #include "ScoreScreen/EndLevelScoreScreen.h"
 #include "../Race/Race.h"
@@ -45,6 +48,7 @@
 #include "Subtitles.h"
 #include "CheatCode.h"
 #include "../Platform/Platform.h"
+#include "../Platform/Input/PadMouse.h"
 #include "../Util/Watchdog.h"
 #include "../Race/RaceLobby.h"
 #include "../Scene/HUDSceneNode.h"
@@ -150,6 +154,11 @@ namespace BossTitle
             std::string up;
             for (char c : g_Lines[i]) up += (char)toupper((unsigned char)c);
             g_Images[i].reset();
+            if (MenuFont::IsReclaw())   // Options > Graphics > Font: ReClaw
+            {
+                g_Images[i] = MenuFont::InFont(g_Lines[i], 0, 125);
+                continue;
+            }
             GameFont::Pixels px;
             if (GameFont::Covers(up) && GameFont::RenderPixels(up, GameFont::Look::Normal, -1, px))
             {
@@ -215,7 +224,8 @@ void HumanView::VOnRender(uint32 msDiff)
     //PROFILE_CPU("HumanView Render");
 
     m_CurrentTick = SDL_GetTicks();
-    if (m_CurrentTick == m_LastDraw)
+    // (test runs draw every time: the camera, which traps go by, moves while drawing)
+    if (m_CurrentTick == m_LastDraw && !Autoplay::Active())
     {
         return;
     }
@@ -339,10 +349,6 @@ void HumanView::VOnRender(uint32 msDiff)
             // Self-corrects: moving the mouse brings it back on hybrid setups.
             if (!g_pApp->WasLastInputMouse()) showCursor = false;
     #endif
-    #if defined(__ANDROID__)
-            // A touch screen has no hovering pointer.
-            showCursor = false;
-    #endif
             if (showCursor && !m_CursorFrames.empty())
             {
                 int mouseX, mouseY;
@@ -352,10 +358,15 @@ void HumanView::VOnRender(uint32 msDiff)
     #else
                 g_pApp->GetMouseState(&mouseX, &mouseY);
     #endif
+    #if defined(__ANDROID__)
+                // The sword stays where the screen was touched last; nowhere
+                // before the first touch
+                if (mouseX <= 0 && mouseY <= 0 && !PadMouse::Active()) showCursor = false;
+    #endif
 
                 shared_ptr<Image> pCursor = m_CursorFrames[m_CursorFrameIdx];
                 SDL_Rect destRect = { mouseX, mouseY, pCursor->GetWidth(), pCursor->GetHeight() };
-                SDL_RenderCopy(renderer, pCursor->GetTexture(), NULL, &destRect);
+                if (showCursor) SDL_RenderCopy(renderer, pCursor->GetTexture(), NULL, &destRect);
             }
 
 #ifdef OPENCLAW_STARTUP_TRACE
@@ -838,7 +849,7 @@ void HumanView::LoadScoreScreen(TiXmlElement* pScoreScreenRootElem)
 
     g_pApp->GetAudio()->StopAllSounds();
     STARTUP_TRACE("score screen: sounds stopped");
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // (the score screen's XML lives in the resource cache: a copy of it is
     // used, the cache's copy goes with the flush below)
     std::unique_ptr<TiXmlNode> pXmlCopy(pScoreScreenRootElem ? pScoreScreenRootElem->Clone() : nullptr);
@@ -1363,7 +1374,7 @@ void HumanView::RequestPlaySoundDelegate(IEventDataPtr pEventData)
             bool isXmi = path.size() >= 4 &&
                 (path.compare(path.size() - 4, 4, ".XMI") == 0 ||
                  path.compare(path.size() - 4, 4, ".xmi") == 0);
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
             // Pre-rendered music (music/*.WAV, made on a PC from the player's
             // CLAW.REZ): streamed from the disc
             if (g_pApp->GetAudio()->PlayMusicStream(path, pSoundInfo->loops != 0))
@@ -1416,7 +1427,7 @@ void HumanView::RequestPlaySoundDelegate(IEventDataPtr pEventData)
 #endif
         }
 
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
         // The treasure map's music (MAPLOOP.WAV, 650 KB - it did not fit after
         // level 1) is a sound, not music: pre-rendered, it streams as music
         if (g_pApp->GetAudio()->HasMusicStream(pSoundInfo->soundToPlay) &&
@@ -1789,7 +1800,7 @@ void HumanView::IngameMenuEndGameDelegate(IEventDataPtr pEventData)
     // (with the question still on it) to black in about half a second, and
     // the main menu then unrolls from the middle, as when the game starts.
     // ReClaw cut straight to the menu.
-#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST)
+#if !defined(RECLAW_LOWMEM)
     if (!Race::IsActive() && !BossModes::IsActive())
     {
         FadeOutScreen(500);
@@ -1827,6 +1838,8 @@ void HumanView::ResetSaveProgressDelegate(IEventDataPtr pEventData)
 
     g_pApp->GetGameLogic()->GetGameSaveMgr()->ResetToNewGame();
 #ifndef __EMSCRIPTEN__
+    // (what a harder difficulty has unlocked stays unlocked, as after a restart)
+    g_pApp->GetGameLogic()->UnlockFromHarder();
     PersistSavesToFile();
 #endif
     CheatCode::Lock();   // the cheats go with the saved games
@@ -1857,6 +1870,8 @@ void HumanView::ResetSaveProgressFromManageSavesDelegate(IEventDataPtr pEventDat
 
     g_pApp->GetGameLogic()->GetGameSaveMgr()->ResetToNewGame();
 #ifndef __EMSCRIPTEN__
+    // (what a harder difficulty has unlocked stays unlocked, as after a restart)
+    g_pApp->GetGameLogic()->UnlockFromHarder();
     PersistSavesToFile();
 #endif
     CheatCode::Lock();   // the cheats go with the saved games
@@ -1924,6 +1939,16 @@ void HumanView::StartCustomLevel(const CustomLevels::Entry& level)
 {
     LOG_WARNING("Loading custom level " + level.path + " (assets of level " + ToStr(level.baseLevel) +
                 ", start " + ToStr(level.startX) + "," + ToStr(level.startY) + ")");
+
+    // CLAW.EXE says "The custom level file is invalid" and stays in the menu
+    if (!CustomLevels::IsReadable(level.path))
+    {
+        LOG_ERROR("Custom level file is invalid: " + level.path);
+        RaceUi::ShowMessage(g_pApp->GetRenderer(), level.fileName,
+            { Lang::Tr("Plik tego poziomu jest uszkodzony", "This level's file is damaged"),
+              Lang::Tr("i nie da się go wczytać.", "and cannot be loaded.") });
+        return;
+    }
 
     FadeOutMenu(500);
     m_ScreenElements.clear();
@@ -2009,6 +2034,8 @@ void HumanView::SetAspectDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Set_Aspect> pCast = static_pointer_cast<EventData_Menu_Set_Aspect>(pEventData);
     if (pCast) BaseGameApp::SetAspectClassic(pCast->IsClassic());
+    // (the resolution may have moved to the other aspect's list: its item too)
+    if (shared_ptr<ScreenElementMenu> pMenu = GetActiveMenu()) pMenu->RefreshActivePageVisibility();
 }
 
 void HumanView::SetFilterDelegate(IEventDataPtr pEventData)
@@ -2052,13 +2079,14 @@ void HumanView::SetMenuFontDelegate(IEventDataPtr pEventData)
     {
         MenuFont::SetReclaw(pCast->IsReclaw());
         MenuFont::SetShaded(pCast->IsShadow());
+        RaceUi::FreeTextCache();
     }
 }
 
 void HumanView::StartRaceDelegate(IEventDataPtr pEventData)
 {
     Race::Setup setup;
-    if (!RaceLobby::Run(g_pApp->GetRenderer(), setup))
+    if (!Race::TakeNextStage(setup) && !RaceLobby::Run(g_pApp->GetRenderer(), setup))
     {
         return;   // back to the menu page
     }
@@ -2097,19 +2125,82 @@ void HumanView::BossModesDelegate(IEventDataPtr pEventData)
     StartModeLevel(level);
 }
 
+// Options > Graphics > Font, View, Filter, Resolution and Options > Difficulty: the next
+// value, in place. The menu has one item per value (the one of the current is shown).
+void HumanView::NextChoice(const std::string& setting)
+{
+    std::string prefix;
+    if (setting == "resolution")
+    {
+        prefix = "PC_RESOLUTION_";
+        g_pApp->NextResolution();
+    }
+    else
+    {
+        std::vector<int> values;
+        int now = 0;
+        if (setting == "font")
+        {
+            prefix = "FONT_";
+            values = { 0, 1, 2 };   // Classic, Shaded, ReClaw
+            now = MenuFont::Current();
+        }
+        else if (setting == "view")
+        {
+            prefix = "VIEW_ZOOM_";
+            values = BaseGameApp::ViewZooms();
+            now = BaseGameApp::ViewZoom();
+        }
+        else if (setting == "difficulty")
+        {
+            prefix = "DIFFICULTY_";
+            values = { Difficulty::SuperEasy, Difficulty::Easy, Difficulty::Normal, Difficulty::Hard };
+            now = Difficulty::Get();
+        }
+        else if (setting == "filter")
+        {
+            prefix = "FILTER_";
+            values = { PixelFilters::None, PixelFilters::Scale2x, PixelFilters::Sai2x, PixelFilters::Xbr2x };
+            now = BaseGameApp::Filter();
+        }
+        if (values.empty()) return;
+
+        auto it = std::find(values.begin(), values.end(), now);
+        const int value = (it == values.end() || it + 1 == values.end()) ? values.front() : *(it + 1);
+        IEventDataPtr pEvent;
+        if (setting == "font") pEvent.reset(new EventData_Menu_Set_Menu_Font(value == 2, value == 1));
+        else if (setting == "view") pEvent.reset(new EventData_Menu_Set_View_Zoom(value));
+        else if (setting == "filter") pEvent.reset(new EventData_Menu_Set_Filter(value));
+        else pEvent.reset(new EventData_Menu_Set_Difficulty(value));
+        IEventMgr::Get()->VTriggerEvent(pEvent);
+    }
+    if (shared_ptr<ScreenElementMenu> pMenu = GetActiveMenu())
+    {
+        pMenu->RefreshActivePageVisibility();
+        pMenu->FocusVisibleItem(prefix);
+        if (setting == "resolution") pMenu->HoldFocusAfterResize();
+    }
+}
+
 // Options > Language.
 void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
 {
     shared_ptr<EventData_Menu_Open_Language> pEvent =
         static_pointer_cast<EventData_Menu_Open_Language>(pEventData);
-    if (pEvent->GetCode() == "resolution")
+    if (pEvent->GetCode() == "videomode")
     {
-        g_pApp->RunResolutionMenu();
+        VideoMode::RunMenu(g_pApp->GetRenderer());
+        return;
+    }
+    if (pEvent->GetCode().compare(0, 7, "choice:") == 0)
+    {
+        NextChoice(pEvent->GetCode().substr(7));
         return;
     }
     if (pEvent->GetCode().compare(0, 6, "cycle:") == 0)
     {
-        // A switch of the Language page: the next choice, the page shows it
+        // An item of the Language page: the list of its choices, the page
+        // shows the chosen one
         const std::string setting = pEvent->GetCode().substr(6);
         if (setting == "game" && !GameLanguages::CanChoose())
         {
@@ -2136,7 +2227,9 @@ void HumanView::OpenLanguageDelegate(IEventDataPtr pEventData)
             return;
         }
         const std::string before = GameLanguages::Current();
-        GameLanguages::Cycle(setting);
+        const std::string picked = GameLanguages::Pick(setting);
+        if (picked.empty()) return;   // back, or the same one
+        GameLanguages::Set(setting, picked);
         const bool interfaceChanged = setting == "interface";
         if (interfaceChanged)
         {
@@ -2277,11 +2370,12 @@ bool HumanView::IsRectInAnyView(const SDL_Rect& rect)
 SDL_Rect HumanView::ClassicArea()
 {
     SDL_Rect r = { 0, 0, 0, 0 };
-    if (!m_pCamera) return r;
+    // (split screen: each camera keeps the width of its half - this also runs under the pause menu)
+    if (!m_pCamera || m_pCamera2) return r;
     const Point window = g_pApp->GetWindowSize();
     const Point scale = g_pApp->GetScale();
     int wantW = (int)window.x;
-    if (BaseGameApp::AspectClassic() && !m_pCamera2 && window.y > 0)
+    if (BaseGameApp::AspectClassic() && window.y > 0)
     {
         const int w43 = (int)(window.y * 4 / 3) & ~1;
         if (w43 + 8 < window.x) wantW = w43;
@@ -2333,6 +2427,7 @@ void HumanView::RenderSplitScene(SDL_Renderer* pRenderer)
 void HumanView::ShowToast(const std::string& text)
 {
     m_ToastText = text;
+    m_pToastImage.reset();
     m_ToastShownAt = SDL_GetTicks();
     if (m_pToastTexture)
     {
@@ -2366,10 +2461,14 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
             SDL_DestroyTexture(m_pToastTexture);
             m_pToastTexture = nullptr;
         }
+        m_pToastImage.reset();
         return;
     }
 
-    if (!m_pToastTexture)
+    // In the menus' font (Options > Graphics > Font); below: for texts the
+    // game's letters do not have
+    if (!m_pToastTexture && !m_pToastImage) m_pToastImage = MenuFont::InFont(m_ToastText, 0, 75);
+    if (!m_pToastTexture && !m_pToastImage)
     {
         if (!TTF_WasInit() && TTF_Init() != 0) return;
         static TTF_Font* s_pFont = nullptr;
@@ -2404,9 +2503,18 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
     SDL_RenderSetScale(pRenderer, 1, 1);
     // fade out during the last 400 ms
     uint8_t alpha = elapsed > kToastMs - 400 ? (uint8_t)(255 * (kToastMs - elapsed) / 400) : 255;
-    SDL_SetTextureAlphaMod(m_pToastTexture, alpha);
-    SDL_Rect dst = { (w - m_ToastW) / 2, h / 8, m_ToastW, m_ToastH };
-    SDL_RenderCopy(pRenderer, m_pToastTexture, NULL, &dst);
+    SDL_Texture* pToast = m_pToastTexture;
+    int tw = m_ToastW, th = m_ToastH;
+    if (m_pToastImage)
+    {
+        pToast = m_pToastImage->GetTexture();   // (its size is for the 640x480 screen)
+        const double k = std::min(h / 480.0, w * 0.95 / std::max(1, m_pToastImage->GetWidth()));
+        tw = (int)(m_pToastImage->GetWidth() * k);
+        th = (int)(m_pToastImage->GetHeight() * k);
+    }
+    SDL_SetTextureAlphaMod(pToast, alpha);
+    SDL_Rect dst = { (w - tw) / 2, h / 8, tw, th };
+    SDL_RenderCopy(pRenderer, pToast, NULL, &dst);
     SDL_RenderSetScale(pRenderer, sx, sy);
 }
 
@@ -2430,7 +2538,7 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     // The reveal advances by at most 33 ms per frame, so the slow first frames
     // of a level (pictures and sounds still loading) do not make it jump.
     static uint32 s_LastTick = 0, s_Elapsed = 0;
-    const uint32 now = SDL_GetTicks();
+    const uint32 now = Autoplay::ClockMs();
     if (m_bLevelRevealPending)
     {
         // CLAW.EXE unrolls a level that is already at rest. Here Claw's first
@@ -2515,8 +2623,8 @@ void HumanView::RenderLevelReveal(SDL_Renderer* pRenderer)
     SDL_RenderGetScale(pRenderer, &scaleX, &scaleY);
     SDL_RenderSetScale(pRenderer, 1.0f, 1.0f);
 
-    const Point gameScale = g_pApp->GetScale();
-    const int rollD = std::max(8, (int)(100 * gameScale.x + 0.5));
+    // (the game's scale, read before it was set to 1 above: GetScale() is 1 here)
+    const int rollD = std::max(8, (int)(100 * scaleX + 0.5));
     // the roll's left edge goes from 0 to w - rollD
     const int rollX = (int)((int64_t)(w - rollD) * elapsed / kRevealMs);
     SDL_Rect cover = { rollX + rollD, 0, w - rollX - rollD, h };
@@ -2666,7 +2774,8 @@ void HumanView::ToggleAspectRatioDelegate(IEventDataPtr pEventData)
 
 void HumanView::CaptureEffectFrame()
 {
-#if defined(RECLAW_PS2)
+#if defined(RECLAW_PS2) || defined(RECLAW_PSP)
+    // (PSP: no 1 MB picture left next to the screen in its 2 MB of video memory)
     // PS2: SDL's renderer does not draw into textures (SetRenderTarget does
     // nothing), and the 560 KB picture failed on every death in level 1 with
     // the heap near its ceiling. The effect draws the level live instead.
@@ -2697,8 +2806,8 @@ void HumanView::CaptureEffectFrame()
     SDL_Texture* previous = SDL_GetRenderTarget(pRenderer);
     float sx = 1.0f, sy = 1.0f;
     SDL_RenderGetScale(pRenderer, &sx, &sy);
-#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__vita__) && !defined(__SWITCH__) && !defined(RECLAW_DREAMCAST)
-    // PC with a render target (fullscreen=1): the picture is a copy of what
+#if !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(RECLAW_DREAMCAST) && !defined(RECLAW_WII)
+    // PC with a render target (fullscreen=1), Switch, Vita, Wii U...: the picture is a copy of what
     // the game drew into it last - the pixels on the screen. Drawing the
     // level again into the picture came out at scale 1 there (MK's Windows,
     // scale 1.195; the same on Linux with that config): the roll (and the
@@ -2721,10 +2830,11 @@ void HumanView::CaptureEffectFrame()
     }
 #endif
     if (SDL_SetRenderTarget(pRenderer, m_pEffectFrame) != 0) { DropEffectFrame(); return; }
-    // the same view as the screen's (a target starts at scale 1: on the PS3
-    // the level came out half-size in a corner, shrinking as it closed)
-    const Point scale = g_pApp->GetScale();
-    SDL_RenderSetScale(pRenderer, (float)scale.x, (float)scale.y);
+    // the same view as the screen's: the scale read before the target was
+    // changed. A new target starts at scale 1, and GetScale() asks SDL, so
+    // reading it here gave 1 and the level came out smaller, in the top left
+    // corner (Switch 0.67x, a PC window by its own scale).
+    SDL_RenderSetScale(pRenderer, sx, sy);
     SDL_RenderSetViewport(pRenderer, NULL);
     const bool wasRendering = m_bRendering, wasPostponed = m_bPostponeRenderPresent;
     m_bRendering = true;
@@ -2792,7 +2902,7 @@ static Uint32 g_EffectShownAt = 0;   // when the last effect frame was on the sc
 
 static bool EffectShownJustNow()
 {
-    return g_EffectShownAt != 0 && SDL_GetTicks() - g_EffectShownAt < 8;
+    return g_EffectShownAt != 0 && Autoplay::ClockMs() - g_EffectShownAt < 8;
 }
 
 static void FillBlack(SDL_Renderer* pRenderer, const SDL_Rect& r)
@@ -3020,7 +3130,7 @@ void DeathFadeInOutProcess::VRender(uint32 msDiff)
 
     if (area.w > 0) SDL_RenderSetViewport(pRenderer, NULL);
     Util::RenderForcePresent(pRenderer);
-    g_EffectShownAt = SDL_GetTicks();
+    g_EffectShownAt = Autoplay::ClockMs();
 }
 
 //=================================================================================================
@@ -3315,5 +3425,5 @@ void TeleportFadeInOutProcess::VRender(uint32 msDiff)
 
     if (area.w > 0) SDL_RenderSetViewport(pRenderer, NULL);
     Util::RenderForcePresent(pRenderer);
-    g_EffectShownAt = SDL_GetTicks();
+    g_EffectShownAt = Autoplay::ClockMs();
 }

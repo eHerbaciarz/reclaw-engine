@@ -16,7 +16,9 @@
         <TriggerAreaSize width="OVERRIDEN_IN_CODE" height="OVERRIDEN_IN_CODE" />
         <TriggerAreaOffset x="OVERRIDEN_IN_CODE" y="OVERRIDEN_IN_CODE" />
         <TriggerCollisionMask>2</TriggerCollisionMask>
-        <ProjectileSpawnAnimFrameIdx>7</ProjectileSpawnAnimFrameIdx>
+        <!-- measured in CLAW.EXE: 8 frames of 67 ms, the ball at the third -->
+        <FireTimeScale>1.112</FireTimeScale>
+        <ProjectileSpawnAnimFrameIdx>2</ProjectileSpawnAnimFrameIdx>
         <ProjectilePrototype>OVERRIDEN_IN_CODE</ProjectilePrototype>
         <ProjectileDirection>Direction_Right</ProjectileDirection>
         <ProjectileSpawnOffset x="0" y="0" />

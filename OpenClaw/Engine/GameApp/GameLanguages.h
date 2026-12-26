@@ -2,6 +2,7 @@
 
 // Language versions of the game data in the ReClaw folder:
 //
+//   data/CLAW.REZ (+ CLAW.FEC)      the usual place, one language (no folders)
 //   data/pl/CLAW.REZ (+ CLAW.FEC)   Polish release
 //   data/en/CLAW.REZ (+ CLAW.FEC)   English release
 //   data/<code>/...                 any other release (de, fr, ...)
@@ -47,7 +48,7 @@ namespace GameLanguages
     // Saves a language for the next start (Options > Language page).
     void Choose(const std::string& code);
 
-    // Options > Language: three switches, each press goes to the next choice.
+    // Options > Language: three items, each opens the list of its choices.
     //   "game"      - the game data language (data/<code>/), used on the next start
     //   "subtitles" - "auto" (as the game) or a language with subtitles
     //                 (lang/<code>/subtitles/, movies/*_<code>.srt); at once
@@ -57,7 +58,11 @@ namespace GameLanguages
     std::vector<std::string> Choices(const std::string& setting);
     std::string Choice(const std::string& setting);
     // (game: the next data language is used at once - SwitchNow)
-    void Cycle(const std::string& setting);
+    void Set(const std::string& setting, const std::string& next);
+    // Name of a choice in the language of the menus ("Polish", "As the game").
+    std::string ChoiceName(const std::string& code);
+    // The list on the screen: the choice picked ("" = back or no change).
+    std::string Pick(const std::string& setting);
 
     // The game data of language `code` now (from the main menu): saved for
     // the next start too. False when it could not be opened (nothing changes).

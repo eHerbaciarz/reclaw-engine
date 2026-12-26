@@ -97,6 +97,14 @@ void ClawGameLogic::PlayerActorAssignmentDelegate(IEventDataPtr pEventData)
     {
         return;
     }
+    // The event comes from VPostInit, before the new actor is in the actor map
+    // (pAttached is empty then): in a split-screen game the view already has
+    // its Captain, so anyone else attaching is player 2.
+    const uint32 firstPlayer = Race::GetPlayerActor(0);
+    if (Race::IsSplit() && firstPlayer != 0 && pCastEventData->GetActorId() != firstPlayer)
+    {
+        return;
+    }
 
     for (const shared_ptr<IGameView>& pView : m_GameViews)
     {
@@ -270,7 +278,7 @@ void ClawGameLogic::RequestChangeAmmoTypeDelegate(IEventDataPtr pEventData)
         return;
     }
 
-    if (Race::IsDuel() && Race::PlayerIndexOf(pCastEventData->GetActorId()) >= 0)
+    if ((Race::IsDuel() || (Race::IsNetwork() && Race::IsBattle())) && Race::PlayerIndexOf(pCastEventData->GetActorId()) >= 0)
     {
         // The versus arena is deliberately pistol-only.
         pAmmoComponent->SetActiveAmmo(AmmoType_Pistol);
@@ -449,8 +457,8 @@ void ClawGameLogic::CheckpointReachedDelegate(IEventDataPtr pEventData)
         {
             TiXmlDocument saveGamesDoc;
             saveGamesDoc.LinkEndChild(m_pGameSaveMgr->ToXml());
-            std::string savesFilePath = g_pApp->GetGameConfig()->userDirectory + g_pApp->GetGameConfig()->savesFile;
-            saveGamesDoc.SaveFile(savesFilePath.c_str());
+            std::string savesFilePath = g_pApp->GetGameConfig()->userDirectory + Difficulty::SavesFile(g_pApp->GetGameConfig()->savesFile);
+            if (!getenv("RECLAW_NO_SAVES")) saveGamesDoc.SaveFile(savesFilePath.c_str());
         }
     }
 }
@@ -466,6 +474,7 @@ void ClawGameLogic::ClawDiedDelegate(IEventDataPtr pEventData)
     }
 
     IEventMgr* pEventMgr = IEventMgr::Get();
+    if (Race::OnTeamDeath(pCastEventData->GetActorId())) return;
     if (Race::IsBattle())
     {
         shared_ptr<LifeComponent> pLives = MakeStrongPtr(pActor->GetComponent<LifeComponent>(LifeComponent::g_Name));

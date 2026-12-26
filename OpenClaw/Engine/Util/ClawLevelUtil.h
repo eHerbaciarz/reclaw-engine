@@ -11,6 +11,9 @@ class LevelData;
 namespace ClawLevelUtil
 {
     // Actor logic name + level number -> actor prototype
+    // The level being loaded / played comes from a .WWD of the Custom folder
+    bool IsCustomLevel();
+
     ActorPrototype ActorLogicToActorPrototype(int levelNumber, const std::string& logic);
 
     // Checkpoint number + level number -> Claw (re)spawn location

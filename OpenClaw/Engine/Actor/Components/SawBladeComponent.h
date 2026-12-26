@@ -5,6 +5,7 @@
 #include "../ActorComponent.h"
 
 #include "AnimationComponent.h"
+#include "FloorSpikeComponent.h"
 
 class DamageAuraComponent;
 class SawBladeComponent : public ActorComponent, public AnimationObserver
@@ -21,6 +22,7 @@ public:
     virtual bool VInit(TiXmlElement* pData) override;
     virtual void VPostInit() override;
     virtual void VPostPostInit() override;
+    virtual void VUpdate(uint32 msDiff) override;
 
     virtual void VOnAnimationLooped(Animation* pAnimation) override;
     virtual void VOnAnimationFrameChanged(Animation* pAnimation, AnimationFrame* pLastFrame, AnimationFrame* pNewFrame) override;
@@ -38,7 +40,12 @@ private:
     // State
     AnimationComponent* m_pAnimationComponent;
     DamageAuraComponent* m_pDamageAuraComponent;
-    int m_CurrTimeOff;
+    void PlaySawSound(const std::string& path);
+    enum Phase { Phase_Off, Phase_Up, Phase_On, Phase_Down };
+    int m_TimeOn = 1500;
+    std::string m_UpSound, m_DownSound;
+    TrapClock m_Clock;                  // CLAW.EXE 0x4640a0: the clock of the floor spikes
+    int m_Phase = Phase_Off;
 };
 
 #endif

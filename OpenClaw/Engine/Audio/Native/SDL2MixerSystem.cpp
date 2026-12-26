@@ -216,7 +216,7 @@ bool SDL2MixerSystem::Initialize()
     // as the synth is ready.
     // stb_vorbis allocates its decode scratch buffers with alloca(); the
     // default pthread stack on the Switch is far too small for that.
-#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_LOWMEM)
     // PS2, Dreamcast: no music - the 8 MB soundfont (and decoding it) does
     // not fit next to the game in 32 / 16 MB.
     LOG("Music (soundfont) not loaded on this console");
@@ -910,7 +910,7 @@ void SDL2MixerSystem::RenderMidi(Uint8 *stream, int len)
 // lists what is there. The files come from the player's own CLAW.REZ and
 // stay on his disc (nothing of the game in the repository).
 //=====================================================================================================================
-#if !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST) && !defined(__SWITCH__) && !defined(__vita__) && \
+#if !defined(RECLAW_LOWMEM) && !defined(__SWITCH__) && !defined(__vita__) && \
     !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__WIIU__) && !defined(__ORBIS__) && !defined(__ANDROID__)
 #include <libwap.h>
 #include <cstdio>
@@ -1025,8 +1025,10 @@ int ReclawRenderMusic(const std::string &outDir, const std::string &rezPath, con
     for (uint32_t i = 0; i < count; ++i)
     {
         RezFile *pFile = WAP_GetRezFileFromFileIdx(pRez, i);
-        if (!pFile || !pFile->fullPathAndName) continue;
-        const std::string path = NormalizeRezPath(pFile->fullPathAndName);
+        if (!pFile) continue;
+        char fullPath[512];
+        WAP_GetRezFileFullPath(pFile, fullPath, sizeof(fullPath));
+        const std::string path = NormalizeRezPath(fullPath);
         const bool xmi = path.size() > 4 && path.compare(path.size() - 4, 4, ".XMI") == 0;
         const bool wavMusic = path == "STATES/MENU/SOUNDS/MENUBED.WAV" || path == "STATES/BOOTY/SOUNDS/MAPLOOP.WAV";
         if (!xmi && !wavMusic) continue;

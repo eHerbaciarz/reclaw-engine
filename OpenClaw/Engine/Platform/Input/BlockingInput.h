@@ -24,6 +24,10 @@ namespace BlockingInput
     // Buttons pressed since the previous call (bitmask of Button).
     int Poll();
 
+    // Where the tap / click of the last Poll() was (it also gave Accept), 0..1
+    // of the window. False when there was none.
+    bool TakeTap(float& x, float& y);
+
     // Forget anything pressed so far (call when such a screen starts).
     void Reset();
 

@@ -77,6 +77,23 @@ bool LavaHazardComponent::VInit(TiXmlElement* pData)
     // the lava drop looked like a red square under the mouth)
     ParseValueFromXmlElem(&m_bHideWhenIdle, pData->FirstChildElement("HideWhenIdle"));
 
+    for (TiXmlElement* p = pData->FirstChildElement("HitRect"); p; p = p->NextSiblingElement("HitRect"))
+    {
+        int l = 0, t = 0, r = 0, b = 0;
+        p->Attribute("left", &l);
+        p->Attribute("top", &t);
+        p->Attribute("right", &r);
+        p->Attribute("bottom", &b);
+        m_HitRects.push_back({ l, t, r - l, b - t });
+    }
+    ParseValueFromXmlElem(&m_RepeatFrom, pData->FirstChildElement("RepeatFrom"));
+    ParseValueFromXmlElem(&m_RepeatTo, pData->FirstChildElement("RepeatTo"));
+    ParseValueFromXmlElem(&m_EndSound, pData->FirstChildElement("EndSound"));
+    ParseValueFromXmlElem(&m_EndSoundFrame, pData->FirstChildElement("EndSoundFrame"));
+    ParseValueFromXmlElem(&m_Throws, pData->FirstChildElement("Throws"));
+    ParseValueFromXmlElem(&m_ThrowSpeed, pData->FirstChildElement("ThrowSpeed"), "x", "y");
+    ParseValueFromXmlElem(&m_ThrowGravity, pData->FirstChildElement("ThrowGravity"));
+
     if (m_ProjectileFlightTime < 200)
     {
         m_ProjectileFlightTime = 200;
@@ -133,16 +150,30 @@ void LavaHazardComponent::StartCycle()
     }
 
     m_bPlaying = true;
+    m_bRepeated = false;
     m_CurrentFrameIdx = 0;
+    if (m_ProjectileProto != ActorPrototype_None)
+    {
+        // the hand turns to Claw before every throw (0x458410)
+        if (StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor())
+        {
+            m_pARC->SetMirrored(pClaw->GetPositionComponent()->GetX() >= m_pOwner->GetPositionComponent()->GetX());
+        }
+    }
     m_pAnimationComponent->ResetAnimation();
     m_pAnimationComponent->ResumeAnimation();
     m_pARC->SetVisible(true);
 
+    PlayLavaSound(m_Sound);
+}
+
+void LavaHazardComponent::PlayLavaSound(const std::string& path)
+{
     // Only make noise when the player can see it
     Point pos = m_pOwner->GetPositionComponent()->GetPosition();
-    if (!m_Sound.empty() && g_pApp->GetHumanView() && g_pApp->GetHumanView()->IsPointInAnyView(pos, 1.1f))
+    if (!path.empty() && g_pApp->GetHumanView() && g_pApp->GetHumanView()->IsPointInAnyView(pos, 1.1f))
     {
-        SoundInfo sound(m_Sound);
+        SoundInfo sound(path);
         sound.soundVolume = m_SoundVolume;
         sound.setPositionEffect = true;
         sound.setDistanceEffect = true;
@@ -209,6 +240,17 @@ void LavaHazardComponent::TryToHurtClaw()
     img.y += (int)m_HitboxInset.y;
     img.w -= 2 * (int)m_HitboxInset.x;
     img.h -= 2 * (int)m_HitboxInset.y;
+    if (!m_HitRects.empty())
+    {
+        const Point me = m_pOwner->GetPositionComponent()->GetPosition();
+        img = { 0, 0, 0, 0 };
+        if (m_CurrentFrameIdx >= 0 && m_CurrentFrameIdx < (int)m_HitRects.size())
+        {
+            img = m_HitRects[m_CurrentFrameIdx];
+            img.x += (int)me.x;
+            img.y += (int)me.y;
+        }
+    }
     if (img.w <= 0 || img.h <= 0)
     {
         return;
@@ -265,7 +307,14 @@ void LavaHazardComponent::ThrowProjectile()
     double dx = (target.x - start.x) / kPixelsPerMeter;
     double dy = (target.y - start.y) / kPixelsPerMeter;
     Point velocity(dx / t, dy / t - 0.5 * kGravity * t);
-    g_pApp->GetGameLogic()->VGetGamePhysics()->VSetGravityScale(pProjectile->GetGUID(), 1.0f);
+    float gravityScale = 1.0f;
+    if (!m_ThrowSpeed.IsZeroXY())
+    {
+        // 0x458de0: always the same arc, to the side the hand is turned to
+        velocity = Point((m_pARC->IsMirrored() ? 1.0 : -1.0) * m_ThrowSpeed.x / kPixelsPerMeter, m_ThrowSpeed.y / kPixelsPerMeter);
+        gravityScale = (float)(m_ThrowGravity / kPixelsPerMeter / kGravity);
+    }
+    g_pApp->GetGameLogic()->VGetGamePhysics()->VSetGravityScale(pProjectile->GetGUID(), gravityScale);
     g_pApp->GetGameLogic()->VGetGamePhysics()->VSetLinearSpeed(pProjectile->GetGUID(), velocity);
 
     if (shared_ptr<ActorRenderComponent> pRender = MakeStrongPtr(pProjectile->GetComponent<ActorRenderComponent>()))
@@ -281,7 +330,13 @@ void LavaHazardComponent::VOnAnimationFrameChanged(Animation* pAnimation, Animat
         return;
     }
 
+    if (m_RepeatTo >= 0 && !m_bRepeated && (int)pNewFrame->idx == m_RepeatTo + 1)
+    {
+        m_bRepeated = true;
+        pAnimation->SetAnimationFrame(m_RepeatFrom);
+    }
     m_CurrentFrameIdx = pNewFrame->idx;
+    if (m_CurrentFrameIdx == m_EndSoundFrame) PlayLavaSound(m_EndSound);
     if (m_ThrowFrameIdx >= 0 && m_CurrentFrameIdx == m_ThrowFrameIdx)
     {
         ThrowProjectile();
@@ -292,6 +347,13 @@ void LavaHazardComponent::VOnAnimationLooped(Animation* pAnimation)
 {
     if (!m_bPlaying)
     {
+        return;
+    }
+
+    if (m_ThrowsLeft <= 0) m_ThrowsLeft = m_Throws;
+    if (--m_ThrowsLeft > 0 || m_Pause <= 0)
+    {
+        StartCycle();
         return;
     }
 
@@ -334,12 +396,14 @@ void ShakeAreaComponent::VUpdate(uint32 msDiff)
         return;
     }
     StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
-    if (!pClaw || m_Right <= m_Left)
+    if (!pClaw || m_Right < m_Left)
     {
         return;
     }
     const Point claw = pClaw->GetPositionComponent()->GetPosition();
-    if (claw.x < m_Left || claw.x > m_Right || claw.y < m_Top || claw.y > m_Bottom)
+    // (custom levels: often a line, left = right; CLAW.EXE tests Claw's box, 16 px to each side)
+    const int side = m_Right - m_Left < 32 ? 16 : 0;
+    if (claw.x < m_Left - side || claw.x > m_Right + side || claw.y < m_Top || claw.y > m_Bottom)
     {
         return;
     }
@@ -347,7 +411,9 @@ void ShakeAreaComponent::VUpdate(uint32 msDiff)
     CameraNode::Shake(m_Duration);
     m_RestLeft = m_Rest;
     const int sound = rand() % 6;
-    if (sound < 5)
+    // (LEVEL_EARTHQUAKE1-5: only level 12 has them, elsewhere CLAW.EXE shakes in silence)
+    const auto pLevel = g_pApp->GetGameLogic()->GetCurrentLevelData();
+    if (sound < 5 && pLevel && pLevel->GetLevelNumber() == 12)
     {
         SoundInfo info("/LEVEL12/SOUNDS/EARTHQUAKE" + ToStr(sound + 1) + ".WAV");
         IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Request_Play_Sound(info)));

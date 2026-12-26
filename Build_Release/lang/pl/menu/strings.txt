@@ -44,18 +44,19 @@ all the bosses in a row. = ze wszystkimi bossami pod rząd.
 "Practice: " = "Trening: "
 " - attempt " = " - próba "
 "Parry & Thrust " = "Paruj i kontruj "
-Defeated! = Pokonany!
 " - grab the gem!" = " - zbierz klejnot!"
 You lost! = Porażka
 Try again! = Spróbuj jeszcze raz!
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
 Resolution = Rozdzielczość
-Default = Domyślna
-Changes at once; the view of the level stays the same. = Zmienia się od razu, widok planszy zostaje ten sam.
 The game starts at this resolution next time. = Gra uruchomi się w tej rozdzielczości przy następnym starcie.
 Preparing the music = Przygotowanie muzyki
 only at the first start = tylko przy pierwszym uruchomieniu
+
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Gra nie została zapisana, bo oszukujesz!
+Your game has been saved = Gra została zapisana
 
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Język
@@ -63,6 +64,23 @@ The game starts in the chosen language next time. = Gra uruchomi się w wybranym
 The current language stays. = Zostaje obecny język.
 The language changes when you restart the game. = Język zmieni się po ponownym uruchomieniu gry.
 Could not write config.xml! = Nie udało się zapisać config.xml!
+Interface language = Język interfejsu
+Subtitle language = Język napisów
+Movie language = Język filmów
+Game language = Język gry
+
+# OpenClaw/Engine/Platform/VideoMode.cpp
+Automatic = Automatycznie
+Keep this picture? = Zachować ten obraz?
+Restore the old one = Przywróć poprzedni
+Keep = Zachowaj
+"The old one comes back in " = "Poprzedni wróci sam za "
+TV picture = Obraz TV
+Frame rate: half = Płynność: połowa klatek
+Frame rate: full = Płynność: pełna
+The game always runs at the same speed. = Szybkość gry jest zawsze taka sama.
+480P: component cable only. = 480P: tylko przez kabel component.
+VGA cable: always 480P, 60 HZ. = Kabel VGA: zawsze 480P, 60 HZ.
 
 # OpenClaw/Engine/Race/Race.cpp
 You = Ty
@@ -71,11 +89,16 @@ Player 1 = Gracz 1
 Player 2 = Gracz 2
 The opponent left the race. = Rywal opuścił wyścig.
 Lost connection to the opponent. = Utracono połączenie z rywalem.
+First to three rounds wins = Do trzech wygranych rund
+Fight until the last life = Walka do ostatniego życia
 Race over = Koniec wyścigu
 You win! = Wygrałeś!
 You lose! = Przegrałeś!
 " wins!" = " wygrywa!"
+" wins the round" = " wygrywa rundę"
+Shoot when the gap crosses the gold line = Strzelaj, gdy szczelina mija złotą linię
 "Health " = "Zdrowie "
+"Lives " = "Życia "
 Waiting for the opponent... = Czekam na rywala...
 Go! = Start!
 
@@ -100,15 +123,15 @@ Join a race = Dołącz do wyścigu
 Back = Powrót
 Two consoles on the same Wi-Fi. = Dwie konsole w tej samej sieci Wi-Fi.
 The opponent is shown as a ghost. = Rywal jest widoczny jako duch.
-Race = Wyścig
-Split screen (one console) = Podzielony ekran (jedna konsola)
-Network (two consoles) = Przez sieć (dwie konsole)
-First to reach the end of the level wins. = Kto pierwszy dotrze do końca poziomu, wygrywa.
+Multiplayer = Tryb wieloosobowy
 VS duel (split screen) = Pojedynek VS (podzielony ekran)
+Local battle (split screen) = Bitwa lokalna (podzielony ekran)
 Split-screen race = Wyścig (podzielony ekran)
-Duel: first to 3 rounds wins. Time shots through the moving gap. = Pojedynek: kto pierwszy zdobędzie 3 rundy. Trafiaj przez ruchomą szczelinę.
-Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. = Gracz 1: lewy Alt, mysz lub pad 1. Gracz 2: pad 2.
+Network (two consoles) = Przez sieć (dwie konsole)
 Player 1: fire on controller 1. Player 2: fire on controller 2. = Gracz 1: strzał na padzie 1. Gracz 2: strzał na padzie 2.
+Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. = Gracz 1: lewy Alt, mysz lub pad 1. Gracz 2: pad 2.
+Duel: first to 3 rounds wins. Time shots through the moving gap. = Pojedynek: kto pierwszy zdobędzie 3 rundy. Strzelaj przez ruchomą szczelinę.
+Battle: fight on the level and respawn while you have lives. = Bitwa: walcz na planszy, a odrodzisz się, póki masz życia.
 Treasure hunt (test board) = Polowanie na skarby (plansza testowa)
 Collect as much treasure as you can in 90 seconds. Test board: La Roca. = Zbierz jak najwięcej skarbów w 90 sekund. Plansza testowa: La Roca.
 King of the hill (test board) = Król wzgórza (plansza testowa)
@@ -123,14 +146,66 @@ Survival = Przetrwanie
 Treasure hunt = Polowanie na skarby
 HILL = WZGÓRZE
 Control = Kontrola
+Team victory! = Wygraliście!
+Team defeated! = Przegraliście!
+Boss arena unavailable = Brak areny bossa
+Team respawns = Odrodzenia drużyny
+Stage clear! = Etap ukończony!
+Co-op campaign = Kampania we dwoje
+Co-op Boss Rush = Boss Rush we dwoje
+Choose a starting level. Share 3 respawns per stage. = Wybierzcie poziom startowy. Macie 3 wspólne odrodzenia na etap.
+Beat the bosses in order. Share 3 respawns per fight. = Pokonajcie kolejno bossów. Macie 3 wspólne odrodzenia na walkę.
+Shared loot = Wspólny łup
+Left holding the bomb: = Z bombą został
+You have the bomb! = Masz bombę!
+Run! = Uciekaj!
+Hot bomb = Gorąca bomba
+Touch your rival to pass the bomb. The holder loses after 30 s. = Dotknij rywala, by oddać bombę. Po 30 s jej posiadacz przegrywa.
+Collect 20 treasures together in 90 seconds on La Roca. = Zbierzcie razem 20 skarbów w 90 sekund na La Roca.
+Select a digit. Back removes the last one. = Wybierz cyfrę. Wstecz usuwa ostatnią.
+Room code = Kod pokoju
+Internet race = Wyścig internetowy
+Set the server IPv4 address in race-relay.txt. = Wpisz adres IPv4 serwera w race-relay.txt.
+Connecting to server... = Łączenie z serwerem...
+Share this code with the other player. = Podaj kod drugiemu graczowi.
+Opponent joined. = Rywal dołączył.
+Waiting for the host to start. = Czekam na start gospodarza.
+Start race = Rozpocznij wyścig
+Server not responding. = Serwer nie odpowiada.
+Opponent left the room. = Rywal opuścił pokój.
+Room unavailable or full. = Pokój niedostępny lub pełny.
+Internet - create room = Internet - utwórz pokój
+Internet - join by code = Internet - dołącz kodem
+LAN - create race = LAN - utwórz wyścig
+LAN - join race = LAN - dołącz do wyścigu
+Internet or LAN race = Wyścig przez Internet lub LAN
+Server = Serwer
+Escape time = Czas ucieczki
+Time with crown = Czas z koroną
+You are it! = Gonisz!
+You have the crown! = Masz koronę!
+Steal the crown! = Odbierz koronę!
+Internet game = Gra internetowa
+Tag = Berek
+Golden crown = Złota korona
+Choose mode = Wybierz tryb
+Start game = Rozpocznij grę
+Internet or LAN = Internet lub LAN
+Tag your rival. Most time spent escaping in 60 s wins. = Dotknij rywala, aby został berkiem. Wygrywa dłuższa ucieczka w ciągu 60 s.
+Steal the crown by touch. Hold it for 20 s in total. = Odbierz koronę dotykiem. Utrzymaj ją łącznie przez 20 s.
+Duel to 3 hits = Pojedynek do 3 trafień
+Pistol battle = Bitwa na pistolety
+Waiting for your teammate = Czekasz na partnera
+Connect = Połącz
+Looking for host... = Szukam gospodarza...
+Check address, code and UDP port 47811. = Sprawdź adres, kod i port UDP 47811.
+Host on this device = Bądź gospodarzem
+Join by IPv4 and code = Dołącz przez IPv4 i kod
+LAN - join by code = LAN - dołącz kodem
+Relay - create room = Serwer - utwórz pokój
+Relay - join by code = Serwer - dołącz kodem
 Loot = Skarby
 Tie! = Remis!
-
-# OpenClaw/Engine/Race/Race.cpp
-Duel = Pojedynek
-First to three rounds wins = Do trzech wygranych rund
-" wins the round" = " wygrywa rundę"
-Shoot when the gap crosses the gold line = Strzelaj, gdy szczelina mija złotą linię
 
 # OpenClaw/Engine/Race/RaceUi.cpp
 " - continue" = " - dalej"
@@ -149,7 +224,6 @@ Cheats = Kody
 "Infinite ammo: " = "Nieskończona amunicja: "
 "Unlimited jump: " = "Skok bez ograniczeń: "
 Unlock special mode = Odblokuj tryb specjalny
-"Experimental modes: " = "Tryby eksperymentalne: "
 Bosses unlocked = Bossowie odblokowani
 
 # OpenClaw/Engine/UserInterface/ControlsScreen.cpp
@@ -172,6 +246,7 @@ SELECT AND BACK IN MENUS = WYBÓR I POWRÓT W MENU
 CONTROLS = STEROWANIE
 
 # OpenClaw/Engine/UserInterface/CreditsScreen.cpp
+ReClaw – Credits = ReClaw – Twórcy
 RECLAW – CREDITS = RECLAW – TWÓRCY
 
 # OpenClaw/Engine/UserInterface/CustomLevels.cpp
@@ -181,7 +256,6 @@ No custom levels (.WWD files) in the folder: = Brak własnych poziomów (plików
 # OpenClaw/Engine/UserInterface/GameFont.cpp
 Main Menu = Menu główne
 Single Player = Jeden gracz
-Multiplayer = Tryb wieloosobowy
 Replay Movies = Odtwórz film
 Options = Opcje
 Credits = Twórcy
@@ -229,7 +303,6 @@ Pirate's Cove = Zatoka Piratów
 The Cliffs = Klify
 The Caverns = Jaskinie
 Undersea Caves = Podwodne jaskinie
-Tiger Island = Wyspa Tygrysa
 The Temple = Świątynia
 Start of the Level = Początek poziomu
 Save Point 1 = Punkt zapisu 1
@@ -252,19 +325,35 @@ Fullscreen: Off = Pełny ekran: nie
 Widescreen: On = Panorama: tak
 Widescreen: Off = Panorama: nie
 Return to Game = Powrót do gry
+End Life = Koniec życia
 End Game = Zakończ grę
 
 # OpenClaw/Engine/UserInterface/HumanView.cpp
 Defeat = Pokonaj
 This level does not say which game level its graphics come from = Nie wiadomo, z którego poziomu gry ten poziom bierze grafiki
 (no LEVELx paths in the .WWD file). = (brak ścieżek LEVELx w pliku .WWD).
+This level's file is damaged = Plik tego poziomu jest uszkodzony
+and cannot be loaded. = i nie da się go wczytać.
 There is only one version of the game = Jest tylko jedna wersja gry
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Inny język: włóż jego CLAW.REZ (i CLAW.FEC z filmami)
 "into " = "do folderu "
 " (en = English, de = German...)" = " (en = angielski, de = niemiecki...)"
 Then this option switches the language at once, menus too. = Potem ta opcja przełącza język od razu, razem z menu.
 Only the menu texts in another language: Interface language (below). = Same teksty menu w innym języku: Język interfejsu (niżej).
-Game language = Język gry
+
+# OpenClaw/Engine/UserInterface/LoadingTexts.cpp
+Loading... = Wczytywanie...
+
+# OpenClaw/Engine/UserInterface/SecondScreen.cpp
+Battle = Bitwa
+Duel = Pojedynek
+Race = Wyścig
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Język audio
+Skip = Pomiń
+Subtitles = Napisy
+no file = brak pliku
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = KODY
@@ -285,12 +374,16 @@ VIEW: NORMAL = WIDOK: NORMALNY
 VIEW: WIDE = WIDOK: SZEROKI
 VIEW: WIDER = WIDOK: SZERSZY
 VIEW: WIDEST = WIDOK: NAJSZERSZY
+VIEW: CLOSEST = WIDOK: NAJBLIŻSZY
+VIEW: CLOSE = WIDOK: BLISKI
 SMOOTHING: ON = WYGŁADZANIE: TAK
 SMOOTHING: OFF = WYGŁADZANIE: NIE
 ASPECT: WIDESCREEN = PROPORCJE: PANORAMICZNE
 ASPECT: CLASSIC = PROPORCJE: KLASYCZNE
 CRT EFFECT: ON = EFEKT CRT: TAK
 CRT EFFECT: OFF = EFEKT CRT: NIE
+FILTER: NONE = FILTR: BRAK
+FILTER = FILTR
 FPS COUNTER: ON = LICZNIK FPS: TAK
 FPS COUNTER: OFF = LICZNIK FPS: NIE
 FRONT PLANE: ON = PIERWSZY PLAN: TAK
@@ -298,9 +391,12 @@ FRONT PLANE: OFF = PIERWSZY PLAN: NIE
 FONT: CLASSIC = FONT: KLASYCZNY
 FONT: SHADED = FONT: CIENIOWANY
 FONT: RECLAW = FONT: RECLAW
+TV PICTURE = OBRAZ TV
+RESOLUTION: DEFAULT = ROZDZIELCZOŚĆ: DOMYŚLNA
 RESOLUTION = ROZDZIELCZOŚĆ
 FULLSCREEN: ON = PEŁNY EKRAN: TAK
 FULLSCREEN: OFF = PEŁNY EKRAN: NIE
+TOUCH VISIBILITY = WIDOCZNOŚĆ DOTYKU
 SUBTITLES: ON = NAPISY: TAK
 SUBTITLES: OFF = NAPISY: NIE
 
@@ -338,7 +434,6 @@ INTERFACE LANGUAGE: SPANISH = JĘZYK INTERFEJSU: HISZPAŃSKI
 INTERFACE LANGUAGE: ITALIAN = JĘZYK INTERFEJSU: WŁOSKI
 INTERFACE LANGUAGE: PORTUGUESE = JĘZYK INTERFEJSU: PORTUGALSKI
 INTERFACE LANGUAGE: RUSSIAN = JĘZYK INTERFEJSU: ROSYJSKI
-INTERFACE LANGUAGE: RUSSIAN BOOTLEG = JĘZYK INTERFEJSU: ROSYJSKI BOOTLEG
 INTERFACE LANGUAGE: JAPANESE = JĘZYK INTERFEJSU: JAPOŃSKI
 SUBTITLE LANGUAGE: AS THE GAME = JĘZYK NAPISÓW: JAK GRA
 SUBTITLE LANGUAGE: POLISH = JĘZYK NAPISÓW: POLSKI

@@ -94,7 +94,7 @@ void PickupComponent::VOnActorEnteredTrigger(Actor* pActorWhoEntered, FixtureTyp
         // TODO: Is this necessary ?
         shared_ptr<TriggerComponent> pTriggerComponent =
             MakeStrongPtr(m_pOwner->GetComponent<TriggerComponent>(TriggerComponent::g_Name));
-        if (pTriggerComponent)
+        if (pTriggerComponent && !VStaysAfterUse())
         {
             //pTriggerComponent->Deactivate();
             pTriggerComponent->Destroy();
@@ -163,6 +163,7 @@ bool TreasurePickupComponent::VOnApply(Actor* pActorWhoPickedThis)
     if (pScoreComponent && !m_IsPickedUp)
     {
         pScoreComponent->AddScorePoints(m_ScorePoints);
+        Race::OnTreasureCollected(pActorWhoPickedThis->GetGUID());
 
         m_IsPickedUp = true;
 
@@ -320,7 +321,8 @@ bool HealthPickupComponent::VOnApply(Actor* pActorWhoPickedThis)
 TeleportPickupComponent::TeleportPickupComponent()
     :
     m_Destination(Point(0, 0)),
-    m_bIsBossWarp(false)
+    m_bIsBossWarp(false),
+    m_bIsReusable(false)
 { }
 
 bool TeleportPickupComponent::VDelegateInit(TiXmlElement* data)
@@ -339,12 +341,7 @@ bool TeleportPickupComponent::VDelegateInit(TiXmlElement* data)
     }
 
     ParseValueFromXmlElem(&m_bIsBossWarp, data->FirstChildElement("IsBossWarp"));
-
-    if (m_Destination.x <= 0 || m_Destination.y <= 0)
-    {
-        LOG_ERROR("Teleport destination has invalid coordinates");
-        return false;
-    }
+    ParseValueFromXmlElem(&m_bIsReusable, data->FirstChildElement("IsReusable"));
 
     return true;
 }
@@ -356,6 +353,16 @@ void TeleportPickupComponent::VCreateInheritedXmlElements(TiXmlElement* pBaseEle
 
 bool TeleportPickupComponent::VOnApply(Actor* pActorWhoPickedThis)
 {
+    if (m_Destination.x <= 0 || m_Destination.y <= 0)
+    {
+        // CLAW.EXE 0x4205c8: a warp that leads nowhere is seen, and only goes away at the touch
+        if (!m_bIsReusable)
+        {
+            IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Destroy_Actor(m_pOwner->GetGUID())));
+        }
+        return false;
+    }
+
     shared_ptr<EventData_Teleport_Actor> pTeleportEvent(new EventData_Teleport_Actor(pActorWhoPickedThis->GetGUID(), m_Destination, true));
     IEventMgr::Get()->VQueueEvent(pTeleportEvent);
 
@@ -374,8 +381,12 @@ bool TeleportPickupComponent::VOnApply(Actor* pActorWhoPickedThis)
         IEventMgr::Get()->VTriggerEvent(pEvent);
     }
 
-    shared_ptr<EventData_Destroy_Actor> pEvent(new EventData_Destroy_Actor(m_pOwner->GetGUID()));
-    IEventMgr::Get()->VQueueEvent(pEvent);
+    // CLAW.EXE 0x4205f9: with "smarts" the warp stays for the next time
+    if (!m_bIsReusable)
+    {
+        shared_ptr<EventData_Destroy_Actor> pEvent(new EventData_Destroy_Actor(m_pOwner->GetGUID()));
+        IEventMgr::Get()->VQueueEvent(pEvent);
+    }
 
     /*SoundInfo soundInfo(SOUND_GAME_ENTER_WARP);
     IEventMgr::Get()->VTriggerEvent(IEventDataPtr(
@@ -526,6 +537,34 @@ bool AmmoPickupComponent::VOnApply(Actor* pActorWhoPickedThis)
 //=====================================================================================================================
 
 Point EndLevelPickupComponent::s_BossGemTarget(0, 0);
+std::vector<std::pair<Point, Point>> EndLevelPickupComponent::s_BossGemTargets;
+
+void EndLevelPickupComponent::ClearBossGemTargets()
+{
+    s_BossGemTargets.clear();
+    s_BossGemTarget = Point(0, 0);
+}
+
+void EndLevelPickupComponent::AddBossGemTarget(const Point& bossPosition, const Point& target)
+{
+    s_BossGemTargets.push_back(std::make_pair(bossPosition, target));
+    if (target.x != 0 || target.y != 0) { s_BossGemTarget = target; }
+}
+
+void EndLevelPickupComponent::UseBossGemTarget(const Point& bossPosition)
+{
+    double nearest = -1.0;
+    for (const auto& boss : s_BossGemTargets)
+    {
+        const double dx = boss.first.x - bossPosition.x, dy = boss.first.y - bossPosition.y;
+        const double distance = dx * dx + dy * dy;
+        if (nearest < 0.0 || distance < nearest)
+        {
+            nearest = distance;
+            s_BossGemTarget = boss.second;
+        }
+    }
+}
 
 EndLevelPickupComponent::EndLevelPickupComponent()
 { }
@@ -541,14 +580,17 @@ void EndLevelPickupComponent::VUpdate(uint32 msDiff)
     {
         m_FlightState = 2;
         // only gems that appear during play on a boss level (the boss's)
-        if (s_BossGemTarget.x == 0 && s_BossGemTarget.y == 0)
+        // (a map piece or flag the level itself has stays where it is: custom levels with a boss)
+        if ((s_BossGemTarget.x == 0 && s_BossGemTarget.y == 0) ||
+            m_pOwner->GetName() == "GAME_MAPPIECE" || m_pOwner->GetName() == "GAME_CHECKEDFLAG")
         {
             return;
         }
         m_FlightStart = m_pOwner->GetPositionComponent()->GetPosition();
         const double g = 100.0;
-        const double dx = s_BossGemTarget.x - m_FlightStart.x;
-        const double dy = s_BossGemTarget.y - m_FlightStart.y;
+        m_FlightTarget = s_BossGemTarget;
+        const double dx = m_FlightTarget.x - m_FlightStart.x;
+        const double dy = m_FlightTarget.y - m_FlightStart.y;
         const double dist = sqrt(dx * dx + dy * dy);
         const double gd = g * dy;
         const double v2 = std::max(0.0, g * dist - gd);    // lowest launch speed, squared
@@ -580,7 +622,7 @@ void EndLevelPickupComponent::VUpdate(uint32 msDiff)
     {
         // arrived: it hangs there; Claw may already be standing on the spot
         m_FlightState = 2;
-        pPhysics->VSetPosition(m_pOwner->GetGUID(), s_BossGemTarget);
+        pPhysics->VSetPosition(m_pOwner->GetGUID(), m_FlightTarget);
         StrongActorPtr pClaw = g_pApp->GetGameLogic()->GetClawActor();
         if (pClaw)
         {

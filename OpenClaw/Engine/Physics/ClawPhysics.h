@@ -12,7 +12,18 @@
 #include <iterator>
 
 typedef std::map<uint32, b2Body*> ActorIDToBox2DBodyMap;
-typedef std::map<b2Body*, uint32> Box2DBodyToActorIDMap;
+// Bodies and fixtures in the order they were made. By address (the default) the order - and with
+// it who acts first in a step and every random choice after that - was another one in every build.
+template <typename T> inline bool CreatedBefore(const T* a, const T* b)
+{
+    if (a == b || !a || !b) return a != b && !a;
+    return a->m_createdSeq < b->m_createdSeq;
+}
+struct CreationOrder
+{
+    bool operator()(const b2Body* a, const b2Body* b) const { return CreatedBefore(a, b); }
+};
+typedef std::map<b2Body*, uint32, CreationOrder> Box2DBodyToActorIDMap;
 typedef std::vector<std::pair<uint32, b2Body*>> ActorIdAndBodyList;
 
 class PhysicsContactListener;
@@ -20,6 +31,10 @@ class PhysicsDebugDrawer;
 class ClawPhysics : public IGamePhysics
 {
 public:
+#ifdef RECLAW_ROUTE_SEARCH
+    void DumpForRouteSearch(FILE* f);   // tiles, ladders, platforms, sensors (Util/RouteSearch.cpp)
+    b2Body* BodyForRouteSearch(uint32 actorId) { return FindBox2DBody(actorId); }
+#endif
     ClawPhysics();
     virtual ~ClawPhysics();
 
@@ -39,7 +54,7 @@ public:
     virtual void VAddStaticBody(WeakActorPtr pActor, const Point& bodySize, CollisionType collisionType) override;
     virtual void VRemoveActor(uint32_t actorId) override;
 
-    virtual void VAddActorBody(const ActorBodyDef* actorBodyDef) override;
+    virtual bool VAddActorBody(const ActorBodyDef* actorBodyDef) override;
     virtual void VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef* pFixtureDef) override;
 
     // Debugging
@@ -77,6 +92,7 @@ public:
     virtual void VSetBoxSize(uint32_t actorId, const Point& size) override;
     virtual bool VIsActorOverlap(uint32_t actorId, FixtureType overlapType) override;
     virtual bool VTryStandOnLadderTop(uint32_t actorId, float ladderTopY) override;
+    virtual void VDumpMap(const char* file) override;
 
     virtual RaycastResult VRayCast(const Point& fromPoint, const Point& toPoint, uint32 filterMask) override;
 
@@ -136,6 +152,14 @@ private:
     std::map<uint32_t, uint8_t> m_TileContacts;   // actor -> TileContact_* bits
     void ResolveTiles();
     void ResolveTileBody(uint32_t actorId, b2Body* pBody, const b2Vec2& startPosition);
+#if defined(RECLAW_NO_BOX2D)
+    // all that decides what happens to a standing body, 0: a moving platform is near (nothing is kept then)
+    uint64_t RestInput(b2Body* pBody, const LiteShape& L, const b2Vec2& start, const b2Vec2& end, const b2Vec2& speed, uint32_t platform) const;
+    int m_RestSlot = 0;
+    uint64_t m_RestHits = 0, m_RestMisses = 0;
+    int m_RestCheck = 0;           // RECLAW_REST: 0 off, 2 both ways and compare (tester)
+    int m_RestWrong = 0;
+#endif
     void UpdateTileContacts(uint32_t actorId, b2Body* pBody, uint8_t now);
 
     // Tiles physics, stage 2: static actors made only of sensor boxes
@@ -146,10 +170,10 @@ private:
     struct SensorActor { uint32_t id; Actor* pActor; float x, y; bool active, removed; };
     struct SensorPair
     {
-        uint32_t fix; uint32_t otherId; const void* pFixture; int otherType;
+        uint32_t fix; uint32_t otherId; uint32_t other; int otherType;   // (other: the fixture / body, by its order of creation)
         bool operator<(const SensorPair& o) const
-        { return fix != o.fix ? fix < o.fix : (otherId != o.otherId ? otherId < o.otherId : pFixture < o.pFixture); }
-        bool operator==(const SensorPair& o) const { return fix == o.fix && otherId == o.otherId && pFixture == o.pFixture; }
+        { return fix != o.fix ? fix < o.fix : (otherId != o.otherId ? otherId < o.otherId : other < o.other); }
+        bool operator==(const SensorPair& o) const { return fix == o.fix && otherId == o.otherId && other == o.other; }
     };
     std::vector<SensorFix> m_SensorFixes;
     std::vector<SensorActor> m_SensorActors;
@@ -182,17 +206,18 @@ private:
     };
     struct AttachedPair
     {
-        uint32_t sensor; uint32_t otherId; const void* pOther; uint8_t kind;   // kind 0: Box2D fixture, 1: sensor actor box, 2: body without fixtures, 3: attached sensor
+        uint32_t sensor; uint32_t otherId; uint32_t other; uint8_t kind;   // kind 0: Box2D fixture, 1: sensor actor box, 2: body without fixtures, 3: attached sensor
         int otherType; bool otherStatic;
+        b2Fixture* pFixture;    // (kind 0: that fixture; not compared)
         bool operator<(const AttachedPair& o) const
         {
             if (sensor != o.sensor) return sensor < o.sensor;
             if (kind != o.kind) return kind < o.kind;
             if (otherId != o.otherId) return otherId < o.otherId;
-            return pOther < o.pOther;
+            return other < o.other;
         }
         bool operator==(const AttachedPair& o) const
-        { return sensor == o.sensor && kind == o.kind && otherId == o.otherId && pOther == o.pOther; }
+        { return sensor == o.sensor && kind == o.kind && otherId == o.otherId && other == o.other; }
     };
     bool m_UseAttached = false;
     std::vector<AttachedSensor> m_Attached;
@@ -207,6 +232,18 @@ private:
     // body for its motion but no fixtures - no broad-phase, no contacts. Their
     // box is kept here and ResolveTiles stops it at tiles and at the
     // platforms (elevators, pegs, ladder tops) and carries it on them.
+    // What ResolveTileBody did last step for a body that stayed where it was:
+    // with the same position, speed and shape, and nothing changed around it, it
+    // would do exactly the same again (docs/FIZYKA_KAFELKI.md, stage 2h). Builds without Box2D only.
+    struct RestMemo
+    {
+        uint64_t in;                    // hash of its position, speed, shape and the bodies without fixtures around it
+        b2Vec2 outSpeed;                // (it ends where it was)
+        uint32_t version = 0;           // b2World::GetFixtureVersion() then (0: nothing kept)
+        uint32_t platformAfter;
+        uint8_t contacts;
+        bool blocked;                   // (position and speed were set)
+    };
     struct LiteShape
     {
         float l, t, r, b;          // box relative to the body (px)
@@ -216,6 +253,9 @@ private:
         uint8_t type;              // fixture type of its solid fixture (tiles3: Crate, PowderKeg, Projectile)
         float restitution, friction;
         bool parts;                // tiles4: box made from its attached parts (Claw), they meet the rest
+#if defined(RECLAW_NO_BOX2D)
+        RestMemo rest[2];          // (steps of 16 and 17 ms take turns: one for each)
+#endif
     };
     bool m_UseLite = false;
     // Stage 2d (<PhysicsEngine>tiles3, experimental): projectiles, crates,
@@ -224,7 +264,7 @@ private:
     // sensors; crates and kegs stand on each other, bounce and slide here.
     bool m_UseLite3 = false;
     std::vector<uint32_t> m_Converted;        // m_Attached indices made from a body's own fixtures
-    std::map<b2Body*, LiteShape> m_Lite;
+    std::map<b2Body*, LiteShape, CreationOrder> m_Lite;
     void TryMakeLite(b2Body* pBody);
     struct PlatRect { float l, t, r, b; bool oneWay; uint32_t actorId; b2Fixture* pFixture; uint8_t type; float dy; };   // (dy: px it moved down this step)
     float m_StepSec = 0.0f;                     // (this step's length, for the platforms' moves)
@@ -248,7 +288,7 @@ private:
     bool m_UseLite4 = false;
     bool m_CreatingBody = false;  // (VAddActorBody adding its fixture list)
     bool m_UseLite5 = false;      // stage 2f (tiles5): no moving body has fixtures, no Box2D solver
-    std::map<b2Body*, ControllerLite> m_Ctrl;
+    std::map<b2Body*, ControllerLite, CreationOrder> m_Ctrl;
     std::vector<b2Fixture*> m_GroundScratch;
     void UpdateControllerGround(b2Body* pBody, ControllerLite& c, const std::vector<b2Fixture*>& now);
     std::vector<PlatRect> m_PlatScratch;      // (reused every step: no allocations)
@@ -329,7 +369,7 @@ public:
     virtual void VAddStaticBody(WeakActorPtr pActor, const Point& bodySize, CollisionType collisionType) override { }
     virtual void VRemoveActor(uint32_t actorId) override { }
 
-    virtual void VAddActorBody(const ActorBodyDef* actorBodyDef) override { }
+    virtual bool VAddActorBody(const ActorBodyDef* actorBodyDef) override { return true; }
     virtual void VAddActorFixtureToBody(uint32_t actorId, const ActorFixtureDef* pFixtureDef) override { }
 
     // Debugging

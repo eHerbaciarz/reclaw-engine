@@ -441,6 +441,18 @@ bool ScreenElementScoreScreen::VOnEvent(SDL_Event& evt)
             }
             break;
         }
+
+        // Touch screens (SDL makes a left click of a touch) and the mouse:
+        // a tap anywhere does what Enter does.
+        case SDL_MOUSEBUTTONDOWN:
+        {
+            if (evt.button.button == SDL_BUTTON_LEFT)
+            {
+                ForceNextState();
+                return true;
+            }
+            break;
+        }
     }
 
     return false;

@@ -1,4 +1,4 @@
-# Porty: Linux, Windows, PS Vita, 3DS, Wii U, PS3, PS4, Android
+# Porty: Linux, Windows, PS Vita, 3DS, Wii U, PS3, PS4, PSP, Wii, PS Classic, Android
 
 Każda paczka zawiera tylko silnik i pliki portu (menu, czcionki, SoundFont,
 grafiki sterowania). **Danych gry nie ma w żadnej paczce**: gracz kopiuje
@@ -19,16 +19,17 @@ CLAW.REZ (i CLAW.FEC) idzie do podfolderu `data/`.
 | Wii U | `reclaw.wuhb` (Aroma, `sd:/wiiu/apps/`) | `sd:/wiiu/apps/reclaw/` |
 | PS3 | `reclaw.pkg` (HEN/CFW) lub `reclaw.self` (RPCS3) | `/dev_hdd0/game/RCLW00001/USRDIR/` |
 | PS4 | `IV0001-RCLW00002_…pkg` (GoldHEN) | `/data/reclaw/` (FTP / USB) |
-| Android | `ReClaw.apk` | `Android/data/org.reclaw.game/files/` (USB / menedżer plików) |
+| PSP | `reclaw-psp.zip` (CFW, Adrenaline) | `ms0:/PSP/GAME/RECLAW/` |
+| Wii | `reclaw-wii.zip` (Homebrew Channel) | `sd:/apps/reclaw/` |
+| PS Classic | `reclaw-psclassic.zip` (Project Eris / AutoBleem) | `…/SUP/launchers/reclaw/` lub `Apps/reclaw/` |
+| Android | `ReClaw.apk` | `Games/Reclaw/` w telefonie lub na karcie SD (**Choose folder** w grze) |
 
 ## Układ folderu ReClaw
 
 ```
 reclaw/
 ├── reclaw.nro          (Switch; na PC ReClaw.exe / run.sh)
-├── data/
-│   ├── pl/             CLAW.REZ, CLAW.FEC polskiego wydania (albo rozpakowany Assets)
-│   └── en/             CLAW.REZ, CLAW.FEC angielskiego wydania
+├── data/               CLAW.REZ, CLAW.FEC (albo rozpakowane foldery Assets i Sounds)
 ├── movies/             zremasterowane filmy (jeszcze nieobsługiwane)
 ├── custom/             własne poziomy (.WWD)
 ├── lang/
@@ -42,12 +43,11 @@ reclaw/
 
 Gra tworzy te foldery przy pierwszym uruchomieniu.
 
-Każdy podfolder `data/` z CLAW.REZ to jeden język (nazwa folderu = kod
-języka, także `de/`, `fr/`…). Z jednym folderem gra uruchamia ten język,
-a „Język” w Opcjach jest wyłączony. Z kilkoma: pierwszy start po angielsku
-(`en`), potem język wybrany w **Opcje → Język** – zapisany w
-`save/config.xml`, zmienia się po ponownym uruchomieniu gry. CLAW.REZ
-wrzucony prosto do `data/` też działa (jako jedyny język).
+CLAW.REZ (albo foldery `Assets` i `Sounds`) trafia prosto do `data/`, a język
+gra rozpoznaje sama. Kilka wydań naraz: załóż w `data/` podfoldery nazwane
+kodem języka (`pl/`, `en/`, `de/`, `fr/`…). Pierwszy start jest wtedy po
+angielsku (`en`), potem w języku wybranym w **Opcje → Język** (zapisany
+w `save/config.xml`, zmienia się od razu).
 
 ## Przyciski
 
@@ -55,14 +55,26 @@ W grze przyciski są **pozycyjne** na każdym padzie: dolny skacze, prawy
 strzela (pistolet / magia / dynamit), lewy atakuje szablą, górny podnosi
 beczki. Różni się tylko menu:
 
-- **PlayStation (Vita, PS3, PS4)**: ✕ zatwierdza, ○ wraca. Skok (✕) i strzał /
+- **PlayStation (Vita, PS3, PS4, PSP, PS Classic)**: ✕ zatwierdza, ○ wraca. Skok (✕) i strzał /
   magia (○) nie są zamieniane.
-- **Nintendo (Switch, 3DS, Wii U)**: A zatwierdza, B wraca (A jest po prawej,
+- **Nintendo (Switch, 3DS, Wii U, Wii)**: A zatwierdza, B wraca (A jest po prawej,
   więc w menu port zamienia przyciski, w grze nie).
 - **Xbox / PC / Android z padem**: A zatwierdza, B wraca.
-- **Android bez pada**: lewa połowa ekranu – ruch, prawa – skok, przesunięcie
-  w prawej połowie – strzał, dotknięcie – atak, lewy górny róg – pauza,
-  prawy górny róg – zmiana broni (sterowanie dotykowe z oryginalnego OpenClaw).
+- **Android bez pada**: przyciski na ekranie – krzyżak po lewej; po prawej skok,
+  strzał, miecz, podnoszenie i zmiana broni; u góry na środku oddalenie, mapa,
+  pauza i przybliżenie planszy (70, 80, 90, 100, 120, 140 %). Widoczność
+  przycisków: Opcje → Grafika (`touch_opacity=` w port_settings.txt, 0–100,
+  50 = zwykły wygląd, 0 = niewidoczne, ale działają).
+
+- **PlayStation 2**: jak PlayStation, ✕ zatwierdza, ○ wraca.
+- **Dreamcast**: A zatwierdza, B wraca; spust L zmienia broń, spust R pokazuje mapę
+  (pad nie ma przycisków L1 / R1 ani Select).
+- **Wii**: przycisk − zmienia broń, HOME pokazuje mapę. Plansza „Sterowanie” pokazuje
+  Wiilota trzymanego poziomo (1 skok, 2 strzał, A miecz, B podnoszenie).
+
+**Widok** (Opcje → Grafika w menu pauzy: 100, 90, 80, 70 %) działa na wszystkich
+platformach oprócz PS2, Dreamcasta i Wii; **wygładzanie** na wszystkich oprócz tych trzech
+i PSP (tam oddalony widok wygładza się sam).
 
 Plansza „Sterowanie” w Opcjach pokazuje układ właściwy dla platformy.
 
@@ -77,9 +89,15 @@ Ekran odświeża się tylko po zmianie stanu (3DS rysuje programowo).
 
 | Platforma | Obraz gry |
 |---|---|
-| Switch, Vita, Wii U, PS3, PS4 | 854×480 skalowane do ekranu |
+| Switch, Wii U, PS4 | 1280×720, przy widoku normalnym 480 linii planszy (PS4: skalowane do 1080p) |
+| Vita | 960×544, przy widoku normalnym 480 linii planszy |
+| PS3 | rozmiar telewizora (720p / 1080p), 480–540 linii planszy |
+| Steam Deck | 1280×800, przy widoku normalnym 480 linii planszy |
 | 3DS | 400×240 (górny ekran 1:1; `<Scale>` w config.xml zmienia przybliżenie) |
-| Android | 480 linii, szerokość wg proporcji ekranu |
+| PSP | 480×272 (poziom 1:1; oddalony do 388 linii planszy) |
+| Wii | 640×480 |
+| PS Classic | 480 linii, szerokość wg ekranu, skalowane |
+| Android | 720 linii (480 linii planszy przy widoku normalnym), szerokość wg proporcji ekranu |
 | Linux, Windows | rozmiar okna z config.xml |
 
 ## Budowanie
@@ -114,6 +132,22 @@ cmake -S platform/ps3 -B build-ps3 -DCMAKE_TOOLCHAIN_FILE=platform/ps3/ps3.toolc
 # PS4 (PacBrew: ps4-openorbis ps4-openorbis-portlibs; libc.prx i libSceFios2.prx w platform/ps4/sce_module/)
 source /opt/pacbrew/ps4/openorbis/ps4vars.sh
 openorbis-cmake -S platform/ps4 -B build-ps4 && cmake --build build-ps4 -j
+
+# PSP (pspdev)
+platform/deps/fetch.sh
+cmake -S platform/psp -B build-psp -DCMAKE_TOOLCHAIN_FILE=$PSPDEV/psp/share/pspdev.cmake && cmake --build build-psp -j
+platform/psp/package.sh build-psp dist
+
+# Wii (devkitPPC, wii-dev, ppc-zlib)
+platform/deps/fetch.sh wii
+cmake -S platform/wii -B build-wii -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Wii.cmake && cmake --build build-wii -j
+platform/wii/package.sh build-wii dist
+
+# PlayStation Classic (pip install ziglang)
+export ZIG_TARGET=arm-linux-gnueabihf.2.23 RECLAW_DEPS=/tmp/reclaw-deps/psclassic
+platform/deps/fetch.sh && platform/handheld-linux/build-deps.sh $ZIG_TARGET $RECLAW_DEPS
+cmake -S platform/handheld-linux -B build-psc -DRECLAW_TARGET=psclassic -DCMAKE_TOOLCHAIN_FILE=$PWD/platform/handheld-linux/zig.toolchain.cmake -DCMAKE_BUILD_TYPE=Release && cmake --build build-psc -j
+platform/handheld-linux/package-psclassic.sh build-psc dist
 
 # Android (SDK + NDK 27)
 platform/android/fetch-deps.sh

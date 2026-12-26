@@ -15,6 +15,7 @@
 
 #include "../../../../Events/EventMgr.h"
 #include "../../../../Events/Events.h"
+#include "../LeapAIStateComponent.h"
 
 const char* GabrielAIStateComponent::g_Name = "GabrielAIStateComponent";
 const char* GabrielCannonButtonComponent::g_Name = "GabrielCannonButtonComponent";
@@ -125,9 +126,8 @@ void GabrielAIStateComponent::VPostInit()
 void GabrielAIStateComponent::VOnWorldFinishedLoading()
 {
     StrongActorPtr pGabrielCannonActor = g_pApp->GetGameLogic()->FindActorByName("Level8_GabrielCannon", true);
-    assert(pGabrielCannonActor != nullptr);
-
-    m_pGabrielCannonComponent = pGabrielCannonActor->GetRawComponent<GabrielCannonComponent>(true);
+    // (custom levels may have only some of Gabriel, his cannon and its button)
+    m_pGabrielCannonComponent = pGabrielCannonActor ? pGabrielCannonActor->GetRawComponent<GabrielCannonComponent>(true) : nullptr;
 }
 
 static const char* GB_SOUNDS = "/LEVEL8/SOUNDS/GABRIEL/";
@@ -159,6 +159,7 @@ void GabrielAIStateComponent::SetAct(Act act)
 {
     m_Act = act;
     m_bStruck = false;
+    m_StrikeDelay = 0;
     switch (act)
     {
         case Act_Idle:
@@ -170,6 +171,8 @@ void GabrielAIStateComponent::SetAct(Act act)
             // 0x4458e0: LS_MULTIBOMBATTACK (strike7)
             static const char* kSounds[3] = { "00400002.WAV", "00400028.WAV", "00400029.WAV" };
             GbSound(kSounds, 3);
+            // he stands on his order for half a second (0x530)
+            m_StrikeDelay = 500;
             m_pAnimationComponent->SetAnimation(m_ThrowBombAnim);
             break;
         }
@@ -186,6 +189,7 @@ void GabrielAIStateComponent::SetAct(Act act)
             // 0x445c50: LS_CANNONATTACK (strike7): his order to the cannon
             static const char* kSounds[2] = { "00400014.WAV", "00400015.WAV" };
             GbSound(kSounds, 2);
+            m_StrikeDelay = 500;
             m_pAnimationComponent->SetAnimation(m_FireCannonAnim);
             break;
         }
@@ -203,6 +207,8 @@ void GabrielAIStateComponent::SetAct(Act act)
             break;
     }
     m_pAnimationComponent->ResetAnimation();
+    if (m_StrikeDelay > 0) m_pAnimationComponent->PauseAnimation();
+    else m_pAnimationComponent->ResumeAnimation();
 }
 
 void GabrielAIStateComponent::Decide()
@@ -315,15 +321,34 @@ void GabrielAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
             break;
         case Act_Thug:
         {
-            // 0x445b60: the pirate leaps down to the deck
-            static const Point pirateSpawnPos(42666, 5150);
-            StrongActorPtr pPirate = ActorTemplates::CreateActor(ActorPrototype_Level8_GabrielPirate, pirateSpawnPos);
-            if (pPirate) m_Pirates.push_back(pPirate);
+            // 0x445b60: the pirate comes out 150 px behind him, runs past and leaps down to the
+            // deck (0x486720)
+            const Point me = m_pPositionComponent->GetPosition();
+            StrongActorPtr pPirate = ActorTemplates::CreateActor(ActorPrototype_Level8_GabrielPirate, Point(me.x + 150, me.y - 30));
+            if (pPirate)
+            {
+                m_Pirates.push_back(pPirate);
+                if (auto pMoves = MakeStrongPtr(pPirate->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
+                {
+                    // 0x4454e7: 10 px left of his place (43207 in level 8)
+                    pMoves->StartArrival(m_DefaultPosition.x - 10.0);
+                }
+            }
             SetAct(Act_Idle);
             break;
         }
         case Act_CannonHit:
-            break; // timed in VUpdate
+            // 0x445f80: half a second and the rest of his cry, then -20 (five hits) and bombs
+            if (m_CannonHitDelay <= 0)
+            {
+                HealthComponent* pHealth = m_pOwner->GetRawComponent<HealthComponent>();
+                pHealth->SetCurrentHealth(std::max<int>(0, (int)pHealth->GetCurrentHealth() - 20));
+                if (pHealth->GetCurrentHealth() > 0 && m_IsActive)
+                {
+                    SetAct(Act_Bombs);
+                }
+            }
+            break;
         default:
             SetAct(Act_Idle);
             break;
@@ -341,16 +366,11 @@ void GabrielAIStateComponent::VUpdate(uint32 msDiff)
     if (m_Act == Act_CannonHit && m_CannonHitDelay > 0)
     {
         m_CannonHitDelay -= msDiff;
-        if (m_CannonHitDelay <= 0)
-        {
-            // 0x445f80: -20 (five hits), then he answers with bombs
-            HealthComponent* pHealth = m_pOwner->GetRawComponent<HealthComponent>();
-            pHealth->SetCurrentHealth(std::max<int>(0, (int)pHealth->GetCurrentHealth() - 20));
-            if (pHealth->GetCurrentHealth() > 0 && m_IsActive)
-            {
-                SetAct(Act_Bombs);
-            }
-        }
+        if (m_CannonHitDelay <= 0) m_pAnimationComponent->ResetAnimation();
+    }
+    if (m_StrikeDelay > 0 && (m_StrikeDelay -= (int)msDiff) <= 0)
+    {
+        m_pAnimationComponent->ResumeAnimation();
     }
 }
 
@@ -447,9 +467,8 @@ void GabrielCannonButtonComponent::VUpdate(uint32 msDiff)
 void GabrielCannonButtonComponent::VOnWorldFinishedLoading()
 {
     StrongActorPtr pGabrielCannonActor = g_pApp->GetGameLogic()->FindActorByName("Level8_GabrielCannon", true);
-    assert(pGabrielCannonActor != nullptr);
-
-    m_pGabrielCannonComponent = pGabrielCannonActor->GetRawComponent<GabrielCannonComponent>(true);
+    // (custom levels may have only some of Gabriel, his cannon and its button)
+    m_pGabrielCannonComponent = pGabrielCannonActor ? pGabrielCannonActor->GetRawComponent<GabrielCannonComponent>(true) : nullptr;
 }
 
 void GabrielCannonButtonComponent::VOnActorEnteredTrigger(Actor* pActorWhoEntered, FixtureType triggerType)
@@ -465,7 +484,7 @@ void GabrielCannonButtonComponent::VOnActorEnteredTrigger(Actor* pActorWhoEntere
         return;
     }
 
-    m_pGabrielCannonComponent->Rise();
+    if (m_pGabrielCannonComponent) m_pGabrielCannonComponent->Rise();
     m_pAnimationComponent->PauseAnimation();
     m_pRenderComponent->SetImage(m_PressedImageName);
     Util::PlaySimpleSound(m_ButtonPressSound);
@@ -535,15 +554,11 @@ void GabrielCannonComponent::VUpdate(uint32 msDiff)
 void GabrielCannonComponent::VOnWorldFinishedLoading()
 {
     StrongActorPtr pGabrielCannonButtonActor = g_pApp->GetGameLogic()->FindActorByName("Level8_GabrielButton", true);
-    assert(pGabrielCannonButtonActor != nullptr);
-
-    m_pCannonButton = pGabrielCannonButtonActor->GetRawComponent<GabrielCannonButtonComponent>(true);
+    m_pCannonButton = pGabrielCannonButtonActor ? pGabrielCannonButtonActor->GetRawComponent<GabrielCannonButtonComponent>(true) : nullptr;
 
     StrongActorPtr pGabrielActor = g_pApp->GetGameLogic()->FindActorByName("Level8_Gabriel", true);
-    assert(pGabrielCannonButtonActor != nullptr);
-
-    m_pGabrielHealthComponent = pGabrielActor->GetRawComponent<HealthComponent>(true);
-    m_pGabrielAI = pGabrielActor->GetRawComponent<GabrielAIStateComponent>();
+    m_pGabrielHealthComponent = pGabrielActor ? pGabrielActor->GetRawComponent<HealthComponent>(true) : nullptr;
+    m_pGabrielAI = pGabrielActor ? pGabrielActor->GetRawComponent<GabrielAIStateComponent>() : nullptr;
 }
 
 void GabrielCannonComponent::VOnAnimationFrameChanged(Animation* pAnimation, AnimationFrame* pLastFrame, AnimationFrame* pNewFrame)
@@ -626,7 +641,7 @@ void GabrielCannonComponent::Fire()
     {
         m_pAnimationComponent->SetAnimation(m_HorizontalFireAnim);
 
-        m_pCannonButton->Reset();
+        if (m_pCannonButton) m_pCannonButton->Reset();
         ActorTemplates::CreateActor_Projectile(
             ActorPrototype_Level8_CannonBall,
             m_pOwner->GetPositionComponent()->GetPosition() + Point(-35, -12),
@@ -638,7 +653,7 @@ void GabrielCannonComponent::Fire()
     else if (currAnimName == m_ToVerticalAnim)
     {
         m_pAnimationComponent->SetAnimation(m_VerticalFireAnim);
-        m_pCannonButton->Reset();
+        if (m_pCannonButton) m_pCannonButton->Reset();
 
         // the ball goes up into Gabriel (CLAW.EXE: LS_CANNONHIT, -20)
         if (GabrielAIStateComponent* pGabriel = m_pGabrielAI)

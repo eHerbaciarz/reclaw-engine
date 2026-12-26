@@ -1,7 +1,7 @@
 #!/bin/bash
 # Steam Deck package: reclaw-steamdeck.zip
 #   ReClaw/ reclaw (binary), ReClaw.sh, bundled files, folder layout, icon, README
-# The player copies CLAW.REZ (from his own copy of the game) to data/pl or data/en.
+# The player copies CLAW.REZ (from his own copy of the game) to data/.
 # Usage: platform/handheld-linux/package-steamdeck.sh <build dir> <out dir>
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"

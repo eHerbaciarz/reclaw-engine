@@ -1,3 +1,4 @@
+#include <map>
 #include "Animation.h"
 #include "AnimationComponent.h"
 #include "../../Util/Util.h"
@@ -7,6 +8,35 @@
 
 #include "../../Events/EventMgr.h"
 #include "../../Events/Events.h"
+
+#if defined(RECLAW_LOWMEM)
+static std::map<std::string, std::weak_ptr<const AnimationFrameList::Frames>>& SharedFrames()
+{
+    static auto* s = new std::map<std::string, std::weak_ptr<const AnimationFrameList::Frames>>;
+    return *s;
+}
+#endif
+
+bool AnimationFrameList::UseShared(const std::string& key)
+{
+#if defined(RECLAW_LOWMEM)
+    auto it = SharedFrames().find(key);
+    if (it != SharedFrames().end())
+    {
+        if (auto frames = it->second.lock()) { m_pFrames = frames; return true; }
+        SharedFrames().erase(it);
+    }
+#endif
+    return false;
+}
+
+void AnimationFrameList::Set(Frames&& frames, const std::string& key)
+{
+    m_pFrames = std::make_shared<const Frames>(std::move(frames));
+#if defined(RECLAW_LOWMEM)
+    if (!key.empty()) SharedFrames()[key] = m_pFrames;
+#endif
+}
 
 Animation::Animation() :
     _name("Unknown"),
@@ -61,10 +91,19 @@ bool Animation::Initialize(WapAni* wapAni, const char* animationName, const char
     _name = animationName;
     m_pOwner = owner;
 
+    // (the name counts: see "jumpdynamite" below)
+    const std::string sharedKey = std::string(resourcePath) + "|" + animationName;
+    if (_animationFrames.UseShared(sharedKey))
+    {
+        _currentAnimationFrame = &_animationFrames[0];
+        return true;
+    }
+
     // Load animation frame from WapAni
+    std::vector<AnimationFrame> frames;
     uint32 numAnimFrames = wapAni->animationFramesCount;
     AniAnimationFrame* aniAnimFrames = wapAni->animationFrames;
-    _animationFrames.reserve(numAnimFrames);
+    frames.reserve(numAnimFrames);
     for (uint32 frameIdx = 0; frameIdx < numAnimFrames; ++frameIdx)
     {
         AnimationFrame animFrame;
@@ -72,6 +111,11 @@ bool Animation::Initialize(WapAni* wapAni, const char* animationName, const char
         animFrame.imageId = aniAnimFrames[frameIdx].imageFileId;
         animFrame.imageName = "frame" + Util::ConvertToThreeDigitsString(animFrame.imageId);
         animFrame.duration = aniAnimFrames[frameIdx].duration;
+        if (aniAnimFrames[frameIdx].unk2 == 1)
+        {
+            animFrame.offsetX = (int16_t)aniAnimFrames[frameIdx].unk4;
+            animFrame.offsetY = (int16_t)aniAnimFrames[frameIdx].unk5;
+        }
          
         // if pWapAni->unk0 == 1, then skip all sounds in this animation
         if (aniAnimFrames[frameIdx].eventFilePath != NULL &&
@@ -121,16 +165,17 @@ bool Animation::Initialize(WapAni* wapAni, const char* animationName, const char
             animFrame.duration = 60;
         }
 
-        _animationFrames.push_back(animFrame);
+        frames.push_back(animFrame);
     }
 
-    if (_animationFrames.empty())
+    if (frames.empty())
     {
         LOG_ERROR("Animation: " + _name + " has no animation frames");
         return false;
     }
+    _animationFrames.Set(std::move(frames), sharedKey);
 
-    _currentAnimationFrame = _animationFrames[0];
+    _currentAnimationFrame = &_animationFrames[0];
 
     return true;
 }
@@ -145,17 +190,20 @@ bool Animation::Initialize(const std::vector<AnimationFrame> &animFrames, const 
 
     _name = animationName;
     m_pOwner = owner;
-    _animationFrames = animFrames;
+    _animationFrames.Set(std::vector<AnimationFrame>(animFrames), "");
 
-    _currentAnimationFrame = _animationFrames[0];
+    _currentAnimationFrame = &_animationFrames[0];
 
     return true;
 }
 
 bool Animation::Initialize(int numAnimFrames, int animFrameTime, const char* animName, AnimationComponent* owner)
 {
-    _animationFrames.reserve(numAnimFrames);
-    for (int frameIdx = 0; frameIdx < numAnimFrames; ++frameIdx)
+    const std::string sharedKey = "cycle|" + std::to_string(numAnimFrames) + "|" + std::to_string(animFrameTime);
+    const bool shared = _animationFrames.UseShared(sharedKey);
+    std::vector<AnimationFrame> frames;
+    if (!shared) frames.reserve(numAnimFrames);
+    for (int frameIdx = 0; !shared && frameIdx < numAnimFrames; ++frameIdx)
     {
         AnimationFrame animFrame;
         animFrame.idx = frameIdx;
@@ -165,8 +213,9 @@ bool Animation::Initialize(int numAnimFrames, int animFrameTime, const char* ani
         animFrame.hasEvent = false;
         animFrame.eventName = "";
 
-        _animationFrames.push_back(animFrame);
+        frames.push_back(animFrame);
     }
+    if (!shared) _animationFrames.Set(std::move(frames), sharedKey);
     _name = animName;
     m_pOwner = owner;
 
@@ -176,7 +225,7 @@ bool Animation::Initialize(int numAnimFrames, int animFrameTime, const char* ani
         return false;
     }
 
-    _currentAnimationFrame = _animationFrames[0];
+    _currentAnimationFrame = &_animationFrames[0];
 
     return true;
 }
@@ -204,17 +253,17 @@ void Animation::Update(uint32 msDiff)
     }
 
     // Hack for now
-    if (_currentAnimationFrame.hasEvent)
+    if (_currentAnimationFrame->hasEvent)
     {
-        if (_currentAnimationFrame.idx == 0 && _currentTime == 0)
+        if (_currentAnimationFrame->idx == 0 && _currentTime == 0)
         {
-            PlayFrameSound(_currentAnimationFrame.eventName);
+            PlayFrameSound(_currentAnimationFrame->eventName);
         }
     }
 
     _currentTime += msDiff;
 
-    int32 currentFrameDuration = _currentAnimationFrame.duration;
+    int32 currentFrameDuration = _currentAnimationFrame->duration;
     if (m_pOwner && m_pOwner->GetFrameTimeScale() != 1.0f)
     {
         currentFrameDuration = (int32)(currentFrameDuration * m_pOwner->GetFrameTimeScale());
@@ -225,7 +274,7 @@ void Animation::Update(uint32 msDiff)
 
         if (m_pOwner)
         {
-            m_pOwner->OnAnimationFrameFinished(&_currentAnimationFrame);
+            m_pOwner->OnAnimationFrameFinished(GetCurrentAnimationFrame());
         }
 
         SetNextFrame();
@@ -234,10 +283,20 @@ void Animation::Update(uint32 msDiff)
 
 void Animation::Reset()
 {
-    _currentAnimationFrame = _animationFrames[0];
+    _currentAnimationFrame = &_animationFrames[0];
     _delay = 0;
     _currentTime = 0;
     _paused = false;
+}
+
+void Animation::SetAnimationFrame(int idx)
+{
+    assert(idx >= 0 && idx < (int)_animationFrames.size());
+    _currentAnimationFrame = &_animationFrames[idx];
+    if (m_pOwner)
+    {
+        m_pOwner->OnAnimationFrameStarted(GetCurrentAnimationFrame());
+    }
 }
 
 void Animation::SetNextFrame()
@@ -248,12 +307,12 @@ void Animation::SetNextFrame()
     // Certain animations play in loop while being reversed - e.g.: 0,1,2,3,4,3,2,1,0,1,....
     if (_reversed)
     {
-        if (_currentAnimationFrame.idx == (_animationFrames.size() - 1))
+        if (_currentAnimationFrame->idx == (_animationFrames.size() - 1))
         {
             _isBeingReversed = true;
             looped = true;
         }
-        else if (_isBeingReversed && _currentAnimationFrame.idx == 0)
+        else if (_isBeingReversed && _currentAnimationFrame->idx == 0)
         {
             _isBeingReversed = false;
             looped = true;
@@ -266,7 +325,7 @@ void Animation::SetNextFrame()
             looped = true;
         }
         // If next frame will be last
-        else if (_currentAnimationFrame.idx + 2 == _animationFrames.size())
+        else if (_currentAnimationFrame->idx + 2 == _animationFrames.size())
         {
             m_pOwner->OnAnimationAtLastFrame();
         }
@@ -275,20 +334,21 @@ void Animation::SetNextFrame()
     int32 delta = 0;
     _isBeingReversed ? delta-- : delta++;
 
-    AnimationFrame* lastAnimFrame = &_animationFrames[_currentAnimationFrame.idx];
-    _currentAnimationFrame = _animationFrames[(_currentAnimationFrame.idx + delta) % countAnimationFrames];    
+    // (observers only read it)
+    AnimationFrame* lastAnimFrame = const_cast<AnimationFrame*>(&_animationFrames[_currentAnimationFrame->idx]);
+    _currentAnimationFrame = &_animationFrames[(_currentAnimationFrame->idx + delta) % countAnimationFrames];    
 
-    m_pOwner->OnAnimationFrameStarted(&_currentAnimationFrame);
+    m_pOwner->OnAnimationFrameStarted(GetCurrentAnimationFrame());
 
-    m_pOwner->OnAnimationFrameChanged(lastAnimFrame, &_currentAnimationFrame);
+    m_pOwner->OnAnimationFrameChanged(lastAnimFrame, GetCurrentAnimationFrame());
     if (looped)
     {
         m_pOwner->OnAnimationLooped();
     }
 
-    if (_currentAnimationFrame.idx != 0 && _currentAnimationFrame.hasEvent)
+    if (_currentAnimationFrame->idx != 0 && _currentAnimationFrame->hasEvent)
     {
-        PlayFrameSound(_currentAnimationFrame.eventName);
+        PlayFrameSound(_currentAnimationFrame->eventName);
     }
 }
 

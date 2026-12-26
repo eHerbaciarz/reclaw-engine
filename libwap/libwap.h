@@ -31,13 +31,17 @@ typedef struct RezDirectory RezDirectory;
 
 typedef struct
 {
+#if !defined(RECLAW_LOWMEM)   // (small consoles: 13000 files - WAP_GetRezFileFullPath makes it when asked)
     char* fullPathAndName;
+#endif
     char* name;
     char extension[4];
     uint32_t size;
     uint32_t offset;
+#if !defined(RECLAW_LOWMEM)
     uint32_t dateAndTime;
     uint32_t fileId;
+#endif
 
     RezDirectory* parent;
     RezArchive* owner;
@@ -80,6 +84,9 @@ typedef struct RezArchive
  * @return Returns pointer to RezArchive struct or NULL upon failure
  */
 LIBWAP_API RezArchive* WAP_LoadRezArchive(const char* rezFilePath);
+
+/* Path of the file in the archive, /LEVEL1/..., lower case (returned string: in a buffer of the caller) */
+LIBWAP_API void WAP_GetRezFileFullPath(RezFile* rezFile, char* out, uint32_t outSize);
 
 /**
  * @brief Destroys RezArchive structure and thus frees memory
@@ -489,12 +496,12 @@ typedef struct
     uint16_t triggeredEventFlag;
     uint16_t unk0;
     uint16_t unk1;
-    uint16_t unk2;
+    uint16_t unk2;          // position: 1 = draw this frame offset by (unk4, unk5), 2 = move the object by it, 3 = put it there
     uint16_t imageFileId;
     uint16_t duration;
     uint16_t unk3;
-    uint16_t unk4;
-    uint16_t unk5;
+    uint16_t unk4;          // x (signed)
+    uint16_t unk5;          // y (signed)
     uint8_t unk6;
     uint8_t unk7;
     char* eventFilePath;

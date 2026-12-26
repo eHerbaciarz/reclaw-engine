@@ -44,18 +44,19 @@ all the bosses in a row. = contre tous les boss à la suite.
 "Practice: " = "Entraînement : "
 " - attempt " = " - tentative "
 "Parry & Thrust " = "Parade et riposte "
-Defeated! = Vaincu !
 " - grab the gem!" = " - prenez la gemme !"
 You lost! = Perdu !
 Try again! = Réessayez !
 
 # OpenClaw/Engine/GameApp/BaseGameApp.cpp
 Resolution = Résolution
-Default = Par défaut
-Changes at once; the view of the level stays the same. = S'applique tout de suite ; la vue du niveau reste la même.
 The game starts at this resolution next time. = Le jeu démarrera dans cette résolution la prochaine fois.
 Preparing the music = Préparation de la musique
 only at the first start = seulement au premier lancement
+
+# OpenClaw/Engine/GameApp/BaseGameLogic.cpp
+Your game was not saved because you cheated! = Votre partie n'a pas été sauvegardée car vous avez triché !
+Your game has been saved = Votre partie a été sauvegardée
 
 # OpenClaw/Engine/GameApp/GameLanguages.cpp
 Language = Langue
@@ -63,6 +64,23 @@ The game starts in the chosen language next time. = Le jeu démarrera dans la la
 The current language stays. = La langue actuelle est conservée.
 The language changes when you restart the game. = La langue changera au redémarrage du jeu.
 Could not write config.xml! = Impossible d'écrire config.xml !
+Interface language = Langue de l'interface
+Subtitle language = Langue des sous-titres
+Movie language = Langue des films
+Game language = Langue du jeu
+
+# OpenClaw/Engine/Platform/VideoMode.cpp
+Automatic = Automatique
+Keep this picture? = Garder cette image ?
+Restore the old one = Rétablir l'ancienne
+Keep = Garder
+"The old one comes back in " = "L'ancienne revient dans "
+TV picture = Image TV
+Frame rate: half = Images par seconde : moitié
+Frame rate: full = Images par seconde : toutes
+The game always runs at the same speed. = Le jeu tourne toujours à la même vitesse.
+480P: component cable only. = 480P : câble composantes uniquement.
+VGA cable: always 480P, 60 HZ. = Câble VGA : toujours 480P, 60 HZ.
 
 # OpenClaw/Engine/Race/Race.cpp
 You = Vous
@@ -71,11 +89,16 @@ Player 1 = Joueur 1
 Player 2 = Joueur 2
 The opponent left the race. = L'adversaire a quitté la course.
 Lost connection to the opponent. = Connexion avec l'adversaire perdue.
+First to three rounds wins =
+Fight until the last life =
 Race over = Course terminée
 You win! = Vous gagnez !
 You lose! = Vous perdez !
 " wins!" = " gagne !"
+" wins the round" =
+Shoot when the gap crosses the gold line =
 "Health " = "Santé "
+"Lives " =
 Waiting for the opponent... = En attente de l'adversaire...
 Go! = Partez !
 
@@ -100,10 +123,15 @@ Join a race = Rejoindre une course
 Back = Retour
 Two consoles on the same Wi-Fi. = Deux consoles sur le même Wi-Fi.
 The opponent is shown as a ghost. = L'adversaire apparaît en fantôme.
-Race = Course
-Split screen (one console) = Écran partagé (une console)
+Multiplayer = Multijoueur
+VS duel (split screen) =
+Local battle (split screen) =
+Split-screen race =
 Network (two consoles) = Réseau (deux consoles)
-First to reach the end of the level wins. = Le premier à atteindre la fin du niveau gagne.
+Player 1: fire on controller 1. Player 2: fire on controller 2. =
+Player 1: Left Alt, mouse or controller 1. Player 2: controller 2. =
+Duel: first to 3 rounds wins. Time shots through the moving gap. =
+Battle: fight on the level and respawn while you have lives. =
 
 # OpenClaw/Engine/Race/RaceUi.cpp
 " - continue" = " - continuer"
@@ -122,7 +150,6 @@ Cheats = Codes de triche
 "Infinite ammo: " = "Munitions infinies : "
 "Unlimited jump: " = "Saut illimité : "
 Unlock special mode = Débloquer le mode spécial
-"Experimental modes: " = "Modes expérimentaux : "
 Bosses unlocked = Boss débloqués
 
 # OpenClaw/Engine/UserInterface/ControlsScreen.cpp
@@ -145,6 +172,7 @@ SELECT AND BACK IN MENUS = CHOISIR ET REVENIR DANS LES MENUS
 CONTROLS = COMMANDES
 
 # OpenClaw/Engine/UserInterface/CreditsScreen.cpp
+ReClaw – Credits = ReClaw – Crédits
 RECLAW – CREDITS = RECLAW – CRÉDITS
 
 # OpenClaw/Engine/UserInterface/CustomLevels.cpp
@@ -154,7 +182,6 @@ No custom levels (.WWD files) in the folder: = Aucun niveau personnalisé (fichi
 # OpenClaw/Engine/UserInterface/GameFont.cpp
 Main Menu = Menu principal
 Single Player = Un joueur
-Multiplayer = Multijoueur
 Replay Movies = Revoir les films
 Options = Options
 Credits = Crédits
@@ -202,7 +229,6 @@ Pirate's Cove = La Crique des pirates
 The Cliffs = Les Falaises
 The Caverns = Les Cavernes
 Undersea Caves = Grottes sous-marines
-Tiger Island = L'Île du Tigre
 The Temple = Le Temple
 Start of the Level = Début du niveau
 Save Point 1 = Point de sauvegarde 1
@@ -225,19 +251,35 @@ Fullscreen: Off = Plein écran : non
 Widescreen: On = Écran large : oui
 Widescreen: Off = Écran large : non
 Return to Game = Retour au jeu
+End Life = Finir la vie
 End Game = Quitter la partie
 
 # OpenClaw/Engine/UserInterface/HumanView.cpp
 Defeat = Battez
 This level does not say which game level its graphics come from = Ce niveau n'indique pas de quel niveau du jeu viennent ses graphismes
 (no LEVELx paths in the .WWD file). = (aucun chemin LEVELx dans le fichier .WWD).
+This level's file is damaged =
+and cannot be loaded. =
 There is only one version of the game = Il n'y a qu'une seule version du jeu
 Another language: put its CLAW.REZ (and CLAW.FEC with the movies) = Autre langue : placez son CLAW.REZ (et le CLAW.FEC avec les films)
 "into " = "dans "
 " (en = English, de = German...)" = " (en = anglais, de = allemand...)"
 Then this option switches the language at once, menus too. = Cette option change alors la langue tout de suite, menus compris.
 Only the menu texts in another language: Interface language (below). = Seulement les textes des menus dans une autre langue : langue de l'interface (ci-dessous).
-Game language = Langue du jeu
+
+# OpenClaw/Engine/UserInterface/LoadingTexts.cpp
+Loading... = Chargement...
+
+# OpenClaw/Engine/UserInterface/SecondScreen.cpp
+Battle =
+Duel =
+Race = Course
+
+# OpenClaw/Engine/Video/Native/MovieMenu.cpp
+Audio language = Langue audio
+Skip = Passer
+Subtitles = Sous-titres
+no file = aucun fichier
 
 # Build_Release/ASSETS/INGAME_MENU.XML
 CHEATS = CODES DE TRICHE
@@ -258,12 +300,16 @@ VIEW: NORMAL = VUE : NORMALE
 VIEW: WIDE = VUE : LARGE
 VIEW: WIDER = VUE : PLUS LARGE
 VIEW: WIDEST = VUE : TRÈS LARGE
+VIEW: CLOSEST = VUE : TRÈS PROCHE
+VIEW: CLOSE = VUE : PROCHE
 SMOOTHING: ON = LISSAGE : OUI
 SMOOTHING: OFF = LISSAGE : NON
 ASPECT: WIDESCREEN = FORMAT : LARGE
 ASPECT: CLASSIC = FORMAT : CLASSIQUE
 CRT EFFECT: ON = EFFET CRT : OUI
 CRT EFFECT: OFF = EFFET CRT : NON
+FILTER: NONE = FILTRE : AUCUN
+FILTER = FILTRE
 FPS COUNTER: ON = COMPTEUR FPS : OUI
 FPS COUNTER: OFF = COMPTEUR FPS : NON
 FRONT PLANE: ON = PREMIER PLAN : OUI
@@ -271,9 +317,12 @@ FRONT PLANE: OFF = PREMIER PLAN : NON
 FONT: CLASSIC = POLICE : CLASSIQUE
 FONT: SHADED = POLICE : OMBRÉE
 FONT: RECLAW = POLICE : RECLAW
+TV PICTURE = IMAGE TV
+RESOLUTION: DEFAULT = RÉSOLUTION : PAR DÉFAUT
 RESOLUTION = RÉSOLUTION
 FULLSCREEN: ON = PLEIN ÉCRAN : OUI
 FULLSCREEN: OFF = PLEIN ÉCRAN : NON
+TOUCH VISIBILITY = VISIBILITÉ TACTILE
 SUBTITLES: ON = SOUS-TITRES : OUI
 SUBTITLES: OFF = SOUS-TITRES : NON
 
@@ -311,7 +360,6 @@ INTERFACE LANGUAGE: SPANISH = LANGUE DE L'INTERFACE: ESPAGNOL
 INTERFACE LANGUAGE: ITALIAN = LANGUE DE L'INTERFACE: ITALIEN
 INTERFACE LANGUAGE: PORTUGUESE = LANGUE DE L'INTERFACE: PORTUGAIS
 INTERFACE LANGUAGE: RUSSIAN = LANGUE DE L'INTERFACE: RUSSE
-INTERFACE LANGUAGE: RUSSIAN BOOTLEG = LANGUE DE L'INTERFACE: RUSSE PIRATE
 INTERFACE LANGUAGE: JAPANESE = LANGUE DE L'INTERFACE: JAPONAIS
 SUBTITLE LANGUAGE: AS THE GAME = LANGUE DES SOUS-TITRES: COMME LE JEU
 SUBTITLE LANGUAGE: POLISH = LANGUE DES SOUS-TITRES: POLONAIS

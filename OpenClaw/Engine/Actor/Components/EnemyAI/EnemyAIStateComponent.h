@@ -35,7 +35,6 @@ enum EnemyAIState
     EnemyAIState_TigerGuard,
     EnemyAIState_Leap,
     EnemyAIState_Step,
-    EnemyAIState_WolvingtonMoves,
     EnemyAIState_RauxMoves,
 };
 
@@ -199,6 +198,7 @@ public:
     virtual EnemyAIState VGetStateType() const override { return EnemyAIState_Falling; }
 
 private:
+    bool IsArriving();
     std::string m_FallAnimation;
     bool m_bAlreadyFell;
 };
@@ -210,6 +210,9 @@ typedef std::map<std::string, EnemyAIAction> EnemyActionMap;
 class PatrolEnemyAIStateComponent : public BaseEnemyAIStateComponent, public AnimationObserver, public TriggerObserver
 {
 public:
+    // The chameleon: vanish as soon as this state is entered (false: too soon after the last time)
+    bool RequestPhase();
+
     // Save states (SaveState/ComponentStates.cpp)
     virtual void VSerializeState(StateArchive& ar) override;
 
@@ -250,12 +253,13 @@ private:
     void ChangeDirection(Direction newDirection);
     void CommenceIdleBehaviour();
     bool TryChaseEnemy();
-    bool TryStartPhase();
+    bool TryStartPhase(bool force = false);
     void UpdatePhase(uint32 msDiff);
 
     // The chameleon of CLAW.EXE (<PhaseShift>): fades out, reappears
     // somewhere else on its patrol path, fades in.
     bool m_bPhaseShift = false;
+    bool m_bPhaseRequested = false;
     int m_PhaseStage = 0;           // 0 none, 1 fading out, 2 hidden, 3 fading in
     int m_PhaseAlpha = 255;
     int m_PhaseStepMs = 0;
@@ -328,7 +332,7 @@ public:
     virtual bool VCanResistDamage(DamageType damageType, Point impactPoint) override;
 
 
-    virtual void VOnAnimationLooped(Animation* pAnimation) override;
+    virtual void VOnHealthChanged(int32 oldHealth, int32 newHealth, DamageType damageType, Point impactPoint, int sourceActorId) override;
 
 private:
     // XML Data
@@ -338,7 +342,9 @@ private:
     ActorFixtureDef m_RollSensorFixtureDef;
 
     // Internal
-    Direction DetermineRollDirection();
+    double DetermineRollDistance();
+    double m_RollStartX = 0.0, m_RollTargetX = 0.0;
+    int m_RollTimeLeft = 0;
 
     Direction m_LastRollDirection;
     ActorList m_ActorsInLosList;
@@ -420,7 +426,7 @@ public:
     virtual bool VDelegateInit(TiXmlElement* pData) override;
 
     // EnemyAIStateComponent API
-    virtual void VUpdate(uint32 msDiff) override { };
+    virtual void VUpdate(uint32 msDiff) override;
     virtual void VOnStateEnter(BaseEnemyAIStateComponent* pPreviousState) override;
     virtual void VOnStateLeave(BaseEnemyAIStateComponent* pNextState) override;
     virtual EnemyAIState VGetStateType() const override = 0;
@@ -433,6 +439,9 @@ public:
     virtual void VExecuteAttack();
     virtual void VOnAttackFrame(std::shared_ptr<EnemyAttackAction> pAttack, Direction dir, const Point& offset) = 0;
 
+    // between blows (LS_HOME in CLAW.EXE): not swinging yet
+    bool IsBeforeAttack() const;
+
     void OnEnemyEnterAgroRange(Actor* pEnemy);
     void OnEnemyLeftAgroRange(Actor* pEnemy);
 
@@ -441,6 +450,27 @@ public:
 
 private:
     void ClawHealthBelowZeroDelegate(IEventDataPtr pEventData);
+
+    // <AttackPause>: what CLAW.EXE's LS_HOME decides after a blow. Without it he strikes
+    // again at once for as long as Claw is in reach.
+    struct AttackPause
+    {
+        bool enabled = false;
+        bool phase = false;                     // the chameleon: vanishes after a blow
+        int otherAttackChance = 0;              // % that his other attack comes next (the thug's knife)
+        std::string animation;
+        int minInterval = 0, maxInterval = 0;   // ms from the start of one blow to the next
+        int chance = 0;                         // % for a pause (rolled again after each one)
+        int minMs = 0, maxMs = 0;
+        int longChance = 0;                     // % of the pauses that are long ones
+        int longMinMs = 0, longMaxMs = 0;
+    };
+    int RollAttackPause(bool afterBlow);
+    void AttackOrWait();
+
+    AttackPause m_Pause;
+    bool m_bWaiting = false;
+    bool m_bLeavingForPhase = false;
 
     int m_AttackDelay;
 
@@ -451,6 +481,8 @@ private:
     // One attack per swing, picked at random among those whose MaxDistance the
     // target is within (instead of all of them in a row)
     bool m_PickOneAttack = false;
+    // ... or the first one, the second when Claw ducks (PegLeg)
+    bool m_LowWhenDucking = false;
 
 protected:
     AttackActionList m_AttackActions;
@@ -628,10 +660,14 @@ public:
 
     // The level's boss (the last one made), for the boss stager's camera
     static uint32 GetBossActorId() { return s_BossActorId; }
+    const Point& GetDefaultPosition() const { return m_DefaultPosition; }
 
 private:
     void ActorEnteredBossAreaDelegate(IEventDataPtr pEvent);
     static uint32 s_BossActorId;
+    static std::vector<BaseBossAIStateComponennt*> s_Bosses;
+    // The nearest boss to one of the level's stagers
+    bool HasStager() const;
     void BossFightStartedDelegate(IEventDataPtr pEvent);
     void BossFightEndedDelegate(IEventDataPtr pEvent);
 
@@ -647,6 +683,8 @@ protected:
     // (-1: only when the fight starts, after the title); VUpdate calls UpdateIntroStart
     // (every boss: it also runs the wait after the intro, kStartGraceMs)
     virtual int VIntroStartDelay() { return -1; }
+    // CLAW.EXE: does not wait for the stager's flag
+    virtual bool VFightsWithoutStager() const { return false; }
     void UpdateIntroStart(uint32 msDiff);
     int m_IntroLeft = -1;
     bool m_bStartedInIntro = false;
@@ -685,6 +723,7 @@ public:
 
 protected:
     virtual int VIntroStartDelay() override;
+    virtual bool VFightsWithoutStager() const override { return true; }
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };
@@ -714,6 +753,7 @@ public:
 
 protected:
     virtual int VIntroStartDelay() override;
+    virtual bool VFightsWithoutStager() const override { return true; }
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };
@@ -743,6 +783,7 @@ public:
 
 protected:
     virtual int VIntroStartDelay() override;
+    virtual bool VFightsWithoutStager() const override { return true; }
     virtual void VOnBossFightStarted() override;
     virtual void VOnBossFightEnded(bool isBossDead) override;
 };

@@ -107,7 +107,19 @@ namespace MenuFont
     // sentence case; English: Title Case). The font's small letters are
     // small capitals.
     std::string Prettify(const std::string& upperUtf8, bool polish);
+    // The value of a switch for a list: "WIDOK: SZEROKI" -> "Szeroki"
+    std::string ValueName(const std::string& itemText);
     // look: 0 normal (gold), 1 selected (bright, glowing), 2 greyed out.
     // sizePx: letter size on the 640x480 menu. Lines are separated by '|'.
     std::shared_ptr<Image> Render(const std::string& utf8, int look, int sizePx);
+    // The same as pixels, s times as large, for composing bigger pictures.
+    bool RenderPixels(const std::string& utf8, int look, int sizePx, double s, GameFont::Pixels& out);
+
+    // The font chosen now (0 Classic, 1 Shaded, 2 ReClaw): pictures of texts
+    // that were made in another one are made again.
+    int Current();
+    // A text in the chosen font, whichever it is, percent: of the size of a
+    // menu item. look as in Render. nullptr when the game's letters cannot
+    // write it (the caller has another font then).
+    std::shared_ptr<Image> InFont(const std::string& utf8, int look, int percent);
 }

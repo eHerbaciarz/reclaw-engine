@@ -74,5 +74,12 @@
                 </AgroSensorFixture>
             </AttackAction>
         </Attacks>
+        <!-- CLAW.EXE 0x422e60: after a blow it vanishes, or waits 0.5-1 s from the last blow -->
+        <AttackPause>
+            <Phase>true</Phase>
+            <Animation>idle</Animation>
+            <MinInterval>500</MinInterval>
+            <MaxInterval>1000</MaxInterval>
+        </AttackPause>
     </MeleeAttackAIStateComponent>
 </Actor>

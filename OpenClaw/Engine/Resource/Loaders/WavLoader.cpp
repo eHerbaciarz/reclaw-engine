@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "../../Util/MemStats.h"
 #include "../../PortFeatures.h"
 #include <cstring>
@@ -109,7 +110,17 @@ void WavResourceExtraData::LoadWavSound(char* rawBuffer, uint32 size)
     // Native: decode to PCM in the mixer's output format, as upstream OpenClaw
     // does. Mix_PlayChannel, Mix_SetPosition and Util::GetSoundDurationMs all
     // expect a real decoded chunk.
+#if defined(RECLAW_LOWMEM)
+    ResourceCache::KeepFree(320 * 1024);
+#endif
     Mix_Chunk* pChunk = FastDecodeWav((const unsigned char*)rawBuffer, size);
+#if defined(RECLAW_LOWMEM)
+    // (no memory for it: other sounds, not played for the longest, make room)
+    while (!pChunk && ResourceCache::GiveBackMemory())
+    {
+        pChunk = FastDecodeWav((const unsigned char*)rawBuffer, size);
+    }
+#endif
     if (!pChunk)
     {
         SDL_RWops* soundRwOps = SDL_RWFromConstMem(rawBuffer, (int)size);
@@ -251,6 +262,14 @@ static std::map<std::string, shared_ptr<Mix_Chunk>>& KeptSounds()
 shared_ptr<Mix_Chunk> WavResourceLoader::LoadAndReturnSound(const char* resourceString)
 {
 #ifndef __EMSCRIPTEN__
+    // Test runs (scripts/routes.py): as with a CLAW.REZ that has no sounds. The
+    // speeches' lengths time the boss fights, so routes would differ between archives.
+    static const bool s_NoSounds = getenv("RECLAW_NO_SOUNDS") != NULL;
+    if (s_NoSounds)
+    {
+        LOG_WARNING("Sound not found, skipping: " + std::string(resourceString));
+        return NULL;
+    }
     // Releases that keep the sounds in a "Sounds" folder next to CLAW.REZ.
     // Decoded chunks are kept for the rest of the session: SDL_mixer may still
     // be playing one, so they must never be freed while channels reference them.

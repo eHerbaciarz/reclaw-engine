@@ -2596,8 +2596,8 @@
                 <PageName>MenuPage_Options_EditPlayers</PageName>
             </GeneratedEvent>
         </MenuItem>
-        <!-- hidden for now (difficulty) <MenuItem>
-            [note: ReClaw: Options > Difficulty (each one has its own saves file); a click picks the next one ]
+        <MenuItem>
+            <!-- ReClaw: Options > Difficulty (each one has its own saves file); each press goes to the next one -->
             <Name>DIFFICULTY_SUPEREASY_BUTTON</Name>
             <GameFontText en="DIFFICULTY: SUPER EASY">POZIOM TRUDNOŚCI: SUPER ŁATWY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2608,31 +2608,11 @@
             </VisibilityCondition>
             <Position x="320" y="247" align="center" />
             <GeneratedEvent>
-                <Type>SetDifficulty</Type>
-                <Difficulty>1</Difficulty>
+                <Type>NextChoice</Type>
+                <Setting>difficulty</Setting>
             </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_SUPEREASY_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_SUPEREASY_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_EASY_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_EASY_BUTTON</MenuItemName>
-                <State>Active</State>
-            </GeneratedEvent>
-        </MenuItem> -->
-        <!-- hidden for now (difficulty) <MenuItem>
+        </MenuItem>
+        <MenuItem>
             <Name>DIFFICULTY_EASY_BUTTON</Name>
             <GameFontText en="DIFFICULTY: EASY">POZIOM TRUDNOŚCI: ŁATWY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2643,31 +2623,11 @@
             </VisibilityCondition>
             <Position x="320" y="247" align="center" />
             <GeneratedEvent>
-                <Type>SetDifficulty</Type>
-                <Difficulty>2</Difficulty>
+                <Type>NextChoice</Type>
+                <Setting>difficulty</Setting>
             </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_EASY_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_EASY_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_NORMAL_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_NORMAL_BUTTON</MenuItemName>
-                <State>Active</State>
-            </GeneratedEvent>
-        </MenuItem> -->
-        <!-- hidden for now (difficulty) <MenuItem>
+        </MenuItem>
+        <MenuItem>
             <Name>DIFFICULTY_NORMAL_BUTTON</Name>
             <GameFontText en="DIFFICULTY: NORMAL">POZIOM TRUDNOŚCI: NORMALNY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2678,31 +2638,11 @@
             </VisibilityCondition>
             <Position x="320" y="247" align="center" />
             <GeneratedEvent>
-                <Type>SetDifficulty</Type>
-                <Difficulty>3</Difficulty>
+                <Type>NextChoice</Type>
+                <Setting>difficulty</Setting>
             </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_NORMAL_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_NORMAL_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_HARD_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_HARD_BUTTON</MenuItemName>
-                <State>Active</State>
-            </GeneratedEvent>
-        </MenuItem> -->
-        <!-- hidden for now (difficulty) <MenuItem>
+        </MenuItem>
+        <MenuItem>
             <Name>DIFFICULTY_HARD_BUTTON</Name>
             <GameFontText en="DIFFICULTY: HARD">POZIOM TRUDNOŚCI: TRUDNY</GameFontText>
             <GameFontScale>90</GameFontScale>
@@ -2713,30 +2653,10 @@
             </VisibilityCondition>
             <Position x="320" y="247" align="center" />
             <GeneratedEvent>
-                <Type>SetDifficulty</Type>
-                <Difficulty>0</Difficulty>
+                <Type>NextChoice</Type>
+                <Setting>difficulty</Setting>
             </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_HARD_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_HARD_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>DIFFICULTY_SUPEREASY_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>DIFFICULTY_SUPEREASY_BUTTON</MenuItemName>
-                <State>Active</State>
-            </GeneratedEvent>
-        </MenuItem> -->
+        </MenuItem>
         <MenuItem>
             <Name>CONTROLS_BUTTON</Name>
             <Type>Button</Type>
@@ -3050,6 +2970,70 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            <!-- ReClaw: pixel filter of the level's pictures (PixelFilters::Kind); each press goes to the next one -->
+            <Only>filters</Only>
+            <Name>FILTER_NONE_BUTTON</Name>
+            <GameFontText en="FILTER: NONE">FILTR: BRAK</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Filter:0</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="347" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>filter</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>filters</Only>
+            <Name>FILTER_SCALE2X_BUTTON</Name>
+            <GameFontText en="FILTER">FILTR</GameFontText>
+            <GameFontValue>Scale2x</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Filter:1</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="347" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>filter</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>filters</Only>
+            <Name>FILTER_2XSAI_BUTTON</Name>
+            <GameFontText en="FILTER">FILTR</GameFontText>
+            <GameFontValue>2xSaI</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Filter:2</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="347" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>filter</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>filters</Only>
+            <Name>FILTER_XBR_BUTTON</Name>
+            <GameFontText en="FILTER">FILTR</GameFontText>
+            <GameFontValue>xBR</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Filter:3</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="347" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>filter</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
             <!-- ReClaw: frames per second in the lower left corner -->
             <Name>FPS_ON_BUTTON</Name>
             <GameFontText en="FPS COUNTER: ON">LICZNIK FPS: TAK</GameFontText>
@@ -3200,29 +3184,8 @@
             </VisibilityCondition>
             <Position x="320" y="380" align="center" />
             <GeneratedEvent>
-                <Type>SetMenuFont</Type>
-                <IsReclaw>false</IsReclaw>
-                <IsShadow>true</IsShadow>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>NextChoice</Type>
+                <Setting>font</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
@@ -3236,29 +3199,8 @@
             </VisibilityCondition>
             <Position x="320" y="380" align="center" />
             <GeneratedEvent>
-                <Type>SetMenuFont</Type>
-                <IsReclaw>true</IsReclaw>
-                <IsShadow>false</IsShadow>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_SHADED_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>NextChoice</Type>
+                <Setting>font</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
@@ -3272,43 +3214,262 @@
             </VisibilityCondition>
             <Position x="320" y="380" align="center" />
             <GeneratedEvent>
-                <Type>SetMenuFont</Type>
-                <IsReclaw>false</IsReclaw>
-                <IsShadow>false</IsShadow>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <IsVisible>false</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_RECLAW_BUTTON</MenuItemName>
-                <State>Inactive</State>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemVisibility</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <IsVisible>true</IsVisible>
-            </GeneratedEvent>
-            <GeneratedEvent>
-                <Type>ModifyMenuItemState</Type>
-                <MenuItemName>FONT_CLASSIC_BUTTON</MenuItemName>
-                <State>Active</State>
+                <Type>NextChoice</Type>
+                <Setting>font</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
-            [note: ReClaw (PC): the size the game draws at (list; at once, kept for the next start) ]
-            <Name>PC_RESOLUTION_BUTTON</Name>
-            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <!-- ReClaw (PS2, Dreamcast): 50 / 60 Hz, 480p, full or half frame rate (list) -->
+            <Name>VIDEO_MODE_BUTTON</Name>
+            <GameFontText en="TV PICTURE">OBRAZ TV</GameFontText>
             <Type>Button</Type>
             <State>Inactive</State>
             <VisibilityCondition>
-                <ConditionType>PcOnly</ConditionType>
+                <ConditionType>VideoModes</ConditionType>
             </VisibilityCondition>
             <Position x="320" y="383" align="center" />
             <GeneratedEvent>
-                <Type>OpenResolution</Type>
+                <Type>OpenVideoMode</Type>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- ReClaw (PC): the size the game draws at; each press goes to the next one of the aspect's list (BaseGameApp: ResolutionSizes) -->
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_DEFAULT_BUTTON</Name>
+            <GameFontText en="RESOLUTION: DEFAULT">ROZDZIELCZOŚĆ: DOMYŚLNA</GameFontText>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_640X480_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>640x480</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:640x480</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_800X600_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>800x600</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:800x600</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1024X768_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1024x768</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1024x768</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1152X864_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1152x864</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1152x864</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1280X960_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1280x960</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1280x960</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1400X1050_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1400x1050</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1400x1050</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1600X1200_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1600x1200</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1600x1200</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1920X1440_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1920x1440</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1920x1440</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1024X576_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1024x576</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1024x576</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1280X720_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1280x720</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1280x720</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1366X768_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1366x768</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1366x768</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1600X900_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1600x900</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1600x900</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_1920X1080_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>1920x1080</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:1920x1080</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <Only>pc</Only>
+            <Name>PC_RESOLUTION_2560X1440_BUTTON</Name>
+            <GameFontText en="RESOLUTION">ROZDZIELCZOŚĆ</GameFontText>
+            <GameFontValue>2560x1440</GameFontValue>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>Resolution:2560x1440</ConditionType>
+            </VisibilityCondition>
+            <Position x="320" y="383" align="center" />
+            <GeneratedEvent>
+                <Type>NextChoice</Type>
+                <Setting>resolution</Setting>
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
@@ -3380,6 +3541,17 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            <!-- ReClaw (Android): how visible the on-screen controls are; the slider beside
+                 the text is drawn by the engine (ScreenElementMenuItem::RenderTouchOpacity) -->
+            <Only>touch</Only>
+            <Name>TOUCH_OPACITY_BUTTON</Name>
+            <GameFontText en="TOUCH VISIBILITY">WIDOCZNOŚĆ DOTYKU</GameFontText>
+            <GameFontScale>75</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <Position x="320" y="390" align="center" />
+        </MenuItem>
+        <MenuItem>
             <Name>BACK_BUTTON</Name>
             <Type>Button</Type>
             <State>Inactive</State>
@@ -3413,7 +3585,7 @@
             <State>Inactive</State>
             <Position x="320" y="160" align="center" />
         </MenuItem>
-        <!-- ReClaw: three switches; each press goes to the next choice (one item
+        <!-- ReClaw: three items, each opens the list of its choices (one item
              per value, the one of the current choice is shown). Game: the data
              language (data/<code>/), subtitles and movies (as the game or
              another language that has them); all at once. -->

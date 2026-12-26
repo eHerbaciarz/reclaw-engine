@@ -5,8 +5,6 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
@@ -22,23 +20,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-// Launcher: the game needs CLAW.REZ from the player's own copy of Claw (1997)
-// (it is not in the APK). When it is not in the app's folder yet, this screen
-// lets the player pick CLAW.REZ (and CLAW.FEC with the movies) with the
-// system file picker and copies them into Android/data/<app>/files/,
-// then starts the game. Copying by hand (USB) into that folder works too.
 public class SetupActivity extends Activity {
-    private static final int REQ_PICK = 1;
-    private TextView mStatus;
-    private Button mPick;
-
-    private boolean polish() {
-        return Locale.getDefault().getLanguage().equals("pl");
-    }
-
-    private String tr(String pl, String en) {
-        return polish() ? pl : en;
-    }
+    private static final int REQ_PICK = 1, TREE = 2;
+    private TextView status;
+    private Button retry;
+    private LinearLayout layout;
 
     private File dataDir() {
         File dir = getExternalFilesDir(null);
@@ -46,64 +32,98 @@ public class SetupActivity extends Activity {
     }
 
     private boolean hasGameData() {
-        File[] files = dataDir().listFiles();
-        if (files == null) return false;
-        for (File f : files) {
-            String n = f.getName().toLowerCase(Locale.ROOT);
-            if (n.equals("claw.rez") && f.length() > 0) return true;
-            if (n.equals("assets") && f.isDirectory()) return true;
+        for (String rel : new String[]{"", "data", "data/pl", "data/en"}) {
+            File[] files = new File(dataDir(), rel).listFiles();
+            if (files == null) continue;
+            for (File f : files) {
+                if (f.getName().equalsIgnoreCase("CLAW.REZ") && GameFolder.goodRez(f)) return true;
+                if (f.getName().equalsIgnoreCase("Assets") && GameFolder.isAssets(f)) return true;
+            }
         }
         return false;
     }
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        if (hasGameData()) {
-            startGame();
-            return;
-        }
-        LinearLayout layout = new LinearLayout(this);
+    private static String wrongRez(long size) {
+        return "This CLAW.REZ is not the game's data (" + (size < 10240 ? size + " bytes" : size / 1024 + " KB") +
+            "; the real one is usually around 100 MB).\n" +
+            "Some releases keep the game's files unpacked, next to an empty CLAW.REZ. If your game has an Assets folder " +
+            "(with CLAW, GAME, LEVEL1...), copy it (and the Sounds folder, if there is one) to Games/Reclaw/data";
+    }
+
+    private void button(String label, View.OnClickListener action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setOnClickListener(action);
+        layout.addView(b);
+    }
+
+    private void busy(boolean value) {
+        for (int i = 0; i < layout.getChildCount(); ++i) layout.getChildAt(i).setEnabled(!value);
+    }
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(0xFF1C0E04);
+        layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setGravity(Gravity.CENTER);
-        layout.setPadding(48, 48, 48, 48);
-        layout.setBackgroundColor(0xFF1C0E04);
-
+        layout.setPadding(32, 24, 32, 24);
+        scroll.addView(layout);
         TextView title = new TextView(this);
         title.setText("ReClaw");
-        title.setTextSize(32);
+        title.setTextSize(30);
         title.setTextColor(0xFFF6CD56);
-        title.setGravity(Gravity.CENTER);
         layout.addView(title);
+        status = new TextView(this);
+        status.setTextColor(0xFFFAECC8);
+        status.setTextSize(16);
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(8,16,8,16);
+        status.setText("Select Games/Reclaw on your SD card or phone. If it does not exist, create and select Games.\n" +
+            "Copy CLAW.REZ from your game to Games/Reclaw/data. ReClaw keeps a local copy and backs up saves to the selected folder.");
+        layout.addView(status);
+        String saved = getSharedPreferences("storage", 0).getString("tree", null);
+        if (saved != null) button("Play from Games/Reclaw", v -> openTree(Uri.parse(saved)));
+        button("Choose folder", v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                      Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION), TREE));
+        if (hasGameData()) button("Play from app storage", v -> startGame(false));
+        button("Import CLAW.REZ into app storage", v -> pick());
+        setContentView(scroll);
+    }
 
-        mStatus = new TextView(this);
-        mStatus.setTextSize(16);
-        mStatus.setTextColor(0xFFFAECC8);
-        mStatus.setGravity(Gravity.CENTER);
-        mStatus.setPadding(0, 32, 0, 32);
-        mStatus.setText(tr(
-            "Gra potrzebuje pliku CLAW.REZ z Twojej kopii gry Claw (1997).\n"
-                + "Wskaż CLAW.REZ (i opcjonalnie CLAW.FEC z filmami).",
-            "The game needs CLAW.REZ from your own copy of Claw (1997).\n"
-                + "Pick CLAW.REZ (and optionally CLAW.FEC with the movies)."));
-        layout.addView(mStatus);
-
-        mPick = new Button(this);
-        mPick.setText(tr("Wskaż pliki gry", "Choose game files"));
-        mPick.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { pick(); }
+    private void openTree(Uri uri) {
+        if (retry != null) retry.setOnClickListener(v -> openTree(uri));
+        busy(true);
+        status.setText("Preparing Games/Reclaw… Please keep the storage connected.");
+        GameFolder.io.execute(() -> {
+            try {
+                GameFolder folder = new GameFolder(this, uri);
+                folder.progress = n -> runOnUiThread(() -> {
+                    if (!isFinishing()) status.setText("Copying the game's files… " + n + "\nThe first time takes a few minutes. Please keep the storage connected.");
+                });
+                boolean ready = folder.prepare();
+                getSharedPreferences("storage", 0).edit().putString("tree", uri.toString()).putString("local", folder.local.getAbsolutePath()).commit();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (ready) startGame(true);
+                    else {
+                        status.setText(folder.wrongRez >= 0 ? wrongRez(folder.wrongRez) + ", then tap Retry."
+                            : "Folders created. Copy CLAW.REZ (or the Assets and Sounds folders of an unpacked game) to Games/Reclaw/data, then tap Retry.");
+                        busy(false);
+                        if (retry == null) { retry = new Button(this); retry.setText("Retry"); layout.addView(retry); }
+                        retry.setOnClickListener(v -> openTree(uri));
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    busy(false);
+                    status.setText("Could not prepare the folder. Select Games or Games/Reclaw and check free space and write access.");
+                });
+            }
         });
-        layout.addView(mPick);
-
-        TextView hint = new TextView(this);
-        hint.setTextSize(12);
-        hint.setTextColor(0xFFBEAA82);
-        hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, 32, 0, 0);
-        hint.setText(tr("Można też skopiować je przez USB do:\n", "Or copy them over USB to:\n")
-            + dataDir().getAbsolutePath());
-        layout.addView(hint);
-        setContentView(layout);
     }
 
     private void pick() {
@@ -117,32 +137,33 @@ public class SetupActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req != REQ_PICK || res != RESULT_OK || data == null) return;
+        if (res != RESULT_OK || data == null) return;
+        if (req == TREE && data.getData() != null) {
+            Uri uri = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                openTree(uri);
+            } catch (SecurityException e) { status.setText("Please allow read and write access to the game folder."); }
+            return;
+        }
+        if (req != REQ_PICK) return;
         final List<Uri> uris = new ArrayList<>();
         if (data.getClipData() != null) {
             for (int i = 0; i < data.getClipData().getItemCount(); ++i) uris.add(data.getClipData().getItemAt(i).getUri());
         } else if (data.getData() != null) {
             uris.add(data.getData());
         }
-        mPick.setEnabled(false);
-        mStatus.setText(tr("Kopiowanie…", "Copying…"));
-        final Handler ui = new Handler(Looper.getMainLooper());
-        new Thread(new Runnable() {
-            @Override public void run() {
-                final String error = copyAll(uris);
-                ui.post(new Runnable() {
-                    @Override public void run() {
-                        mPick.setEnabled(true);
-                        if (hasGameData()) {
-                            startGame();
-                        } else {
-                            mStatus.setText(error != null ? error
-                                : tr("Nie wybrano pliku CLAW.REZ.", "CLAW.REZ was not selected."));
-                        }
-                    }
-                });
-            }
-        }).start();
+        busy(true);
+        status.setText("Importing game files…");
+        GameFolder.io.execute(() -> {
+            String error = copyAll(uris);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                busy(false);
+                if (error == null && hasGameData()) startGame(false);
+                else status.setText(error != null ? error : "Please select CLAW.REZ.");
+            });
+        });
     }
 
     private String displayName(Uri uri) {
@@ -163,22 +184,27 @@ public class SetupActivity extends Activity {
             File tmp = new File(dataDir(), upper + ".part");
             try (InputStream in = getContentResolver().openInputStream(uri);
                  OutputStream os = new FileOutputStream(tmp)) {
-                if (in == null) return tr("Nie można otworzyć ", "Cannot open ") + name;
+                if (in == null) return "Cannot open " + name;
                 byte[] buf = new byte[1 << 16];
                 int n;
                 while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
             } catch (Exception e) {
                 tmp.delete();
-                return tr("Błąd kopiowania: ", "Copy failed: ") + e.getMessage();
+                return "Copy failed: " + e.getMessage();
             }
-            out.delete();
-            if (!tmp.renameTo(out)) return tr("Błąd zapisu ", "Cannot save ") + upper;
+            if (tmp.length() == 0) { tmp.delete(); return "The selected file is empty."; }
+            if (upper.equals("CLAW.REZ") && !GameFolder.goodRez(tmp)) {
+                long size = tmp.length();
+                tmp.delete();
+                return wrongRez(size) + " and use Choose folder.";
+            }
+            if (!tmp.renameTo(out)) return "Cannot save " + upper;
         }
         return null;
     }
 
-    private void startGame() {
-        startActivity(new Intent(this, ClawActivity.class));
+    private void startGame(boolean tree) {
+        startActivity(new Intent(this, ClawActivity.class).putExtra("useTree", tree));
         finish();
     }
 }

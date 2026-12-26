@@ -4,6 +4,7 @@
 #include "MainLoop.h"
 #include "../Util/StartupTrace.h"
 #include "../Resource/ResourceDirectory.h"
+#include "../Resource/GameDataCheck.h"
 #include "../Platform/Platform.h"
 #include "../Platform/Input/BlockingInput.h"
 #include "../UserInterface/SecondScreen.h"
@@ -43,11 +44,13 @@ static std::vector<std::string> ResolveRezArchive(GameOptions* pOptions, int arg
         candidates.push_back(folder + "Assets");
         candidates.push_back(folder + "ASSETS");
     }
+    if (!folders.empty()) candidates.push_back(folders[0]);   // (unpacked straight into data/)
 
     for (size_t i = 0; i < candidates.size(); ++i)
     {
         bool isFolder = ResourceDirectory::LooksLikeAssetsFolder(candidates[i]);
-        if (FileExists(candidates[i]) || isFolder)
+        // (a CLAW.REZ that is not the game's data is passed over)
+        if (isFolder || (FileExists(candidates[i]) && GameDataCheck::GoodRez(candidates[i])))
         {
             if (candidates[i] != pOptions->assetsFolder + pOptions->rezArchive)
             {
@@ -176,7 +179,7 @@ static void ShowFatalErrorScreen(const std::vector<std::string>& lines,
 extern "C" void ReclawBootMark(const char* step);
 #endif
 
-#if !defined(__EMSCRIPTEN__) && !defined(RECLAW_PS2) && !defined(RECLAW_DREAMCAST) && !defined(__SWITCH__) && !defined(__vita__) && \
+#if !defined(__EMSCRIPTEN__) && !defined(RECLAW_LOWMEM) && !defined(__SWITCH__) && !defined(__vita__) && \
     !defined(__3DS__) && !defined(__PSL1GHT__) && !defined(__WIIU__) && !defined(__ORBIS__) && !defined(__ANDROID__)
 int ReclawRenderMusic(const std::string& outDir, const std::string& rezPath, const std::string& soundFontPath, int rate);
 #define RECLAW_CAN_RENDER_MUSIC 1
@@ -248,6 +251,35 @@ int RunGameEngine(int argc, char** argv)
     std::vector<std::string> rezSearched = ResolveRezArchive(g_pApp->GetGameConfig(), argc, argv);
     if (!rezSearched.empty())
     {
+        const std::vector<GameDataCheck::Bad>& wrong = GameDataCheck::Rejected();
+        if (!wrong.empty())
+        {
+            const GameDataCheck::Bad& bad = wrong.front();
+            const std::string size = bad.size < 10240 ? std::to_string(bad.size) + " bytes"
+                                                      : std::to_string(bad.size / 1024) + " KB";
+            std::string path = bad.path, assets = bad.path.substr(0, bad.path.find_last_of('/') + 1) + "Assets";
+#ifdef _WIN32
+            std::replace(path.begin(), path.end(), '/', '\\');
+            std::replace(assets.begin(), assets.end(), '/', '\\');
+#endif
+            std::vector<std::string> text = {
+                "Wrong CLAW.REZ",
+                "",
+                "    " + path,
+                "is " + bad.reason + " (" + size + ").",
+                "The real one is usually around 100 MB.",
+                "",
+                "Some releases of Claw keep the game's files unpacked,",
+                "next to an empty CLAW.REZ. If your game has an \"Assets\"",
+                "folder (with CLAW, GAME, LEVEL1...), copy it (and "
+                "\"Sounds\", if there is one) to:",
+                "    " + assets,
+                "Otherwise copy CLAW.REZ from your game's CD.",
+                "",
+                Platform::IsConsole() ? "Press any button to exit." : "Then start ReClaw again."};
+            ShowFatalErrorScreen(text, {}, "ReClaw - wrong CLAW.REZ", true);
+            return -1;
+        }
         std::vector<std::string> lines = {
             "CLAW.REZ not found",
             "",
