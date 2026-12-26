@@ -457,7 +457,7 @@ namespace
         {
             const int scorer = Tag() ? 1 - g_Carrier : g_Carrier;
             if (alive[scorer])
-                g_HillControlMs[scorer] += std::min(dt, 60000u - (g_RaceMs - dt));
+                g_HillControlMs[scorer] += std::min<uint32_t>(dt, 60000u - (g_RaceMs - dt));
             if (Crown() && g_HillControlMs[scorer] >= 20000)
             {
                 g_HillControlMs[scorer] = 20000;
@@ -529,7 +529,7 @@ namespace
         g_RemoteAlive = p.back() == 1;
         if (Race::IsTeamMode())
         {
-            g_Deaths[1] = std::min(4u, remote / 2);
+            g_Deaths[1] = std::min<uint32_t>(4, remote / 2);
             g_Clear[1] = (remote & 1) != 0;
             g_Respawns = std::max(0, 3 - (int)(g_Deaths[0] + g_Deaths[1]));
         }
@@ -546,8 +546,8 @@ namespace
         if (g_Phase == Phase::Running || result) g_RaceMs = elapsed;
         if (Race::IsDuel())
         {
-            g_DuelHealth[0] = (int)std::min(local, 3u);
-            g_DuelHealth[1] = (int)std::min(remote, 3u);
+            g_DuelHealth[0] = (int)std::min<uint32_t>(local, 3);
+            g_DuelHealth[1] = (int)std::min<uint32_t>(remote, 3);
         }
         g_Scores[0] = local;
         g_Scores[1] = remote;
