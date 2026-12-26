@@ -4,7 +4,7 @@ level 7
 waitplay
 @20 cmd invulnerable
 @30 cmd teleport 2144 7040
-@39 log 50
+@32 log 50
 @33 down Up
 @190 up Up
 @215 pos 2144 6874

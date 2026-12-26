@@ -1,0 +1,13 @@
+# The Docks. Land on the deck below the pulley, then ride to the right.
+wait 2000
+level 7
+waitplay
+@20 cmd godhits
+@40 cmd invulnerable
+@50 log 50
+@55 down Right
+@56 up Right
+@100 watch Elevator 100 1000
+@261 cmd teleport 26010 5980
+@317 pos 26126.1 6179.4
+@440 quit
