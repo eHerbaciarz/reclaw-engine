@@ -70,6 +70,15 @@ endif()
 
 # Windows (MinGW-w64 cross build, see platform/windows/build.sh): sockets for
 # the network race, no runtime DLLs of the compiler.
+option(RECLAW_ROUTE_RNG "Match Linux autoplay rand() on MinGW test builds" OFF)
+if (RECLAW_ROUTE_RNG)
+    if (NOT MINGW)
+        message(FATAL_ERROR "RECLAW_ROUTE_RNG requires the MinGW linker")
+    endif()
+    target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../windows/RouteRandom.cpp")
+    target_link_options(openclaw PRIVATE -Wl,--wrap=rand,--wrap=srand)
+endif()
+
 if (WIN32)
     target_link_libraries(openclaw PRIVATE ws2_32 iphlpapi)
     # SDL2_image is a static library here: its PNG support needs libpng/zlib
