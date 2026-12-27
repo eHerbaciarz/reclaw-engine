@@ -443,6 +443,7 @@ więc warto je sprawdzić także na PC/Switchu.
 
 | Status | Zmiana | Commity |
 |---|---|---|
+| [ ] | [skrypty] psp-test.bat: logi (reclaw.log, ppsspp.log) trafiają do `logs\claw-psp\` już w czasie gry, a folder otwiera się także, gdy gra się wysypie lub zawiesi (20 s bez wpisu w logu) | 5ad27f0c |
 | [ ] | [skrypty] psp-test.bat: najnowszy build PSP z claw-experimental w PPSSPP (dane gry z buildów testowych, logi w `logs\claw-psp\`) | 55299b62 |
 | [ ] | [skrypty] Po przeniesieniu folderu z testami ReClaw znów się uruchamia: martwe dowiązania `data\pl\Assets` i `Custom` są tworzone od nowa, atrapa CLAW.REZ z CrazyHooka (poniżej 1 MB) jest usuwana też z `data` i z folderu obok ReClaw.exe; gdy danych gry nie ma, skrypt mówi to wprost | 4fb87b10 |
 | [ ] | Comparision-newphysics.bat: build experimental z nową fizyką (kafelki) obok CrazyHooka, z nagrywaniem przycisków (`builds\reclaw-windows\experimental\save\rec_*.txt`); także klawisze z lustra | 31a3d47d |
