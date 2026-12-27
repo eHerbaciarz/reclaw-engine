@@ -48,5 +48,7 @@ Konsole (build testowy z release na GitHubie)
   ps2-test.bat         claw-ps2       -> PCSX2,    logi: logs\claw-ps2\
   dreamcast-test.bat  claw-dreamcast -> Flycast,  logi: logs\claw-dreamcast\
                       (obraz płyty robi reclaw_disc.py - potrzebny Python 3)
+  psp-test.bat        claw-experimental (paczka z GitHub Actions) -> PPSSPP, logi: logs\claw-psp\
+                      (gra trafia do memstick\PSP\GAME\RECLAW; filmy: psp-test.bat -Filmy)
   Ustawienia (ścieżki emulatorów) zapisują się w skrypty\test_*.json;
   ponowny wybór: dopisz -Setup (np. ps2-test.bat -Setup).
