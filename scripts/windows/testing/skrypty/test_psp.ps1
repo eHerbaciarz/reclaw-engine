@@ -5,8 +5,9 @@
 # 2. Rozpakowuje go na "kartę pamięci" PPSSPP (memstick\PSP\GAME\RECLAW)
 #    i dokłada CLAW.REZ z Twoich buildów testowych (albo z folderu, który wskażesz)
 # 3. Uruchamia EBOOT.PBP w PPSSPP
-# 4. Po zamknięciu PPSSPP kopiuje logi (reclaw.log, ppsspp.log) do
-#    logs\claw-psp\<data_godzina>_<commit>\ i otwiera ten folder
+# 4. W czasie gry zapisuje logi (reclaw.log, ppsspp.log) na bieżąco do
+#    logs\claw-psp\<data_godzina>_<commit>\ i otwiera ten folder po zamknięciu
+#    PPSSPP albo gdy gra się wysypie / zawiesi (20 s bez wpisu w logu)
 #
 # Uruchomienie: dwuklik na psp-test.bat
 # Opcje:  -Force          pobierz nawet gdy ten build już jest rozpakowany
@@ -227,27 +228,68 @@ if ($Filmy) {
 }
 
 # ------------------------------------------------------------ uruchomienie
-$ppLog = Join-Path ([IO.Path]::GetTempPath()) 'reclaw-ppsspp.log'
-if (Test-Path -LiteralPath $ppLog) { Remove-Item -LiteralPath $ppLog -Force }
+# Folder na logi powstaje PRZED startem, a PPSSPP pisze log prosto do niego:
+# nic nie ginie, nawet gdy gra się wysypie albo okno skryptu zostanie zamknięte.
 $started = Get-Date
+$logDir = Join-Path $Folder "logs\claw-psp\$($started.ToString('yyyy-MM-dd_HH-mm-ss'))_$short"
+New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+$ppLog = Join-Path $logDir 'ppsspp.log'
+$gameLog = Join-Path $gameDir 'save\reclaw.log'
+Set-Content -LiteralPath (Join-Path $logDir 'commit.txt') -Value $commit
+
+# Log gry skopiowany do folderu logów (gra go właśnie zapisuje, więc czytany bez blokady)
+function Copy-GameLog {
+    if (-not (Test-Path -LiteralPath $gameLog)) { return $false }
+    if ((Get-Item -LiteralPath $gameLog).LastWriteTime -lt $started) { return $false }
+    try {
+        $in = New-Object IO.FileStream($gameLog, [IO.FileMode]::Open, [IO.FileAccess]::Read, ([IO.FileShare]'ReadWrite, Delete'))
+        try {
+            $out = [IO.File]::Create((Join-Path $logDir 'reclaw.log'))
+            try { $in.CopyTo($out) } finally { $out.Dispose() }
+        } finally { $in.Dispose() }
+        return $true
+    } catch { return $false }
+}
+
 Say "Uruchamiam PPSSPP: $eboot"
 $proc = Start-Process -FilePath $ppsspp -WorkingDirectory $ppssppDir -PassThru `
         -ArgumentList @(('"--log=' + $ppLog + '"'), ('"' + $eboot + '"'))
+$null = $proc.Handle   # bez tego Windows PowerShell nie poda kodu wyjścia
 if ($NoLogs) { exit 0 }
 
-Say 'Graj - po zamknięciu PPSSPP zbiorę logi.'
-$proc.WaitForExit()
+Say "Logi na bieżąco: $logDir"
+Say 'Graj. Folder z logami otworzę po zamknięciu PPSSPP albo gdy gra stanie.'
+# Działająca gra pisze do reclaw.log co ok. 5 s (na poziomie), więc cisza = awaria, zawieszenie albo pauza.
+$cisza = 20
+$opened = $false
+$copied = $false
+$logTime = $null
+$lastChange = Get-Date
+while (-not $proc.HasExited) {
+    Start-Sleep -Seconds 2
+    if (Test-Path -LiteralPath $gameLog) {
+        $t = (Get-Item -LiteralPath $gameLog).LastWriteTime
+        if ($t -ge $started -and $t -ne $logTime) {
+            $logTime = $t
+            $lastChange = Get-Date
+            if (Copy-GameLog) { $copied = $true }
+        }
+    }
+    if ($logTime -and -not $opened -and ((Get-Date) - $lastChange).TotalSeconds -ge $cisza) {
+        $opened = $true
+        Say "Gra od $cisza s nic nie zapisuje: wysypała się, wisi albo stoi na pauzie. Logi są już w folderze." Yellow
+        Say 'Jeśli PPSSPP pokazuje ekran błędu, zrób jego zrzut i dołóż do logów.' Yellow
+        Start-Process explorer.exe -ArgumentList ('"' + $logDir + '"')
+    }
+}
 
 # ------------------------------------------------------------ logi
-$logDir = Join-Path $Folder "logs\claw-psp\$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss')_$short"
-New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-$p = Join-Path $gameDir 'save\reclaw.log'
-if ((Test-Path -LiteralPath $p) -and (Get-Item -LiteralPath $p).LastWriteTime -ge $started.AddMinutes(-1)) {
-    Copy-Item -LiteralPath $p -Destination $logDir -Force
-    $pop = Join-Path $gameDir 'save\reclaw_previous.log'
-    if (Test-Path -LiteralPath $pop) { Copy-Item -LiteralPath $pop -Destination $logDir -Force }
-} else { Say 'Gra nie zapisała nowego reclaw.log - zobacz ppsspp.log.' Yellow }
-if (Test-Path -LiteralPath $ppLog) { Move-Item -LiteralPath $ppLog -Destination (Join-Path $logDir 'ppsspp.log') -Force }
-Set-Content -LiteralPath (Join-Path $logDir 'commit.txt') -Value $commit
+if (Copy-GameLog) { $copied = $true }
+if (-not $copied) { Say 'Gra nie zapisała nowego reclaw.log - zobacz ppsspp.log.' Yellow }
+$pop = Join-Path $gameDir 'save\reclaw_previous.log'
+if (Test-Path -LiteralPath $pop) { Copy-Item -LiteralPath $pop -Destination $logDir -Force }
+if (-not (Test-Path -LiteralPath $ppLog)) { Say 'PPSSPP nie zapisał swojego logu (ppsspp.log).' Yellow }
+$proc.WaitForExit()
+Add-Content -LiteralPath (Join-Path $logDir 'commit.txt') -Value "PPSSPP: kod wyjścia $($proc.ExitCode)" -Encoding UTF8
 Say "Logi: $logDir" Green
-Start-Process explorer.exe -ArgumentList ('"' + $logDir + '"')
+if (-not $opened) { Start-Process explorer.exe -ArgumentList ('"' + $logDir + '"') }
