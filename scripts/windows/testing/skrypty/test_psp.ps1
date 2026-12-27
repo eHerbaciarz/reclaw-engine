@@ -7,13 +7,15 @@
 # 3. Uruchamia EBOOT.PBP w PPSSPP
 # 4. W czasie gry zapisuje logi (reclaw.log, ppsspp.log) na bieżąco do
 #    logs\claw-psp\<data_godzina>_<commit>\ i otwiera ten folder po zamknięciu
-#    PPSSPP albo gdy gra się wysypie / zawiesi (20 s bez wpisu w logu)
+#    PPSSPP, po jego awarii albo gdy gra stanie (12 s bez wpisu w logu).
+#    Po awarii dochodzi awaria.txt: wpisy z Dziennika zdarzeń Windows
 #
 # Uruchomienie: dwuklik na psp-test.bat
 # Opcje:  -Force          pobierz nawet gdy ten build już jest rozpakowany
 #         -BezPobierania  uruchom to, co już jest rozpakowane (działa bez internetu)
 #         -Filmy          skopiuj też CLAW.FEC (filmy, ok. 370 MB)
 #         -NoLogs         nie czekaj na zamknięcie PPSSPP, nie zbieraj logów
+#         -Grafika vulkan inna grafika PPSSPP: d3d11 (domyślnie), vulkan albo opengl
 #         -Setup          wybierz ponownie PPSSPP i folder z CLAW.REZ (test_psp.json)
 #
 # Wymaga raz: GitHub CLI (winget install --id GitHub.cli) i gh auth login -
@@ -25,6 +27,7 @@ param(
     [switch]$Filmy,
     [switch]$NoLogs,
     [switch]$Setup,
+    [ValidateSet('d3d11', 'vulkan', 'opengl')][string]$Grafika = 'd3d11',
     [string]$Galaz = 'claw-experimental',
     [string]$Folder = $(if ((Split-Path $PSScriptRoot -Leaf) -eq 'skrypty') { Split-Path $PSScriptRoot } else { $PSScriptRoot })
 )
@@ -251,45 +254,102 @@ function Copy-GameLog {
     } catch { return $false }
 }
 
-Say "Uruchamiam PPSSPP: $eboot"
+# Przebieg testu krok po kroku: widać, co się stało, nawet gdy skrypt nie dojdzie do końca
+$journal = Join-Path $logDir 'przebieg.txt'
+function Note($text) {
+    try { Add-Content -LiteralPath $journal -Value "$(Get-Date -Format 'HH:mm:ss') $text" -Encoding UTF8 } catch { }
+}
+$script:opened = $false
+function Open-Logs {
+    if ($script:opened) { return }
+    $script:opened = $true
+    Note 'otwieram folder z logami'
+    try { Start-Process explorer.exe -ArgumentList ('"' + $logDir + '"') } catch { Note "explorer: $_" }
+}
+# Windows zapisuje awarie programów (moduł, kod błędu) i sterownika grafiki w Dzienniku zdarzeń
+function Save-CrashEvents {
+    try {
+        $ev = @()
+        $ev += Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1001, 1002; StartTime = $started } -ErrorAction SilentlyContinue |
+               Where-Object { $_.Message -match 'PPSSPP' }
+        $ev += Get-WinEvent -FilterHashtable @{ LogName = 'System'; StartTime = $started } -ErrorAction SilentlyContinue |
+               Where-Object { $_.ProviderName -match 'Display|nvlddmkm|amdkmdag|amdwddmg|igfx' }
+        $ev = @($ev | Where-Object { $_ })
+        if ($ev.Count) {
+            $ev | Sort-Object TimeCreated | ForEach-Object { "$($_.TimeCreated)  $($_.ProviderName)  $($_.Id)`r`n$($_.Message)`r`n" } |
+                Set-Content -LiteralPath (Join-Path $logDir 'awaria.txt') -Encoding UTF8
+        }
+        Note "zdarzenia Windows o awarii: $($ev.Count)"
+        return $ev.Count
+    } catch { Note "Dziennik zdarzeń: $_"; return 0 }
+}
+
+$backend = @{ d3d11 = 'directx11'; vulkan = 'vulkan'; opengl = 'gles' }[$Grafika]
+Say "Uruchamiam PPSSPP ($Grafika): $eboot"
 $proc = Start-Process -FilePath $ppsspp -WorkingDirectory $ppssppDir -PassThru `
-        -ArgumentList @(('"--log=' + $ppLog + '"'), ('"' + $eboot + '"'))
+        -ArgumentList @(('"--log=' + $ppLog + '"'), "--graphics=$backend", ('"' + $eboot + '"'))
 $null = $proc.Handle   # bez tego Windows PowerShell nie poda kodu wyjścia
+Note "start: PPSSPP pid $($proc.Id), grafika $Grafika, build $short"
 if ($NoLogs) { exit 0 }
 
 Say "Logi na bieżąco: $logDir"
-Say 'Graj. Folder z logami otworzę po zamknięciu PPSSPP albo gdy gra stanie.'
-# Działająca gra pisze do reclaw.log co ok. 5 s (na poziomie), więc cisza = awaria, zawieszenie albo pauza.
-$cisza = 20
-$opened = $false
+Say 'Graj. Folder z logami otworzę po zamknięciu albo awarii PPSSPP. Nie zamykaj tego okna.'
+# Działająca gra pisze do reclaw.log co ok. 5 s (wczytanie poziomu: do 8 s), więc cisza = awaria, zawieszenie albo pauza.
+$cisza = 12
 $copied = $false
 $logTime = $null
 $lastChange = Get-Date
-while (-not $proc.HasExited) {
-    Start-Sleep -Seconds 2
-    if (Test-Path -LiteralPath $gameLog) {
-        $t = (Get-Item -LiteralPath $gameLog).LastWriteTime
-        if ($t -ge $started -and $t -ne $logTime) {
-            $logTime = $t
-            $lastChange = Get-Date
-            if (Copy-GameLog) { $copied = $true }
+$quiet = $false
+try {
+    while (-not $proc.HasExited) {
+        Start-Sleep -Seconds 1
+        if (Test-Path -LiteralPath $gameLog) {
+            $t = (Get-Item -LiteralPath $gameLog).LastWriteTime
+            if ($t -ge $started -and $t -ne $logTime) {
+                $logTime = $t
+                $lastChange = Get-Date
+                if ($quiet) { $quiet = $false; Note 'gra znów pisze do logu' }
+                if (Copy-GameLog) { $copied = $true }
+            }
+        }
+        # Okienko "program przestał działać": PPSSPP padł, choć proces jeszcze jest
+        if (-not $script:opened -and (Get-Process -Name WerFault -ErrorAction SilentlyContinue)) {
+            Note 'działa WerFault (Windows obsługuje awarię programu)'
+            if ((Save-CrashEvents) -gt 0) {
+                Say 'PPSSPP się wysypał. Otwieram folder z logami.' Yellow
+                Open-Logs
+            }
+        }
+        if (-not $quiet -and ((Get-Date) - $lastChange).TotalSeconds -ge $cisza) {
+            $quiet = $true
+            $proc.Refresh()
+            $state = $(if ($proc.HasExited) { 'PPSSPP już nie działa' } elseif ($proc.Responding) { 'okno PPSSPP odpowiada' } else { 'okno PPSSPP NIE odpowiada' })
+            Note "cisza w logu gry od $cisza s, $state"
+            $null = Save-CrashEvents
+            Say "Gra od $cisza s nic nie zapisuje: wysypała się, wisi albo stoi na pauzie ($state)." Yellow
+            Say 'Jeśli PPSSPP pokazuje ekran błędu, zrób jego zrzut i dołóż do logów.' Yellow
+            Open-Logs
         }
     }
-    if ($logTime -and -not $opened -and ((Get-Date) - $lastChange).TotalSeconds -ge $cisza) {
-        $opened = $true
-        Say "Gra od $cisza s nic nie zapisuje: wysypała się, wisi albo stoi na pauzie. Logi są już w folderze." Yellow
-        Say 'Jeśli PPSSPP pokazuje ekran błędu, zrób jego zrzut i dołóż do logów.' Yellow
-        Start-Process explorer.exe -ArgumentList ('"' + $logDir + '"')
+    $proc.WaitForExit()
+    $code = $proc.ExitCode
+    Note "PPSSPP zamknięty, kod wyjścia $code"
+    if ($code) {
+        Say ('PPSSPP zakończył się błędem (kod 0x{0:X8}).' -f $code) Yellow
+        Start-Sleep -Seconds 3   # Windows dopisuje zdarzenie chwilę po awarii
+        $null = Save-CrashEvents
     }
+} catch {
+    Note "błąd skryptu: $_ ($($_.InvocationInfo.ScriptLineNumber))"
+    Say "Błąd skryptu: $_" Red
+} finally {
+    # ---------------------------------------------------- logi (także po Ctrl+C)
+    if (Copy-GameLog) { $copied = $true }
+    if (-not $copied) { Say 'Gra nie zapisała nowego reclaw.log - zobacz ppsspp.log.' Yellow }
+    $pop = Join-Path $gameDir 'save\reclaw_previous.log'
+    if (Test-Path -LiteralPath $pop) { Copy-Item -LiteralPath $pop -Destination $logDir -Force -ErrorAction SilentlyContinue }
+    if (-not (Test-Path -LiteralPath $ppLog)) { Say 'PPSSPP nie zapisał swojego logu (ppsspp.log).' Yellow }
+    Say "Logi: $logDir" Green
+    Open-Logs
+    Note 'koniec'
 }
-
-# ------------------------------------------------------------ logi
-if (Copy-GameLog) { $copied = $true }
-if (-not $copied) { Say 'Gra nie zapisała nowego reclaw.log - zobacz ppsspp.log.' Yellow }
-$pop = Join-Path $gameDir 'save\reclaw_previous.log'
-if (Test-Path -LiteralPath $pop) { Copy-Item -LiteralPath $pop -Destination $logDir -Force }
-if (-not (Test-Path -LiteralPath $ppLog)) { Say 'PPSSPP nie zapisał swojego logu (ppsspp.log).' Yellow }
-$proc.WaitForExit()
-Add-Content -LiteralPath (Join-Path $logDir 'commit.txt') -Value "PPSSPP: kod wyjścia $($proc.ExitCode)" -Encoding UTF8
-Say "Logi: $logDir" Green
-if (-not $opened) { Start-Process explorer.exe -ArgumentList ('"' + $logDir + '"') }
