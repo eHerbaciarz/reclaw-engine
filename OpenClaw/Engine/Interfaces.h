@@ -573,6 +573,7 @@ struct RaycastResult
     }
 
     bool foundIntersection;
+    bool movingPlatform = false;
     float closestPixelDistance;
     float deltaX;
     float deltaY;

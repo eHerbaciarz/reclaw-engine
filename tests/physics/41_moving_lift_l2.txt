@@ -1,0 +1,21 @@
+# L2: full jump without horizontal input onto the first lift above the spikes.
+# The hero stands at 4208 and must ride the platform at 4054.
+wait 1800
+level 2
+waitplay
+@10 cmd invulnerable
+@14 watch Base_Elevator 50 530
+@14 log 16
+@15 cmd teleport 12623 4120
+@90 down Space
+@123 up Space
+@132 mark on_lowest_lift
+@148 cmd teleport 12623 4120
+@198 down Space
+@203 up Space
+@255 mark short_jump
+@261 cmd teleport 12525 4120
+@305 down Space
+@335 up Space
+@360 mark missed_lift
+@370 quit

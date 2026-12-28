@@ -1264,13 +1264,12 @@ float PhysicsComponent::LadderTopY()
     return top;
 }
 
-// From Claw's position (centre) down to the soles of his feet.
-// How far above Claw's feet a floor's top is, if it is no more than 1 px up
-// (a one-way floor he is rising through, or a ledge): rays down at his middle
-// and near his sides from 1 px above his feet.
+// Check the middle and both sides of the sole at the apex. A full standing
+// jump rises 145 px. The first moving lift over the L2 spikes is 154 px up.
 float PhysicsComponent::OrigJumpLedgeLift()
 {
-    const float kReach = 1.0f;
+    const float edgeReach = 1.0f;
+    const float reach = m_OrigJumpHoldMs == 250 ? 10.0f : edgeReach;
     SDL_Rect box = m_pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
     if (box.w <= 0 || box.h <= 0) return 0.0f;
     const double feet = box.y + box.h;
@@ -1278,11 +1277,12 @@ float PhysicsComponent::OrigJumpLedgeLift()
     for (double x : { box.x + box.w / 2.0, box.x + 4.0, box.x + box.w - 4.0 })
     {
         // (the leaves and other one-way actors are CollisionFlag_All bodies)
-        RaycastResult r = m_pPhysics->VRayCast(Point(x, feet - kReach), Point(x, feet + 1),
+        RaycastResult r = m_pPhysics->VRayCast(Point(x, feet - reach), Point(x, feet + 1),
                                                CollisionFlag_Ground | CollisionFlag_Solid | CollisionFlag_All);
         if (!r.foundIntersection) continue;
-        const float lift = kReach - (float)r.closestPixelDistance;
-        if (lift > 0.0f && lift <= kReach) best = std::max(best, lift);
+        const float lift = reach - r.closestPixelDistance;
+        if (lift > 0.0f && lift <= (r.movingPlatform ? reach : edgeReach))
+            best = std::max(best, lift);
     }
     return best;
 }

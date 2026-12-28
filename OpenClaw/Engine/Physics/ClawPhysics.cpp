@@ -2040,6 +2040,9 @@ public:
         {
             m_Fraction = fraction;
             m_RaycastResult.foundIntersection = true;
+            m_RaycastResult.movingPlatform = fixture->GetBody()->GetType() == b2_kinematicBody &&
+                                              (intptr_t)fixture->GetUserData() == FixtureType_Ground &&
+                                              !fixture->IsSensor();
         }
 
         return 1.0f;
@@ -2051,6 +2054,7 @@ public:
         {
             m_Fraction = fraction;
             m_RaycastResult.foundIntersection = true;
+            m_RaycastResult.movingPlatform = false;
         }
     }
 
