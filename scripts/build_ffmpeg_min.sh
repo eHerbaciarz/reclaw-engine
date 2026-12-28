@@ -6,7 +6,7 @@
 #
 #   scripts/build_ffmpeg_min.sh <platform> <prefix> [FFmpeg source]
 #   platform: linux | macos | steamdeck | portmaster | windows | msys2 | switch |
-#             ps4 | ps3 | vita | 3ds | wiiu | ps2 | dreamcast
+#             ps4 | ps3 | vita | 3ds | wiiu | ps2 | dreamcast | android-<ABI>
 # steamdeck / portmaster use platform/handheld-linux's zig cc (ZIG_TARGET is
 # set here), switch needs DEVKITPRO, ps4 the OpenOrbis toolchain (OPENORBIS).
 set -e
@@ -36,6 +36,19 @@ COMMON=(--prefix="$PREFIX" --enable-static --disable-shared $PIC
 HL="$REPO/platform/handheld-linux"
 
 case "$PLATFORM" in
+  android-*)
+    : "${ANDROID_NDK_HOME:?set ANDROID_NDK_HOME to the Android NDK directory}"
+    BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+    case "$PLATFORM" in
+      android-arm64-v8a)   ARCH=aarch64; TRIPLE=aarch64-linux-android ;;
+      android-armeabi-v7a) ARCH=arm; TRIPLE=armv7a-linux-androideabi ;;
+      android-x86_64)      ARCH=x86_64; TRIPLE=x86_64-linux-android ;;
+      *) echo "Unsupported ABI: $PLATFORM" >&2; exit 1 ;;
+    esac
+    ../configure "${COMMON[@]}" --enable-cross-compile --target-os=android --arch="$ARCH" \
+        --cc="$BIN/${TRIPLE}21-clang" --cxx="$BIN/${TRIPLE}21-clang++" \
+        --ar="$BIN/llvm-ar" --ranlib="$BIN/llvm-ranlib" --nm="$BIN/llvm-nm" \
+        --strip="$BIN/llvm-strip" --enable-pthreads --disable-x86asm --disable-symver ;;
   linux)
     ../configure "${COMMON[@]}" --enable-pthreads --disable-x86asm ;;
   macos)

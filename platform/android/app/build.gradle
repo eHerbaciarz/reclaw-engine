@@ -1,6 +1,6 @@
 // ReClaw for Android: SDL2 activity + the engine as libmain.so.
 //   platform/android/fetch-deps.sh      (SDL2 sources and its Java glue)
-//   cd platform/android && ./gradlew assembleRelease
+//   cd platform/android && bash build-movies.sh && ./gradlew assembleRelease
 // CLAW.REZ from your copy of the game goes to
 // Games/Reclaw/data on the selected volume.
 

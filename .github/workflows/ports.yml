@@ -15,6 +15,7 @@ on:
       - 'platform/**'
       - 'scripts/make_reclaw_tree.sh'
       - 'scripts/stage_bundle.sh'
+      - 'scripts/build_ffmpeg_min.sh'
       - '.github/workflows/ports.yml'
   workflow_dispatch:
 
@@ -791,6 +792,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends zip
       - name: Dependencies
         run: platform/android/fetch-deps.sh
+      - name: Android movie codecs (Xvid/MP3 and H.264/AAC)
+        run: bash platform/android/build-movies.sh
       - name: Build
         working-directory: platform/android
         run: |

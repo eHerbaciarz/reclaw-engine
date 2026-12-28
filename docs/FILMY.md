@@ -96,6 +96,7 @@ built”). Ile trwa dekodowanie, widać w `reclaw.log` („Remastered movie: …
 | Wersja | .mp4 / .avi | .mpg | uwagi |
 |---|---|---|---|
 | Switch, PS4, Steam Deck, PC | tak | tak | |
+| Android | tak | tak | arm64-v8a, armeabi-v7a, x86_64 |
 | PortMaster (aarch64) | tak | tak | słabsze układy (RK3326) – do sprawdzenia |
 | PS3 | tak (test) | tak | jeden rdzeń PPU |
 | Wii U, PS Vita, 3DS | tak (test) | tak (test) | |

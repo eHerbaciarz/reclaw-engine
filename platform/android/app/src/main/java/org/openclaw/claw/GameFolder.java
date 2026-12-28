@@ -56,7 +56,7 @@ final class GameFolder {
     boolean prepare() throws IOException {
         DocumentFile data = directory(root, "data");
         note(data, "CLAW.REZ: copy it here (or the Assets and Sounds folders). / Skopiuj tutaj (albo foldery Assets i Sounds).");
-        note(directory(root, "movies"), "Filmy / Movies: movie_01.mp4, movie_02.mp4, ...");
+        note(directory(root, "movies"), "Filmy / Movies: CLAW0.avi ... CLAW8.avi (Xvid + MP3), movie_01.mp4 (H.264 + AAC).");
         note(directory(root, "save"), "Zapisy i ustawienia gry / Game saves and settings.");
         note(directory(root, "custom"), "Własne poziomy / Custom levels: .WWD");
         note(directory(root, "lang"), "Tłumaczenia i napisy / Translations and subtitles: pl/, en/.");
