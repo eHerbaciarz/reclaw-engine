@@ -108,6 +108,7 @@ bool Animation::Initialize(WapAni* wapAni, const char* animationName, const char
     {
         AnimationFrame animFrame;
         animFrame.idx = frameIdx;
+        animFrame.meleeContact = aniAnimFrames[frameIdx].unk3 == 1;
         animFrame.imageId = aniAnimFrames[frameIdx].imageFileId;
         animFrame.imageName = "frame" + Util::ConvertToThreeDigitsString(animFrame.imageId);
         animFrame.duration = aniAnimFrames[frameIdx].duration;

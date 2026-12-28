@@ -21,6 +21,7 @@
 
 #include "../../Util/ClawLevelUtil.h"
 #include "PowderKegComponent.h"
+#include "StackedCrateComponent.h"
 #include "EnemyAI/EnemyAIComponent.h"
 #include "../../GameApp/BaseGameLogic.h"
 
@@ -1071,6 +1072,110 @@ void ClawControllableComponent::VOnStopClimbing()
     m_pClawAnimationComponent->PauseAnimation();
 }
 
+namespace
+{
+    // CLAW.EXE 0x41f270. Coordinates are relative to Claw's origin, not his feet.
+    SDL_Rect MeleeBounds(const Point& origin, Direction direction, const std::string& animation)
+    {
+        int nearX = 30, farX = 112, top = -2, bottom = 19;
+        if (animation == "duckswipe")
+        {
+            farX = 105;
+            top = 19;
+            bottom = 37;
+        }
+        else if (animation == "kick" || animation == "uppercut" || animation == "punch")
+        {
+            nearX = 0;
+            farX = 56;
+            if (animation == "uppercut") top = -19;
+        }
+        return { (int)lround(origin.x) + (direction == Direction_Left ? -farX : nearX),
+                 (int)lround(origin.y) + top, farX - nearX + 1, bottom - top + 1 };
+    }
+
+    // 0x434c30: a member of a stack has a fixed hit box. 0x473149:
+    // a standalone crate uses the picture, even when sunk into the floor.
+    SDL_Rect CrateBounds(Actor& actor, const Point& pos)
+    {
+        if (actor.GetComponent<StackedCrateComponent>().expired())
+        {
+            auto render = MakeStrongPtr(actor.GetComponent<ActorRenderComponent>());
+            if (render) return render->VGetPositionRect();
+        }
+        return { (int)lround(pos.x) - 20, (int)lround(pos.y) - 20, 41, 41 };
+    }
+
+    // 0x41eb30 / 0x41ec30: use a thrust at range. A close attack must not
+    // be picked at random when it cannot reach the object in front of Claw.
+    const char* StandingAttack(const Point& origin, Direction direction)
+    {
+        const int facing = direction == Direction_Left ? -1 : 1;
+        double nearest = 150;
+        bool crateTarget = false;
+        for (const auto& entry : g_pApp->GetGameLogic()->GetActorMap())
+        {
+            const auto& actor = entry.second;
+            if (!actor || !actor->GetPositionComponent() || !actor->GetPhysicsComponent()) continue;
+            const Point pos = actor->GetPositionComponent()->GetPosition();
+            const double forward = (pos.x - origin.x) * facing;
+            if (fabs(pos.y - origin.y) >= 100 || forward < -40 || forward > 240) continue;
+            const bool crate = actor->GetPhysicsComponent()->IsCrate();
+            if (!crate)
+            {
+                auto enemy = MakeStrongPtr(actor->GetComponent<EnemyAIComponent>());
+                if (!enemy || enemy->IsDead() || enemy->IsCarried()) continue;
+            }
+            auto health = MakeStrongPtr(actor->GetComponent<HealthComponent>());
+            if (!health || health->GetHealth() <= 0) continue;
+            double edge = forward - actor->GetPhysicsComponent()->GetBodyWidth() / 2;
+            if (crate)
+            {
+                const SDL_Rect box = CrateBounds(*actor, pos);
+                if (!box.w || !box.h) continue;
+                edge = facing > 0 ? box.x - origin.x : origin.x - (box.x + box.w - 1);
+                // Crates use the non-grabbable target adjustment in 0x41eb30.
+                edge += 48;
+            }
+            if (crate ? edge <= 0 : forward <= 0) continue;
+            // Compare against the facing edge of Claw's standing hit box.
+            const double distance = edge - (facing > 0 ? 15 : 16);
+            if (distance >= nearest) continue;
+            nearest = distance;
+            crateTarget = crate;
+        }
+        if (crateTarget || (nearest >= 32 && nearest < 150)) return "swipe";
+        static const char* attacks[] = { "swipe", "uppercut", "punch", "kick" };
+        if (nearest < 32) return attacks[1 + rand() % 3];
+        int choice = rand() % 4;
+        if (choice == 0 || choice == 3) choice = rand() % 4;
+        return attacks[choice];
+    }
+
+    void StrikeCrates(const SDL_Rect& attack, int damage, int source)
+    {
+        // Take one snapshot. A broken crate can spawn loot and start moving
+        // its neighbours, so do not mutate the actor map during traversal.
+        std::vector<std::pair<shared_ptr<HealthComponent>, Point>> hits;
+        for (const auto& entry : g_pApp->GetGameLogic()->GetActorMap())
+        {
+            const auto& actor = entry.second;
+            if (!actor || !actor->GetPhysicsComponent() || !actor->GetPhysicsComponent()->IsCrate() ||
+                !actor->GetPositionComponent()) continue;
+            const Point pos = actor->GetPositionComponent()->GetPosition();
+            if (fabs(pos.x - attack.x) > attack.w + 100 || fabs(pos.y - attack.y) > attack.h + 100) continue;
+            const SDL_Rect box = CrateBounds(*actor, pos);
+            SDL_Rect overlap;
+            if (!SDL_IntersectRect(&attack, &box, &overlap)) continue;
+            auto health = MakeStrongPtr(actor->GetComponent<HealthComponent>());
+            if (health && health->GetHealth() > 0)
+                hits.emplace_back(health, Point(overlap.x + overlap.w / 2, overlap.y + overlap.h / 2));
+        }
+        for (const auto& hit : hits)
+            hit.first->AddHealth(-damage, DamageType_MeleeAttack, hit.second, source);
+    }
+}
+
 void ClawControllableComponent::OnAttack()
 {
     if (m_CarriedKegId != 0 ||
@@ -1100,7 +1205,7 @@ void ClawControllableComponent::OnAttack()
     }
     else
     {
-        // Fire/Ice/Lightning sword powerups have always swipe anim
+        // Elemental swords always use the swipe animation.
         if (m_pPowerupComponent->HasPowerup(PowerupType_FireSword) ||
             m_pPowerupComponent->HasPowerup(PowerupType_FrostSword) ||
             m_pPowerupComponent->HasPowerup(PowerupType_LightningSword))
@@ -1109,19 +1214,8 @@ void ClawControllableComponent::OnAttack()
         }
         else
         {
-            int attackType = rand() % 5;
-            if (attackType == 0)
-            {
-                SetClawAnimation("kick");
-            }
-            else if (attackType == 1)
-            {
-                SetClawAnimation("uppercut");
-            }
-            else
-            {
-                SetClawAnimation("swipe");
-            }
+            std::string attack = StandingAttack(m_pPositionComponent->GetPosition(), m_Direction);
+            SetClawAnimation(m_pClawAnimationComponent->HasAnimation(attack) ? attack : "swipe");
         }
         
         m_State = ClawState_Attacking;
@@ -1533,12 +1627,17 @@ void ClawControllableComponent::VOnAnimationFrameChanged(Animation* pAnimation, 
     }
     else if ((animName == "swipe" ||
             animName == "kick" ||
+            animName == "punch" ||
             animName == "uppercut" ||
             animName == "jumpswipe" ||
             animName == "duckswipe"))
     {
-        if (pAnimation->GetCurrentAnimationFrame()->hasEvent ||
-            (animName == "swipe" && pNewFrame->idx == 3))
+        // ANI sound events can precede contact. Keep a fallback for custom
+        // animations without any contact marker.
+        const auto& frames = pAnimation->GetAnimFrames();
+        if (pNewFrame->meleeContact ||
+            ((animName == "swipe" ? pNewFrame->idx == 3 : pNewFrame->hasEvent) &&
+             std::none_of(frames.begin(), frames.end(), [](const AnimationFrame& f) { return f.meleeContact; })))
         {
             Point position = m_pPositionComponent->GetPosition();
             Point positionOffset(60, 20);
@@ -1593,9 +1692,11 @@ void ClawControllableComponent::VOnAnimationFrameChanged(Animation* pAnimation, 
                     damage = g_pApp->GetGlobalOptions()->originalMovement ? damage * 2 : 100;
                 }
 
+                const SDL_Rect attack = MeleeBounds(m_pPositionComponent->GetPosition(), m_Direction, animName);
+                StrikeCrates(attack, damage, m_pOwner->GetGUID());
                 ActorTemplates::CreateAreaDamage(
-                    position,
-                    Point(50, 25),
+                    Point(attack.x + attack.w / 2, attack.y + attack.h / 2),
+                    Point(attack.w, attack.h),
                     damage,
                     CollisionFlag_ClawAttack,
                     "Rectangle",

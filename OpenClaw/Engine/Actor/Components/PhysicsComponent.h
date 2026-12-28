@@ -50,6 +50,7 @@ public:
     float GetDensity() { return m_Density; }
 
     Point GetBodySize() const { return m_pActorBodyDef ? m_pActorBodyDef->size : m_MadeBodySize; }
+    bool IsCrate() const { return m_IsCrate; }
     double GetBodyWidth() const { return GetBodySize().x; }
     double GetBodyHeight() const { return GetBodySize().y; }
 
@@ -178,6 +179,7 @@ private:
     std::unique_ptr<ActorBodyDef> m_pActorBodyDef{ new ActorBodyDef() };
     Point m_MadeBodySize;           // (small consoles: all that is kept of it once the body exists)
     bool m_bClampToGround;
+    bool m_IsCrate = false;
 
     // Spring caused us to go up
     bool m_bIsForcedUp;
