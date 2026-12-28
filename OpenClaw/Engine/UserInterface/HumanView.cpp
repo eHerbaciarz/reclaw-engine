@@ -55,6 +55,8 @@
 #include "GameHUD.h"
 #include "../Graphics2D/CrtEffect.h"
 #include "../Actor/Components/PhysicsComponent.h"
+#include "../Actor/Components/PositionComponent.h"
+#include "../Actor/Components/RenderComponent.h"
 
 const uint32 g_InvalidGameViewId = 0xFFFFFFFF;
 
@@ -1770,8 +1772,17 @@ void HumanView::ClawDiedDelegate(IEventDataPtr pEventData)
     }
     else
     {
+        // CLAW.EXE 0x46e0d0: aim ahead of Claw and down towards his feet.
+        Point center = pCastEventData->GetDeathPosition();
+        StrongActorPtr actor = MakeStrongPtr(g_pApp->GetGameLogic()->VGetActor(pCastEventData->GetActorId()));
+        if (actor)
+        {
+            auto render = MakeStrongPtr(actor->GetComponent<ActorRenderComponent>());
+            center.x += (render && render->IsMirrored()) ? -30 : 30;
+        }
+        center.y += 55;
         StrongProcessPtr pDeathProcess(
-            new DeathFadeInOutProcess(pCastEventData->GetDeathPosition(), 1450, 1450, 0, 0));
+            new DeathFadeInOutProcess(center, 1250, 1000, 0, 0));
         m_pProcessMgr->AttachProcess(pDeathProcess);
         // Needs to be called here
         pDeathProcess->VOnInit();
@@ -2956,7 +2967,6 @@ void DeathFadeInOutProcess::VOnInit()
     assert(g_pApp->GetHumanView()->GetCamera());
 
     // Recalc epicenter to screen-local coordinates
-    Point windowSize = g_pApp->GetWindowSizeScaled();
     shared_ptr<CameraNode> pCamera = g_pApp->GetHumanView()->GetCamera();
     Point cameraPos = pCamera->GetPosition();
 
@@ -2973,13 +2983,6 @@ void DeathFadeInOutProcess::VOnInit()
     // Also we will render as we want to
     g_pApp->GetHumanView()->SetRendering(false);
     g_pApp->GetHumanView()->SetPostponeRenderPresent(true);
-
-    // Calculate graphics fade speed
-    m_FadeInSpeed.x = (windowSize.x / (double)m_FadeInDuration) / 2.0;
-    m_FadeInSpeed.y = (windowSize.y / (double)m_FadeInDuration) / 2.0;
-
-    m_FadeOutSpeed.x = (windowSize.x / (double)m_FadeOutDuration) / 2.0;
-    m_FadeOutSpeed.y = (windowSize.y / (double)m_FadeOutDuration) / 2.0;
 }
 
 void DeathFadeInOutProcess::VOnUpdate(uint32 msDiff)
@@ -3056,75 +3059,70 @@ void DeathFadeInOutProcess::VRender(uint32 msDiff)
     // two game steps in one frame (catching up): one picture is enough
     // (each one waits for the screen; drawing both made the effect late)
     if (EffectShownJustNow()) return;
-    DrawLevelUnderEffect(pRenderer, m_DeathFadeState != DeathFadeState_FadingOut && m_DeathFadeState != DeathFadeState_Ended);
+    const bool closing = m_DeathFadeState == DeathFadeState_Started || m_DeathFadeState == DeathFadeState_FadingIn;
+    DrawLevelUnderEffect(pRenderer, closing);
 
     Point windowSize = g_pApp->GetWindowSizeScaled();
-    // Classic 4:3: the effect closes over the level's area, not the screen
-    // (the black sides are drawn anyway); the speeds were worked out for
-    // the whole width.
-    SDL_Rect area = g_pApp->GetHumanView() ? g_pApp->GetHumanView()->ClassicArea() : SDL_Rect{ 0, 0, 0, 0 };
-    double areaShare = 1.0;
-    if (area.w > 0 && windowSize.x > 0)
-    {
-        areaShare = area.w / windowSize.x;
-        windowSize.Set(area.w, area.h);
-        SDL_RenderSetViewport(pRenderer, &area);
-    }
-    
-    /*g_pApp->GetHumanView()->SetRendering(true);
-    g_pApp->GetHumanView()->VOnRender(msDiff);
-    g_pApp->GetHumanView()->SetRendering(false);*/
+    const SDL_Rect area = g_pApp->GetHumanView()->ClassicArea();
+    if (area.w > 0) windowSize.Set(area.w, area.h);
 
-    // Render fade in/outs according to current state
-    int referenceTime = 0;
-    Point *fadeSpeed = &m_FadeInSpeed;
+    double f = 0.0;
     if (m_DeathFadeState == DeathFadeState_FadingIn)
-    {
-        referenceTime = m_CurrentTime;
-    }
+        f = double(m_CurrentTime) / m_FadeInDuration;
     else if (m_DeathFadeState == DeathFadeState_FadingOut)
-    {
-        referenceTime = m_FadeOutDuration - m_CurrentTime;
-        fadeSpeed = &m_FadeOutSpeed;
-    }
+        f = 1.0 - double(m_CurrentTime) / m_FadeOutDuration;
 
-    // As in the original: a black circle closes on where Claw died, and
-    // opens again from the middle (the camera is on Claw, back at the
-    // checkpoint). Drawn as one black span left and right of the circle per row.
-    const double duration = (m_DeathFadeState == DeathFadeState_FadingOut) ? m_FadeOutDuration : m_FadeInDuration;
-    double f = duration > 0 ? referenceTime / duration : 0.0;
-    f = f < 0 ? 0 : (f > 1 ? 1 : f);
     const double W = windowSize.x, H = windowSize.y;
     double ex = W / 2, ey = H / 2;
-    if (m_DeathFadeState != DeathFadeState_FadingOut && m_DeathFadeState != DeathFadeState_Ended)
+    if (closing)
     {
-        double px = m_Epicenter.x, py = m_Epicenter.y;
-        if (px >= 0 && px <= W && py >= 0 && py <= H) { ex = px; ey = py; }
+        // A fall leaves Claw below the viewport. The original brings
+        // off-screen coordinates 32 pixels inside the corresponding edge.
+        ex = m_Epicenter.x >= W ? W - 32 : (m_Epicenter.x < 1 ? 32 : m_Epicenter.x);
+        ey = m_Epicenter.y >= H ? H - 32 : (m_Epicenter.y < 1 ? 32 : m_Epicenter.y);
+    }
+    else if (StrongActorPtr claw = g_pApp->GetGameLogic()->GetClawActor())
+    {
+        // DrawLevelUnderEffect has positioned the camera at the checkpoint.
+        const Point spawn = claw->GetPositionComponent()->GetPosition();
+        const Point camera = g_pApp->GetHumanView()->GetCamera()->GetPosition();
+        ex = spawn.x - camera.x;
+        ey = spawn.y - camera.y - 32;
     }
     // radius 0 when closed; at the start it reaches the farthest corner
     const double fx = std::max(ex, W - ex), fy = std::max(ey, H - ey);
     const double rMax = sqrt(fx * fx + fy * fy) + 1.0;
     const double r = rMax * (1.0 - f);
+    // Rasterize in output pixels. SDL's software renderer truncates each
+    // scaled one-row rectangle independently, leaving gaps at e.g. 1.5x.
+    float sx = 1.0f, sy = 1.0f;
+    SDL_RenderGetScale(pRenderer, &sx, &sy);
+    const int width = (int)round(W * sx);
+    const int rows = (int)round(H * sy);
+    SDL_RenderSetScale(pRenderer, 1.0f, 1.0f);
+    if (area.w > 0)
+    {
+        const SDL_Rect viewport = { (int)round(area.x * sx), (int)round(area.y * sy), width, rows };
+        SDL_RenderSetViewport(pRenderer, &viewport);
+    }
     SDL_SetRenderDrawColor(pRenderer, 0, 0, 0, 255);
     static std::vector<SDL_Rect> s_Spans;
     s_Spans.clear();
-    const int rows = (int)H;
     for (int y = 0; y < rows; ++y)
     {
-        const double dy = (y + 0.5) - ey;
+        const double dy = (y + 0.5) / sy - ey;
         if (fabs(dy) >= r)
         {
-            s_Spans.push_back(SDL_Rect{ 0, y, (int)W, 1 });
+            s_Spans.push_back(SDL_Rect{ 0, y, width, 1 });
             continue;
         }
         const double dx = sqrt(r * r - dy * dy);
-        const int left = (int)(ex - dx), right = (int)ceil(ex + dx);
+        const int left = (int)((ex - dx) * sx), right = (int)ceil((ex + dx) * sx);
         if (left > 0) s_Spans.push_back(SDL_Rect{ 0, y, left, 1 });
-        if (right < (int)W) s_Spans.push_back(SDL_Rect{ right, y, (int)W - right, 1 });
+        if (right < width) s_Spans.push_back(SDL_Rect{ right, y, width - right, 1 });
     }
     if (!s_Spans.empty()) SDL_RenderFillRects(pRenderer, s_Spans.data(), (int)s_Spans.size());
-    (void)areaShare;
-
+    SDL_RenderSetScale(pRenderer, sx, sy);
     if (area.w > 0) SDL_RenderSetViewport(pRenderer, NULL);
     Util::RenderForcePresent(pRenderer);
     g_EffectShownAt = Autoplay::ClockMs();

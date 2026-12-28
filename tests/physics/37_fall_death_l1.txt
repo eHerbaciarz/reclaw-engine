@@ -1,0 +1,15 @@
+# L1: hold, start dropping, pass the floor, then return to spawn.
+wait 2000
+level 1
+waitplay
+@25 log 100
+@30 damage Claw 999
+@74 pos 689 4734.9
+@76 pos 689 4736.9
+@91 pos 689 4834.9
+@103 pos 689 5011.9
+@127 pos 689 5426.9
+@129 pos 689 5461.9
+@131 pos 689 4735
+@331 pos 689 4735
+@350 quit

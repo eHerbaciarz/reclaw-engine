@@ -4,6 +4,7 @@
 #include "../../SharedDefines.h"
 #include "../ActorComponent.h"
 #include "AnimationComponent.h"
+#include "ClawDeathFall.h"
 #include "ControllerComponents/HealthComponent.h"
 #include "../../Util/PrimeSearch.h"
 
@@ -227,14 +228,9 @@ private:
     bool m_bLiftHeld;
     int m_LiftChargeMs;
 
-    // Death as in the original: Claw drops off the bottom of the screen
-    // (the camera stays), then the circle closes on where he died.
     bool m_bLastClimbUp = false;   // (the last climbing step went up)
     bool m_bDeathFall = false;
-    bool m_bDeathFinished = false;
-    double m_DeathFallSpeed = 0.0;
-    int m_DeathFallTime = 0;
-    Point m_DeathPosition;
+    ClawDeathFall m_DeathFall;
     void UpdateDeathFall(uint32 msDiff);
     void FinishDeath(Animation* pAnimation);
     int m_OneShotAnimLeftMs;

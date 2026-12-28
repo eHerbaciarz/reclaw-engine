@@ -273,9 +273,6 @@ private:
 
     DeathFadeState m_DeathFadeState;
     int m_CurrentTime;
-
-    Point m_FadeInSpeed;
-    Point m_FadeOutSpeed;
 };
 
 class PrimeSearch;
