@@ -211,10 +211,9 @@ namespace MovieMenu
         build();
 
         const int rowH = paint.px * 3 / 2, pad = paint.px * 2 / 3, indent = paint.px * 3 / 2;
-        const int top = paint.h / 20;
         int selected = 0;
         double shownH = 0.0;   // the panel unrolls to its height
-        int panelW = 0;
+        SDL_Rect panel = {};   // hit testing uses the last rendered frame
         Uint32 lastTick = SDL_GetTicks();
         int mouseX = 0, mouseY = 0;
         PadMouse::GetState(&mouseX, &mouseY);
@@ -236,10 +235,11 @@ namespace MovieMenu
         };
         auto rowAt = [&](int x, int y)   // -1: beside the panel, -2: on it, but on no row
         {
-            const SDL_Rect panel = { (paint.w - panelW) / 2, top, panelW, (int)shownH };
             if (x < panel.x || x >= panel.x + panel.w || y < panel.y || y >= panel.y + panel.h) return -1;
-            const int i = (y - top - pad) / rowH;
-            return y >= top + pad && i < (int)rows.size() && rows[i].enabled ? i : -2;
+            const int offset = y - panel.y - pad;
+            const int i = offset / rowH;
+            return offset >= 0 && pad + (i + 1) * rowH <= panel.h &&
+                   i < (int)rows.size() && rows[i].enabled ? i : -2;
         };
 
         SDL_BlendMode prevBlend = SDL_BLENDMODE_NONE;
@@ -322,13 +322,15 @@ namespace MovieMenu
             shownH = shownH < fullH ? std::min(fullH, shownH + move) : std::max(fullH, shownH - move);
             // (as wide as the widest text so far: it does not jump about)
             for (const Row& row : rows)
-                panelW = std::max(panelW, paint.Width(row.text) + 2 * pad + indent * 2);
-            panelW = std::min(panelW, paint.w);
+                panel.w = std::max(panel.w, paint.Width(row.text) + 2 * pad + indent * 2);
+            panel.w = std::min(panel.w, paint.w);
+            panel.h = (int)shownH;
+            panel.x = (paint.w - panel.w) / 2;
+            panel.y = std::max(0, (paint.h - panel.h) / 2);
 
             Subtitles::SeekTrack(positionMs);
             drawPicture();
             SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-            const SDL_Rect panel = { (paint.w - panelW) / 2, top, panelW, (int)shownH };
             SDL_SetRenderDrawColor(r, 20, 12, 4, 215);
             SDL_RenderFillRect(r, &panel);
             SDL_SetRenderDrawColor(r, kGold.r, kGold.g, kGold.b, 255);
@@ -336,8 +338,8 @@ namespace MovieMenu
             for (int i = 0; i < (int)rows.size(); ++i)
             {
                 const Row& row = rows[i];
-                const int y = top + pad + i * rowH;
-                if (y + rowH > top + (int)shownH) break;   // (not unrolled yet)
+                const int y = panel.y + pad + i * rowH;
+                if (y + rowH > panel.y + panel.h) break;   // (not unrolled yet)
                 if (i == selected)
                 {
                     SDL_Rect bar = { panel.x + 2, y, panel.w - 4, rowH };
