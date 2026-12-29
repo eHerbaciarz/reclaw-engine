@@ -365,6 +365,9 @@
         </MenuItem>
         <MenuItem>
             <Name>CHEAT_BOSSES</Name>
+            <VisibilityCondition>
+                <ConditionType>NewModesAvailable</ConditionType>
+            </VisibilityCondition>
             <GameFontText en="UNLOCK SPECIAL MODE">ODBLOKUJ TRYB SPECJALNY</GameFontText>
             <GameFontScale>80</GameFontScale>
             <Type>Button</Type>

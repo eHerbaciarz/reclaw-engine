@@ -13,6 +13,7 @@
 #include "../GameApp/GameLanguages.h"
 #include "GameFont.h"
 #include "../GameApp/ReclawVersion.h"
+#include "../GameApp/ReclawFeatureFlags.h"
 #include <SDL2/SDL_ttf.h>
 #include "ControlsScreen.h"
 #include "CreditsScreen.h"
@@ -2714,6 +2715,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr.compare(0, 18, "LanguageAvailable:") == 0 ||
                  conditionTypeStr.compare(0, 5, "Cheat") == 0 || conditionTypeStr == "SpecialModeUnlocked" ||
+                 conditionTypeStr == "NewModesAvailable" ||
                  conditionTypeStr == "FrontOn" || conditionTypeStr == "FrontOff" ||
                  conditionTypeStr == "PcFullscreenOn" || conditionTypeStr == "PcFullscreenOff" ||
                  conditionTypeStr == "PcOnly")
@@ -3334,6 +3336,8 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         m_bVisible = CheatCode::IsUnlocked();
     else if (m_VisibilityConditionType == "Experimental")
         m_bVisible = PortSettings::GetBool("experimental", false);
+    else if (m_VisibilityConditionType == "NewModesAvailable")
+        m_bVisible = ReclawFeatures::NewModes;
     else if (m_VisibilityConditionType == "SpecialModeUnlocked")
         m_bVisible = CheatCode::IsSpecialModeOn();
     else if (m_VisibilityConditionType.compare(0, 8, "CheatOn:") == 0)

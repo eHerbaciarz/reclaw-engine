@@ -30,6 +30,9 @@
         </MenuItem>
         <MenuItem>
             <Name>MULTIPLAYER_BUTTON</Name>
+            <VisibilityCondition>
+                <ConditionType>NewModesAvailable</ConditionType>
+            </VisibilityCondition>
             <Type>Button</Type>
             <Hotkey>M</Hotkey>
             <State>Inactive</State>

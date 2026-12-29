@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../GameApp/BaseGameApp.h"
+#include "../GameApp/ReclawFeatureFlags.h"
 #include "../GameApp/BaseGameLogic.h"
 #include "../Actor/Actor.h"
 #include "../Actor/Components/ControllerComponents/AmmoComponent.h"
@@ -62,7 +63,7 @@ namespace CheatCode
     // Also only until the game is closed (after the code, Cheats > bosses).
     bool IsSpecialModeOn()
     {
-        return g_Unlocked && g_SpecialMode;
+        return ReclawFeatures::NewModes && g_Unlocked && g_SpecialMode;
     }
 
     bool HasCheated()
@@ -103,7 +104,7 @@ namespace CheatCode
     bool Unlock()
     {
         if (IsUnlocked()) return false;
-        g_SpecialMode = true;   // "Skrzyżuj szpady ponownie" in the main menu too
+        g_SpecialMode = ReclawFeatures::NewModes;   // "Skrzyżuj szpady ponownie" in the main menu too
         // Shown whether subtitles are on or off.
         Subtitles::ShowText(Lang::Tr("Nie dość, że pirat to jeszcze oszust", "Not only a pirate, but a cheat as well"), 4000);
         g_Unlocked = true;
@@ -165,6 +166,7 @@ namespace CheatCode
         }
         else if (action == "bosses")
         {
+            if (!ReclawFeatures::NewModes) return;
             // The special mode: "Skrzyżuj szpady ponownie" in the main menu,
             // with every boss and Parry & Thrust.
             BossModes::UnlockAll();
@@ -196,13 +198,14 @@ namespace CheatCode
                 Lang::Tr("Pełne zdrowie", "Full health"),
                 Lang::Tr("Pełna amunicja", "Full ammo"),
                 Lang::Tr("Dodatkowe życie", "Extra life"),
-                Lang::Tr("Odblokuj tryb specjalny", "Unlock special mode"),
-                // (Experimental modes: hidden for now, not well tested)
-                Lang::Tr("Wróć", "Back"),
             };
+            if (ReclawFeatures::NewModes)
+                s.items.push_back(Lang::Tr("Odblokuj tryb specjalny", "Unlock special mode"));
+            // (Experimental modes: hidden for now, not well tested)
+            s.items.push_back(Lang::Tr("Wróć", "Back"));
             s.selected = selected;
             int choice = RaceUi::Run(pRenderer, s);
-            if (choice < 0 || choice == 7) break;
+            if (choice < 0 || choice == static_cast<int>(s.items.size()) - 1) break;
             selected = choice;
             if (choice <= 5) g_Cheated = true;   // (6: the bosses)
             switch (choice)
@@ -225,6 +228,7 @@ namespace CheatCode
                     if (auto p = ClawComponent<LifeComponent>(LifeComponent::g_Name)) p->AddLives(1);
                     break;
                 case 6:
+                    if (!ReclawFeatures::NewModes) break;
                     BossModes::UnlockAll();
                     Subtitles::ShowText(Lang::Tr("Bossowie odblokowani", "Bosses unlocked"), 2500);
                     break;

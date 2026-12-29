@@ -10,6 +10,7 @@
 #include "../Video/Native/MoviePlayer.h"
 #include "CustomLevels.h"
 #include "../GameApp/BaseGameApp.h"
+#include "../GameApp/ReclawFeatureFlags.h"
 #include "../GameApp/BaseGameLogic.h"
 #include "../GameApp/Difficulty.h"
 #include "../GameApp/GameSaves.h"
@@ -2085,6 +2086,7 @@ void HumanView::SetMenuFontDelegate(IEventDataPtr pEventData)
 
 void HumanView::StartRaceDelegate(IEventDataPtr pEventData)
 {
+    if (!ReclawFeatures::NewModes) return;
     Race::Setup setup;
     if (!Race::TakeNextStage(setup) && !RaceLobby::Run(g_pApp->GetRenderer(), setup))
     {
@@ -2099,6 +2101,7 @@ void HumanView::StartRaceDelegate(IEventDataPtr pEventData)
 // (level 0), or the next boss level of the running boss mode.
 void HumanView::BossModesDelegate(IEventDataPtr pEventData)
 {
+    if (!ReclawFeatures::NewModes) return;
     shared_ptr<EventData_Menu_Boss_Modes> pCast = static_pointer_cast<EventData_Menu_Boss_Modes>(pEventData);
     if (!pCast || g_pApp->GetGameLogic()->GetGameState() != GameState_Menu)
     {
