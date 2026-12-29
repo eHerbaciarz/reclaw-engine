@@ -1,152 +1,65 @@
-# A ReClaw release from builds that CI has already made: started by hand
-# (Actions > Release > Run workflow). It takes the artifacts of the successful
-# "Native builds" and "ReClaw ports" runs of one commit (default: the head of
-# claw-main) and puts them on a GitHub release - a draft unless asked otherwise,
-# so it can be checked before anyone sees it.
 name: Release
 
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Tag (e.g. v0.2-alpha)"
-        required: true
-        default: v0.2-alpha
-      title:
-        description: "Release title"
-        required: true
-        default: ReClaw 0.2 alpha
-      branch:
-        description: "Branch whose head is released"
-        required: true
-        default: claw-main
-      notes:
-        description: "Release notes file in the repository"
-        required: true
-        default: docs/release/v0.2-alpha.md
-      draft:
-        description: "Draft (only you see it until you publish it)"
-        type: boolean
-        default: true
-      add_files:
-        description: "Only add/replace these files on the EXISTING release with this tag (e.g. reclaw-3ds*); empty = a new release"
-        required: false
-        default: ""
 
 permissions:
   contents: write
   actions: read
 
 jobs:
-  release:
+  replace-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
+      SHA: b9d826bce0cc61c583e53fcb176b274e60ace93d
+      PORTS: "52588395112"
+      TAG: v0.5.0-alpha
+      ORIGINAL_SHA: eb8807533c736702ab6d1949490de00f80db37ae
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
-          fetch-depth: 50
-      - name: Builds of this commit
+          ref: b9d826bce0cc61c583e53fcb176b274e60ace93d
+      - name: Wait for signed Android build
         run: |
-          set -e
-          run_of() {
-            gh api "repos/$REPO/actions/workflows/$1/runs?head_sha=$2&per_page=20" \
-              --jq '[.workflow_runs[] | select(.status=="completed")] | first | .id // empty'
-          }
-          # the newest commit of the branch that CI has built (a commit that only
-          # changes docs or workflows starts no builds)
-          SHA=""
-          for c in $(git rev-list --first-parent -n 50 HEAD); do
-            PORTS=$(run_of ports.yml "$c"); SWITCH=$(run_of switch.yml "$c")
-            if [ -n "$PORTS" ] && [ -n "$SWITCH" ]; then SHA=$c; break; fi
+          set -euo pipefail
+          test "$(gh api "repos/$REPO/actions/runs/$PORTS" --jq .head_sha)" = "$SHA"
+          for i in $(seq 1 80); do
+            result=$(gh api "repos/$REPO/actions/runs/$PORTS/jobs?per_page=100" --jq '.jobs[] | select(.name == "Android (.apk)") | .conclusion // ""')
+            echo "Android job: $result"
+            if [ "$result" = success ]; then exit 0; fi
+            if [ -n "$result" ]; then echo "::error::Android build did not succeed"; exit 1; fi
+            sleep 60
           done
-          [ -n "$SHA" ] || { echo "::error::no finished CI builds on ${{ inputs.branch }} - wait for them"; exit 1; }
-          echo "SHA=$SHA" >> "$GITHUB_ENV"
-          echo "PORTS=$PORTS" >> "$GITHUB_ENV"
-          echo "BUILD_EPOCH=$(git show -s --format=%ct "$SHA")" >> "$GITHUB_ENV"
-          echo "ports run: $PORTS, switch run: $SWITCH (commit $SHA)"
-          mkdir -p art
-          for a in reclaw-vita reclaw-windows-x86_64 reclaw-3ds reclaw-ps3 reclaw-wiiu reclaw-android; do
-            gh run download "$PORTS" -R "$REPO" -n "$a" -D "art/$a"
-          done
-          gh run download "$SWITCH" -R "$REPO" -n reclaw-switch -D art/reclaw-switch
-          # macOS: uploaded as ready zips. Taken as they are - unpacking and packing
-          # them again here would lose the app's signature / executable flags.
-          # Optional: commits before the legacy build have only two of them.
-          mkdir -p art/macos
-          for a in reclaw-macos-arm64 reclaw-macos-x86_64 reclaw-macos-legacy-arm64 reclaw-macos-legacy-x86_64; do
-            ID=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$a.zip" \
-              --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
-            if [ -z "$ID" ]; then echo "::warning::$a.zip not in this build - the release goes without it"; continue; fi
-            gh api "repos/$REPO/actions/artifacts/$ID/zip" > "art/macos/$a.zip"
-            unzip -Z1 "art/macos/$a.zip" | grep -Fx ReClaw.app/Contents/MacOS/reclaw > /dev/null ||
-              { echo "::error::$a.zip is not the ReClaw.app package"; exit 1; }
-          done
-          find art -type f | sort
-      - name: Release files
+          exit 1
+      - name: Collect APK and Android ZIP
         run: |
-          set -e
-          mkdir -p rel
-          cp tools/reclaw_update.py rel/
-          cp docs/AKTUALIZACJE.md rel/
-          for a in reclaw-linux-x86_64.tar.gz reclaw-psp.zip reclaw-wii.zip; do
-            ID=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$a" --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
-            [ -n "$ID" ] || { echo "::error::$a missing"; exit 1; }
-            gh api "repos/$REPO/actions/artifacts/$ID/zip" > "rel/$a"
+          set -euo pipefail
+          mkdir -p art rel
+          gh run download "$PORTS" -R "$REPO" -n reclaw-android -D art
+          test -s art/ReClaw.apk
+          unzip -tq art/ReClaw.apk
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l art/ReClaw.apk "lib/$abi/libmain.so" | grep -F "lib/$abi/libmain.so"
           done
-          tar -tzf rel/reclaw-linux-x86_64.tar.gz reclaw-linux-x86_64/openclaw >/dev/null
-          # one file per platform; Switch and 3DS also as a zip of their SD-card
-          # folder (switch/reclaw/..., 3ds/reclaw/... with data/, lang/, movies/)
-          find art/reclaw-switch -name '*.nro' -exec cp {} rel/reclaw-switch.nro \;
-          (cd art/reclaw-switch && zip -qr ../../rel/reclaw-switch-sd.zip .)
-          cp art/reclaw-vita/reclaw.vpk rel/reclaw-vita.vpk
-          find art/reclaw-wiiu -name '*.wuhb' -exec cp {} rel/reclaw-wiiu.wuhb \;
-          cp art/reclaw-android/ReClaw.apk rel/reclaw-android.apk
-          unzip -p rel/reclaw-wii.zip apps/reclaw/boot.dol > rel/reclaw-wii.dol
-          test -s rel/reclaw-wii.dol
-          if [ -f art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip ]; then
-            cp art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip rel/
-          else
-            (cd art && zip -qr ../rel/reclaw-windows-x86_64.zip reclaw-windows-x86_64)
-          fi
-          find art/reclaw-3ds -name '*.3dsx' -exec cp {} rel/reclaw-3ds.3dsx \;
-          find art/reclaw-3ds -name '*.cia' -exec cp {} rel/reclaw-3ds.cia \;
-          (cd art/reclaw-3ds && zip -qr ../../rel/reclaw-3ds-sd.zip .)
-          for f in art/reclaw-ps3/*.pkg; do
-            case "$(basename "$f")" in
-              *hen*) cp "$f" rel/reclaw-ps3-hen.pkg ;;
-              *) cp "$f" rel/reclaw-ps3.pkg ;;
-            esac
-          done
-          find art/macos -name '*.zip' -exec cp {} rel/ \;
-          printf '%s\n' "$SHA" > rel/commit.txt
-          ls -l rel
-          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-wiiu.wuhb reclaw-wii.dol reclaw-android.apk reclaw-psp.zip reclaw-ps3.pkg reclaw-macos-arm64.zip reclaw-macos-x86_64.zip; do
-            [ -f "rel/$need" ] || { echo "::error::$need missing"; exit 1; }
-          done
-          test "$(unzip -p rel/reclaw-windows-x86_64.zip reclaw-windows-x86_64/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
-          test "$(tar -xOzf rel/reclaw-linux-x86_64.tar.gz reclaw-linux-x86_64/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
-          test "$(unzip -p rel/reclaw-macos-arm64.zip ReClaw.app/Contents/Resources/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
-          test "$(unzip -p rel/reclaw-macos-x86_64.zip ReClaw.app/Contents/Resources/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
-      - name: Add files to the existing release
-        if: inputs.add_files != ''
+          cp art/ReClaw.apk rel/reclaw-android.apk
+          (cd art && zip -qr ../rel/reclaw-android.zip .)
+          test -s rel/reclaw-android.zip
+      - name: Replace Android assets in the existing private draft only
         run: |
-          set -e
-          shopt -s nullglob
-          files=(rel/${{ inputs.add_files }})
-          [ ${#files[@]} -gt 0 ] || { echo "::error::no rel/${{ inputs.add_files }}"; exit 1; }
-          gh release view "${{ inputs.tag }}" -R "$REPO" --json body --jq .body > update-notes.md
-          python3 tools/release_metadata.py update-notes.md "$BUILD_EPOCH" "${files[@]}"
-          gh release upload "${{ inputs.tag }}" "${files[@]}" -R "$REPO" --clobber
-          gh release edit "${{ inputs.tag }}" -R "$REPO" --notes-file update-notes.md
-      - name: Release
-        if: inputs.add_files == ''
-        run: |
-          set -e
-          DRAFT=""; [ "${{ inputs.draft }}" = "true" ] && DRAFT="--draft"
-          cp "${{ inputs.notes }}" update-notes.md
-          python3 tools/release_metadata.py update-notes.md "$BUILD_EPOCH" rel/*
-          gh release create "${{ inputs.tag }}" rel/* -R "$REPO" --target "$SHA" \
-            --title "${{ inputs.title }}" --notes-file update-notes.md --prerelease $DRAFT
+          set -euo pipefail
+          old=$(gh api "repos/$REPO/releases?per_page=100" --jq '.[] | select(.tag_name == "v0.5.0-alpha")')
+          test "$(jq -r .draft <<< "$old")" = true
+          test "$(jq -r .target_commitish <<< "$old")" = "$ORIGINAL_SHA"
+          test "$(jq -r '.assets[] | select(.name=="reclaw-android.apk") | .name' <<< "$old")" = reclaw-android.apk
+          jq -r .body <<< "$old" > notes.md
+          sed -i "s/Builds in this draft are from commit $ORIGINAL_SHA only./Except for the Android hotfix, builds in this draft are from commit $ORIGINAL_SHA./" notes.md
+          printf '\n## Android hotfix\n\n- Android starts at the main menu instead of Tiger Island.\n- MP4 (H.264/AAC) and AVI (MPEG-4/MP3) decoders included for all three ABIs.\n- Movie menu availability is refreshed when changing language.\n- Android APK and ZIP only: commit `%s`. [Signed build](https://github.com/%s/actions/runs/%s).\n' "$SHA" "$REPO" "$PORTS" >> notes.md
+          epoch=$(git show -s --format=%ct "$SHA")
+          python3 tools/release_metadata.py notes.md "$epoch" rel/*
+          test "$(gh release view "$TAG" -R "$REPO" --json isDraft --jq .isDraft)" = true
+          gh release upload "$TAG" rel/reclaw-android.apk rel/reclaw-android.zip -R "$REPO" --clobber
+          gh release edit "$TAG" -R "$REPO" --notes-file notes.md --draft --prerelease
+          gh release view "$TAG" -R "$REPO" --json isDraft,assets,url
