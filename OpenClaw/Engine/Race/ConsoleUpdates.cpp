@@ -18,7 +18,7 @@
 #ifdef __3DS__
 #include <3ds.h>
 #endif
-#if defined(__3DS__) || defined(__SWITCH__) || defined(__WIIU__) || defined(RECLAW_PSP)
+#if defined(__3DS__) || defined(__SWITCH__) || defined(__WIIU__) || defined(RECLAW_PSP) || defined(RECLAW_WII)
 #define RECLAW_UPDATER_MBEDTLS
 #include <mbedtls/md.h>
 #else
@@ -54,8 +54,8 @@ namespace
     };
 
     // Drive the transfer from the existing event loop. Leaving it cancels the request.
-    enum Result { Failed = 10, Done, Cancelled };
-    Result Fetch(SDL_Renderer* renderer, const string& url, Output& out)
+    enum TransferResult { Failed = 10, Done, Cancelled };
+    TransferResult Fetch(SDL_Renderer* renderer, const string& url, Output& out)
     {
         std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> easy(curl_easy_init(), curl_easy_cleanup);
         std::unique_ptr<CURLM, decltype(&curl_multi_cleanup)> multi(curl_multi_init(), curl_multi_cleanup);
@@ -188,6 +188,9 @@ void ConsoleUpdates::CheckOnStartup(SDL_Renderer* renderer)
 #elif defined(__SWITCH__)
     pkg.name = "reclaw-switch.nro";
     pkg.path = Platform::RootDir() + "reclaw.nro";
+#elif defined(RECLAW_WII)
+    pkg.name = "reclaw-wii.dol";
+    pkg.path = Platform::RootDir() + "boot.dol";
 #elif defined(RECLAW_PSP)
     pkg.name = "reclaw-psp.zip";
     pkg.path = Platform::RootDir() + "reclaw-update.zip";
@@ -204,14 +207,14 @@ void ConsoleUpdates::CheckOnStartup(SDL_Renderer* renderer)
     struct CurlGuard { ~CurlGuard() { curl_global_cleanup(); } } guard;
     {
         Output metadata;
-        Result result = Fetch(renderer, "https://api.github.com/repos/eHerbaciarz/reclaw-engine/releases?per_page=10", metadata);
-        if (result == Cancelled) return;
-        if (result != Done) return;
+        TransferResult metadataResult = Fetch(renderer, "https://api.github.com/repos/eHerbaciarz/reclaw-engine/releases?per_page=10", metadata);
+        if (metadataResult == Cancelled) return;
+        if (metadataResult != Done) return;
         if (!Select(metadata.json, pkg, RECLAW_BUILD_EPOCH)) return;
         if (Matches(pkg.path, pkg)) return;
 #ifndef __3DS__
         const bool direct =
-#if defined(__SWITCH__) || defined(__WIIU__)
+#if defined(__SWITCH__) || defined(__WIIU__) || defined(RECLAW_WII)
             true;
 #else
             false;
@@ -229,12 +232,12 @@ void ConsoleUpdates::CheckOnStartup(SDL_Renderer* renderer)
         out.limit = pkg.bytes;
         out.file = fopen(part.c_str(), "wb");
         if (!out.file) return notice(Tr("Nie mo\u017cna zapisa\u0107 pliku.", "Cannot write file."));
-        Result result = Fetch(renderer, pkg.url, out);
+        TransferResult downloadResult = Fetch(renderer, pkg.url, out);
         bool closed = fclose(out.file) == 0;
-        if (result != Done || !closed || !Matches(part, pkg))
+        if (downloadResult != Done || !closed || !Matches(part, pkg))
         {
             std::remove(part.c_str());
-            if (result != Cancelled) RaceUi::ShowMessage(renderer, menu.title, {
+            if (downloadResult != Cancelled) RaceUi::ShowMessage(renderer, menu.title, {
                 Tr("B\u0142\u0105d pobierania lub SHA-256.", "Download or SHA-256 failed."), out.error });
             return;
         }

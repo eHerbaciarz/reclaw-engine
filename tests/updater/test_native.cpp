@@ -15,5 +15,12 @@ int main() {
     Package wrong; wrong.name = "reclaw-vita.vpk";
     assert(!Select(data,wrong,10));
     assert(!Select("not-json",wrong,10));
+    Package wii; wii.name = "reclaw-wii.dol";
+    std::string wiiRelease = release("v4",40);
+    for (size_t pos = 0; (pos = wiiRelease.find("reclaw-switch.nro", pos)) != std::string::npos;)
+        wiiRelease.replace(pos, std::string("reclaw-switch.nro").size(), "reclaw-wii.dol");
+    assert(Select("[" + wiiRelease + "]", wii, 30) && wii.tag == "v4");
+    Package wiiAlready; wiiAlready.name = wii.name;
+    assert(!Select("[" + wiiRelease + "]", wiiAlready, 40));
     std::cout << "Native release policy: PASS\n";
 }

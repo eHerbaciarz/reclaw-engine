@@ -21,6 +21,7 @@ TARGETS = {
     "PS Vita (VPK)": ("reclaw-vita.vpk", "reclaw-vita.zip", "reclaw.vpk", "vpk/reclaw.vpk"),
     "3DS (3DSX)": ("reclaw-3ds.3dsx", "reclaw-3ds.zip", "3ds/reclaw/reclaw.3dsx", "3ds/reclaw/reclaw.3dsx"),
     "3DS (CIA)": ("reclaw-3ds.cia", "reclaw-3ds.zip", "reclaw.cia", "cias/reclaw.cia"),
+    "Wii": ("reclaw-wii.dol", "reclaw-wii.zip", "apps/reclaw/boot.dol", "apps/reclaw/boot.dol"),
     "Wii U": ("reclaw-wiiu.wuhb", "reclaw-wiiu.zip", "wiiu/apps/reclaw.wuhb", "wiiu/apps/reclaw.wuhb"),
     "Android": ("reclaw-android.apk", "reclaw-android.zip", "ReClaw.apk", "Download/reclaw-android.apk"),
     "Switch": ("reclaw-switch.nro", "reclaw-switch.zip", "switch/reclaw/reclaw.nro", "switch/reclaw/reclaw.nro"),

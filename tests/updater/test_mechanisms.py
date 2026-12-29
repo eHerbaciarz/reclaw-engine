@@ -74,6 +74,30 @@ class UpdateMechanisms(unittest.TestCase):
             u.restore(root, backup)
             self.assertEqual(dest.read_bytes(), b'old')
 
+    def test_wii_only_accepts_matching_new_prerelease(self):
+        releases = [release('v4', 40, name='reclaw-switch.nro'),
+                    release('v5', 50, prerelease=False, name='reclaw-wii.dol'),
+                    release('v3', 30, name='reclaw-wii.dol')]
+        with patch.object(u, 'request', return_value=Response(json.dumps(releases).encode())):
+            self.assertEqual(u.latest('Wii', False, 20)[0], 'v3')
+
+    def test_wii_boot_dol_install_and_rollback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            dest = root/'apps/reclaw/boot.dol'
+            dest.parent.mkdir(parents=True)
+            dest.write_bytes(b'old')
+            config = dest.parent/'config.xml'
+            config.write_bytes(b'user config')
+            package = root/'download.dol'
+            package.write_bytes(b'new')
+            u.install(root, 'Wii', package, False, 'v2')
+            self.assertEqual(dest.read_bytes(), b'new')
+            self.assertEqual(config.read_bytes(), b'user config')
+            u.restore(root, next(u.history(root, 'Wii').iterdir()))
+            self.assertEqual(dest.read_bytes(), b'old')
+            self.assertEqual(config.read_bytes(), b'user config')
+
     def test_windows_archive_preserves_game_data_and_config(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()

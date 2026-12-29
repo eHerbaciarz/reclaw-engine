@@ -91,7 +91,7 @@ jobs:
           mkdir -p rel
           cp tools/reclaw_update.py rel/
           cp docs/AKTUALIZACJE.md rel/
-          for a in reclaw-linux-x86_64.tar.gz reclaw-psp.zip; do
+          for a in reclaw-linux-x86_64.tar.gz reclaw-psp.zip reclaw-wii.zip; do
             ID=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$a" --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
             [ -n "$ID" ] || { echo "::error::$a missing"; exit 1; }
             gh api "repos/$REPO/actions/artifacts/$ID/zip" > "rel/$a"
@@ -104,6 +104,8 @@ jobs:
           cp art/reclaw-vita/reclaw.vpk rel/reclaw-vita.vpk
           find art/reclaw-wiiu -name '*.wuhb' -exec cp {} rel/reclaw-wiiu.wuhb \;
           cp art/reclaw-android/ReClaw.apk rel/reclaw-android.apk
+          unzip -p rel/reclaw-wii.zip apps/reclaw/boot.dol > rel/reclaw-wii.dol
+          test -s rel/reclaw-wii.dol
           if [ -f art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip ]; then
             cp art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip rel/
           else
@@ -121,7 +123,7 @@ jobs:
           find art/macos -name '*.zip' -exec cp {} rel/ \;
           printf '%s\n' "$SHA" > rel/commit.txt
           ls -l rel
-          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-wiiu.wuhb reclaw-android.apk reclaw-psp.zip reclaw-ps3.pkg reclaw-macos-arm64.zip reclaw-macos-x86_64.zip; do
+          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-wiiu.wuhb reclaw-wii.dol reclaw-android.apk reclaw-psp.zip reclaw-ps3.pkg reclaw-macos-arm64.zip reclaw-macos-x86_64.zip; do
             [ -f "rel/$need" ] || { echo "::error::$need missing"; exit 1; }
           done
           test "$(unzip -p rel/reclaw-windows-x86_64.zip reclaw-windows-x86_64/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"

@@ -22,6 +22,7 @@ o commicie nie proponują aktualizacji automatycznych.
 | Android | Pobiera APK, weryfikuje sumę, identyfikator, versionCode i podpis; przekazuje pakiet do systemowego instalatora. |
 | PS Vita | Pobiera VPK do `ux0:data/reclaw/reclaw.vpk`; instalacja w VitaShell po zamknięciu gry. |
 | Nintendo 3DS | Rozpoznaje 3DSX lub CIA na podstawie sposobu uruchomienia; podmienia 3DSX w standardowym katalogu lub pobiera CIA do instalacji w FBI. |
+| Nintendo Wii | Automatically checks at startup and replaces `boot.dol` in the active SD/USB application folder; backup is `boot.dol.bak`. Experimental (Wii TLS port). |
 | Nintendo Switch | Podmienia `/switch/reclaw/reclaw.nro`; uruchom ponownie grę. |
 | Wii U | Podmienia `fs:/vol/external01/wiiu/apps/reclaw.wuhb`; uruchom ponownie grę. |
 | PSP | Przy włączonym Wi-Fi korzysta z zapisanego profilu sieci. Pobiera pełną paczkę ZIP; po wyjściu z gry rozpakuj ją na kartę i zachowaj własne zapisy oraz ustawienia. |
@@ -36,6 +37,10 @@ Windows i Linux tworzą kopie zmienionych plików w `.reclaw-backups` i zachowuj
 katalogi `data`, `save`, `custom`, `movies` oraz istniejący `config.xml`.
 Aktualizacja macOS zachowuje poprzednią aplikację obok nowej jako `.bak-*`;
 dane gracza pozostają w `Documents/ReClaw`.
+
+## Nintendo Wii (experimental)
+
+The build uses pinned wii-curl, mbedTLS and libwiisocket packages from AndrewPiroli/wii-curl. Certificate and SHA-256 verification remain enabled. The upstream Wii TLS port uses a non-cryptographic hardware entropy approximation; do not treat it as equivalent to desktop TLS. Real hardware networking and integrity tests are required before public deployment.
 
 ## Android
 

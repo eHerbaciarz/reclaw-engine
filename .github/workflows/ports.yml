@@ -575,10 +575,10 @@ jobs:
         run: |
           # (pkg.devkitpro.org sometimes answers 403: the image already has the
           # libraries most of the time, else three tries)
-          if [ ! -d "$DEVKITPRO/wut" ] || [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libz.a" ] || [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libcurl.a" ]; then
+          if [ ! -d "$DEVKITPRO/wut" ] || [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libz.a" ] || [ ! -f "$DEVKITPRO/portlibs/wiiu/lib/libcurl.a" ]; then
             for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed wiiu-dev ppc-zlib wiiu-curl wiiu-mbedtls && break; sleep 30; done
           fi
-          ls -d "$DEVKITPRO/wut" "$DEVKITPRO/portlibs/ppc/lib/libz.a"
+          ls -d "$DEVKITPRO/wut" "$DEVKITPRO/portlibs/ppc/lib/libz.a" "$DEVKITPRO/portlibs/wiiu/lib/libcurl.a"
           (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
           platform/deps/fetch.sh wiiu
       - name: Build
@@ -640,6 +640,7 @@ jobs:
           fi
           ls "$DEVKITPRO/cmake/Wii.cmake" "$DEVKITPRO/portlibs/ppc/lib/libz.a"
           (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
+          bash platform/wii/fetch-updater-deps.sh
           platform/deps/fetch.sh wii
       - name: Build
         run: |

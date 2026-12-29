@@ -26,6 +26,13 @@ set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/gamepad_window.c" PROPERT
     INCLUDE_DIRECTORIES "${OPENCLAW_DEPS}/SDL-wiiu/src;${OPENCLAW_DEPS}/SDL-wiiu/include")
 find_package(ZLIB REQUIRED)
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/ConsoleUpdates.cmake")
+# Wii U-specific socket/TLS libraries are in the wiiu prefix, not generic ppc.
+set(WIIU_PORTLIBS "$ENV{DEVKITPRO}/portlibs/wiiu")
+if(NOT EXISTS "${WIIU_PORTLIBS}/include/curl/curl.h")
+    message(FATAL_ERROR "Install wiiu-curl and wiiu-mbedtls")
+endif()
+target_include_directories(openclaw PRIVATE "${WIIU_PORTLIBS}/include")
+target_link_directories(openclaw PRIVATE "${WIIU_PORTLIBS}/lib")
 target_link_libraries(openclaw PRIVATE curl mbedtls mbedx509 mbedcrypto ZLIB::ZLIB m)
 
 wut_create_rpx(openclaw)
