@@ -34,10 +34,10 @@ jobs:
           for i in 1 2 3; do
             dkp-pacman -Sy --noconfirm --needed \
               switch-sdl2 switch-sdl2_mixer switch-sdl2_image \
-              switch-sdl2_ttf switch-sdl2_gfx switch-zlib && break
+              switch-sdl2_ttf switch-sdl2_gfx switch-zlib switch-curl switch-mbedtls && break
             sleep 30
           done
-          (apt-get update && apt-get install -y --no-install-recommends zip) || true
+          (apt-get update && apt-get install -y --no-install-recommends zip cmake ca-certificates) || true
 
       - name: Build
         run: |

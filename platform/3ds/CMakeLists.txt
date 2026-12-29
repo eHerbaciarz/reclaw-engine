@@ -38,7 +38,8 @@ set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/gpu/n3ds_gpu.cpp" PROPERT
 target_include_directories(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/gpu")
 target_compile_options(openclaw PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${CMAKE_CURRENT_LIST_DIR}/gpu/n3ds_gpu.h>")
 target_compile_definitions(openclaw PRIVATE RECLAW_3DS_GPU RECLAW_GPU)
-target_link_libraries(openclaw PRIVATE ZLIB::ZLIB citro3d ctru m)
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/ConsoleUpdates.cmake")
+target_link_libraries(openclaw PRIVATE curl mbedtls mbedx509 mbedcrypto ZLIB::ZLIB citro3d ctru m)
 # Startup trace and fps every 5 s in reclaw.log (first 3DS builds).
 target_compile_definitions(openclaw PRIVATE OPENCLAW_STARTUP_TRACE)
 

@@ -15,6 +15,9 @@
 namespace RaceNet
 {
     const uint16_t kPort = 47811;
+#ifdef RECLAW_CONSOLE_UPDATES
+    bool InitializeNetwork();
+#endif
 
     enum MessageType : uint8_t
     {

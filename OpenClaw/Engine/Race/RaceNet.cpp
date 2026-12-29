@@ -40,6 +40,14 @@ typedef int socklen_t;
 #endif
 #if defined(__SWITCH__)
 #include <switch.h>
+#elif defined(RECLAW_PSP)
+#include <pspsdk.h>
+#include <pspkernel.h>
+#include <psputility.h>
+#include <pspnet_apctl.h>
+#include <pspwlan.h>
+#elif defined(__WIIU__)
+#include <nsysnet/socket.h>
 #elif defined(__vita__)
 #include <psp2/net/net.h>
 #include <psp2/net/netctl.h>
@@ -70,6 +78,33 @@ namespace
         if (WSAStartup(MAKEWORD(2, 2), &data) != 0) return false;
 #elif defined(__SWITCH__)
         if (R_FAILED(socketInitializeDefault())) return false;
+#elif defined(RECLAW_PSP)
+        if (!sceWlanGetSwitchState()) return false;
+        static bool pspNetInitialized = false;
+        if (!pspNetInitialized)
+        {
+            sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON);
+            sceUtilityLoadNetModule(PSP_NET_MODULE_INET);
+            if (pspSdkInetInit() != 0) return false;
+            pspNetInitialized = true;
+        }
+        int state = 0;
+        if (sceNetApctlGetState(&state) != 0) return false;
+        if (state != 4)
+        {
+            int profile = 1;
+            while (profile <= 10 && sceUtilityCheckNetParam(profile) != 0) ++profile;
+            if (profile > 10 || sceNetApctlConnect(profile) != 0) return false;
+            for (int i = 0; i < 80; ++i)
+            {
+                sceKernelDelayThread(100000);
+                if (sceNetApctlGetState(&state) != 0) return false;
+                if (state == 4) break;
+            }
+            if (state != 4) { sceNetApctlDisconnect(); return false; }
+        }
+#elif defined(__WIIU__)
+        if (socket_lib_init() < 0) return false;
 #elif defined(__vita__)
         sceSysmoduleLoadModule(SCE_SYSMODULE_NET);
         static void* s_NetMemory = malloc(1024 * 1024);
@@ -141,6 +176,9 @@ namespace
 
 namespace RaceNet
 {
+#ifdef RECLAW_CONSOLE_UPDATES
+    bool InitializeNetwork() { return InitSockets(); }
+#endif
     bool Open(bool host)
     {
         Close();

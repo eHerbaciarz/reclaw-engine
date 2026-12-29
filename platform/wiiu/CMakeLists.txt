@@ -25,7 +25,8 @@ target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/gamepad_window.c")
 set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/gamepad_window.c" PROPERTIES
     INCLUDE_DIRECTORIES "${OPENCLAW_DEPS}/SDL-wiiu/src;${OPENCLAW_DEPS}/SDL-wiiu/include")
 find_package(ZLIB REQUIRED)
-target_link_libraries(openclaw PRIVATE ZLIB::ZLIB m)
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/ConsoleUpdates.cmake")
+target_link_libraries(openclaw PRIVATE curl mbedtls mbedx509 mbedcrypto ZLIB::ZLIB m)
 
 wut_create_rpx(openclaw)
 

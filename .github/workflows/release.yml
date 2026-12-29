@@ -64,9 +64,11 @@ jobs:
           done
           [ -n "$SHA" ] || { echo "::error::no finished CI builds on ${{ inputs.branch }} - wait for them"; exit 1; }
           echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "PORTS=$PORTS" >> "$GITHUB_ENV"
+          echo "BUILD_EPOCH=$(git show -s --format=%ct "$SHA")" >> "$GITHUB_ENV"
           echo "ports run: $PORTS, switch run: $SWITCH (commit $SHA)"
           mkdir -p art
-          for a in reclaw-vita reclaw-windows-x86_64 reclaw-3ds reclaw-ps3; do
+          for a in reclaw-vita reclaw-windows-x86_64 reclaw-3ds reclaw-ps3 reclaw-wiiu reclaw-android; do
             gh run download "$PORTS" -R "$REPO" -n "$a" -D "art/$a"
           done
           gh run download "$SWITCH" -R "$REPO" -n reclaw-switch -D art/reclaw-switch
@@ -87,11 +89,21 @@ jobs:
         run: |
           set -e
           mkdir -p rel
+          cp tools/reclaw_update.py rel/
+          cp docs/AKTUALIZACJE.md rel/
+          for a in reclaw-linux-x86_64.tar.gz reclaw-psp.zip; do
+            ID=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$a" --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
+            [ -n "$ID" ] || { echo "::error::$a missing"; exit 1; }
+            gh api "repos/$REPO/actions/artifacts/$ID/zip" > "rel/$a"
+          done
+          tar -tzf rel/reclaw-linux-x86_64.tar.gz reclaw-linux-x86_64/openclaw >/dev/null
           # one file per platform; Switch and 3DS also as a zip of their SD-card
           # folder (switch/reclaw/..., 3ds/reclaw/... with data/, lang/, movies/)
           find art/reclaw-switch -name '*.nro' -exec cp {} rel/reclaw-switch.nro \;
           (cd art/reclaw-switch && zip -qr ../../rel/reclaw-switch-sd.zip .)
           cp art/reclaw-vita/reclaw.vpk rel/reclaw-vita.vpk
+          find art/reclaw-wiiu -name '*.wuhb' -exec cp {} rel/reclaw-wiiu.wuhb \;
+          cp art/reclaw-android/ReClaw.apk rel/reclaw-android.apk
           if [ -f art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip ]; then
             cp art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip rel/
           else
@@ -109,9 +121,13 @@ jobs:
           find art/macos -name '*.zip' -exec cp {} rel/ \;
           printf '%s\n' "$SHA" > rel/commit.txt
           ls -l rel
-          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-ps3.pkg; do
+          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-wiiu.wuhb reclaw-android.apk reclaw-psp.zip reclaw-ps3.pkg reclaw-macos-arm64.zip reclaw-macos-x86_64.zip; do
             [ -f "rel/$need" ] || { echo "::error::$need missing"; exit 1; }
           done
+          test "$(unzip -p rel/reclaw-windows-x86_64.zip reclaw-windows-x86_64/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
+          test "$(tar -xOzf rel/reclaw-linux-x86_64.tar.gz reclaw-linux-x86_64/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
+          test "$(unzip -p rel/reclaw-macos-arm64.zip ReClaw.app/Contents/Resources/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
+          test "$(unzip -p rel/reclaw-macos-x86_64.zip ReClaw.app/Contents/Resources/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
       - name: Add files to the existing release
         if: inputs.add_files != ''
         run: |
@@ -119,11 +135,15 @@ jobs:
           shopt -s nullglob
           files=(rel/${{ inputs.add_files }})
           [ ${#files[@]} -gt 0 ] || { echo "::error::no rel/${{ inputs.add_files }}"; exit 1; }
-          gh release upload "${{ inputs.tag }}" "${files[@]}" -R "$REPO" --clobber
+          labelled=()
+          for f in "${files[@]}"; do labelled+=("$f#reclaw-build:$BUILD_EPOCH"); done
+          gh release upload "${{ inputs.tag }}" "${labelled[@]}" -R "$REPO" --clobber
       - name: Release
         if: inputs.add_files == ''
         run: |
           set -e
           DRAFT=""; [ "${{ inputs.draft }}" = "true" ] && DRAFT="--draft"
-          gh release create "${{ inputs.tag }}" rel/* -R "$REPO" --target "$SHA" \
+          labelled=()
+          for f in rel/*; do labelled+=("$f#reclaw-build:$BUILD_EPOCH"); done
+          gh release create "${{ inputs.tag }}" "${labelled[@]}" -R "$REPO" --target "$SHA" \
             --title "${{ inputs.title }}" --notes-file "${{ inputs.notes }}" --prerelease $DRAFT

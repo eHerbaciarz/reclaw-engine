@@ -1,0 +1,158 @@
+import hashlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+import reclaw_start as launcher
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('updater', ROOT / 'tools/reclaw_update.py')
+u = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(u)
+
+
+def release(tag, epoch, prerelease=True, draft=False, name='reclaw-switch.nro'):
+    data = b'new binary'
+    return dict(tag_name=tag, prerelease=prerelease, draft=draft, body='', published_at='2026-12-29', assets=[dict(name=name, label=f'reclaw-build:{epoch}', browser_download_url=f'https://github.com/{u.REPO}/releases/download/{tag}/{name}', digest='sha256:'+hashlib.sha256(data).hexdigest(), size=len(data))])
+
+
+class Response(io.BytesIO):
+    status = 200
+    headers = {}
+
+
+class UpdateMechanisms(unittest.TestCase):
+    def test_only_public_prereleases_and_newer_build(self):
+        releases = [release('v9', 90, False), release('v8', 80, draft=True), release('test-switch', 75), release('v2', 20), release('v3', 30), release('v1', 10)]
+        with patch.object(u, 'request', return_value=Response(json.dumps(releases).encode())):
+            self.assertEqual(u.latest('Switch', False, 15)[0], 'v3')
+
+    def test_no_downgrade_or_same_version(self):
+        with patch.object(u, 'request', return_value=Response(json.dumps([release('v2', 20)]).encode())):
+            with self.assertRaises(ValueError):
+                u.latest('Switch', True, 20)
+
+    def test_wrong_platform_ignored(self):
+        with patch.object(u, 'request', return_value=Response(json.dumps([release('v3', 30, name='reclaw-vita.vpk')]).encode())):
+            with self.assertRaises(ValueError):
+                u.latest('Switch', True, 10)
+
+    def test_download_size_and_hash(self):
+        data = b'correct data'
+        sha = hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(u.Path, 'home', return_value=Path(tmp)), patch.object(u, 'request', return_value=Response(data)):
+            self.assertEqual(u.download('https://example.test/a', sha, len(data), lambda _: None).read_bytes(), data)
+
+    def test_corrupt_hash_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(u.Path, 'home', return_value=Path(tmp)), patch.object(u, 'request', return_value=Response(b'bad')):
+            with self.assertRaises(ValueError):
+                u.download('https://example.test/a', '0'*64, 3, lambda _: None)
+            self.assertFalse((Path(tmp)/'.reclaw-downloads'/('0'*64)).exists())
+
+    def test_truncated_download_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(u.Path, 'home', return_value=Path(tmp)), patch.object(u, 'request', return_value=Response(b'a')):
+            with self.assertRaises(ValueError):
+                u.download('https://example.test/a', '0'*64, 3, lambda _: None)
+
+    def test_switch_install_and_rollback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            dest = root/'switch/reclaw/reclaw.nro'
+            dest.parent.mkdir(parents=True)
+            dest.write_bytes(b'old')
+            package = root/'download.nro'
+            package.write_bytes(b'new')
+            u.install(root, 'Switch', package, False, 'v2')
+            self.assertEqual(dest.read_bytes(), b'new')
+            backup = next(u.history(root, 'Switch').iterdir())
+            u.restore(root, backup)
+            self.assertEqual(dest.read_bytes(), b'old')
+
+    def test_windows_archive_preserves_game_data_and_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root/'ReClaw.exe').write_bytes(b'old')
+            (root/'config.xml').write_bytes(b'user config')
+            (root/'save').mkdir()
+            (root/'save/game.sav').write_bytes(b'user save')
+            package = root/'package.zip'
+            with zipfile.ZipFile(package, 'w') as z:
+                z.writestr('ReClaw.exe', b'new')
+                z.writestr('config.xml', b'default')
+                z.writestr('save/game.sav', b'overwritten')
+            u.install(root, 'Windows x64', package, False, 'v2')
+            self.assertEqual((root/'ReClaw.exe').read_bytes(), b'new')
+            self.assertEqual((root/'config.xml').read_bytes(), b'user config')
+            self.assertEqual((root/'save/game.sav').read_bytes(), b'user save')
+
+    def test_install_failure_restores_old_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root/'ReClaw.exe').write_bytes(b'old')
+            (root/'dependency.dll').write_bytes(b'old dll')
+            package = root/'package.zip'
+            with zipfile.ZipFile(package, 'w') as z:
+                z.writestr('ReClaw.exe', b'new')
+                z.writestr('dependency.dll', b'new dll')
+            real_replace = u.replace
+            def fail_once(src, dest):
+                if dest == root/'dependency.dll' and src.read_bytes() == b'new dll':
+                    raise OSError('simulated file lock')
+                return real_replace(src, dest)
+            with patch.object(u, 'replace', side_effect=fail_once):
+                with self.assertRaises(OSError):
+                    u.install(root, 'Windows x64', package, False, 'v2')
+            self.assertEqual((root/'ReClaw.exe').read_bytes(), b'old')
+            self.assertEqual((root/'dependency.dll').read_bytes(), b'old dll')
+
+    def test_archive_path_traversal_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            package = root/'bad.zip'
+            with zipfile.ZipFile(package, 'w') as z:
+                z.writestr('../escape.txt', b'bad')
+            with self.assertRaises(ValueError):
+                u.install(root, 'Windows x64', package, False, 'v2')
+
+
+class StartupFlow(unittest.TestCase):
+    def run_flow(self, ask, releases=True, handoff=None, fail=False):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root/'reclaw-build-epoch.txt').write_text('10')
+            rel = ('v2', '', 'https://example.test/a', 'a'*64, 3)
+            with patch.object(launcher.updater, 'latest', return_value=rel, side_effect=None if releases else OSError('offline')), \
+                 patch.object(launcher.updater, 'download', return_value=root/'package', side_effect=ValueError('bad hash') if fail else None) as download, \
+                 patch.object(launcher.updater, 'install') as install:
+                errors=[]
+                result=launcher.check(root, 'Windows x64', ask, lambda _: None, errors.append, handoff)
+                return result, download.call_count, install.call_count, errors
+
+    def test_skip(self):
+        self.assertEqual(self.run_flow(lambda *_: False)[1:3], (0,0))
+
+    def test_offline(self):
+        self.assertEqual(self.run_flow(lambda *_: self.fail('unexpected prompt'), releases=False)[1:3], (0,0))
+
+    def test_install_confirmed(self):
+        self.assertEqual(self.run_flow(lambda *_: True)[1:3], (1,1))
+
+    def test_failed_download_does_not_install(self):
+        result=self.run_flow(lambda *_: True, fail=True)
+        self.assertEqual(result[1:3], (1,0))
+        self.assertEqual(result[3], ['bad hash'])
+
+    def test_handoff_only_after_confirmation(self):
+        calls=[]
+        self.assertTrue(self.run_flow(lambda *_: True, handoff=lambda *args: calls.append(args))[0])
+        self.assertEqual(calls, [('v2','a'*64)])
+
+
+if __name__ == '__main__':
+    unittest.main()

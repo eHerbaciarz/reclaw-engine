@@ -57,8 +57,10 @@ EXCLUDE_RE   := $(EXCLUDE_RE)|^Box2D/Box2D/(Dynamics|Rope)/|^Box2D/Box2D/Collisi
 endif
 
 SOURCES := $(shell cd $(REPO) && find $(SOURCE_ROOTS) -name '*.cpp' | LC_ALL=C sort | grep -v -E '$(EXCLUDE_RE)')
+UPDATE_DIR := $(BUILD)/updates
 C_SOURCES := ThirdParty/libsmacker/smacker.c
 OBJECTS := $(addprefix $(BUILD)/obj/,$(SOURCES:.cpp=.o)) $(addprefix $(BUILD)/obj/,$(C_SOURCES:.c=.o))
+OBJECTS += $(UPDATE_DIR)/cJSON.o
 DEPENDS := $(OBJECTS:.o=.d)
 
 #---------------------------------------------------------------------------------
@@ -73,11 +75,13 @@ INCLUDES := -I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 -I$(LIBNX)/include 
             -I$(REPO)/OpenClaw -I$(REPO)/Box2D -I$(REPO)/libwap \
             -I$(REPO)/ThirdParty/Tinyxml -idirafter $(REPO)/ThirdParty
 
-DEFINES  := -D__SWITCH__ -DOPENCLAW_NATIVE=1
+DEFINES  := -D__SWITCH__ -DOPENCLAW_NATIVE=1 -DRECLAW_CONSOLE_UPDATES -DCJSON_NESTING_LIMIT=32
+INCLUDES += -I$(UPDATE_DIR)
+BUILD_EPOCH := $(shell git -C $(REPO) log -1 --format=%ct 2>/dev/null || echo 0)
+DEFINES += -DRECLAW_BUILD_EPOCH=$(BUILD_EPOCH)
 ifeq ($(NO_BOX2D),1)
-# (its Box2D/Box2D.h is found before Box2D's own)
 INCLUDES := -I$(REPO)/OpenClaw/Engine/Physics/NoBox2D $(INCLUDES)
-DEFINES  += -DRECLAW_NO_BOX2D=1
+DEFINES += -DRECLAW_NO_BOX2D=1
 endif
 # Timestamped trace lines in /switch/reclaw/save/reclaw.log (as on the other
 # consoles: where it stopped after a crash; TRACE=0 leaves them out)
@@ -95,7 +99,7 @@ CXXFLAGS := -g -O2 -ffunction-sections -fdata-sections $(ARCH) $(DEFINES) $(INCL
 
 LDFLAGS  := $(SPECS) -g $(ARCH) -Wl,--gc-sections -Wl,-Map,$(BUILD)/$(TARGET).map
 
-LIBS     := $(shell $(PKGCONFIG) --libs SDL2_mixer SDL2_image SDL2_ttf SDL2_gfx sdl2 zlib 2>/dev/null) -lnx
+LIBS     := $(shell $(PKGCONFIG) --libs SDL2_mixer SDL2_image SDL2_ttf SDL2_gfx sdl2 zlib 2>/dev/null) $(shell $(PKGCONFIG) --static --libs libcurl) -lmbedcrypto -lnx
 
 # Remastered movies: movie_XX.mp4 needs a minimal FFmpeg
 # (scripts/build_ffmpeg_min.sh switch <prefix>; make RECLAW_FFMPEG=<prefix>).
@@ -119,6 +123,16 @@ ASSETS_SRC := $(shell cd $(REPO)/Build_Release && find ASSETS -type f 2>/dev/nul
 
 .PHONY: all clean romfs
 all: $(TARGET).nro
+
+$(UPDATE_DIR)/.ready: ../cmake/ConsoleUpdates.cmake
+	@mkdir -p $(UPDATE_DIR)
+	cmake -Dupdir=$(abspath $(UPDATE_DIR)) -P $<
+	@touch $@
+
+$(UPDATE_DIR)/cJSON.o: $(UPDATE_DIR)/.ready
+	$(CC) $(ARCH) -O2 -DCJSON_NESTING_LIMIT=32 -c $(UPDATE_DIR)/cJSON.c -o $@
+
+$(BUILD)/obj/OpenClaw/Engine/Race/ConsoleUpdates.o: $(UPDATE_DIR)/.ready
 
 $(BUILD)/obj/%.o: $(REPO)/%.cpp
 	@mkdir -p $(dir $@)
