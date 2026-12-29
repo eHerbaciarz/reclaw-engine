@@ -534,6 +534,13 @@ jobs:
         with:
           name: reclaw-3ds
           path: dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reclaw-3ds-symbols
+          path: |
+            build-3ds/reclaw-symbols.elf
+            build-3ds/reclaw-3ds.map
+          if-no-files-found: error
 
   wiiu:
     name: Wii U (.wuhb)

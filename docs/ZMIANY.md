@@ -15,6 +15,10 @@ Multiplayer, tryby eksperymentalne i Rozdzielczość. Wiersze `[ ]` niżej dalej
 
 Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzucone
 
+## Synchronizacja gałęzi (29.12)
+
+- Old 3DS (issue #4): adaptacyjny podział pamięci, mniejszy cache i dźwięki na żądanie; artefakty symboli ELF/map. Do potwierdzenia na sprzęcie (`28355a16`).
+
 ## Rozgrywka (zgodność z oryginałem) [wspólne]
 
 | Status | Zmiana | Commity |

@@ -1250,6 +1250,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     // used for the first time (an enemy dying, a shot) was read from the SD
     // card then: a stutter each time. They stay loaded for the level
     // (PidResourceLoader / WavResourceLoader keep them).
+    if (!Platform::Limited3DSMemory())
     {
         const std::string level = "/LEVEL" + ToStr(m_pCurrentLevel->GetLevelNumber());
         // (pictures are not preloaded: keeping them all ran the GPU memory out,
@@ -1287,6 +1288,10 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
                     "; free: heap " + ToStr((int)Platform::FreeMemoryKB()) + " KB, linear " +
                     ToStr((int)(linearSpaceFree() / 1024)) + " KB");
         TraceLevel("pictures and sounds preloaded");
+    }
+    else
+    {
+        LOG_WARNING("3DS low memory profile: loading level sounds on demand");
     }
 #endif
 #if defined(__PSL1GHT__)
