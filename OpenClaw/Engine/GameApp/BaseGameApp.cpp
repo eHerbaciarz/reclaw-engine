@@ -1,3 +1,4 @@
+#include "../Graphics2D/PixelFilters.h"
 #include "../Util/Autoplay.h"
 #include "../Util/InputRecorder.h"
 
