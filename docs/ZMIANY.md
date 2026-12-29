@@ -15,6 +15,10 @@ Multiplayer, tryby eksperymentalne i Rozdzielczość. Wiersze `[ ]` niżej dalej
 
 Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzucone
 
+## Synchronizacja gałęzi (29.12)
+
+- Doki (poziom 7): definicja windy, wierzchołki drabin i testy tras (`5dfa9b5`, `7dfaa5d`).
+
 ## Rozgrywka (zgodność z oryginałem) [wspólne]
 
 | Status | Zmiana | Commity |
