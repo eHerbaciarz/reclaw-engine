@@ -329,12 +329,16 @@ void ClawPhysics::VSyncVisibleScene()
         //assert(pGameActor);
         auto pGameActor = static_cast<Actor*>(pActorBody->GetUserData());
         assert(pGameActor && pGameActor->GetGUID() == actorId);
+#if defined(RECLAW_PAUSE_FAR_MORE)
+        // (waiting far from the screen, its body switched off: it stays where it is)
+        if (pGameActor && pGameActor->m_bPausedFar) continue;
+#endif
 
         if (pGameActor && pActorBody)
         {
             /*shared_ptr<PositionComponent> pPositionComponent = MakeStrongPtr(pGameActor->GetComponent<PositionComponent>(PositionComponent::g_Name));*/
 
-            shared_ptr<PositionComponent> pPositionComponent = pGameActor->GetPositionComponent();
+            const shared_ptr<PositionComponent>& pPositionComponent = pGameActor->GetPositionComponent();
             assert(pPositionComponent);
 
             Point bodyPixelPosition = b2Vec2ToPoint(MetersToPixels(pActorBody->GetPosition()));
@@ -351,7 +355,7 @@ void ClawPhysics::VSyncVisibleScene()
                 bool wasJumping = pPhysicsComponent->IsJumping();
                 // Set jumping / falling properties
                 //if ((uint32)bodyPixelPosition.y != (uint32)actorPixelPosition.y)
-                if (fabs(bodyPixelPosition.y - actorPixelPosition.y) > DBL_EPSILON)
+                if (fabs(bodyPixelPosition.y - actorPixelPosition.y) > (PointCoord)DBL_EPSILON)
                 {
                     // He might be on platform
                     if (pPhysicsComponent->IsOnGround())
@@ -365,7 +369,7 @@ void ClawPhysics::VSyncVisibleScene()
                         }
                     }
                     // Falling
-                    else if ((bodyPixelPosition.y - actorPixelPosition.y) > DBL_EPSILON)
+                    else if ((bodyPixelPosition.y - actorPixelPosition.y) > (PointCoord)DBL_EPSILON)
                     {
                         // TODO: Some unknown stuff is making claw cancel jump
                         /*if (pGameActor->GetName() == "Claw")
@@ -417,7 +421,7 @@ void ClawPhysics::VSyncVisibleScene()
                 {
                     // TODO: Check this. This causes animation glitches on connected ground platforms
                     // Should be fixed when all consecutive tiles are joined, but anyway, keep this in mind
-                    if (!pPhysicsComponent->IsOnGround() && (bodyPixelPosition.y - actorPixelPosition.y) > DBL_EPSILON)
+                    if (!pPhysicsComponent->IsOnGround() && (bodyPixelPosition.y - actorPixelPosition.y) > (PointCoord)DBL_EPSILON)
                     {
                         //LOG("!pPhysicsComponent->IsOnGround()");
                         pPhysicsComponent->SetFalling(true);
@@ -451,8 +455,8 @@ void ClawPhysics::VSyncVisibleScene()
             }
 
             // Body moved by some portion
-            if ((fabs(bodyPixelPosition.x - actorPixelPosition.x)) > DBL_EPSILON ||
-                (fabs(bodyPixelPosition.y - actorPixelPosition.y)) > DBL_EPSILON)
+            if ((fabs(bodyPixelPosition.x - actorPixelPosition.x)) > (PointCoord)DBL_EPSILON ||
+                (fabs(bodyPixelPosition.y - actorPixelPosition.y)) > (PointCoord)DBL_EPSILON)
             {
                 // Box2D has moved the physics object. Update actor's position and notify subsystems which care
                 pPositionComponent->SetPosition(bodyPixelPosition);
@@ -1141,7 +1145,7 @@ void ClawPhysics::VAddStaticBody(WeakActorPtr pActor, const Point& bodySize, Col
     m_ActorIdAndBodyList.push_back(std::make_pair(pStrongActor->GetGUID(), pBody));
 }
 
-void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
+bool ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
 {
     //assert(actorBodyDef->collisionMask != 0x0);
     if (actorBodyDef->collisionMask == 0x0)
@@ -1157,20 +1161,20 @@ void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
     if (!pStrongActor)
     {
         assert(false && "Supplied invalid actor to create physics body from");
-        return;
+        return true;
     }
 
     // Tiles physics: an actor of sensor boxes only, standing still
     if (m_UseSensors && TryAddSensorActor(actorBodyDef))
     {
-        return;
+        return true;
     }
 
     // Cannot add bodies while the world is stepping, we need to schedule it
     if (m_pWorld->IsLocked())
     {
         m_ActorBodiesToBeCreated.push_back(actorBodyDef);
-        return;
+        return false;
     }
 
     // Convert pixel position and size to Box2D meters
@@ -1311,6 +1315,7 @@ void ClawPhysics::VAddActorBody(const ActorBodyDef* actorBodyDef)
     {
         VApplyLinearImpulse(pStrongActor->GetGUID(), actorBodyDef->initialSpeed);
     }
+    return true;
 }
 
 void ClawPhysics::AddActorFixtureToBody(b2Body* pBody, const ActorFixtureDef* pFixtureDef)
@@ -1661,7 +1666,7 @@ void ClawPhysics::VSetLinearSpeed(uint32_t actorId, const Point& speed)
             //pBody->SetLinearVelocity(b2Vec2(speed.x, speed.y));
             //pBody->SetLinearVelocity(b2Vec2(50, grav.y));
             //pBody->SetGravityScale(0.0f);
-            if (fabs(speed.x) > DBL_EPSILON)
+            if (fabs(speed.x) > (PointCoord)DBL_EPSILON)
             {
                 pBody->SetLinearVelocity(b2Vec2(speed.x < 0 ? -5 : 5, grav.y));
             }
@@ -2490,6 +2495,10 @@ void ClawPhysics::RefreshLiteLists()
     for (std::vector<LitePeer>& v : m_LiteBits) v.clear();
     for (auto& lp : m_Lite)
     {
+#if defined(RECLAW_PAUSE_FAR_MORE)
+        // (switched off far from the screen: nothing meets them)
+        if (!lp.first->IsActive()) continue;
+#endif
         const LiteShape& L = lp.second;
         m_LiteCatsAll |= L.category;
         m_LiteMasksAll |= L.mask;
@@ -3557,6 +3566,9 @@ void ClawPhysics::UpdateAttachedSensors()
                 const b2Vec2 op = pOther->GetPosition();
                 Core oc{};
                 oc.l = op.x * METERS_TO_PIXELS + L.l + kSensorSkin; oc.t = op.y * METERS_TO_PIXELS + L.t + kSensorSkin;
+                // CLAW.EXE 0x473149: Claw's blow meets the whole picture of a crate, 56 px high; its body here is 40
+                // (some stand half sunk in the floor: he could not break them)
+                if (L.type == FixtureType_Crate && (s.category & CollisionFlag_ClawAttack)) oc.t -= 16.0f;
                 oc.r = op.x * METERS_TO_PIXELS + L.r - kSensorSkin; oc.b = op.y * METERS_TO_PIXELS + L.b - kSensorSkin;
                 oc.radius = kSensorSkin;
                 if (!CoresTouch(sc, oc)) continue;

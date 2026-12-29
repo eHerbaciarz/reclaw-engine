@@ -817,6 +817,12 @@ void AquatisStalactiteComponent::VUpdate(uint32 msDiff)
         return;
     }
 
+    // (his head: 3530 in level 12, where he sits at 3600)
+    if (AquatisAIStateComponent* pAquatis = AquatisAIStateComponent::Get())
+    {
+        m_TargetY = std::max((int)m_HomePosition.y + 1, (int)pAquatis->GetDefaultPosition().y - 70);
+    }
+
     double dt = msDiff / 1000.0;
     m_Speed += 2000.0 * dt;
     Point pos = m_pOwner->GetPositionComponent()->GetPosition();

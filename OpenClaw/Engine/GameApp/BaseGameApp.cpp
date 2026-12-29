@@ -1,4 +1,3 @@
-#include "../Graphics2D/PixelFilters.h"
 #include "../Util/Autoplay.h"
 #include "../Util/InputRecorder.h"
 
@@ -804,7 +803,12 @@ void BaseGameApp::StepLoop() {
           const Uint64 stepT1 = SDL_GetPerformanceCounter();
           const double k = 1000.0 / perfFreq;
           const double stepMs = (stepT1 - stepT0) * k, evMs = (stepT0 - perfEv0) * k;
-          if (stepMs + evMs >= 40.0) {
+#if defined(RECLAW_DREAMCAST)
+          const double slowStepMs = 300.0;   // (each line of the serial log takes 20 ms)
+#else
+          const double slowStepMs = 40.0;
+#endif
+          if (stepMs + evMs >= slowStepMs) {
             char slow[300];
             snprintf(slow, sizeof(slow), "slow step: %.0f ms (state %d -> %d): events %.0f, processes %.0f, physics %.0f, views %.0f, actors %.0f, other %.0f ms",
                      stepMs + evMs, stepState, (int)m_pGame->GetGameState(), evMs,
@@ -1182,7 +1186,17 @@ bool BaseGameApp::IsMenuActive() const {
 
 bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
   TiXmlDocument m_XmlConfiguration;
-  if (!m_XmlConfiguration.LoadFile(inConfigFile)) {
+  bool loaded = m_XmlConfiguration.LoadFile(inConfigFile);
+#if !defined(__EMSCRIPTEN__)
+  // The player's copy could not be made (e.g. nowhere to write): the one
+  // that comes with the game
+  if (!loaded && Platform::IsConsole()) {
+    const std::string bundled = Platform::BundlePath("config.xml");
+    loaded = bundled != inConfigFile && m_XmlConfiguration.LoadFile(bundled.c_str());
+    if (loaded) LOG_WARNING("Configuration file: " + std::string(inConfigFile) + " not found - using " + bundled);
+  }
+#endif
+  if (!loaded) {
     LOG_WARNING("Configuration file: " + std::string(inConfigFile) +
                 " not found - creating default configuration");
     m_XmlConfiguration = CreateAndReturnDefaultConfig(inConfigFile);
@@ -1897,10 +1911,18 @@ void BaseGameApp::SetAspectClassic(bool classic) {
 #endif
 }
 
+bool BaseGameApp::FilterSupported() {
+#if defined(RECLAW_PIXEL_FILTERS)
+  return true;
+#elif defined(__EMSCRIPTEN__)
+  return false;
+#else
+  return PortSettings::GetInt("filters_test", 0) != 0;   // (too little memory; for trying)
+#endif
+}
+
 int BaseGameApp::Filter() {
-  // Pixel filters: hidden from the menu until they are tuned; filters_test=1
-  // in port_settings.txt turns them on for trying (filter=1..3).
-  if (PortSettings::GetInt("filters_test", 0) == 0) return 0;
+  if (!FilterSupported()) return 0;
   const int k = PortSettings::GetInt("filter", 0);
   return (k >= 0 && k <= 3) ? k : 0;
 }
@@ -3450,6 +3472,8 @@ TiXmlElement *CreateDefaultAssetsConfig() {
   TiXmlElement *assets = new TiXmlElement("Assets");
 
   XML_ADD_TEXT_ELEMENT("RezArchive", "CLAW.REZ", assets);
+  // (LoadGameOptions requires it: the default config stopped the game with an abort)
+  XML_ADD_TEXT_ELEMENT("CustomArchive", "ASSETS.ZIP", assets);
   XML_ADD_TEXT_ELEMENT("ResourceCacheSize", "50", assets);
   XML_ADD_TEXT_ELEMENT("TempDir", ".", assets);
   XML_ADD_TEXT_ELEMENT("SavesFile", "SAVES.XML", assets);

@@ -132,8 +132,8 @@ public:
     // put them here and dont use the templated GetComponent method
     //=========================================================================
 
-    inline shared_ptr<PositionComponent> GetPositionComponent() { return m_pPositionComponent; }
-    inline shared_ptr<PhysicsComponent> GetPhysicsComponent() { return m_pPhysicsComponent; }
+    inline const shared_ptr<PositionComponent>& GetPositionComponent() { return m_pPositionComponent; }
+    inline const shared_ptr<PhysicsComponent>& GetPhysicsComponent() { return m_pPhysicsComponent; }
 
 private:
     friend class ActorFactory;

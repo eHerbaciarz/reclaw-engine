@@ -826,7 +826,21 @@ namespace SecondScreen
             {
                 if (p->HasPowerup()) powerup = ToStr(std::max(0, (int)(p->GetRemainingPowerupTime() / 1000))) + " s";
             }
-            if (Race::IsActive()) race = Race::IsBattle() ? Lang::Tr("Bitwa", "Battle") : Race::IsDuel() ? Lang::Tr("Pojedynek", "Duel") : Lang::Tr("Wyścig", "Race");
+            if (Race::IsActive())
+            {
+                race = Race::IsBattle() ? Lang::Tr("Bitwa", "Battle") :
+                    Race::IsDuel() ? Lang::Tr("Pojedynek", "Duel") :
+                    Race::IsKingOfHill() ? Lang::Tr("Król wzgórza", "King of the hill") :
+                    Race::GetSetup().mode == Race::Mode::Coop ? Lang::Tr("Kampania we dwoje", "Co-op campaign") :
+                    Race::GetSetup().mode == Race::Mode::BossRush ? Lang::Tr("Boss Rush we dwoje", "Co-op Boss Rush") :
+                    Race::GetSetup().mode == Race::Mode::Tag ? Lang::Tr("Berek", "Tag") :
+                    Race::GetSetup().mode == Race::Mode::Crown ? Lang::Tr("Złota korona", "Golden crown") :
+                    Race::GetSetup().mode == Race::Mode::HotBomb ? Lang::Tr("Gorąca bomba", "Hot bomb") :
+                    Race::GetSetup().mode == Race::Mode::SharedLoot ? Lang::Tr("Wspólny łup", "Shared loot") :
+                    Race::IsSurvival() ? Lang::Tr("Przetrwanie", "Survival") :
+                    Race::IsTreasureHunt() ? Lang::Tr("Polowanie na skarby", "Treasure hunt") :
+                    Lang::Tr("Wyścig", "Race");
+            }
         }
         std::string state = level + "|" + health + "|" + lives + "|" + score + "|" + ammo[0] + ammo[1] + ammo[2] +
                             "|" + ToStr(activeAmmo) + "|" + powerup + "|" + race + (g_pBackground ? "b" : "");

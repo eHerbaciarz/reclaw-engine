@@ -9,13 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag (e.g. v0.4.1-alpha)"
+        description: "Tag (e.g. v0.5.0-alpha)"
         required: true
-        default: v0.4.1-alpha
+        default: v0.5.0-alpha
       title:
         description: "Release title"
         required: true
-        default: ReClaw 0.4.1 alpha
+        default: ReClaw 0.5 alpha
       branch:
         description: "Branch whose head is released"
         required: true
@@ -23,11 +23,15 @@ on:
       notes:
         description: "Release notes file in the repository"
         required: true
-        default: docs/release/v0.4.1-alpha.md
+        default: docs/release/v0.5.0-alpha.md
       draft:
         description: "Draft (only you see it until you publish it)"
         type: boolean
         default: true
+      replace_draft:
+        description: "Refresh the existing unpublished draft with the full verified build"
+        type: boolean
+        default: false
       add_files:
         description: "Only add/replace these files on the EXISTING release with this tag (e.g. reclaw-3ds*); empty = a new release"
         required: false
@@ -43,7 +47,23 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      RELEASE_TITLE: ${{ inputs.title }}
+      RELEASE_BRANCH: ${{ inputs.branch }}
+      RELEASE_NOTES: ${{ inputs.notes }}
+      ADD_FILES: ${{ inputs.add_files }}
+      REPLACE_DRAFT: ${{ inputs.replace_draft }}
+      DRAFT: ${{ inputs.draft }}
     steps:
+      - name: Require main as the release source
+        run: |
+          set -euo pipefail
+          [ "$RELEASE_BRANCH" = claw-main ] || { echo "::error::Public release builds must use claw-main"; exit 1; }
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?(-[a-zA-Z0-9.-]+)?$ ]]
+          if [ "$REPLACE_DRAFT" = true ]; then
+            [ "$DRAFT" = true ] && [ -z "$ADD_FILES" ]
+            [ "$(gh release view "$RELEASE_TAG" -R "$REPO" --json isDraft --jq .isDraft)" = true ]
+          fi
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.branch }}
@@ -55,18 +75,16 @@ jobs:
             gh api "repos/$REPO/actions/workflows/$1/runs?head_sha=$2&per_page=20" \
               --jq '[.workflow_runs[] | select(.status=="completed")] | first | .id // empty'
           }
-          # the newest commit of the branch that CI has built (a commit that only
-          # changes docs or workflows starts no builds)
-          SHA=""
-          for c in $(git rev-list --first-parent -n 50 HEAD); do
-            PORTS=$(run_of ports.yml "$c"); SWITCH=$(run_of switch.yml "$c")
-            if [ -n "$PORTS" ] && [ -n "$SWITCH" ]; then SHA=$c; break; fi
-          done
-          [ -n "$SHA" ] || { echo "::error::no finished CI builds on ${{ inputs.branch }} - wait for them"; exit 1; }
+          # Never pack a mixture of older commits. Wait for the exact main HEAD.
+          SHA=$(git rev-parse HEAD)
+          PORTS=$(run_of ports.yml "$SHA"); SWITCH=$(run_of switch.yml "$SHA")
+          [ -n "$PORTS" ] && [ -n "$SWITCH" ] || { echo "::error::CI for this exact claw-main commit is not complete"; exit 1; }
           echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "PORTS=$PORTS" >> "$GITHUB_ENV"
+          echo "BUILD_EPOCH=$(git show -s --format=%ct "$SHA")" >> "$GITHUB_ENV"
           echo "ports run: $PORTS, switch run: $SWITCH (commit $SHA)"
           mkdir -p art
-          for a in reclaw-vita reclaw-windows-x86_64 reclaw-3ds reclaw-ps3 reclaw-android; do
+          for a in reclaw-vita reclaw-windows-x86_64 reclaw-windows-nobox-x86_64 reclaw-3ds reclaw-ps3 reclaw-ps4 reclaw-wiiu reclaw-android; do
             gh run download "$PORTS" -R "$REPO" -n "$a" -D "art/$a"
           done
           gh run download "$SWITCH" -R "$REPO" -n reclaw-switch -D art/reclaw-switch
@@ -77,7 +95,7 @@ jobs:
           for a in reclaw-macos-arm64 reclaw-macos-x86_64 reclaw-macos-legacy-arm64 reclaw-macos-legacy-x86_64; do
             ID=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$a.zip" \
               --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
-            if [ -z "$ID" ]; then echo "::warning::$a.zip not in this build - the release goes without it"; continue; fi
+            [ -n "$ID" ] || { echo "::error::$a.zip missing for this commit"; exit 1; }
             gh api "repos/$REPO/actions/artifacts/$ID/zip" > "art/macos/$a.zip"
             unzip -Z1 "art/macos/$a.zip" | grep -Fx ReClaw.app/Contents/MacOS/reclaw > /dev/null ||
               { echo "::error::$a.zip is not the ReClaw.app package"; exit 1; }
@@ -87,16 +105,29 @@ jobs:
         run: |
           set -e
           mkdir -p rel
+          cp tools/reclaw_update.py rel/
+          cp docs/AKTUALIZACJE.md rel/
+          for a in reclaw-linux-x86_64.tar.gz reclaw-psp.zip reclaw-wii.zip reclaw-psclassic.zip; do
+            ID=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$a" --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
+            [ -n "$ID" ] || { echo "::error::$a missing"; exit 1; }
+            gh api "repos/$REPO/actions/artifacts/$ID/zip" > "rel/$a"
+          done
+          tar -tzf rel/reclaw-linux-x86_64.tar.gz reclaw-linux-x86_64/openclaw >/dev/null
           # one file per platform; Switch and 3DS also as a zip of their SD-card
           # folder (switch/reclaw/..., 3ds/reclaw/... with data/, lang/, movies/)
           find art/reclaw-switch -name '*.nro' -exec cp {} rel/reclaw-switch.nro \;
           (cd art/reclaw-switch && zip -qr ../../rel/reclaw-switch-sd.zip .)
           cp art/reclaw-vita/reclaw.vpk rel/reclaw-vita.vpk
+          find art/reclaw-wiiu -name '*.wuhb' -exec cp {} rel/reclaw-wiiu.wuhb \;
+          cp art/reclaw-android/ReClaw.apk rel/reclaw-android.apk
+          unzip -p rel/reclaw-wii.zip apps/reclaw/boot.dol > rel/reclaw-wii.dol
+          test -s rel/reclaw-wii.dol
           if [ -f art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip ]; then
             cp art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip rel/
           else
             (cd art && zip -qr ../rel/reclaw-windows-x86_64.zip reclaw-windows-x86_64)
           fi
+          (cd art && zip -qr ../rel/reclaw-windows-nobox-x86_64.zip reclaw-windows-nobox-x86_64)
           find art/reclaw-3ds -name '*.3dsx' -exec cp {} rel/reclaw-3ds.3dsx \;
           find art/reclaw-3ds -name '*.cia' -exec cp {} rel/reclaw-3ds.cia \;
           (cd art/reclaw-3ds && zip -qr ../../rel/reclaw-3ds-sd.zip .)
@@ -106,27 +137,48 @@ jobs:
               *) cp "$f" rel/reclaw-ps3.pkg ;;
             esac
           done
+          mapfile -t ps4_packages < <(find art/reclaw-ps4 -maxdepth 1 -name '*.pkg' -type f)
+          [ "${#ps4_packages[@]}" = 1 ]
+          cp "${ps4_packages[0]}" rel/reclaw-ps4.pkg
           # Android: the app alone, and a zip with the Games/Reclaw folder for the phone
           cp art/reclaw-android/ReClaw.apk rel/reclaw-android.apk
           (cd art/reclaw-android && zip -qr ../../rel/reclaw-android.zip .)
           find art/macos -name '*.zip' -exec cp {} rel/ \;
           printf '%s\n' "$SHA" > rel/commit.txt
           ls -l rel
-          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-ps3.pkg reclaw-android.apk; do
-            [ -f "rel/$need" ] || { echo "::error::$need missing"; exit 1; }
+          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-3ds.cia reclaw-wiiu.wuhb reclaw-wii.dol reclaw-android.apk reclaw-psp.zip reclaw-ps3.pkg reclaw-ps4.pkg reclaw-psclassic.zip reclaw-windows-nobox-x86_64.zip reclaw-macos-arm64.zip reclaw-macos-x86_64.zip reclaw-macos-legacy-arm64.zip reclaw-macos-legacy-x86_64.zip; do
+            [ -s "rel/$need" ] || { echo "::error::$need missing"; exit 1; }
           done
+          test "$(unzip -p rel/reclaw-windows-x86_64.zip reclaw-windows-x86_64/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
+          test "$(tar -xOzf rel/reclaw-linux-x86_64.tar.gz reclaw-linux-x86_64/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
+          test "$(unzip -p rel/reclaw-macos-arm64.zip ReClaw.app/Contents/Resources/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
+          test "$(unzip -p rel/reclaw-macos-x86_64.zip ReClaw.app/Contents/Resources/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
       - name: Add files to the existing release
         if: inputs.add_files != ''
         run: |
           set -e
           shopt -s nullglob
-          files=(rel/${{ inputs.add_files }})
-          [ ${#files[@]} -gt 0 ] || { echo "::error::no rel/${{ inputs.add_files }}"; exit 1; }
-          gh release upload "${{ inputs.tag }}" "${files[@]}" -R "$REPO" --clobber
+          files=(rel/$ADD_FILES)
+          [ ${#files[@]} -gt 0 ] || { echo "::error::no matching release files"; exit 1; }
+          gh release view "$RELEASE_TAG" -R "$REPO" --json body --jq .body > update-notes.md
+          python3 tools/release_metadata.py update-notes.md "$BUILD_EPOCH" "${files[@]}"
+          gh release upload "$RELEASE_TAG" "${files[@]}" -R "$REPO" --clobber
+          gh release edit "$RELEASE_TAG" -R "$REPO" --notes-file update-notes.md
+      - name: Refresh existing draft (never publish)
+        if: inputs.replace_draft
+        run: |
+          set -euo pipefail
+          [ "$(gh release view "$RELEASE_TAG" -R "$REPO" --json isDraft --jq .isDraft)" = true ]
+          cp "$RELEASE_NOTES" update-notes.md
+          python3 tools/release_metadata.py update-notes.md "$BUILD_EPOCH" rel/*
+          gh release upload "$RELEASE_TAG" rel/* -R "$REPO" --clobber
+          gh release edit "$RELEASE_TAG" -R "$REPO" --target "$SHA" --title "$RELEASE_TITLE" --notes-file update-notes.md --draft --prerelease
       - name: Release
-        if: inputs.add_files == ''
+        if: inputs.add_files == '' && !inputs.replace_draft
         run: |
           set -e
-          DRAFT=""; [ "${{ inputs.draft }}" = "true" ] && DRAFT="--draft"
-          gh release create "${{ inputs.tag }}" rel/* -R "$REPO" --target "$SHA" \
-            --title "${{ inputs.title }}" --notes-file "${{ inputs.notes }}" --prerelease $DRAFT
+          draft_args=(); [ "$DRAFT" != true ] || draft_args=(--draft)
+          cp "$RELEASE_NOTES" update-notes.md
+          python3 tools/release_metadata.py update-notes.md "$BUILD_EPOCH" rel/*
+          gh release create "$RELEASE_TAG" rel/* -R "$REPO" --target "$SHA" \
+            --title "$RELEASE_TITLE" --notes-file update-notes.md --prerelease "${draft_args[@]}"

@@ -13,6 +13,7 @@
 #include "../GameApp/GameLanguages.h"
 #include "GameFont.h"
 #include "../GameApp/ReclawVersion.h"
+#include "../GameApp/ReclawFeatureFlags.h"
 #include <SDL2/SDL_ttf.h>
 #include "ControlsScreen.h"
 #include "CreditsScreen.h"
@@ -178,7 +179,7 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem, std::strin
 
     std::string imagePath = pElem->GetText();
 #if defined(RECLAW_LOWMEM)
-    STARTUP_TRACE("menu:       picture " + imagePath);
+    LOWMEM_TRACE("menu:       picture " + imagePath);
 #endif
     // Length has to be atleast 5: A.BCD - one char for name, dot and 3 chars extension
     if (imagePath.length() <= 5)
@@ -987,7 +988,13 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
     // This is hack for now
     if (backgroundImagePath == "IngameMenuBackground")
     {
+#if defined(RECLAW_LOWMEM)
+        // (one colour, stretched over the screen when drawn: 1.2 MB for a moment
+        // and 0.6 MB of the picture memory for a whole screen of it)
+        Point windowSize(8, 8);
+#else
         Point windowSize = g_pApp->GetWindowSize();
+#endif
         m_pBackground = shared_ptr<Image>(new Image(Util::CreateSDLTextureRect(
             (int)windowSize.x, (int)windowSize.y, COLOR_BLACK, m_pRenderer, 127)));
     }
@@ -1683,7 +1690,7 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
             ParseValueFromXmlElem(&traceName, pMenuItemElem->FirstChildElement("Name"));
             char sp[32];
             snprintf(sp, sizeof(sp), ", sp %p", __builtin_frame_address(0));
-            STARTUP_TRACE("menu:   item " + traceName + ", " + MemStats::Report() + sp);
+            LOWMEM_TRACE("menu:   item " + traceName + ", " + MemStats::Report() + sp);
         }
 #endif
         bool itemOk = false;
@@ -1700,7 +1707,7 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
             LOG_ERROR("Unknown exception while building a menu item");
         }
 #if defined(RECLAW_LOWMEM)
-        STARTUP_TRACE(std::string("menu:   item ") + (itemOk ? "ok" : "FAILED"));
+        LOWMEM_TRACE(std::string("menu:   item ") + (itemOk ? "ok" : "FAILED"));
 #endif
         if (!itemOk)
         {
@@ -2023,6 +2030,9 @@ void ScreenElementMenuPage::ApplyAutoLayout()
     if (rows.size() > 1 && top + step * (int)(rows.size() - 1) > bottom)
     {
         step = std::max(32, (bottom - top) / (int)(rows.size() - 1)); // letters ~30 px tall: never closer
+        // (too many rows even so: the first ones higher, so the last stays on the screen)
+        const int last = 440;
+        if (top + step * (int)(rows.size() - 1) > last) top = std::max(100, last - step * (int)(rows.size() - 1));
     }
     std::map<double, double> newY;
     for (size_t i = 0; i < rows.size(); ++i) newY[rows[i]] = top + step * (double)i;
@@ -2476,7 +2486,7 @@ bool ScreenElementMenuItem::VOnEvent(SDL_Event& evt)
 
 #if defined(RECLAW_LOWMEM)
 // (PS2: building one menu item ends the menu without an error - where)
-#define ITEM_STEP(what) STARTUP_TRACE(std::string("menu:     ") + (what))
+#define ITEM_STEP(what) LOWMEM_TRACE(std::string("menu:     ") + (what))
 #else
 #define ITEM_STEP(what) do { } while (0)
 #endif
@@ -2546,7 +2556,10 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr == "MoviesAvailable")
         {
-            // Original cutscenes found (CLAW.FEC from the CD); native builds only.
+            // Re-evaluate when returning from the language/settings page.
+            m_StateCondition.conditionType = conditionTypeStr;
+            m_StateCondition.conditionForState = conditionForStateStr;
+            m_StateCondition.defaultState = menuItemStateStr;
             if (MoviePlayer::IsAvailable())
             {
                 m_State = StringToMenuItemStateEnum(conditionForStateStr);
@@ -2710,6 +2723,7 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr.compare(0, 18, "LanguageAvailable:") == 0 ||
                  conditionTypeStr.compare(0, 5, "Cheat") == 0 || conditionTypeStr == "SpecialModeUnlocked" ||
+                 conditionTypeStr == "NewModesAvailable" ||
                  conditionTypeStr == "FrontOn" || conditionTypeStr == "FrontOff" ||
                  conditionTypeStr == "PcFullscreenOn" || conditionTypeStr == "PcFullscreenOff" ||
                  conditionTypeStr == "PcOnly")
@@ -3214,6 +3228,10 @@ void ScreenElementMenuItem::ReEvaluateStateCondition()
         conditionMet = MoviePlayer::IsAvailable() && level <= LEVELS_COUNT &&
             (level <= 0 || g_pApp->GetGameLogic()->GetGameSaveMgr()->HasCheckpointSave(level, 0));
     }
+    else if (m_StateCondition.conditionType == "MoviesAvailable")
+    {
+        conditionMet = MoviePlayer::IsAvailable();
+    }
     else if (m_StateCondition.conditionType == "SaveDataExists")
     {
         conditionMet = g_pApp->GetGameLogic()->GetGameSaveMgr()->HasProgress();
@@ -3317,7 +3335,7 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     else if (m_VisibilityConditionType.compare(0, 7, "Filter:") == 0)
     {
 #ifndef __EMSCRIPTEN__
-        m_bVisible = atoi(m_VisibilityConditionType.c_str() + 7) == BaseGameApp::Filter();
+        m_bVisible = BaseGameApp::FilterSupported() && atoi(m_VisibilityConditionType.c_str() + 7) == BaseGameApp::Filter();
 #endif
     }
     else if (m_VisibilityConditionType == "AspectWide" || m_VisibilityConditionType == "AspectClassic")
@@ -3338,8 +3356,10 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         m_bVisible = CheatCode::IsUnlocked();
     else if (m_VisibilityConditionType == "Experimental")
         m_bVisible = PortSettings::GetBool("experimental", false);
+    else if (m_VisibilityConditionType == "NewModesAvailable")
+        m_bVisible = ReclawFeatures::NewModes;
     else if (m_VisibilityConditionType == "SpecialModeUnlocked")
-        m_bVisible = CheatCode::IsSpecialModeOn();
+        m_bVisible = ReclawFeatures::NewModes && CheatCode::IsSpecialModeOn();
     else if (m_VisibilityConditionType.compare(0, 8, "CheatOn:") == 0)
         m_bVisible = CheatCode::IsOn(m_VisibilityConditionType.substr(8));
     else if (m_VisibilityConditionType.compare(0, 9, "CheatOff:") == 0)

@@ -1,0 +1,12 @@
+# L7: a crate sunk half into the pier (7165,7063). In CLAW.EXE a blow meets its whole picture
+# (56 px, 0x473149), so one blow from where Claw stands breaks it; ours went over it before.
+wait 2000
+level 7
+waitplay
+@20 cmd godhits
+@40 cmd teleport 7115 6990
+@120 tap Right 40
+@160 tap Left Ctrl 100
+@230 mark after_blow
+@240 treasure all
+@250 quit

@@ -119,7 +119,7 @@ void ClawControllableComponent::VSerializeState(StateArchive& ar)
 
 void Animation::SerializeState(StateArchive& ar)
 {
-    uint32 idx = _currentAnimationFrame.idx;
+    uint32 idx = _currentAnimationFrame->idx;
     ar(idx);
     ar(_currentTime);
     ar(_delay);
@@ -133,7 +133,7 @@ void Animation::SerializeState(StateArchive& ar)
         {
             idx = 0;
         }
-        _currentAnimationFrame = _animationFrames[idx];
+        _currentAnimationFrame = &_animationFrames[idx];
     }
 }
 

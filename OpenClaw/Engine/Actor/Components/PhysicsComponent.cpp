@@ -84,7 +84,7 @@ bool PhysicsComponent::VInit(TiXmlElement* data)
     }
     if (TiXmlElement* pElem = data->FirstChildElement("GravityScale"))
     {
-        m_ActorBodyDef.gravityScale = std::stof(pElem->GetText());
+        m_pActorBodyDef->gravityScale = std::stof(pElem->GetText());
 
         // Backwards compatibility, can be removed in future
         m_GravityScale = std::stof(pElem->GetText());
@@ -94,8 +94,8 @@ bool PhysicsComponent::VInit(TiXmlElement* data)
     TiXmlElement* pBodySizeElem = data->FirstChildElement("CollisionSize");
     if (pBodySizeElem)
     {
-        pBodySizeElem->Attribute("width", &m_ActorBodyDef.size.x);
-        pBodySizeElem->Attribute("height", &m_ActorBodyDef.size.y);
+        pBodySizeElem->Attribute("width", &m_pActorBodyDef->size.x);
+        pBodySizeElem->Attribute("height", &m_pActorBodyDef->size.y);
 
         // Backwards compatibility, can be removed in future
         pBodySizeElem->Attribute("width", &m_BodySize.x);
@@ -107,74 +107,74 @@ bool PhysicsComponent::VInit(TiXmlElement* data)
     // Allowed types are: "Static", "Kinematic" and "Dynamic"
     if (TiXmlElement* pElem = data->FirstChildElement("BodyType"))
     {
-        m_ActorBodyDef.bodyType = BodyTypeStringToEnum(pElem->GetText());
+        m_pActorBodyDef->bodyType = BodyTypeStringToEnum(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasFootSensor"))
     {
-        m_ActorBodyDef.addFootSensor = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->addFootSensor = std::string(pElem->GetText()) == "true";
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasCapsuleShape"))
     {
-        m_ActorBodyDef.makeCapsule = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->makeCapsule = std::string(pElem->GetText()) == "true";
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasBulletBehaviour"))
     {
-        m_ActorBodyDef.makeBullet = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->makeBullet = std::string(pElem->GetText()) == "true";
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasSensorBehaviour"))
     {
-        m_ActorBodyDef.makeSensor = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->makeSensor = std::string(pElem->GetText()) == "true";
     }
     // Allowed types are: "Solid", "Ground", "Climb", "Death", "Trigger", "Projectile"
     if (TiXmlElement* pElem = data->FirstChildElement("FixtureType"))
     {
-        m_ActorBodyDef.fixtureType = FixtureTypeStringToEnum(pElem->GetText());
+        m_pActorBodyDef->fixtureType = FixtureTypeStringToEnum(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("PositionOffset"))
     {
-        pElem->Attribute("x", &m_ActorBodyDef.positionOffset.x);
-        pElem->Attribute("y", &m_ActorBodyDef.positionOffset.y);
+        pElem->Attribute("x", &m_pActorBodyDef->positionOffset.x);
+        pElem->Attribute("y", &m_pActorBodyDef->positionOffset.y);
     }
     if (TiXmlElement* pElem = data->FirstChildElement("CollisionShape"))
     {
-        m_ActorBodyDef.collisionShape = pElem->GetText();
+        m_pActorBodyDef->collisionShape = pElem->GetText();
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasInitialSpeed"))
     {
-        m_ActorBodyDef.setInitialSpeed = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->setInitialSpeed = std::string(pElem->GetText()) == "true";
     }
     if (TiXmlElement* pElem = data->FirstChildElement("HasInitialImpulse"))
     {
-        m_ActorBodyDef.setInitialImpulse = std::string(pElem->GetText()) == "true";
+        m_pActorBodyDef->setInitialImpulse = std::string(pElem->GetText()) == "true";
     }
     if (TiXmlElement* pElem = data->FirstChildElement("InitialSpeed"))
     {
-        pElem->Attribute("x", &m_ActorBodyDef.initialSpeed.x);
-        pElem->Attribute("y", &m_ActorBodyDef.initialSpeed.y);
+        pElem->Attribute("x", &m_pActorBodyDef->initialSpeed.x);
+        pElem->Attribute("y", &m_pActorBodyDef->initialSpeed.y);
     }
     if (TiXmlElement* pElem = data->FirstChildElement("CollisionFlag"))
     {
-        m_ActorBodyDef.collisionFlag = CollisionFlag(std::stoi(pElem->GetText()));
+        m_pActorBodyDef->collisionFlag = CollisionFlag(std::stoi(pElem->GetText()));
     }
     if (TiXmlElement* pElem = data->FirstChildElement("CollisionMask"))
     {
-        m_ActorBodyDef.collisionMask = std::stoul(pElem->GetText());
+        m_pActorBodyDef->collisionMask = std::stoul(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("Friction"))
     {
-        m_ActorBodyDef.friction = std::stof(pElem->GetText());
+        m_pActorBodyDef->friction = std::stof(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("Density"))
     {
-        m_ActorBodyDef.density = std::stof(pElem->GetText());
+        m_pActorBodyDef->density = std::stof(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("Restitution"))
     {
-        m_ActorBodyDef.restitution = std::stof(pElem->GetText());
+        m_pActorBodyDef->restitution = std::stof(pElem->GetText());
     }
     if (TiXmlElement* pElem = data->FirstChildElement("PrefabType"))
     {
-        //m_ActorBodyDef.prefabType = pElem->GetText();
+        //m_pActorBodyDef->prefabType = pElem->GetText();
     }
 
     for (TiXmlElement* pFixtureElem = data->FirstChildElement("ActorFixture");
@@ -182,7 +182,7 @@ bool PhysicsComponent::VInit(TiXmlElement* data)
     {
         ActorFixtureDef fixtureDef = ActorTemplates::XmlToActorFixtureDef(pFixtureElem);
 
-        m_ActorBodyDef.fixtureList.push_back(fixtureDef);
+        m_pActorBodyDef->fixtureList.push_back(fixtureDef);
     }
 
     ParseValueFromXmlElem(&m_bClampToGround, data->FirstChildElement("ClampToGround"));
@@ -195,11 +195,11 @@ void PhysicsComponent::VPostInit()
     shared_ptr<PositionComponent> pPositionComponent = m_pOwner->GetPositionComponent();
     assert(pPositionComponent);
 
-    if (m_ActorBodyDef.collisionFlag != CollisionFlag_None)
+    if (m_pActorBodyDef->collisionFlag != CollisionFlag_None)
     {
-        m_ActorBodyDef.position = pPositionComponent->GetPosition();
+        m_pActorBodyDef->position = pPositionComponent->GetPosition();
 
-        if (fabs(m_ActorBodyDef.size.x) < DBL_EPSILON || fabs(m_ActorBodyDef.size.y) < DBL_EPSILON)
+        if (fabs(m_pActorBodyDef->size.x) < DBL_EPSILON || fabs(m_pActorBodyDef->size.y) < DBL_EPSILON)
         {
             shared_ptr<ActorRenderComponent> pRenderComponent =
                 MakeStrongPtr(m_pOwner->GetComponent<ActorRenderComponent>(ActorRenderComponent::g_Name));
@@ -211,21 +211,21 @@ void PhysicsComponent::VPostInit()
                 // No picture to take the size from (wrong image path): a tiny
                 // body instead of a crash while the level loads
                 LOG_ERROR("Actor " + m_pOwner->GetName() + " has no image to size its body from");
-                if (fabs(m_ActorBodyDef.size.x) < DBL_EPSILON) m_ActorBodyDef.size.x = 1;
-                if (fabs(m_ActorBodyDef.size.y) < DBL_EPSILON) m_ActorBodyDef.size.y = 1;
+                if (fabs(m_pActorBodyDef->size.x) < DBL_EPSILON) m_pActorBodyDef->size.x = 1;
+                if (fabs(m_pActorBodyDef->size.y) < DBL_EPSILON) m_pActorBodyDef->size.y = 1;
             }
             else
             {
 
             // Also offset position
-            m_ActorBodyDef.position = Point(m_ActorBodyDef.position.x + pImage->GetOffsetX(), m_ActorBodyDef.position.y + pImage->GetOffsetY());
+            m_pActorBodyDef->position = Point(m_pActorBodyDef->position.x + pImage->GetOffsetX(), m_pActorBodyDef->position.y + pImage->GetOffsetY());
 
-            m_ActorBodyDef.size.x = pImage->GetWidth();
-            m_ActorBodyDef.size.y = pImage->GetHeight();
+            m_pActorBodyDef->size.x = pImage->GetWidth();
+            m_pActorBodyDef->size.y = pImage->GetHeight();
 
             //LOG("-------- X: " + ToStr(pImage->GetOffsetX()) + " Y: " + ToStr(pImage->GetOffsetY()));
 
-            for (ActorFixtureDef fixture : m_ActorBodyDef.fixtureList)
+            for (ActorFixtureDef fixture : m_pActorBodyDef->fixtureList)
             {
                 if (fixture.size.IsZero())
                 {
@@ -245,7 +245,7 @@ void PhysicsComponent::VPostInit()
                 m_pOwner->GetComponent<AmmoPickupComponent>(AmmoPickupComponent::g_Name).lock() ||
                 m_pOwner->GetComponent<EndLevelPickupComponent>(EndLevelPickupComponent::g_Name).lock())
             {
-                for (ActorFixtureDef& fixture : m_ActorBodyDef.fixtureList)
+                for (ActorFixtureDef& fixture : m_pActorBodyDef->fixtureList)
                 {
                     if (fixture.fixtureType != FixtureType_Trigger) continue;
                     fixture.size = Point(pImage->GetWidth() + (wide ? 9 : -3), pImage->GetHeight() + (wide ? 13 : 1));
@@ -261,10 +261,20 @@ void PhysicsComponent::VPostInit()
             }
         }
 
-        m_ActorBodyDef.position += m_ActorBodyDef.positionOffset;
-        m_ActorBodyDef.pActor = m_pOwner;
+        m_pActorBodyDef->position += m_pActorBodyDef->positionOffset;
+        m_pActorBodyDef->pActor = m_pOwner;
 
-        m_pPhysics->VAddActorBody(&m_ActorBodyDef);
+        const bool made = m_pPhysics->VAddActorBody(m_pActorBodyDef.get());
+        (void)made;
+#if defined(RECLAW_LOWMEM)
+        // Memory: 0.2 KB an actor, a thousand coins in level 9. (A body asked for
+        // in the middle of a step is made after it, from this.)
+        if (made)
+        {
+            m_MadeBodySize = m_pActorBodyDef->size;
+            m_pActorBodyDef.reset();
+        }
+#endif
     }
     else
     {

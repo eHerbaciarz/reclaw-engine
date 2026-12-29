@@ -13,6 +13,8 @@ rm -rf "$PKG"; mkdir -p "$PKG/lib"
 "$REPO/scripts/make_reclaw_tree.sh" "$PKG"
 cp "$REPO/platform/icon/reclaw-icon.png" "$PKG/icon.png"
 cp "$BUILD/openclaw" "$PKG/openclaw"
+cp "$BUILD/ReClaw-Start" "$PKG/ReClaw-Start"
+git -C "$REPO" show -s --format=%ct HEAD > "$PKG/reclaw-build-epoch.txt"
 strip "$PKG/openclaw" || true
 for lib in libSDL2-2.0.so.0 libSDL2_image-2.0.so.0 libSDL2_mixer-2.0.so.0 libSDL2_ttf-2.0.so.0 libSDL2_gfx-1.0.so.0; do
   path=$(ldd "$BUILD/openclaw" | awk -v l="$lib" '$1==l {print $3}')
@@ -22,7 +24,7 @@ cat > "$PKG/run.sh" <<'RUN'
 #!/bin/sh
 # Starts ReClaw from this folder (SDL2 libraries in lib/).
 cd "$(dirname "$0")"
-LD_LIBRARY_PATH="$PWD/lib:$LD_LIBRARY_PATH" exec ./openclaw "$@"
+exec ./ReClaw-Start --root "$PWD" -- "$@"
 RUN
 chmod +x "$PKG/run.sh"
 cp "$REPO/platform/linux/README.txt" "$PKG/README.txt"

@@ -4,25 +4,31 @@
 
 // Actors that only animate or wait to be touched (scenery, pickups) are not
 // updated, and their physics bodies switched off, when far from the screen.
-#if defined(__vita__) || defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_PSP) || defined(RECLAW_WII)
+#if defined(__vita__) || defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST) || defined(RECLAW_PSP) || defined(RECLAW_WII)
 #define RECLAW_PAUSE_FAR_SCENERY 1
 #endif
 
 // Ordinary enemies far from the screen wait too (bodies switched off); the
 // "far" margin is half a screen instead of a whole one (the CPU is the limit).
-#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_PSP) || defined(RECLAW_WII)
+#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST) || defined(RECLAW_PSP) || defined(RECLAW_WII)
 #define RECLAW_PAUSE_FAR_ENEMIES 1
+#endif
+
+// More of it on the two slowest: kegs and crumbling pegs wait too, waiting
+// actors are looked at every 4th step, their bodies left out of the lists.
+#if defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+#define RECLAW_PAUSE_FAR_MORE 1
 #endif
 
 // Own WAV decoder (SDL's resampler took 15-225 ms a sound on these CPUs),
 // decoded sizes estimated from the header, slow file loads logged. PS2 too:
 // SDL_mixer kept a buffer 4x the WAV for every 8-bit sound (twice the PCM).
-#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_PSP) || defined(RECLAW_WII)
+#if defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST) || defined(RECLAW_PSP) || defined(RECLAW_WII)
 #define RECLAW_FAST_WAV 1
 #endif
 
 // Box2D with its recommended solver iterations (8 / 3 instead of 10 / 8).
-#if defined(__vita__) || defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_PSP) || defined(RECLAW_WII)
+#if defined(__vita__) || defined(__3DS__) || defined(__PSL1GHT__) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST) || defined(RECLAW_PSP) || defined(RECLAW_WII)
 #define RECLAW_LIGHT_PHYSICS 1
 #endif
 
@@ -76,4 +82,10 @@
 #define RECLAW_SDL_VIEW_ZOOM 1
 #define RECLAW_VIEW_ZOOM_KEYS 1
 #endif
+#endif
+// Options > Graphics > Filter (Scale2x, 2xSaI, xBR): the pictures twice as big each
+// way, 4x the memory. Not on 3DS, PS3, PS2, Dreamcast, PSP and Wii (filters_test=1 in
+// port_settings.txt shows it there too, for trying) nor in the browser.
+#if defined(RECLAW_SDL_SMOOTH)
+#define RECLAW_PIXEL_FILTERS 1
 #endif

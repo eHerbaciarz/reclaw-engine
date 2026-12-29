@@ -110,7 +110,17 @@ void WavResourceExtraData::LoadWavSound(char* rawBuffer, uint32 size)
     // Native: decode to PCM in the mixer's output format, as upstream OpenClaw
     // does. Mix_PlayChannel, Mix_SetPosition and Util::GetSoundDurationMs all
     // expect a real decoded chunk.
+#if defined(RECLAW_LOWMEM)
+    ResourceCache::KeepFree(320 * 1024);
+#endif
     Mix_Chunk* pChunk = FastDecodeWav((const unsigned char*)rawBuffer, size);
+#if defined(RECLAW_LOWMEM)
+    // (no memory for it: other sounds, not played for the longest, make room)
+    while (!pChunk && ResourceCache::GiveBackMemory())
+    {
+        pChunk = FastDecodeWav((const unsigned char*)rawBuffer, size);
+    }
+#endif
     if (!pChunk)
     {
         SDL_RWops* soundRwOps = SDL_RWFromConstMem(rawBuffer, (int)size);

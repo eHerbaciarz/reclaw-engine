@@ -26,6 +26,72 @@
 // ??
 //=============================================================================
 
+// The widest group of columns with anything in it: a stray pixel beside the
+// digit, behind an empty column, is left out.
+static DigitColumns MeasureDigit(const WapPid* pid)
+{
+    DigitColumns best;
+    int start = -1;
+    for (int x = 0; x <= (int)pid->width; ++x)
+    {
+        bool filled = false;
+        for (int y = 0; x < (int)pid->width && y < (int)pid->height && !filled; ++y)
+        {
+            filled = pid->colors[y * pid->width + x].a > 128;
+        }
+
+        if (filled && start < 0) { start = x; }
+        else if (!filled && start >= 0)
+        {
+            if (x - start > best.x1 - best.x0) { best.x0 = start; best.x1 = x; }
+            start = -1;
+        }
+    }
+    return best;
+}
+
+// Draws a digit in the middle of its cell. Cells have a fixed width, so the
+// place of a digit does not depend on how wide its own picture is.
+static void DrawDigit(SDL_Renderer* pRenderer, SDL_Texture* pTexture, int width, int height,
+    const DigitColumns& columns, int cellX, int cellWidth, int y)
+{
+    int x0 = columns.x0, x1 = columns.x1;
+    if (x1 <= x0 || x1 > width) { x0 = 0; x1 = width; }
+
+    // (the texture is bigger than the picture with a pixel filter on)
+    int texW = width, texH = height;
+    SDL_QueryTexture(pTexture, NULL, NULL, &texW, &texH);
+
+    SDL_Rect src = { x0 * texW / width, 0, (x1 - x0) * texW / width, texH };
+    SDL_Rect dst = { cellX + (cellWidth - (x1 - x0)) / 2, y, x1 - x0, height };
+    SDL_RenderCopy(pRenderer, pTexture, &src, &dst);
+}
+
+// Measured once for each picture (the image itself does not keep its pixels).
+static DigitColumns GetDigitColumns(const std::string& path)
+{
+    static std::map<std::string, DigitColumns> s_Columns;
+    auto it = s_Columns.find(path);
+    if (it != s_Columns.end()) { return it->second; }
+
+    DigitColumns columns;
+    std::vector<char> raw;
+    if (g_pApp->GetResourceCache()->ReadRaw(path, raw) && !raw.empty())
+    {
+        if (WapPid* pid = WAP_PidLoadFromData(raw.data(), raw.size(), g_pApp->GetCurrentPalette()))
+        {
+            columns = MeasureDigit(pid);
+            WAP_PidDestroy(pid);
+        }
+    }
+    s_Columns[path] = columns;
+    return columns;
+}
+
+static const int HEALTH_CELL_WIDTH = 12;
+static const int AMMO_CELL_WIDTH = 8;
+static const int LIVES_CELL_WIDTH = 7;
+
 ScreenElementHUD::ScreenElementHUD()
     :
     m_IsVisible(true),
@@ -65,16 +131,19 @@ bool ScreenElementHUD::Initialize(SDL_Renderer* pRenderer, shared_ptr<CameraNode
     for (uint32 i = 0; i < HEALTH_NUMBERS_COUNT; i++)
     {
         m_HealthNumbers[i] = PidResourceLoader::LoadAndReturnImage("/game/images/interface/healthnumbers/000.pid", g_pApp->GetCurrentPalette());
+        m_HealthColumns[i] = GetDigitColumns("/game/images/interface/healthnumbers/000.pid");
     }
 
     for (uint32 i = 0; i < AMMO_NUMBERS_COUNT; i++)
     {
         m_AmmoNumbers[i] = PidResourceLoader::LoadAndReturnImage("/game/images/interface/smallnumbers/000.pid", g_pApp->GetCurrentPalette());
+        m_AmmoColumns[i] = GetDigitColumns("/game/images/interface/smallnumbers/000.pid");
     }
 
     for (uint32 i = 0; i < LIVES_NUMBERS_COUNT; i++)
     {
         m_LivesNumbers[i] = PidResourceLoader::LoadAndReturnImage("/game/images/interface/smallnumbers/000.pid", g_pApp->GetCurrentPalette());
+        m_LivesColumns[i] = GetDigitColumns("/game/images/interface/smallnumbers/000.pid");
     }
 
     return true;
@@ -109,12 +178,10 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
         // Render health numbers
         for (int i = 0; i < HEALTH_NUMBERS_COUNT; i++)
         {
-            SDL_Rect renderRect = { 
-                (int)(cameraWidth / scale.x) - 60 + i * (m_HealthNumbers[i]->GetWidth() - 0) + m_HealthNumbers[i]->GetOffsetX(),
-                2 + m_HealthNumbers[i]->GetOffsetY(),
-                m_HealthNumbers[i]->GetWidth(), 
-                m_HealthNumbers[i]->GetHeight() };
-            SDL_RenderCopy(m_pRenderer, m_HealthNumbers[i]->GetTexture(), NULL, &renderRect);
+            DrawDigit(m_pRenderer, m_HealthNumbers[i]->GetTexture(),
+                m_HealthNumbers[i]->GetWidth(), m_HealthNumbers[i]->GetHeight(), m_HealthColumns[i],
+                (int)(cameraWidth / scale.x) - 60 + i * HEALTH_CELL_WIDTH, HEALTH_CELL_WIDTH,
+                2 + m_HealthNumbers[i]->GetOffsetY());
         }
     }
 
@@ -123,12 +190,10 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
         // Render ammo numbers
         for (int i = 0; i < AMMO_NUMBERS_COUNT; i++)
         {
-            SDL_Rect renderRect = { 
-                (int)(cameraWidth / scale.x) - 46 + i * (m_AmmoNumbers[i]->GetWidth() + m_AmmoNumbers[i]->GetOffsetX()), 
-                43 + m_AmmoNumbers[i]->GetOffsetY(), 
-                m_AmmoNumbers[i]->GetWidth(), 
-                m_AmmoNumbers[i]->GetHeight() };
-            SDL_RenderCopy(m_pRenderer, m_AmmoNumbers[i]->GetTexture(), NULL, &renderRect);
+            DrawDigit(m_pRenderer, m_AmmoNumbers[i]->GetTexture(),
+                m_AmmoNumbers[i]->GetWidth(), m_AmmoNumbers[i]->GetHeight(), m_AmmoColumns[i],
+                (int)(cameraWidth / scale.x) - 46 + i * AMMO_CELL_WIDTH, AMMO_CELL_WIDTH,
+                43 + m_AmmoNumbers[i]->GetOffsetY());
         }
     }
 
@@ -137,12 +202,10 @@ void ScreenElementHUD::VOnRender(uint32 msDiff)
         // Render lives numbers
         for (int i = 0; i < LIVES_NUMBERS_COUNT; i++)
         {
-            SDL_Rect renderRect = { 
-                (int)(cameraWidth / scale.x) - 36 + i * (m_LivesNumbers[i]->GetWidth() + m_LivesNumbers[i]->GetOffsetX()),
-                71 + m_LivesNumbers[i]->GetOffsetY(),
-                m_LivesNumbers[i]->GetWidth(), 
-                m_LivesNumbers[i]->GetHeight() };
-            SDL_RenderCopy(m_pRenderer, m_LivesNumbers[i]->GetTexture(), NULL, &renderRect);
+            DrawDigit(m_pRenderer, m_LivesNumbers[i]->GetTexture(),
+                m_LivesNumbers[i]->GetWidth(), m_LivesNumbers[i]->GetHeight(), m_LivesColumns[i],
+                (int)(cameraWidth / scale.x) - 36 + i * LIVES_CELL_WIDTH, LIVES_CELL_WIDTH,
+                71 + m_LivesNumbers[i]->GetOffsetY());
         }
     }
 
@@ -194,7 +257,7 @@ bool ScreenElementHUD::VOnEvent(SDL_Event& evt)
     return false;
 }
 
-static void SetImageText(uint32 newValue, uint32 divider, shared_ptr<Image>* pField, uint32 fieldSize, std::string textResourcePrefixPath)
+static void SetImageText(uint32 newValue, uint32 divider, shared_ptr<Image>* pField, uint32 fieldSize, std::string textResourcePrefixPath, DigitColumns* pColumns = NULL)
 {
     for (uint32 i = 0; i < fieldSize; i++)
     {
@@ -202,6 +265,7 @@ static void SetImageText(uint32 newValue, uint32 divider, shared_ptr<Image>* pFi
         std::string numStr = ToStr(num);
         std::string resourcePath = textResourcePrefixPath + numStr + ".pid";
         pField[i] = PidResourceLoader::LoadAndReturnImage(resourcePath.c_str(), g_pApp->GetCurrentPalette());
+        if (pColumns) { pColumns[i] = GetDigitColumns(resourcePath); }
         divider /= 10;
 
         if (num == 1)
@@ -224,7 +288,7 @@ void ScreenElementHUD::UpdateHealth(uint32 newHealth)
         newHealth = 999;
     }
 
-    SetImageText(newHealth, 100, m_HealthNumbers, HEALTH_NUMBERS_COUNT, "/game/images/interface/healthnumbers/00");
+    SetImageText(newHealth, 100, m_HealthNumbers, HEALTH_NUMBERS_COUNT, "/game/images/interface/healthnumbers/00", m_HealthColumns);
 }
 
 void ScreenElementHUD::ChangeAmmoType(AmmoType newAmmoType)
@@ -240,7 +304,7 @@ void ScreenElementHUD::UpdateAmmo(uint32 newAmmo)
         newAmmo = 99;
     }
 
-    SetImageText(newAmmo, 10, m_AmmoNumbers, AMMO_NUMBERS_COUNT, "/game/images/interface/smallnumbers/00");
+    SetImageText(newAmmo, 10, m_AmmoNumbers, AMMO_NUMBERS_COUNT, "/game/images/interface/smallnumbers/00", m_AmmoColumns);
 }
 
 void ScreenElementHUD::UpdateLives(uint32 newLives)
@@ -251,7 +315,7 @@ void ScreenElementHUD::UpdateLives(uint32 newLives)
         newLives = 9;
     }
 
-    SetImageText(newLives, 1, m_LivesNumbers, LIVES_NUMBERS_COUNT, "/game/images/interface/smallnumbers/00");
+    SetImageText(newLives, 1, m_LivesNumbers, LIVES_NUMBERS_COUNT, "/game/images/interface/smallnumbers/00", m_LivesColumns);
 }
 
 void ScreenElementHUD::UpdateStopwatchTime(uint32 newTime)
@@ -316,6 +380,7 @@ void ScreenElementHUD::BossHealthChangedDelegate(IEventDataPtr pEvent)
     if (pCastEventData->GetNewHealthLeft() <= 0)
     {
         SDL_DestroyTexture(m_pBossBarTexture);
+        m_pBossBarTexture = NULL;
         return;
     }
 

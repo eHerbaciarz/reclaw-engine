@@ -24,8 +24,9 @@ SDL2HUDSceneNode::~SDL2HUDSceneNode()
 
 void SDL2HUDSceneNode::VRender(Scene* pScene)
 {
-    // 3DS: the HUD is on the bottom screen
-    if (!IsVisible(pScene) || SecondScreen::ShowsHud())
+    // 3DS: the HUD is on the bottom screen; the boss bar's frame (the only
+    // proportional element) stays here, with its red bar
+    if (!IsVisible(pScene) || (SecondScreen::ShowsHud() && !m_IsProportional))
     {
         return;
     }
@@ -43,12 +44,20 @@ void SDL2HUDSceneNode::VRender(Scene* pScene)
     int offsetX = hrc->IsMirrored() ? -actorImage->GetOffsetX() : actorImage->GetOffsetX();
     int offsetY = hrc->IsInverted() ? -actorImage->GetOffsetY() : actorImage->GetOffsetY();
 
-    int x = (int32)(m_Properties.GetPosition().x - actorImage->GetWidth() / 2 + offsetX);
+    Point position = m_Properties.GetPosition();
+    if (m_IsProportional)
+    {
+        position.Set(
+            pScene->GetCamera()->GetWidth() * m_ScreenProportion.x / scale.x,
+            pScene->GetCamera()->GetHeight() * m_ScreenProportion.y / scale.y);
+    }
+
+    int x = (int32)(position.x - actorImage->GetWidth() / 2 + offsetX);
     if (hrc->IsAnchoredRight())
     {
         x += (int)((pScene->GetCamera()->GetWidth()) / scale.x);
     }
-    int32 y = (int)(m_Properties.GetPosition().y - actorImage->GetHeight() / 2 + offsetY);
+    int32 y = (int)(position.y - actorImage->GetHeight() / 2 + offsetY);
     if (hrc->IsAnchoredBottom())
     {
         y += (int)((pScene->GetCamera()->GetHeight()) / scale.y);

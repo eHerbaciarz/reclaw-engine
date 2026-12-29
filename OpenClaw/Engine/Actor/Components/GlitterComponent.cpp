@@ -75,6 +75,7 @@ void GlitterComponent::VPostInit()
 
     if (m_SpawnImmediate)
     {
+        m_GlitterOwnerPosition = m_pPositonComponent->GetPosition();
         m_pGlitter = ActorTemplates::CreateGlitter(m_GlitterType,
             GlitterPosition(m_pOwner.get(), m_pPositonComponent->GetPosition()));
     }
@@ -91,11 +92,14 @@ TiXmlElement* GlitterComponent::VGenerateXml()
 
 void GlitterComponent::VUpdate(uint32 msDiff)
 {
-    // Update position if necessary
-    if (m_pGlitter && m_FollowOwner)
+    // Update position if necessary: always, or once the owner has moved (the boss's gem
+    // on its flight, treasure carried by a lift). Lying treasure costs one comparison.
+    const Point position = m_pPositonComponent->GetPosition();
+    if (m_pGlitter && (m_FollowOwner || position.x != m_GlitterOwnerPosition.x || position.y != m_GlitterOwnerPosition.y))
     {
+        m_GlitterOwnerPosition = position;
         shared_ptr<EventData_Move_Actor> pEvent(new EventData_Move_Actor(m_pGlitter->GetGUID(),
-            GlitterPosition(m_pOwner.get(), m_pPositonComponent->GetPosition())));
+            GlitterPosition(m_pOwner.get(), position)));
         IEventMgr::Get()->VTriggerEvent(pEvent);
     }
     // Spawn glitter
@@ -107,8 +111,9 @@ void GlitterComponent::VUpdate(uint32 msDiff)
         // Spawn sparkle if actor is still
         if (pPhysicsComponent && !pPhysicsComponent->IsAwake())
         {
+            m_GlitterOwnerPosition = position;
             m_pGlitter = ActorTemplates::CreateGlitter(m_GlitterType,
-                GlitterPosition(m_pOwner.get(), m_pPositonComponent->GetPosition()));
+                GlitterPosition(m_pOwner.get(), position));
         }
     }
 }

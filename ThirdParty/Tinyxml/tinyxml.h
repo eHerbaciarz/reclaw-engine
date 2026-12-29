@@ -974,6 +974,14 @@ public:
 		is non-null.
 	*/
 	const char* Attribute( const char* name, double* d ) const;
+	// ReClaw: into a float (Point on the PS2, OpenClaw/Engine/Util/Point.h)
+	const char* Attribute( const char* name, float* f ) const
+	{
+		double d = f ? (double)*f : 0.0;
+		const char* result = Attribute( name, &d );
+		if ( result && f ) *f = (float)d;
+		return result;
+	}
 
 	/** QueryIntAttribute examines the attribute - it is an alternative to the
 		Attribute() method with richer error checking.

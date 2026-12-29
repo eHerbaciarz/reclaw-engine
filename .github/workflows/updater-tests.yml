@@ -1,0 +1,34 @@
+name: Updater mechanisms
+on:
+  push:
+    paths:
+      - 'tools/reclaw_*.py'
+      - 'tests/updater/**'
+      - 'OpenClaw/Engine/Race/UpdateRelease.h'
+      - 'OpenClaw/Engine/Race/ConsoleUpdates.cpp'
+      - 'platform/android/app/src/main/java/org/openclaw/claw/*Update*.java'
+      - '.github/workflows/updater-tests.yml'
+  pull_request:
+  workflow_dispatch:
+jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python update and installation tests
+        run: python3 -m unittest discover -s tests/updater -v
+      - name: Native release policy tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcjson-dev
+          g++ -std=c++17 -I. -I/usr/include/cjson tests/updater/test_native.cpp -lcjson -o /tmp/reclaw-test-native
+          /tmp/reclaw-test-native
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android release policy tests
+        run: |
+          mkdir -p /tmp/reclaw-java-tests
+          javac -d /tmp/reclaw-java-tests platform/android/app/src/main/java/org/openclaw/claw/UpdateReleasePolicy.java tests/updater/UpdateReleasePolicyTest.java
+          java -cp /tmp/reclaw-java-tests org.openclaw.claw.UpdateReleasePolicyTest

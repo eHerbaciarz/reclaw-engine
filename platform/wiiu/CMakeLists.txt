@@ -25,7 +25,24 @@ target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/gamepad_window.c")
 set_source_files_properties("${CMAKE_CURRENT_LIST_DIR}/gamepad_window.c" PROPERTIES
     INCLUDE_DIRECTORIES "${OPENCLAW_DEPS}/SDL-wiiu/src;${OPENCLAW_DEPS}/SDL-wiiu/include")
 find_package(ZLIB REQUIRED)
-target_link_libraries(openclaw PRIVATE ZLIB::ZLIB m)
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/ConsoleUpdates.cmake")
+# Wii U-specific socket/TLS libraries are in the wiiu prefix, not generic ppc.
+set(WIIU_PORTLIBS "$ENV{DEVKITPRO}/portlibs/wiiu")
+if(NOT EXISTS "${WIIU_PORTLIBS}/include/curl/curl.h")
+    message(FATAL_ERROR "Install wiiu-curl and wiiu-mbedtls")
+endif()
+# Expose only curl and TLS headers, never the competing SDK SDL headers. GCC can
+# suppress -idirafter for SDK directories already present in the toolchain.
+foreach(header_dir curl mbedtls psa)
+    if(IS_DIRECTORY "${WIIU_PORTLIBS}/include/${header_dir}")
+        file(COPY "${WIIU_PORTLIBS}/include/${header_dir}" DESTINATION "${updir}/wiiu-curl")
+    elseif(NOT header_dir STREQUAL "psa")
+        message(FATAL_ERROR "Missing Wii U ${header_dir} headers")
+    endif()
+endforeach()
+target_include_directories(openclaw PRIVATE "${updir}/wiiu-curl")
+target_link_directories(openclaw PRIVATE "${WIIU_PORTLIBS}/lib")
+target_link_libraries(openclaw PRIVATE curl mbedtls mbedx509 mbedcrypto ZLIB::ZLIB m)
 
 wut_create_rpx(openclaw)
 

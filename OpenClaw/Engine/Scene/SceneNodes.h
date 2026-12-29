@@ -62,7 +62,7 @@ public:
     // refresh rates above the logic rate. When it did NOT move this tick (stationary
     // actor), render its current position flat — otherwise alpha would keep sweeping
     // between two stale positions and the sprite would visibly shake.
-    Point GetInterpolatedPosition(double alpha, uint32 currentTick) const
+    Point GetInterpolatedPosition(PointCoord alpha, uint32 currentTick) const
     {
         if (m_LastMoveTick != currentTick)
         {

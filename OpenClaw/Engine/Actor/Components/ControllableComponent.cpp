@@ -1474,6 +1474,8 @@ void ClawControllableComponent::VOnAnimationFrameChanged(Animation* pAnimation, 
             const Point projectilePosition(m_pPositionComponent->GetX() + offsetX,
                                            m_pPositionComponent->GetY() + offsetY);
             const bool duelPlayer = Race::IsDuel() && Race::PlayerIndexOf(m_pOwner->GetGUID()) >= 0;
+            if (Race::IsNetwork() && Race::IsBattle() && projectileType == AmmoType_Pistol)
+                Race::OnPlayerFired(m_pOwner->GetGUID(), projectilePosition, m_Direction == Direction_Left);
             if (duelPlayer)
             {
                 if (projectileType == AmmoType_Pistol)

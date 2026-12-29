@@ -78,6 +78,7 @@ public:
     virtual std::string VGetResourceName(int32 num) const;
     virtual bool VIsUsingDevelopmentDIrectories() const { return m_pBase->VIsUsingDevelopmentDIrectories(); }
     virtual std::vector<std::string> GetAllFilesInDirectory(const char* directoryPath);
+    virtual bool VGetFilesUnder(const std::string& directory, std::vector<std::string>& out) override;
 
 private:
     IResourceFile* m_pBase;

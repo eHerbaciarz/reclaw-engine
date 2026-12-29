@@ -8,6 +8,9 @@
 #include "../Platform/Platform.h"
 #include "../Platform/Input/BlockingInput.h"
 #include "../UserInterface/SecondScreen.h"
+#ifdef RECLAW_CONSOLE_UPDATES
+#include "../Race/ConsoleUpdates.h"
+#endif
 #include <fstream>
 #include "GameLanguages.h"
 #include <sys/stat.h>
@@ -346,6 +349,11 @@ int RunGameEngine(int argc, char** argv)
 #endif
         return -1;
     }
+
+#ifdef RECLAW_CONSOLE_UPDATES
+    // Check once during startup; the updater is intentionally absent from game menus.
+    ConsoleUpdates::CheckOnStartup(g_pApp->GetRenderer());
+#endif
 
     STARTUP_TRACE("entering main loop");
 #if defined(RECLAW_WATCHDOG)

@@ -152,6 +152,8 @@ private:
     int RawZone(double& dx);   // -2: Claw in none of the rectangles
     bool ClawBlowStarts();
     bool IsRaux() const { return !m_Officer && !m_Katherine && !m_Wolvington && !m_Marrow; }
+    // answers Claw's swing on the game's 100 ms clock, which no state change starts anew
+    bool AnswersOnTick() const { return IsRaux() || m_Katherine || m_Marrow; }
     void StartFlight(Act act, double dx);
     void Home();
     void BaseHome(int zone);
