@@ -1,0 +1,256 @@
+# The Docks. Assisted noBox traversal from spawn with godhits and timed invulnerability.
+# RECLAW_SEED=7 RECLAW_FAST=1 RECLAW_WINDOW=320x180@0.25 RECLAW_PHYSICS=tiles5
+wait 2000
+level 7
+waitplay
+@20 cmd godhits
+@40 cmd invulnerable
+@50 log 50
+@55 down Right
+@100 tap Space 400
+@155 tap Space 400
+@210 tap Space 400
+@265 tap Space 400
+@320 tap Space 400
+@375 tap Space 400
+@430 tap Space 400
+@485 tap Space 400
+
+# Cross the sinking stones.
+@546 tap Space 400
+@598 tap Space 400
+@672 tap Space 400
+@732 tap Space 400
+@787 tap Space 400
+@869 tap Space 400
+@924 tap Space 400
+@979 tap Space 400
+@1034 tap Space 400
+@1089 tap Space 400
+@1144 tap Space 400
+@1180 cmd invulnerable
+
+# Jump on the geyser, then catch the ladder.
+@1200 up Right
+@1210 tap Space 400
+@1220 down Up
+@1370 up Up
+@1375 down Right
+@1430 tap Space 400
+@1485 tap Space 400
+
+# Wait for the first of three geysers.
+@1546 up Right
+@1598 down Right
+@1678 tap Space 400
+@1727 up Right
+@1788 down Right
+@1868 tap Space 400
+@1917 up Right
+@1978 down Right
+@2058 tap Space 400
+@2113 tap Space 400
+@2168 tap Space 400
+@2223 tap Space 400
+@2278 tap Space 400
+@2334 cmd invulnerable
+@2343 up Right
+@2393 down Right
+@2519 up Right
+@2570 down Right
+@2655 tap Space 400
+@2731 up Right
+@2789 down Right
+@2870 tap Space 400
+@2925 tap Space 400
+@2980 tap Space 400
+@3035 tap Space 400
+@3090 tap Space 400
+@3145 tap Space 400
+@3200 tap Space 400
+@3255 tap Space 400
+@3310 tap Space 400
+@3365 tap Space 400
+
+# Climb ladder 119.
+@3422 tap Space 400
+@3476 tap Space 400
+@3518 up Right
+@3540 down Up
+@3690 up Up
+@3692 down Right
+@3693 tap Space 400
+@3748 tap Space 400
+@3803 tap Space 400
+@3858 tap Space 400
+@3913 tap Space 400
+@3968 tap Space 400
+@4023 tap Space 400
+@4075 cmd invulnerable
+@4078 tap Space 400
+
+# Land on the geyser below the hanging ladder.
+@4099 up Right
+@4150 down Up
+@4320 up Up
+@4321 down Right
+@4322 tap Space 400
+@4377 tap Space 400
+@4432 tap Space 400
+@4487 tap Space 400
+@4542 tap Space 400
+@4597 tap Space 400
+@4652 tap Space 400
+@4707 tap Space 400
+@4762 tap Space 400
+@4804 up Right
+@4874 down Right
+@4940 tap Space 400
+@4978 up Right
+@4980 down Up
+@5120 up Up
+@5121 down Right
+@5122 tap Space 400
+@5177 tap Space 400
+@5232 tap Space 400
+@5287 tap Space 400
+
+# Jump from the stone to the next ladder.
+@5342 tap Space 400
+@5377 down Up
+@5383 up Right
+@5540 up Up
+@5542 cmd invulnerable
+@5543 down Right
+@5544 tap Space 400
+@5599 tap Space 400
+@5654 tap Space 400
+@5709 tap Space 400
+@5769 tap Space 400
+@5806 up Right
+@5829 down Right
+@5830 tap Space 400
+
+# Ride three geysers to the next checkpoint.
+@5865 up Right
+@5909 down Right
+@5996 up Right
+@6000 tap Space 400
+@6079 down Right
+@6163 up Right
+@6169 tap Space 400
+@6249 down Right
+@6335 tap Space 400
+@6390 tap Space 400
+@6445 tap Space 400
+
+# Drop to the lower passage.
+@6522 up Right
+@6566 down Right
+@6574 tap Space 400
+@6632 tap Space 400
+@6666 down Up
+@6684 up Right
+@6690 tap Space 400
+@6780 up Up
+@6781 cmd invulnerable
+@6782 down Right
+@6783 tap Space 400
+@6838 tap Space 400
+
+# Run up before jumping for the hanging ladder.
+@7003 tap Space 400
+@7024 up Right
+@7025 down Up
+@7120 up Up
+@7121 down Right
+@7122 tap Space 400
+@7177 tap Space 400
+@7232 tap Space 400
+@7287 tap Space 400
+@7331 up Right
+@7385 down Right
+@7405 down Up
+@7416 up Right
+@7500 up Up
+@7501 down Right
+@7502 tap Space 400
+
+# Wait for the triangular lift.
+@7542 up Right
+@7778 down Right
+@7783 tap Space 400
+@7823 up Right
+@8030 down Right
+@8032 tap Space 400
+@8040 up Right
+@8043 down Up
+@8150 up Up
+@8151 cmd invulnerable
+
+# Double back to the left ladder.
+@8152 down Left
+@8153 tap Space 400
+@8243 tap Space 400
+@8274 down Up
+@8281 up Left
+@8350 up Up
+@8351 down Left
+@8352 tap Space 400
+@8396 up Left
+
+# Ride the horizontal air cart on its deck.
+@8664 down Right
+@8683 tap Space 400
+@8711 up Right
+@8848 down Right
+@8851 tap Space 400
+@8906 tap Space 400
+@8961 tap Space 400
+@9016 tap Space 400
+@9071 tap Space 400
+@9118 tap Space 400
+@9180 tap Space 400
+
+# Wait for the rotating carts.
+@9242 up Right
+@9250 cmd invulnerable
+@9309 down Right
+@9310 tap Space 400
+@9355 up Right
+@9440 down Right
+@9441 tap Space 400
+@9497 tap Space 400
+@9552 tap Space 400
+@9607 tap Space 400
+@9662 up Right
+@9720 down Right
+@9721 tap Space 400
+@9757 down Up
+@9763 up Right
+@9830 up Up
+@9831 down Right
+@9832 tap Space 400
+@9873 up Right
+@9875 down Up
+@9940 up Up
+@9941 down Right
+@9942 tap Space 400
+@10005 up Right
+
+# Switch carts.
+@10286 down Right
+@10287 tap Space 400
+@10330 up Right
+@10472 down Right
+@10473 tap Space 400
+@10528 tap Space 400
+@10583 tap Space 400
+@10638 tap Space 400
+@10693 tap Space 400
+@10748 tap Space 400
+
+# Jump for the map.
+@10820 tap Space 400
+@10850 up Right
+@12000 quit
