@@ -112,8 +112,6 @@ typedef int socklen_t;
 #endif
 #if defined(__SWITCH__)
 #include <switch.h>
-#elif defined(__WIIU__)
-#include <nsysnet/socket.h>
 #elif defined(__vita__)
 #include <psp2/net/net.h>
 #include <psp2/net/netctl.h>
@@ -147,7 +145,8 @@ namespace
 #elif defined(RECLAW_PSP)
         if (!InitPspNetwork()) return false;
 #elif defined(__WIIU__)
-        if (socket_lib_init() < 0) return false;
+        // WUT initializes the BSD socket layer and starts AC connection during startup.
+        // Do not call the private socket_lib_init() a second time.
 #elif defined(__vita__)
         sceSysmoduleLoadModule(SCE_SYSMODULE_NET);
         static void* s_NetMemory = malloc(1024 * 1024);
