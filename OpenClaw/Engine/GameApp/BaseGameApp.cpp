@@ -1323,7 +1323,8 @@ bool BaseGameApp::LoadGameOptions(const char *inConfigFile) {
                           assetsElem->FirstChildElement("PalettedTextures"));
 #if defined(__3DS__)
     // Also for config.xml files written by older versions (24 MB)
-    m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 16u);
+    m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize,
+                                               Platform::Limited3DSMemory() ? 8u : 16u);
 #elif defined(__PSL1GHT__)
     // PS3: ~200 MB for everything (150 MB of cache left no room for the music)
     m_GameOptions.resourceCacheSize = std::min(m_GameOptions.resourceCacheSize, 40u);
@@ -2507,7 +2508,7 @@ bool BaseGameApp::InitializeResources(GameOptions &gameOptions) {
       new ResourceCache(
 #if defined(__3DS__)
           // 3DS: little memory; the port's own files are read when needed
-          8,
+          Platform::Limited3DSMemory() ? 2 : 8,
 #elif defined(__PSL1GHT__)
           24,
 #else

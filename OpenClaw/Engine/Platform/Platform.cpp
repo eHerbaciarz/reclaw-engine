@@ -29,12 +29,9 @@
 #include <psp2/io/stat.h>
 #elif defined(__3DS__)
 #include <3ds.h>
-// Memory: the GPU reads its textures from the linear heap
-// (platform/3ds/gpu): 56 MB of the ~120 MB the New 3DS gives the game go
-// there (textures, the resource caches' files, screens, sound), the normal
-// heap gets the rest.
-extern "C" { u32 __ctru_linear_heap_size = 56 * 1024 * 1024; }
-extern "C" { extern u32 __ctru_heap, __ctru_heap_size; }
+// The startup allocator in platform/3ds/heap.c selects the heap split before
+// main(), using the memory actually available to the process.
+extern "C" { extern u32 __ctru_heap, __ctru_heap_size, __ctru_linear_heap_size; }
 #elif defined(__WIIU__)
 #include <coreinit/debug.h>
 #elif defined(RECLAW_PSP)
@@ -672,6 +669,10 @@ namespace Platform
             SDL_LogSetAllPriority(SDL_LOG_PRIORITY_INFO);
             SDL_Log("ReClaw " RECLAW_VERSION " " RECLAW_STAGE_EN " for %s - log started", Name());
 #if defined(__3DS__)
+            SDL_Log("3DS: heap %lu KB, linear heap %lu KB%s",
+                    (unsigned long)(__ctru_heap_size / 1024),
+                    (unsigned long)(__ctru_linear_heap_size / 1024),
+                    Limited3DSMemory() ? " (low memory profile)" : "");
             // Diagnostics for the sound start (crash in ndspInit): the DSP
             // firmware file, then ndsp alone, before SDL touches anything.
             // Skipped after a crash (audio_start.flag, see SDL2MixerSystem).
@@ -870,6 +871,16 @@ namespace Platform
         return (long)((__ctru_heap_size > used ? __ctru_heap_size - used : 0) / 1024);
 #else
         return -1;
+#endif
+    }
+
+    bool Limited3DSMemory()
+    {
+#if defined(__3DS__)
+        return __ctru_linear_heap_size < 56u * 1024 * 1024 ||
+               __ctru_heap_size < 24u * 1024 * 1024;
+#else
+        return false;
 #endif
     }
 

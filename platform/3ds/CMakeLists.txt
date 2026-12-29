@@ -11,8 +11,8 @@
 # menu's map with the player's status (Engine/UserInterface/SecondScreen.cpp).
 # Install: reclaw.3dsx to sdmc:/3ds/reclaw/ (or reclaw.cia with FBI); the first
 # start creates sdmc:/3ds/reclaw/ with data/, ... - CLAW.REZ (+ CLAW.FEC)
-# from your copy of the game goes to data/. Use a New 3DS / 2DS XL:
-# the old models have too little memory and CPU for the game.
+# from your copy of the game goes to data/. New 3DS / 2DS XL is recommended;
+# the old models use a reduced-memory profile (experimental).
 
 cmake_minimum_required(VERSION 3.16)
 project(ClawN3DS C CXX)
@@ -22,6 +22,14 @@ include("${CMAKE_CURRENT_LIST_DIR}/../cmake/BundledSDL.cmake")
 
 openclaw_add_game(openclaw)
 openclaw_bundled_sdl(openclaw)          # SDL's main() (SDL2main) sets up the screens
+target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/heap.c")
+target_link_options(openclaw PRIVATE "-Wl,--wrap=__system_allocateHeaps" "-Wl,-Map=${CMAKE_BINARY_DIR}/reclaw-3ds.map")
+# Keep debug information in the ELF for future crash dumps; 3dsx packaging
+# only includes the loadable segments, not the debug sections.
+target_compile_options(openclaw PRIVATE -g)
+add_custom_command(TARGET openclaw POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:openclaw>" "${CMAKE_BINARY_DIR}/reclaw-symbols.elf"
+    VERBATIM)
 find_package(ZLIB REQUIRED)
 # Drawing on the GPU (citro3d): every SDL render call of the game goes
 # through gpu/n3ds_gpu.cpp (force-included gpu/n3ds_gpu.h).

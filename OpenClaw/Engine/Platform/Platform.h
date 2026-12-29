@@ -80,6 +80,9 @@ namespace Platform
     // Memory the system can still give the game, in KB (-1: unknown).
     long FreeMemoryKB();
 
+    // True when the 3DS process has less memory than the normal New 3DS profile.
+    bool Limited3DSMemory();
+
     // Remastered movies (movies/): not on PS Vita and 3DS - too weak to
     // decode them. Those platforms keep the original movies from CLAW.FEC.
     bool SupportsRemasteredMovies();

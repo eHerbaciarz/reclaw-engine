@@ -11,9 +11,8 @@
 
 #if defined(__3DS__)
 #include <3ds.h>
-// 3DS: the normal heap is at most 96 MB (its address range), the rest of
-// the memory goes to the linear heap (Platform.cpp sets its size). The
-// cached files live there, leaving the normal heap to the game.
+// 3DS: the startup allocator selects the heap split based on available RAM.
+// Cached files prefer the linear heap, leaving the normal heap to the game.
 extern "C" { extern u32 __ctru_linear_heap, __ctru_linear_heap_size; }
 static char* CacheAlloc(uint32 size)
 {
