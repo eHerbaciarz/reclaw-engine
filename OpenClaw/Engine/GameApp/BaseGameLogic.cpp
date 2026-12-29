@@ -1800,6 +1800,7 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
         {
             // Boss modes: next boss / back to the boss list.
             BossModes::OnMenu();
+            Race::OnMenu();
             break;
         }
 

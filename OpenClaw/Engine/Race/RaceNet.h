@@ -27,6 +27,11 @@ namespace RaceNet
         Msg_State,          // both: position / frame of the Captain
         Msg_Finish,         // both: reached the end (race time)
         Msg_Leave,          // both: left the race
+        // Room relay protocol (tools/race_relay.py). LAN uses only 1..9.
+        Msg_CreateRoom = 10, Msg_JoinRoom, Msg_RoomCode, Msg_Paired,
+        Msg_RoomError, Msg_StartRoom, Msg_Launch, Msg_Ping, Msg_Pong,
+        Msg_Progress = 19, Msg_Objective, Msg_Shot,
+        Msg_DirectJoin = 22, Msg_DirectOffer, Msg_DirectStart, Msg_DirectAck,
     };
 
     struct Message

@@ -95,6 +95,13 @@ Status: `[ ]` do testu · `[x]` przetestowane, do claw-main-test · `[-]` odrzuc
 | [ ] | [wspólne] Podzielony ekran (pojedynek, bitwa, wyścig): pad 1 steruje graczem 1 i kamera 1 go śledzi, pad 2 i kamera 2 – gracza 2 (oba pady ruszały graczem 2, obie kamery pokazywały gracza 2) | 634fab40 |
 | [ ] | [wspólne] Podzielony ekran: po pauzie kamera gracza 1 nie ucieka w bok; w polskiej wersji bitwy „Życia” zamiast napisu cyrylicą | 634fab40 |
 | [ ] | [wspólne] Pad 1 odłączony i podłączony w trakcie gry wraca do gracza 1 (sterował graczem 2); bez PS3, gdzie pady są czytane osobno | 634fab40 |
+| [ ] | [wspólne] Polowanie na skarby: testowa plansza La Roca, 90 sekund, wspólne pickupy i osobne wyniki graczy | 5dfa9b5 |
+| [ ] | [wspólne] Berek i Złota korona na podzielonym ekranie. Pokoje z wyborem spośród 12 trybów, wspólnymi wynikami i przejściami etapów. [Zasady online](INTERNET.md) | 14df3a5 |
+| [ ] | [wspólne] Wyścig internetowy dla dwóch graczy z kodem pokoju, startem gospodarza i pomiarem opóźnienia do serwera. [Konfiguracja](INTERNET.md) | 14df3a5, a40cfad |
+| [ ] | [wspólne] Gorąca bomba – przekaż bombę przez kontakt przed upływem 30 sekund. Wspólny łup – zbierzcie 20 skarbów w 90 sekund na La Roca. | 14df3a5 |
+| [ ] | [wspólne] Kampania i Boss Rush dla dwóch graczy, 3 wspólne odrodzenia na etap, czas całej serii | 14df3a5 |
+| [ ] | [wspólne] Król wzgórza: strefa na testowej planszy La Roca, czas kontroli, limit 90 sekund | 5dfa9b5 |
+| [ ] | [wspólne] Przetrwanie: lokalny split screen, wybór poziomu, 2 dodatkowe życia i zwycięstwo po odpadnięciu rywala | 5dfa9b5 |
 | [ ] | Ruch, drabiny, śmierć i otwarcie poziomu jak w oryginale; własne poziomy | 4c21e6f |
 | [ ] | Kocimiętka i drabina jak w oryginale | d0b512f |
 | [ ] | Noszenie i rzucanie beczek; beczka obraca się nad głową i kręci w locie | db08b6c, ce0b6b0 |

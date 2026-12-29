@@ -278,7 +278,7 @@ void ClawGameLogic::RequestChangeAmmoTypeDelegate(IEventDataPtr pEventData)
         return;
     }
 
-    if (Race::IsDuel() && Race::PlayerIndexOf(pCastEventData->GetActorId()) >= 0)
+    if ((Race::IsDuel() || (Race::IsNetwork() && Race::IsBattle())) && Race::PlayerIndexOf(pCastEventData->GetActorId()) >= 0)
     {
         // The versus arena is deliberately pistol-only.
         pAmmoComponent->SetActiveAmmo(AmmoType_Pistol);
@@ -474,11 +474,18 @@ void ClawGameLogic::ClawDiedDelegate(IEventDataPtr pEventData)
     }
 
     IEventMgr* pEventMgr = IEventMgr::Get();
+    if (Race::OnTeamDeath(pCastEventData->GetActorId())) return;
     if (Race::IsBattle())
     {
         shared_ptr<LifeComponent> pLives = MakeStrongPtr(pActor->GetComponent<LifeComponent>(LifeComponent::g_Name));
         if (pLives) pLives->SetCurrentLives(pCastEventData->GetRemainingLives() > 0 ? pCastEventData->GetRemainingLives() : 0);
         if (Race::OnBattlePlayerDied(pCastEventData->GetActorId(), pCastEventData->GetRemainingLives())) return;
+    }
+    else if (Race::IsSurvival())
+    {
+        shared_ptr<LifeComponent> pLives = MakeStrongPtr(pActor->GetComponent<LifeComponent>(LifeComponent::g_Name));
+        if (pLives) pLives->SetCurrentLives(pCastEventData->GetRemainingLives() > 0 ? pCastEventData->GetRemainingLives() : 0);
+        if (Race::OnSurvivalPlayerDied(pCastEventData->GetActorId(), pCastEventData->GetRemainingLives())) return;
     }
     else if (!Race::IsActive())
     {
