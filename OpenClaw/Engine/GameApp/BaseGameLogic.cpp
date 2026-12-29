@@ -866,8 +866,9 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     assert(pWwd != NULL);
     TraceLevel(pWwd ? "WWD loaded" : "WWD FAILED");
 
-#if defined(RECLAW_LOWMEM)
-    // (small consoles: the objects are made a few at a time below)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+    // Keep only one chunk of object XML on the heap. On 3DS retain the
+    // original WWD arrays and leave the normal audio/cache policy intact.
     const bool streamObjects = true;
 #else
     const bool streamObjects = false;
