@@ -90,7 +90,7 @@ final class AndroidReleaseUpdater {
                     !digest.matches("sha256:[0-9a-f]{64}") || size <= 0 || size > MAX_APK) continue;
                 String sha = digest.substring(7);
                 String label = a.optString("label", "");
-                long epoch = UpdateReleasePolicy.buildEpoch(label);
+                long epoch = UpdateReleasePolicy.buildEpoch(r.optString("body", ""), ASSET, digest, label);
                 if (!UpdateReleasePolicy.newer(epoch, BuildConfig.RECLAW_BUILD_EPOCH, best == null ? 0 : best.epoch) || sha.equals(installed)) continue;
                 Release out = new Release();
                 out.tag = tag; out.url = url; out.sha = sha; out.size = size; out.epoch = epoch;

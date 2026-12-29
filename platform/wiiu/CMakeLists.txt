@@ -31,8 +31,10 @@ set(WIIU_PORTLIBS "$ENV{DEVKITPRO}/portlibs/wiiu")
 if(NOT EXISTS "${WIIU_PORTLIBS}/include/curl/curl.h")
     message(FATAL_ERROR "Install wiiu-curl and wiiu-mbedtls")
 endif()
-# Keep bundled SDL headers ahead of the installed SDK SDL headers.
-target_compile_options(openclaw PRIVATE -idirafter "${WIIU_PORTLIBS}/include")
+# Expose only curl's headers, never the competing SDK SDL headers. GCC can
+# suppress -idirafter for SDK directories already present in the toolchain.
+file(COPY "${WIIU_PORTLIBS}/include/curl" DESTINATION "${updir}/wiiu-curl")
+target_include_directories(openclaw PRIVATE "${updir}/wiiu-curl")
 target_link_directories(openclaw PRIVATE "${WIIU_PORTLIBS}/lib")
 target_link_libraries(openclaw PRIVATE curl mbedtls mbedx509 mbedcrypto ZLIB::ZLIB m)
 

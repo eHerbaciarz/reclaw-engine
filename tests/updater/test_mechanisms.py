@@ -10,6 +10,7 @@ import zipfile
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import reclaw_start as launcher
+import release_metadata as metadata
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('updater', ROOT / 'tools/reclaw_update.py')
@@ -32,6 +33,36 @@ class UpdateMechanisms(unittest.TestCase):
         releases = [release('v9', 90, False), release('v8', 80, draft=True), release('test-switch', 75), release('v2', 20), release('v3', 30), release('v1', 10)]
         with patch.object(u, 'request', return_value=Response(json.dumps(releases).encode())):
             self.assertEqual(u.latest('Switch', False, 15)[0], 'v3')
+
+    def test_normal_names_and_hash_bound_metadata(self):
+        r = release('v5', 50)
+        asset = r['assets'][0]
+        asset['label'] = None
+        record = f"<!-- reclaw-build:50 {asset['name']} {asset['digest']} -->"
+        r['body'] = 'Release notes\r\n' + record + '\r\n'
+        with patch.object(u, 'request', return_value=Response(json.dumps([r]).encode())):
+            self.assertEqual(u.latest('Switch', False, 20)[0], 'v5')
+        for invalid in [record.replace(asset['digest'], 'sha256:' + '0'*64),
+                        record.replace(asset['name'], 'reclaw-vita.vpk'),
+                        record + '\n' + record.replace(':50 ', ':60 '),
+                        record.replace(':50 ', ':abc '), '']:
+            r['body'] = invalid
+            with patch.object(u, 'request', return_value=Response(json.dumps([r]).encode())):
+                with self.assertRaises(ValueError):
+                    u.latest('Switch', False, 20)
+
+    def test_metadata_refresh_preserves_other_asset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a, b = root/'reclaw-switch.nro', root/'reclaw-vita.vpk'
+            a.write_bytes(b'old')
+            b.write_bytes(b'other')
+            notes = metadata.update_notes('Notes', 100, [a, b])
+            a.write_bytes(b'new')
+            result = metadata.update_notes(notes, 101, [a])
+            self.assertNotIn('reclaw-build:100 reclaw-switch.nro', result)
+            self.assertIn('reclaw-build:100 reclaw-vita.vpk', result)
+            self.assertEqual(u.asset_epoch(result, a.name, 'sha256:'+u.digest(a), None), 101)
 
     def test_no_downgrade_or_same_version(self):
         with patch.object(u, 'request', return_value=Response(json.dumps([release('v2', 20)]).encode())):

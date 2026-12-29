@@ -137,15 +137,16 @@ jobs:
           shopt -s nullglob
           files=(rel/${{ inputs.add_files }})
           [ ${#files[@]} -gt 0 ] || { echo "::error::no rel/${{ inputs.add_files }}"; exit 1; }
-          labelled=()
-          for f in "${files[@]}"; do labelled+=("$f#reclaw-build:$BUILD_EPOCH"); done
-          gh release upload "${{ inputs.tag }}" "${labelled[@]}" -R "$REPO" --clobber
+          gh release view "${{ inputs.tag }}" -R "$REPO" --json body --jq .body > update-notes.md
+          python3 tools/release_metadata.py update-notes.md "$BUILD_EPOCH" "${files[@]}"
+          gh release upload "${{ inputs.tag }}" "${files[@]}" -R "$REPO" --clobber
+          gh release edit "${{ inputs.tag }}" -R "$REPO" --notes-file update-notes.md
       - name: Release
         if: inputs.add_files == ''
         run: |
           set -e
           DRAFT=""; [ "${{ inputs.draft }}" = "true" ] && DRAFT="--draft"
-          labelled=()
-          for f in rel/*; do labelled+=("$f#reclaw-build:$BUILD_EPOCH"); done
-          gh release create "${{ inputs.tag }}" "${labelled[@]}" -R "$REPO" --target "$SHA" \
-            --title "${{ inputs.title }}" --notes-file "${{ inputs.notes }}" --prerelease $DRAFT
+          cp "${{ inputs.notes }}" update-notes.md
+          python3 tools/release_metadata.py update-notes.md "$BUILD_EPOCH" rel/*
+          gh release create "${{ inputs.tag }}" rel/* -R "$REPO" --target "$SHA" \
+            --title "${{ inputs.title }}" --notes-file update-notes.md --prerelease $DRAFT

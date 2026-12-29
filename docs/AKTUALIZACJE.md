@@ -9,13 +9,13 @@ uruchomieniu aplikacji; w menu gry nie ma przycisku aktualizacji. Gracz wybiera
 instalację lub pominięcie. Brak internetu, brak nowszego wydania lub błąd
 sprawdzania nie uniemożliwia uruchomienia gry.
 
-CI zapisuje czas commita w kompilacji, a workflow Release dodaje etykietę
-`reclaw-build:<czas commita Unix>` do każdego pliku wydania. Updater uwzględnia
-wyłącznie pliki z nowszym czasem kompilacji, zgodną platformą i sumą SHA-256.
-Dzięki temu nie proponuje tej samej lub wcześniejszej kompilacji. Wcześniejsze
-wydania bez etykiety są pomijane przez automatyczny updater; należy opublikować
-następny Pre-release za pomocą nowego workflow. Kompilacje lokalne bez informacji
-o commicie nie proponują aktualizacji automatycznych.
+CI zapisuje czas commita w kompilacji, a workflow Release umieszcza dane
+poszczególnych plików w niewidocznych komentarzach Markdown w opisie wydania:
+`<!-- reclaw-build:<czas Unix> <nazwa pliku> sha256:<suma> -->`.
+Nazwy plików pozostają czytelne. Updater dopasowuje nazwę i SHA-256,
+porównuje czas kompilacji i obsługuje również starsze etykiety `reclaw-build:`.
+Wydania bez poprawnych metadanych są pomijane przez automatyczny updater;
+kompilacje lokalne bez informacji o commicie nie proponują aktualizacji.
 
 | Platforma | Mechanizm po potwierdzeniu |
 | --- | --- |

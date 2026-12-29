@@ -11,6 +11,14 @@ public final class UpdateReleasePolicyTest {
         require(UpdateReleasePolicy.buildEpoch("reclaw-build:100") == 100);
         require(UpdateReleasePolicy.buildEpoch("reclaw-build:xyz") == 0);
         require(UpdateReleasePolicy.buildEpoch("") == 0);
+        String name = "reclaw-android.apk", digest = "sha256:" + "a".repeat(64);
+        String suffix = " " + name + " " + digest + " -->";
+        String record = "<!-- reclaw-build:100" + suffix;
+        require(UpdateReleasePolicy.buildEpoch("Notes\r\n" + record, name, digest, null) == 100);
+        require(UpdateReleasePolicy.buildEpoch(record, "another.apk", digest, null) == 0);
+        require(UpdateReleasePolicy.buildEpoch(record, name, "sha256:" + "b".repeat(64), null) == 0);
+        require(UpdateReleasePolicy.buildEpoch(record + "\n<!-- reclaw-build:101" + suffix, name, digest, null) == 0);
+        require(UpdateReleasePolicy.buildEpoch("", name, digest, "reclaw-build:100") == 100);
         require(UpdateReleasePolicy.newer(100, 99, 0));
         require(!UpdateReleasePolicy.newer(99, 99, 0));
         require(!UpdateReleasePolicy.newer(98, 99, 0));

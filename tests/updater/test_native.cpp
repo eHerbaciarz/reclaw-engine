@@ -22,5 +22,20 @@ int main() {
     assert(Select("[" + wiiRelease + "]", wii, 30) && wii.tag == "v4");
     Package wiiAlready; wiiAlready.name = wii.name;
     assert(!Select("[" + wiiRelease + "]", wiiAlready, 40));
+    const string digest = "sha256:" + string(64,'a');
+    const string suffix = " reclaw-switch.nro " + digest + " -->";
+    const string record = "<!-- reclaw-build:50" + suffix;
+    assert(BuildEpoch("notes\r\n" + record + "\r\n", p.name, digest, "") == 50);
+    assert(BuildEpoch(record, p.name, "sha256:" + string(64,'b'), "") == 0);
+    assert(BuildEpoch(record, "reclaw-vita.vpk", digest, "") == 0);
+    assert(BuildEpoch(record+"\n<!-- reclaw-build:60"+suffix, p.name, digest, "") == 0);
+    assert(BuildEpoch("<!-- reclaw-build:bad"+suffix, p.name, digest, "") == 0);
+    assert(BuildEpoch("", p.name, digest, "reclaw-build:42") == 42);
+    auto normal = release("v5",50);
+    const string old = "\"label\":\"reclaw-build:50\",";
+    normal.replace(normal.find(old), old.size(), "\"label\":null,");
+    normal.insert(1, "\"body\":\"" + record + "\",");
+    Package named; named.name = p.name;
+    assert(Select("["+normal+"]",named,10) && named.epoch==50);
     std::cout << "Native release policy: PASS\n";
 }

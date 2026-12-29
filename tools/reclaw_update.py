@@ -56,6 +56,23 @@ def request(url, headers=None):
         urllib.request.Request(url, headers=headers or {}), timeout=25)
 
 
+def asset_epoch(body, name, digest, label):
+    prefix, suffix = '<!-- reclaw-build:', f' {name} {digest} -->'
+    epoch = 0
+    for line in (body or '').splitlines():
+        if not (line.startswith(prefix) and line.endswith(suffix)):
+            continue
+        value = line[len(prefix):-len(suffix)]
+        if not re.fullmatch(r'[0-9]{1,10}', value):
+            return 0
+        candidate = int(value)
+        if not candidate or (epoch and epoch != candidate):
+            return 0
+        epoch = candidate
+    legacy = re.fullmatch(r'reclaw-build:([0-9]{1,10})', label or '')
+    return epoch or (int(legacy[1]) if legacy else 0)
+
+
 def latest(target, experimental=True, installed_epoch=0):
     with request(f"https://api.github.com/repos/{REPO}/releases?per_page=50") as response:
         releases = json.load(response)
@@ -69,8 +86,7 @@ def latest(target, experimental=True, installed_epoch=0):
                 url = item["browser_download_url"]
                 if url != f"https://github.com/{REPO}/releases/download/{release['tag_name']}/{item['name']}":
                     raise ValueError("Nieznany adres paczki")
-                label = re.fullmatch(r"reclaw-build:([0-9]{1,10})", item.get("label") or "")
-                epoch = int(label[1]) if label else 0
+                epoch = asset_epoch(release.get("body"), item['name'], item.get('digest'), item.get('label'))
                 if installed_epoch and epoch <= installed_epoch:
                     continue
                 sha = (item.get("digest") or "").removeprefix("sha256:")
