@@ -1250,8 +1250,9 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
         if (directShot && !triggerSize.IsZeroXY())
         {
             // A line trigger is valid in WWD but a zero-area physics box is not.
-            triggerSize.x = std::max(1.0, std::abs((double)triggerSize.x));
-            triggerSize.y = std::max(1.0, std::abs((double)triggerSize.y));
+            const double width = triggerSize.x, height = triggerSize.y;
+            triggerSize.x = std::max(1.0, width < 0.0 ? -width : width);
+            triggerSize.y = std::max(1.0, height < 0.0 ? -height : height);
         }
         Point triggerAreaOffset(
             ((wwdObject->maxX + wwdObject->minX) / 2) - actorPosition.x, 
