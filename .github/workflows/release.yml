@@ -1,151 +1,175 @@
-# A ReClaw release from builds that CI has already made: started by hand
-# (Actions > Release > Run workflow). It takes the artifacts of the successful
-# "Native builds" and "ReClaw ports" runs of one commit (default: the head of
-# claw-main) and puts them on a GitHub release - a draft unless asked otherwise,
-# so it can be checked before anyone sees it.
 name: Release
 
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Tag (e.g. v0.2-alpha)"
-        required: true
-        default: v0.2-alpha
-      title:
-        description: "Release title"
-        required: true
-        default: ReClaw 0.2 alpha
-      branch:
-        description: "Branch whose head is released"
-        required: true
-        default: claw-main
-      notes:
-        description: "Release notes file in the repository"
-        required: true
-        default: docs/release/v0.2-alpha.md
-      draft:
-        description: "Draft (only you see it until you publish it)"
-        type: boolean
-        default: true
-      add_files:
-        description: "Only add/replace these files on the EXISTING release with this tag (e.g. reclaw-3ds*); empty = a new release"
-        required: false
-        default: ""
 
 permissions:
   contents: write
   actions: read
 
 jobs:
-  release:
+  draft:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
+      SHA: 9cdb8db1eea21b890e9eeb2215dd19c4bef2d058
+      PORTS: "52551834752"
+      NATIVE: "52551834667"
+      TAG: v0.5.0-alpha
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout the exact test build
+        uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
-          fetch-depth: 50
-      - name: Builds of this commit
+          ref: 9cdb8db1eea21b890e9eeb2215dd19c4bef2d058
+      - name: Create private draft
         run: |
-          set -e
-          run_of() {
-            gh api "repos/$REPO/actions/workflows/$1/runs?head_sha=$2&per_page=20" \
-              --jq '[.workflow_runs[] | select(.status=="completed")] | first | .id // empty'
-          }
-          # the newest commit of the branch that CI has built (a commit that only
-          # changes docs or workflows starts no builds)
-          SHA=""
-          for c in $(git rev-list --first-parent -n 50 HEAD); do
-            PORTS=$(run_of ports.yml "$c"); SWITCH=$(run_of switch.yml "$c")
-            if [ -n "$PORTS" ] && [ -n "$SWITCH" ]; then SHA=$c; break; fi
+          set -euo pipefail
+          for id in "$PORTS" "$NATIVE"; do
+            test "$(gh api "repos/$REPO/actions/runs/$id" --jq .head_sha)" = "$SHA"
           done
-          [ -n "$SHA" ] || { echo "::error::no finished CI builds on ${{ inputs.branch }} - wait for them"; exit 1; }
-          echo "SHA=$SHA" >> "$GITHUB_ENV"
-          echo "PORTS=$PORTS" >> "$GITHUB_ENV"
-          echo "BUILD_EPOCH=$(git show -s --format=%ct "$SHA")" >> "$GITHUB_ENV"
-          echo "ports run: $PORTS, switch run: $SWITCH (commit $SHA)"
-          mkdir -p art
-          for a in reclaw-vita reclaw-windows-x86_64 reclaw-3ds reclaw-ps3 reclaw-wiiu reclaw-android; do
-            gh run download "$PORTS" -R "$REPO" -n "$a" -D "art/$a"
-          done
-          gh run download "$SWITCH" -R "$REPO" -n reclaw-switch -D art/reclaw-switch
-          # macOS: uploaded as ready zips. Taken as they are - unpacking and packing
-          # them again here would lose the app's signature / executable flags.
-          # Optional: commits before the legacy build have only two of them.
-          mkdir -p art/macos
-          for a in reclaw-macos-arm64 reclaw-macos-x86_64 reclaw-macos-legacy-arm64 reclaw-macos-legacy-x86_64; do
-            ID=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$a.zip" \
-              --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
-            if [ -z "$ID" ]; then echo "::warning::$a.zip not in this build - the release goes without it"; continue; fi
-            gh api "repos/$REPO/actions/artifacts/$ID/zip" > "art/macos/$a.zip"
-            unzip -Z1 "art/macos/$a.zip" | grep -Fx ReClaw.app/Contents/MacOS/reclaw > /dev/null ||
-              { echo "::error::$a.zip is not the ReClaw.app package"; exit 1; }
-          done
-          find art -type f | sort
-      - name: Release files
-        run: |
-          set -e
-          mkdir -p rel
-          cp tools/reclaw_update.py rel/
-          cp docs/AKTUALIZACJE.md rel/
-          for a in reclaw-linux-x86_64.tar.gz reclaw-psp.zip reclaw-wii.zip; do
-            ID=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$a" --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
-            [ -n "$ID" ] || { echo "::error::$a missing"; exit 1; }
-            gh api "repos/$REPO/actions/artifacts/$ID/zip" > "rel/$a"
-          done
-          tar -tzf rel/reclaw-linux-x86_64.tar.gz reclaw-linux-x86_64/openclaw >/dev/null
-          # one file per platform; Switch and 3DS also as a zip of their SD-card
-          # folder (switch/reclaw/..., 3ds/reclaw/... with data/, lang/, movies/)
-          find art/reclaw-switch -name '*.nro' -exec cp {} rel/reclaw-switch.nro \;
-          (cd art/reclaw-switch && zip -qr ../../rel/reclaw-switch-sd.zip .)
-          cp art/reclaw-vita/reclaw.vpk rel/reclaw-vita.vpk
-          find art/reclaw-wiiu -name '*.wuhb' -exec cp {} rel/reclaw-wiiu.wuhb \;
-          cp art/reclaw-android/ReClaw.apk rel/reclaw-android.apk
-          unzip -p rel/reclaw-wii.zip apps/reclaw/boot.dol > rel/reclaw-wii.dol
-          test -s rel/reclaw-wii.dol
-          if [ -f art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip ]; then
-            cp art/reclaw-windows-x86_64/reclaw-windows-x86_64.zip rel/
-          else
-            (cd art && zip -qr ../rel/reclaw-windows-x86_64.zip reclaw-windows-x86_64)
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            echo "::error::Release already exists; refusing to overwrite"; exit 1
           fi
-          find art/reclaw-3ds -name '*.3dsx' -exec cp {} rel/reclaw-3ds.3dsx \;
-          find art/reclaw-3ds -name '*.cia' -exec cp {} rel/reclaw-3ds.cia \;
-          (cd art/reclaw-3ds && zip -qr ../../rel/reclaw-3ds-sd.zip .)
-          for f in art/reclaw-ps3/*.pkg; do
-            case "$(basename "$f")" in
-              *hen*) cp "$f" rel/reclaw-ps3-hen.pkg ;;
-              *) cp "$f" rel/reclaw-ps3.pkg ;;
-            esac
+          cat > notes.md <<'NOTES'
+          ## ReClaw 0.5 alpha — updater test build
+
+          **Private draft for testing only. Do not publish until device testing is complete.**
+
+          - Startup-only update checks for public pre-releases.
+          - Confirmation before installation; SHA-256 verification; backup and rollback.
+          - Android signed APK; experimental Wii integration.
+          - Wii TLS port has a limited entropy source. Verify this port on real hardware before public deployment.
+          - Builds in this draft are from commit 9cdb8db1eea21b890e9eeb2215dd19c4bef2d058 only.
+          - The in-game corner now reports 0.5 alpha (0.5 alfa in Polish); update comparisons use commit build epochs.
+          - PS2, Dreamcast and other unsupported ports are included only as test builds, not updater-enabled ports.
+
+          The CI runs are still being collected. Check the workflow below before testing or publishing.
+          NOTES
+          printf '\n[Platform builds](https://github.com/%s/actions/runs/%s) · [Switch](https://github.com/%s/actions/runs/%s)\n' "$REPO" "$PORTS" "$REPO" "$NATIVE" >> notes.md
+          gh release create "$TAG" -R "$REPO" --target "$SHA" --title "ReClaw 0.5 alpha" --notes-file notes.md --draft --prerelease --latest=false
+      - name: Test updater policy on this exact commit
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests/updater -v
+          sudo apt-get update
+          sudo apt-get install -y libcjson-dev
+          g++ -std=c++17 -I. -I/usr/include/cjson tests/updater/test_native.cpp -lcjson -o /tmp/reclaw-test-native
+          /tmp/reclaw-test-native
+          mkdir -p /tmp/reclaw-java-tests
+          javac -d /tmp/reclaw-java-tests platform/android/app/src/main/java/org/openclaw/claw/UpdateReleasePolicy.java tests/updater/UpdateReleasePolicyTest.java
+          java -cp /tmp/reclaw-java-tests org.openclaw.claw.UpdateReleasePolicyTest
+          printf '\nUpdater policy tests (Python, C++, Java) on this commit: **passed**.\n' >> notes.md
+      - name: Wait for the selected builds
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 75); do
+            ports=$(gh api "repos/$REPO/actions/runs/$PORTS" --jq .status)
+            native=$(gh api "repos/$REPO/actions/runs/$NATIVE" --jq .status)
+            echo "ports=$ports native=$native"
+            if [ "$ports" = completed ] && [ "$native" = completed ]; then exit 0; fi
+            sleep 60
           done
-          find art/macos -name '*.zip' -exec cp {} rel/ \;
+          echo "::error::Builds did not finish in time"; exit 1
+      - name: Collect available build assets
+        run: |
+          set -euo pipefail
+          mkdir -p rel art
+          epoch=$(git show -s --format=%ct "$SHA")
+          echo "BUILD_EPOCH=$epoch" >> "$GITHUB_ENV"
+          raw() {
+            local name="$1" id
+            id=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$name" --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
+            if [ -z "$id" ]; then echo "::warning::Missing $name"; return 0; fi
+            if ! gh api "repos/$REPO/actions/artifacts/$id/zip" > "rel/$name"; then rm -f "rel/$name"; return 1; fi
+            if [[ "$name" = *.tar.gz ]]; then
+              tar -tzf "rel/$name" >/dev/null || { rm -f "rel/$name"; return 1; }
+            else
+              unzip -tq "rel/$name" >/dev/null || { rm -f "rel/$name"; return 1; }
+            fi
+          }
+          for name in reclaw-linux-x86_64.tar.gz reclaw-macos-arm64.zip reclaw-macos-x86_64.zip reclaw-macos-legacy-arm64.zip reclaw-macos-legacy-x86_64.zip reclaw-psp.zip reclaw-wii.zip reclaw-ps2.zip reclaw-dreamcast.zip reclaw-psclassic.zip; do
+            raw "$name" || echo "::warning::Could not retrieve $name"
+          done
+          get() {
+            local run="$1" name="$2"
+            if gh run download "$run" -R "$REPO" -n "$name" -D "art/$name"; then return 0; fi
+            echo "::warning::Missing or unavailable $name"
+            return 1
+          }
+          for name in reclaw-windows-x86_64 reclaw-windows-nobox-x86_64; do
+            if get "$PORTS" "$name"; then
+              test -s "art/$name/ReClaw.exe" && (cd art && zip -qr "../rel/$name.zip" "$name") || echo "::warning::Invalid $name"
+            fi
+          done
+          if get "$NATIVE" reclaw-switch; then
+            cp art/reclaw-switch/switch/reclaw/reclaw.nro rel/reclaw-switch.nro
+            (cd art/reclaw-switch && zip -qr ../../rel/reclaw-switch-sd.zip .)
+          fi
+          if get "$PORTS" reclaw-vita; then
+            cp art/reclaw-vita/reclaw.vpk rel/reclaw-vita.vpk
+          fi
+          if get "$PORTS" reclaw-3ds; then
+            find art/reclaw-3ds -name '*.3dsx' -exec cp {} rel/reclaw-3ds.3dsx \;
+            find art/reclaw-3ds -name '*.cia' -exec cp {} rel/reclaw-3ds.cia \;
+            (cd art/reclaw-3ds && zip -qr ../../rel/reclaw-3ds-sd.zip .)
+          fi
+          if get "$PORTS" reclaw-wiiu; then
+            find art/reclaw-wiiu -name '*.wuhb' -exec cp {} rel/reclaw-wiiu.wuhb \;
+          fi
+          if [ -f rel/reclaw-wii.zip ]; then
+            unzip -p rel/reclaw-wii.zip apps/reclaw/boot.dol > rel/reclaw-wii.dol
+            test -s rel/reclaw-wii.dol
+          fi
+          if get "$PORTS" reclaw-android; then
+            cp art/reclaw-android/ReClaw.apk rel/reclaw-android.apk
+            (cd art/reclaw-android && zip -qr ../../rel/reclaw-android.zip .)
+          fi
+          if get "$PORTS" reclaw-ps3; then
+            for f in art/reclaw-ps3/*.pkg; do
+              [ -f "$f" ] || continue
+              case "$(basename "$f")" in
+                *hen*) cp "$f" rel/reclaw-ps3-hen.pkg ;;
+                *) cp "$f" rel/reclaw-ps3.pkg ;;
+              esac
+            done
+          fi
+          if get "$PORTS" reclaw-ps4; then
+            find art/reclaw-ps4 -name '*.pkg' -exec cp {} rel/ \;
+          fi
+          # Refuse unlabeled or stale desktop updater packages.
+          for win in reclaw-windows-x86_64 reclaw-windows-nobox-x86_64; do
+            if [ -f "rel/$win.zip" ]; then
+              test "$(unzip -p "rel/$win.zip" "$win/reclaw-build-epoch.txt")" = "$epoch" || rm -f "rel/$win.zip"
+            fi
+          done
+          if [ -f rel/reclaw-linux-x86_64.tar.gz ]; then
+            test "$(tar -xOzf rel/reclaw-linux-x86_64.tar.gz reclaw-linux-x86_64/reclaw-build-epoch.txt)" = "$epoch" || rm -f rel/reclaw-linux-x86_64.tar.gz
+          fi
+          for arch in arm64 x86_64; do
+            if [ -f "rel/reclaw-macos-$arch.zip" ]; then
+              test "$(unzip -p "rel/reclaw-macos-$arch.zip" ReClaw.app/Contents/Resources/reclaw-build-epoch.txt)" = "$epoch" || rm -f "rel/reclaw-macos-$arch.zip"
+            fi
+          done
+          cp docs/AKTUALIZACJE.md tools/reclaw_update.py rel/
           printf '%s\n' "$SHA" > rel/commit.txt
+          find rel -type f -size 0 -delete
           ls -l rel
-          for need in reclaw-switch.nro reclaw-vita.vpk reclaw-windows-x86_64.zip reclaw-3ds.3dsx reclaw-wiiu.wuhb reclaw-wii.dol reclaw-android.apk reclaw-psp.zip reclaw-ps3.pkg reclaw-macos-arm64.zip reclaw-macos-x86_64.zip; do
-            [ -f "rel/$need" ] || { echo "::error::$need missing"; exit 1; }
+      - name: Upload to the draft only
+        run: |
+          set -euo pipefail
+          test "$(gh release view "$TAG" -R "$REPO" --json isDraft --jq .isDraft)" = true
+          for f in rel/*; do
+            gh release upload "$TAG" "$f#reclaw-build:$BUILD_EPOCH" -R "$REPO"
           done
-          test "$(unzip -p rel/reclaw-windows-x86_64.zip reclaw-windows-x86_64/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
-          test "$(tar -xOzf rel/reclaw-linux-x86_64.tar.gz reclaw-linux-x86_64/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
-          test "$(unzip -p rel/reclaw-macos-arm64.zip ReClaw.app/Contents/Resources/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
-          test "$(unzip -p rel/reclaw-macos-x86_64.zip ReClaw.app/Contents/Resources/reclaw-build-epoch.txt)" = "$BUILD_EPOCH"
-      - name: Add files to the existing release
-        if: inputs.add_files != ''
-        run: |
-          set -e
-          shopt -s nullglob
-          files=(rel/${{ inputs.add_files }})
-          [ ${#files[@]} -gt 0 ] || { echo "::error::no rel/${{ inputs.add_files }}"; exit 1; }
-          labelled=()
-          for f in "${files[@]}"; do labelled+=("$f#reclaw-build:$BUILD_EPOCH"); done
-          gh release upload "${{ inputs.tag }}" "${labelled[@]}" -R "$REPO" --clobber
-      - name: Release
-        if: inputs.add_files == ''
-        run: |
-          set -e
-          DRAFT=""; [ "${{ inputs.draft }}" = "true" ] && DRAFT="--draft"
-          labelled=()
-          for f in rel/*; do labelled+=("$f#reclaw-build:$BUILD_EPOCH"); done
-          gh release create "${{ inputs.tag }}" "${labelled[@]}" -R "$REPO" --target "$SHA" \
-            --title "${{ inputs.title }}" --notes-file "${{ inputs.notes }}" --prerelease $DRAFT
+          sed -i 's/The CI runs are still being collected. Check the workflow below before testing or publishing./The selected CI runs have finished. Only available artifacts from the exact selected commit are attached. A missing platform must not be interpreted as a working build./' notes.md
+          printf '\n## CI results\n\n| Job | Result |\n| --- | --- |\n' >> notes.md
+          for id in "$PORTS" "$NATIVE"; do
+            gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | "| " + .name + " | " + .conclusion + " |"' >> notes.md
+          done
+          printf '\n## Attached test files\n\n' >> notes.md
+          for f in rel/*; do printf -- '- `%s`\n' "$(basename "$f")" >> notes.md; done
+          test "$(gh release view "$TAG" -R "$REPO" --json isDraft --jq .isDraft)" = true
+          gh release edit "$TAG" -R "$REPO" --notes-file notes.md --draft --prerelease
+          gh release view "$TAG" -R "$REPO" --json isDraft,isPrerelease,assets,url
