@@ -826,6 +826,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends zip
       - name: Dependencies
         run: platform/android/fetch-deps.sh
+      - name: Build MP4/AVI decoder for all Android ABIs
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          prefix="$RUNNER_TEMP/reclaw-ffmpeg-android"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            ANDROID_ABI="$abi" bash scripts/build_ffmpeg_min.sh android "$prefix/$abi"
+          done
+          echo "RECLAW_ANDROID_FFMPEG_ROOT=$prefix" >> "$GITHUB_ENV"
       - name: Prepare release signing key
         run: |
           set -euo pipefail

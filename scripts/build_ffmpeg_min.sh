@@ -6,7 +6,8 @@
 #
 #   scripts/build_ffmpeg_min.sh <platform> <prefix> [FFmpeg source]
 #   platform: linux | macos | steamdeck | portmaster | windows | msys2 | switch |
-#             ps4 | ps3 | vita | 3ds | wiiu | ps2 | dreamcast
+#             ps4 | ps3 | vita | 3ds | wiiu | ps2 | dreamcast | android
+# Android: set ANDROID_NDK_HOME and ANDROID_ABI (arm64-v8a, armeabi-v7a, x86_64).
 # steamdeck / portmaster use platform/handheld-linux's zig cc (ZIG_TARGET is
 # set here), switch needs DEVKITPRO, ps4 the OpenOrbis toolchain (OPENORBIS).
 set -e
@@ -14,7 +15,7 @@ PLATFORM="$1"; PREFIX="$2"; SRC="${3:-/tmp/ffmpeg-src}"
 [ -n "$PLATFORM" ] && [ -n "$PREFIX" ] || { echo "usage: $0 <platform> <prefix> [source]"; exit 1; }
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 [ -d "$SRC" ] || git clone -q --depth 1 -b n6.1.2 https://github.com/FFmpeg/FFmpeg "$SRC"
-BUILD="$SRC/build-$PLATFORM"
+BUILD="$SRC/build-$PLATFORM${ANDROID_ABI:+-$ANDROID_ABI}"
 rm -rf "$BUILD"; mkdir -p "$BUILD"; cd "$BUILD"
 
 # PIC only where there are shared objects or PIE (the consoles' loaders
@@ -52,6 +53,24 @@ case "$PLATFORM" in
   windows)
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=mingw32 --arch=x86_64 \
         --cross-prefix=x86_64-w64-mingw32- --enable-w32threads ;;
+  android)
+    : "${ANDROID_NDK_HOME:?set ANDROID_NDK_HOME}" "${ANDROID_ABI:?set ANDROID_ABI}"
+    case "$(uname -s)" in
+      Linux*) host=linux-x86_64 ;; Darwin*) host=darwin-x86_64 ;;
+      MINGW*|MSYS*|CYGWIN*) host=windows-x86_64 ;;
+      *) echo "Unsupported Android NDK host"; exit 1 ;;
+    esac
+    tc="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$host/bin"
+    case "$ANDROID_ABI" in
+      arm64-v8a) arch=aarch64; triple=aarch64-linux-android; extra=() ;;
+      armeabi-v7a) arch=arm; triple=armv7a-linux-androideabi; extra=(--disable-asm) ;;
+      x86_64) arch=x86_64; triple=x86_64-linux-android; extra=(--disable-x86asm) ;;
+      *) echo "Unsupported Android ABI: $ANDROID_ABI"; exit 1 ;;
+    esac
+    ../configure "${COMMON[@]}" "${extra[@]}" --enable-cross-compile --target-os=android --arch="$arch" \
+        --cc="$tc/${triple}21-clang" --cxx="$tc/${triple}21-clang++" \
+        --ar="$tc/llvm-ar" --ranlib="$tc/llvm-ranlib" --nm="$tc/llvm-nm" --strip="$tc/llvm-strip" \
+        --enable-pthreads --extra-cflags="-fPIC" ;;
   switch)
     : "${DEVKITPRO:?set DEVKITPRO}"
     export PATH="$DEVKITPRO/devkitA64/bin:$PATH"

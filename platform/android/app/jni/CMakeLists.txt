@@ -5,6 +5,15 @@
 cmake_minimum_required(VERSION 3.16)
 project(ClawAndroid C CXX)
 
+# Each APK ABI needs its own NDK-built static decoder libraries.
+if(DEFINED ENV{RECLAW_ANDROID_FFMPEG_ROOT})
+    set(RECLAW_FFMPEG "$ENV{RECLAW_ANDROID_FFMPEG_ROOT}/${ANDROID_ABI}" CACHE PATH "Android FFmpeg prefix" FORCE)
+    foreach(lib avcodec avformat avutil)
+        if(NOT EXISTS "${RECLAW_FFMPEG}/lib/lib${lib}.a")
+            message(FATAL_ERROR "Missing Android FFmpeg ${lib} for ${ANDROID_ABI}")
+        endif()
+    endforeach()
+endif()
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/OpenClawGame.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/BundledSDL.cmake")
 

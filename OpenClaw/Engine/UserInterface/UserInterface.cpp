@@ -2551,7 +2551,10 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr == "MoviesAvailable")
         {
-            // Original cutscenes found (CLAW.FEC from the CD); native builds only.
+            // Re-evaluate when returning from the language/settings page.
+            m_StateCondition.conditionType = conditionTypeStr;
+            m_StateCondition.conditionForState = conditionForStateStr;
+            m_StateCondition.defaultState = menuItemStateStr;
             if (MoviePlayer::IsAvailable())
             {
                 m_State = StringToMenuItemStateEnum(conditionForStateStr);
@@ -3219,6 +3222,10 @@ void ScreenElementMenuItem::ReEvaluateStateCondition()
         const int level = m_StateCondition.level;
         conditionMet = MoviePlayer::IsAvailable() && level <= LEVELS_COUNT &&
             (level <= 0 || g_pApp->GetGameLogic()->GetGameSaveMgr()->HasCheckpointSave(level, 0));
+    }
+    else if (m_StateCondition.conditionType == "MoviesAvailable")
+    {
+        conditionMet = MoviePlayer::IsAvailable();
     }
     else if (m_StateCondition.conditionType == "SaveDataExists")
     {

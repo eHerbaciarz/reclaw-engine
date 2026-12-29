@@ -82,7 +82,7 @@
   </ControlOptions>
   <DebugOptions>
     <SkipMenu>false</SkipMenu>
-    <SkipMenuToLevel>13</SkipMenuToLevel>
+    <SkipMenuToLevel>1</SkipMenuToLevel>
     <LastImplementedLevel>14</LastImplementedLevel>
     <SkipBossFightIntro>false</SkipBossFightIntro>
     <CpuDelay>0</CpuDelay>

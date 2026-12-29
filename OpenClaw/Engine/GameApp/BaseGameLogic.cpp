@@ -1762,10 +1762,13 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
     {
         case GameState_Initializing:
         {
-#ifdef ANDROID
-            VChangeState(GameState_LoadingLevel);
+#if defined(__ANDROID__)
+            // Android is a player build, never jump straight to a debug level.
+            const bool skipMenu = false;
 #else
-            if (g_pApp->GetDebugOptions()->bSkipMenu)
+            const bool skipMenu = g_pApp->GetDebugOptions()->bSkipMenu;
+#endif
+            if (skipMenu)
             {
                 VChangeState(GameState_LoadingLevel);
             }
@@ -1791,7 +1794,6 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
                     VChangeState(GameState_Menu);
                 }
             }
-#endif
             break;
         }
 
