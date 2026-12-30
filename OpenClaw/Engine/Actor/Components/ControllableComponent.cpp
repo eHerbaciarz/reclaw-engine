@@ -1629,17 +1629,14 @@ void ClawControllableComponent::VOnAnimationFrameChanged(Animation* pAnimation, 
     }
 }
 
-// Claw's falling death: a small hop, then down past the bottom of the
-// screen with the camera standing still (as in the original game).
+// The camera stays put until the closing iris has captured the level.
 void ClawControllableComponent::UpdateDeathFall(uint32 msDiff)
 {
-    if (!m_bDeathFall) return;
+    const int dy = m_DeathFall.Advance(msDiff);
+    if (!dy && !m_DeathFall.Finished()) return;
 
-    m_DeathFallTime += msDiff;
-    const double dt = msDiff / 1000.0;
-    m_DeathFallSpeed += 2250.0 * dt;
     Point pos = m_pPositionComponent->GetPosition();
-    pos.y += m_DeathFallSpeed * dt;
+    pos.y += dy;
     m_pPositionComponent->SetPosition(pos);
     if (g_pApp->GetGameLogic() && g_pApp->GetGameLogic()->VGetGamePhysics())
     {
@@ -1647,24 +1644,9 @@ void ClawControllableComponent::UpdateDeathFall(uint32 msDiff)
     }
     IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Move_Actor(m_pOwner->GetGUID(), pos)));
 
-    // Off the screen (or, in any case, after 2.5 s): the circle closes
-    bool offScreen = false;
-    if (HumanView* pHumanView = g_pApp->GetHumanView())
+    if (m_DeathFall.Finished())
     {
-        if (shared_ptr<CameraNode> pCamera = pHumanView->GetCamera())
-        {
-            SDL_Rect cam = pCamera->GetCameraRect();
-            SDL_Rect body = m_pRenderComponent->VGetPositionRect();
-            offScreen = body.y > cam.y + cam.h;
-        }
-    }
-    // CLAW.EXE ends the falling death after 800 px
-    const bool fallenFar = pos.y - m_DeathPosition.y > 800.0;
-    if (offScreen || fallenFar || m_DeathFallTime > 2500)
-    {
-        Animation* pAnimation = m_pClawAnimationComponent->GetCurrentAnimation().get();
-        if (pAnimation) FinishDeath(pAnimation);
-        else m_bDeathFall = false;
+        FinishDeath(m_pClawAnimationComponent->GetCurrentAnimation().get());
     }
 }
 
@@ -1675,16 +1657,12 @@ void ClawControllableComponent::FinishDeath(Animation* pAnimation)
 
     int remainingLives = pClawLifeComponent->GetLives() - 1;
 
-    // A falling death: the circle closes where Claw died, not where he
-    // left the screen; the camera follows him again.
     const bool fell = m_bDeathFall;
-    m_bDeathFall = false;
+    shared_ptr<CameraNode> heldCamera;
     if (fell)
     {
-        if (HumanView* pHumanView = g_pApp->GetHumanView())
-        {
-            if (shared_ptr<CameraNode> pCamera = pHumanView->GetCamera()) pCamera->SetHold(false);
-        }
+        m_bDeathFall = false;
+        if (HumanView* view = g_pApp->GetHumanView()) heldCamera = view->GetCamera();
         if (g_pApp->GetGameLogic() && g_pApp->GetGameLogic()->VGetGamePhysics())
         {
             g_pApp->GetGameLogic()->VGetGamePhysics()->VActivate(m_pOwner->GetGUID());
@@ -1704,9 +1682,12 @@ void ClawControllableComponent::FinishDeath(Animation* pAnimation)
 
     shared_ptr<EventData_Claw_Died> pEvent(new EventData_Claw_Died(
         m_pOwner->GetGUID(),
-        fell ? m_DeathPosition : m_pPositionComponent->GetPosition(),
+        m_pPositionComponent->GetPosition(),
         remainingLives));
     IEventMgr::Get()->VTriggerEvent(pEvent);
+
+    // The synchronous death listener captures the level with the camera held.
+    if (heldCamera) heldCamera->SetHold(false);
 
     // On the final death (no lives left) there is no respawn — freeze Claw in
     // his lying-down death pose instead of restoring physics/gravity/visibility,
@@ -1715,6 +1696,7 @@ void ClawControllableComponent::FinishDeath(Animation* pAnimation)
     // not the last frame (which is the disappear frame for the normal respawn).
     if (remainingLives < 0)
     {
+        if (!pAnimation) return;
         // Freeze on the lying-down death frame. The spikedeath animation is
         // [0: falling, 1: lying down, 2: vanish]; pin frame 1, not the last
         // frame (the disappear frame used for the normal respawn).
@@ -1734,7 +1716,18 @@ void ClawControllableComponent::FinishDeath(Animation* pAnimation)
     }
     else
     {
-        SetCurrentPhysicsState();
+        if (Race::IsActive())
+        {
+            SetCurrentPhysicsState();
+        }
+        else
+        {
+            // The world stays paused as the iris opens. Ground contacts
+            // still describe the fall until physics resumes at the checkpoint.
+            m_OneShotAnimLeftMs = 0;
+            m_State = ClawState_Standing;
+            SetClawAnimation("stand");
+        }
         m_pPhysicsComponent->RestoreGravityScale();
         m_pRenderComponent->SetVisible(true);
     }
@@ -1803,9 +1796,8 @@ void ClawControllableComponent::VOnHealthBelowZero(DamageType damageType, int so
         if (damageType != DamageType_DeathTile)
         {
             m_bDeathFall = true;
-            m_DeathFallSpeed = hasFallDeath ? 0.0 : -450.0;
-            m_DeathFallTime = 0;
-            m_DeathPosition = m_pPositionComponent->GetPosition();
+            m_DeathFall = ClawDeathFall();
+            if (hasFallDeath) m_pClawAnimationComponent->SetDelay(ClawDeathFall::HoldMs);
             if (g_pApp->GetGameLogic() && g_pApp->GetGameLogic()->VGetGamePhysics())
             {
                 g_pApp->GetGameLogic()->VGetGamePhysics()->VDeactivate(m_pOwner->GetGUID());
@@ -1830,7 +1822,6 @@ void ClawControllableComponent::VOnHealthBelowZero(DamageType damageType, int so
         std::string deathSound = (damageType == DamageType_DeathTile) ? SOUND_CLAW_DEATH_SPIKES
                                                                       : SOUND_CLAW_DEATH_CONVENTIONAL;
 
-        // TODO: When claw dies, in the original game he falls off the screen and respawns
         if (damageType == DamageType_DeathTile)
         {
             int currentLevel = g_pApp->GetGameLogic()->GetCurrentLevelData()->GetLevelNumber();

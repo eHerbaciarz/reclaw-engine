@@ -58,6 +58,7 @@ const EventType EventData_Menu_Set_Fps_Counter::sk_EventType(0x4f7a2c19);
 const EventType EventData_Menu_Set_Front_Plane::sk_EventType(0x6e3b91d4);
 const EventType EventData_Menu_Set_Menu_Font::sk_EventType(0x4f7a2c1b);
 const EventType EventData_Menu_Set_Difficulty::sk_EventType(0x4f7a2c1c);
+const EventType EventData_Menu_Set_Rumble::sk_EventType(0x4f7a2c1d);
 const EventType EventData_Menu_Boss_Modes::sk_EventType(0x5a1d0c43);
 const EventType EventData_Menu_Open_Language::sk_EventType(0x5a1d0c44);
 const EventType EventData_Reset_Save_Progress::sk_EventType(0xbf29c2f5);
