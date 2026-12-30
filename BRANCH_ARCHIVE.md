@@ -19,3 +19,11 @@ To recover a branch: `git branch <former-name> <commit-sha>` (or create a branch
 | `switch-port` | `f0de325a33ceef1b5e4e3ee242077777921ee573` |
 
 No release tags or active development branches were modified.
+
+## Additional retired branches (2026-12-30)
+
+| Former branch | Exact commit SHA | Note |
+| --- | --- | --- |
+| `codex/draft-v0.5.0-alpha-android-hotfix` | `57e11a1e49c691a0230bf757e7ac216e3e1dab81` | Draft packaging workflow retained here; release draft untouched |
+| `fix/community-patch-gamepad-omar-scorescreen` | `ecce2612453fe1fdd32a714676e1f556eb39e3a6` | Ported to Codex, Experimental and PR #5; full CI pending |
+| `fix/death-camera` | `7d164ee3e48650216d8a9c5173645c0f1d064d65` | Ported to Codex, Experimental and PR #5; full CI pending |
