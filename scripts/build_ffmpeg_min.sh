@@ -154,7 +154,7 @@ case "$PLATFORM" in
   ps2|dreamcast) tx_power=13 ;;
 esac
 if [ "$tx_power" != 0 ]; then
-    python3 "$REPO/scripts/ffmpeg_small_tx.py" .. . "$tx_power"
+    python3 "$REPO/scripts/ffmpeg_small_tx.py" .. . "$tx_power" "$PLATFORM"
 fi
 make -j"$(nproc)"
 if [ "$tx_power" != 0 ]; then

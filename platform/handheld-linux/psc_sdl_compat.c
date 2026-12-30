@@ -220,6 +220,14 @@ int SDL_AudioStreamPut(SDL_AudioStream *s, const void *data, int len)
 
 int SDL_AudioStreamAvailable(SDL_AudioStream *s) { return s ? (int)(s->tail - s->head) : 0; }
 
+void SDL_AudioStreamClear(SDL_AudioStream *s)
+{
+    if (!s) return;
+    s->head = s->tail = 0;
+    s->part_len = s->have_prev = 0;
+    s->pos = 0;
+}
+
 int SDL_AudioStreamGet(SDL_AudioStream *s, void *out, int len)
 {
     int frame, n;

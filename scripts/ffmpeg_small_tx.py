@@ -5,7 +5,7 @@ import struct
 import sys
 
 
-def prepare(source, build, max_power=16):
+def prepare(source, build, max_power=16, platform=None):
     # FFmpeg's out-of-tree makefiles prefer local .c files over VPATH.
     # Never edit the shared sources used by other platforms.
     src = Path(source).resolve() / 'libavutil'
@@ -38,6 +38,18 @@ def prepare(source, build, max_power=16):
         if '#include "tx_template.c"' not in unit:
             raise ValueError(f'Unexpected FFmpeg include in {name}')
         (out / name).write_text(unit.replace('"tx_priv.h"', '"libavutil/tx_priv.h"'), encoding='utf-8')
+    if platform == 'switch':
+        # AArch64 has a separate NEON dispatch table and a chain of kernels.
+        # End the chain at the last retained table. Keep SIMD for real movies.
+        arm = out / 'aarch64'
+        arm.mkdir(exist_ok=True)
+        init = (src / 'aarch64/tx_float_init.c').read_text(encoding='utf-8')
+        asm = (src / 'aarch64/tx_float_neon.S').read_text(encoding='utf-8')
+        tail = 'SR_TRANSFORM_DEF        65536, 131072\nSR_TRANSFORM_DEF        131072'
+        if max_power != 16 or init.count('131072') != 2 or asm.count(tail) != 1:
+            raise ValueError('Unexpected FFmpeg AArch64 transform layout')
+        (arm / 'tx_float_init.c').write_text(init.replace('131072', '65536'), encoding='utf-8')
+        (arm / 'tx_float_neon.S').write_text(asm.replace(tail, 'SR_TRANSFORM_DEF        65536'), encoding='utf-8')
 
 
 def elf_bss(obj):
