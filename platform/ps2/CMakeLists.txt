@@ -27,6 +27,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/../cmake/BundledSDL.cmake")
 openclaw_add_game(openclaw)
 openclaw_bundled_sdl(openclaw)
 target_compile_definitions(openclaw PRIVATE RECLAW_PS2=1 RECLAW_LOWMEM=1 OPENCLAW_STARTUP_TRACE=1 RECLAW_TEXTURE_16BIT=1)
+# Positions in float: the EE's FPU has no double, each operation is a library call
+target_compile_definitions(openclaw PRIVATE RECLAW_POINT_FLOAT=1)
 
 find_package(ZLIB QUIET)
 if (ZLIB_FOUND)
@@ -52,6 +54,21 @@ target_compile_options(openclaw PRIVATE -Os -ffunction-sections -fdata-sections)
 target_link_options(openclaw PRIVATE "-Wl,--gc-sections")
 # Failed allocations in C code logged (ps2_new.cpp)
 target_link_options(openclaw PRIVATE "-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=memalign")
+
+# What runs all the time in a level: made for speed (the same files as on the Dreamcast)
+file(GLOB reclaw_fast_sources
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Physics/*.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Physics/NoBox2D/*.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Scene/*.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Actor/Actor*.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Actor/Components/Animation*.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Actor/Components/RenderComponent.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Actor/Components/PositionComponent.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Actor/Components/PhysicsComponent.cpp"
+    "${OPENCLAW_REPO}/OpenClaw/Engine/Graphics2D/Image.cpp"
+    "${OPENCLAW_REPO}/libwap/PidFile.cpp"
+    "${OPENCLAW_REPO}/Box2D/Box2D/Collision/*.cpp")
+set_source_files_properties(${reclaw_fast_sources} PROPERTIES COMPILE_OPTIONS "-O2")
 
 openclaw_stage_bundle(openclaw_bundle "${CMAKE_BINARY_DIR}/reclaw" "${CMAKE_CURRENT_LIST_DIR}/config.xml")
 # The movie decoder and the picture copy run every frame of a movie: -O2 for
