@@ -2,7 +2,11 @@
 
 ## Automatyczne sprawdzanie przy uruchomieniu
 
-Gra sprawdza wyłącznie opublikowane publiczne wydania GitHub oznaczone jako
+W wydaniu 0.5 alpha automatyczne sprawdzanie aktualizacji jest wyłączone.
+Tylko gałąź `claw-experimental` ma wartość `1` w pliku
+`platform/startup-updates.txt`. W `claw-main` i `claw-codex` obowiązuje `0`.
+
+Poniższy opis dotyczy wersji eksperymentalnej. Gra sprawdza wyłącznie opublikowane publiczne wydania GitHub oznaczone jako
 **Pre-release**, z tagiem takim jak `v0.4.1-alpha`. Nie pobiera buildów z gałęzi,
 wydań stabilnych ani wersji roboczych (draft). Sprawdzenie odbywa się przy
 uruchomieniu aplikacji; w menu gry nie ma przycisku aktualizacji. Gracz wybiera
