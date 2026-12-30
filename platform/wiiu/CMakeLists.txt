@@ -42,7 +42,12 @@ foreach(header_dir curl mbedtls psa)
 endforeach()
 target_include_directories(openclaw PRIVATE "${updir}/wiiu-curl")
 target_link_directories(openclaw PRIVATE "${WIIU_PORTLIBS}/lib")
-target_link_libraries(openclaw PRIVATE curl mbedtls mbedx509 mbedcrypto ZLIB::ZLIB m)
+# Static libcurl needs its Brotli decoder when the startup updater uses HTTP.
+target_link_libraries(openclaw PRIVATE curl)
+if(RECLAW_STARTUP_UPDATES STREQUAL "1")
+    target_link_libraries(openclaw PRIVATE brotlidec brotlicommon)
+endif()
+target_link_libraries(openclaw PRIVATE mbedtls mbedx509 mbedcrypto ZLIB::ZLIB m)
 
 wut_create_rpx(openclaw)
 
