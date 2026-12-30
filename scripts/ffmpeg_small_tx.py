@@ -5,7 +5,7 @@ import struct
 import sys
 
 
-def prepare(source, build):
+def prepare(source, build, max_power=16):
     # FFmpeg's out-of-tree makefiles prefer local .c files over VPATH.
     # Never edit the shared sources used by other platforms.
     src = Path(source).resolve() / 'libavutil'
@@ -16,8 +16,11 @@ def prepare(source, build):
     text = (src / 'tx_template.c').read_text(encoding='utf-8')
     # AAC/MP3 do not require the huge split-radix transforms. Remove the
     # storage, implementations and dispatch entries together, retaining
-    # all sizes through 65536. Fail on an unexpected FFmpeg source layout.
-    for power in range(17, 22):
+    # all sizes through 8192 on PS2/DC and 65536 on the other consoles.
+    max_power = int(max_power)
+    if max_power not in (13, 16):
+        raise ValueError('Unexpected transform limit')
+    for power in range(max_power + 1, 22):
         size = 1 << power
         for pattern in (rf'SR_TABLE\({size}\)', rf'DECL_SR_CODELET\({size},',
                         rf'&TX_NAME\(ff_tx_fft{size}_ns_def\)'):
@@ -26,7 +29,7 @@ def prepare(source, build):
                 raise ValueError(f'Unexpected FFmpeg transform definition: {pattern}')
     # The generic factorization path may still request a larger length.
     index = 'int idx = factor_2 - 3;'
-    if text.count(index) != 1 or 'SR_TABLE(65536)' not in text:
+    if text.count(index) != 1 or f'SR_TABLE({1 << max_power})' not in text:
         raise ValueError('Unexpected FFmpeg table initialization')
     text = text.replace(index, 'int idx = FFMIN(factor_2 - 3, (int)FF_ARRAY_ELEMS(sr_tabs_init_funcs) - 1);')
     (out / 'tx_template.c').write_text(text, encoding='utf-8')

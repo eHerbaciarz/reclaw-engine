@@ -135,26 +135,29 @@ case "$PLATFORM" in
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=mips --cpu=generic \
         --cross-prefix=mips64r5900el-ps2-elf- --disable-pthreads --disable-asm --disable-runtime-cpudetect \
         --disable-mipsfpu --disable-mips32r2 --disable-mipsdsp --disable-mipsdspr2 --disable-msa --disable-mmi \
-        --extra-cflags="-D_EE -G0 -I$PS2SDK/ee/include -I$PS2SDK/common/include $NEWLIB_CF" ;;
+        --enable-small --extra-cflags="-ffunction-sections -fdata-sections -D_EE -G0 -I$PS2SDK/ee/include -I$PS2SDK/common/include $NEWLIB_CF" ;;
   dreamcast)
     # KallistiOS (SH-4): its compiler wrappers carry the flags
     : "${KOS_BASE:?source environ.sh}"
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=sh4 \
         --cc=kos-cc --ar=kos-ar --ranlib=kos-ranlib --nm=sh-elf-nm --strip=sh-elf-strip \
         --disable-pthreads --disable-asm --disable-runtime-cpudetect \
-        --extra-cflags="-D_arch_dreamcast $NEWLIB_CF" ;;
+        --enable-small --extra-cflags="-ffunction-sections -fdata-sections -D_arch_dreamcast $NEWLIB_CF" ;;
   *) echo "unknown platform $PLATFORM"; exit 1 ;;
 esac
 # zig's glibc and the OpenOrbis headers have no <sys/sysctl.h> although configure finds sysctl()
 case "$PLATFORM" in steamdeck|portmaster|psclassic|ps4) sed -i 's/^#define HAVE_SYSCTL 1/#define HAVE_SYSCTL 0/' config.h ;; esac
-small_tx=0
+tx_power=0
 case "$PLATFORM" in
   3ds|psp|wii|vita|ps3|wiiu|switch|psclassic|ps4)
-    small_tx=1
-    python3 "$REPO/scripts/ffmpeg_small_tx.py" .. . ;;
+    tx_power=16 ;;
+  ps2|dreamcast) tx_power=13 ;;
 esac
+if [ "$tx_power" != 0 ]; then
+    python3 "$REPO/scripts/ffmpeg_small_tx.py" .. . "$tx_power"
+fi
 make -j"$(nproc)"
-if [ "$small_tx" = 1 ]; then
+if [ "$tx_power" != 0 ]; then
     python3 "$REPO/scripts/ffmpeg_small_tx.py" --verify . > tx-sizes.txt
     cat tx-sizes.txt
 fi

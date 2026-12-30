@@ -88,10 +88,10 @@ Długość filmu jak w oryginale (co do klatki), żeby pasowały napisy.
 
 ## Które wersje co odtwarzają
 
-Na czas testów każda wersja zbudowana z FFmpeg próbuje wszystkich trzech
-formatów. Te, które okażą się za ciężkie dla danej konsoli, zostaną
-zablokowane po testach. Czy build ma FFmpeg, widać w logu CI („FFmpeg (…):
-built”). Ile trwa dekodowanie, widać w `reclaw.log` („Remastered movie: …”).
+W kompilacjach konsolowych CI sprawdza rozmiar tablic transformacji FFmpeg.
+W logu budowania szukaj `FFmpeg transform BSS`, a w `reclaw.log` wpisu
+`Remastered movie:` z czasem dekodowania i wyświetlania. W razie braku kanału
+miksera lub przepełnienia kolejki dźwięku odtwarzanie trwa bez dźwięku.
 
 | Wersja | .mp4 / .avi | .mpg | uwagi |
 |---|---|---|---|
@@ -100,10 +100,24 @@ built”). Ile trwa dekodowanie, widać w `reclaw.log` („Remastered movie: …
 | PortMaster (aarch64) | tak | tak | słabsze układy (RK3326) – do sprawdzenia |
 | PS3 | tak (test) | tak | jeden rdzeń PPU |
 | Wii U, PS Vita, 3DS | tak (test) | tak (test) | |
-| Android | tak (3 ABI) | tak | podpisany APK; test na urządzeniu |
 | PS Classic | tak (test) | tak | ARM 32-bit |
 | Wii, PSP | tak (test) | tak | ograniczona pamięć; zalecane 320×240, test na urządzeniu |
-| PS2, Dreamcast | nie | tak (test) | bez FFmpeg (2.12): same jego tablice zajmowały ~16 MB pamięci i PS2 nie dochodziło do menu; .mpg najlepiej w 320×240 |
+| PS2, Dreamcast | tylko pakiety `-ffmpeg.zip` | tak (test) | zalecane 320×240, zacznij od krótkiego filmu |
+
+### Testy PS2 i Dreamcasta
+
+W workflow `ReClaw ports` wybierz `lowmem_movies` lub wypchnij commit
+z prefiksem `[lowmem]`, który zmienia plik obserwowany przez workflow.
+Oba warianty testowe są dostępne jako artefakty CI. Ten tryb pomija publikację
+i pozostawia domyślne paczki MPG na gałęziach testowych.
+Tablice obejmują rozmiary do 8192 punktów na PS2 i Dreamcaście oraz do 65536
+na pozostałych konsolach. Limit 1 MiB w CI dotyczy trzech obiektów transformacji.
+Pamięć na kod, pozostałe dane FFmpeg i dekodowane klatki trzeba mierzyć osobno.
+
+Sprawdź start do menu, pełne odtworzenie i pominięcie MP4 oraz AVI, a potem
+wczytanie poziomu 1. Na Dreamcaście dodaj pliki do `disc/movies/` przed utworzeniem
+obrazu GDI. Sprawdź również start z pustym folderem filmów.
+
 
 Gdy konsola nie nadąża, gra opuszcza klatki obrazu (dźwięk gra dalej),
 a w `save/reclaw.log` pojawia się ostrzeżenie „Remastered movie played late”.

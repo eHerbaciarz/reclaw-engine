@@ -19,15 +19,20 @@ on:
       - 'scripts/ffmpeg_small_tx.py'
       - '.github/workflows/ports.yml'
   workflow_dispatch:
+    inputs:
+      lowmem_movies:
+        description: "Test only PS2 and Dreamcast with compact FFmpeg (artifacts only)"
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ (inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')) && '-lowmem' || '' }}
   cancel-in-progress: true
 
 jobs:
   linux:
     name: Linux x86_64
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: &general_ports "!(inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')) && !contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
     runs-on: ubuntu-22.04          # older glibc: the package runs on more distributions
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +75,7 @@ jobs:
           - cpu: Intel
             arch: x86_64
             runner: macos-15-intel
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -157,7 +162,7 @@ jobs:
             arch: x86_64
             runner: macos-15-intel
             min: '10.15'
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ${{ matrix.runner }}
     env:
       MACOSX_DEPLOYMENT_TARGET: ${{ matrix.min }}   # (clang, CMake, FFmpeg and package.sh read it)
@@ -211,7 +216,9 @@ jobs:
 
   ps2:
     name: PlayStation 2 (.elf, experimental)
-    if: github.ref == 'refs/heads/claw-ps2'   # Temporarily excluded from the general release builds.
+    if: github.ref == 'refs/heads/claw-ps2' || inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')
+    env:
+      TEST_MOVIES: ${{ inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]') }}
     permissions:
       contents: write   # the "test-ps2" release (claw-ps2)
     runs-on: ubuntu-latest
@@ -227,10 +234,11 @@ jobs:
           echo "PS2DEV=$PS2DEV PS2SDK=$PS2SDK"
           TC=$(find "$PS2SDK" "$PS2DEV" -name ps2dev.cmake 2>/dev/null | head -1)
           echo "toolchain: $TC"
-          # No FFmpeg here (.mpg movies only): its transform tables alone are
-          # ~16 MB of .bss (ff_tx_tab_* up to 2^21 points), which left the PS2
-          # 6 MB of heap - out of memory before the menu (2.12). Dreamcast has
-          # 16 MB in all.
+          # Preserve the MPG-only default on the dedicated test branch.
+          if [ "$TEST_MOVIES" = true ]; then
+            bash scripts/build_ffmpeg_min.sh ps2 /tmp/ffmpeg-ps2
+            export RECLAW_FFMPEG=/tmp/ffmpeg-ps2
+          fi
           cmake -S platform/ps2 -B build-ps2 -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           cmake --build build-ps2 -j"$(nproc)"
       - name: Package
@@ -242,18 +250,21 @@ jobs:
           scripts/make_reclaw_tree.sh build-ps2/reclaw
           cp platform/ps2/README.txt build-ps2/
           (cd build-ps2 && zip -qr ../dist/reclaw-ps2.zip reclaw README.txt)
+      - name: Mark experimental movie package
+        if: env.TEST_MOVIES == 'true'
+        run: mv dist/reclaw-ps2.zip dist/reclaw-ps2-ffmpeg.zip
       - uses: actions/upload-artifact@v7
         with:
           archive: false
-          path: dist/reclaw-ps2.zip
+          path: dist/reclaw-ps2${{ env.TEST_MOVIES == 'true' && '-ffmpeg' || '' }}.zip
 
       # Quick PS2 tests: every push to claw-ps2 replaces the files of the
       # "test-ps2" pre-release (scripts/windows/testing/test_ps2.ps1 runs it in PCSX2)
       - name: Test release files
-        if: github.ref == 'refs/heads/claw-ps2'
+        if: github.ref == 'refs/heads/claw-ps2' && env.TEST_MOVIES != 'true'
         run: printf '%s\n' "${GITHUB_SHA}" > dist/commit.txt
       - name: Test release
-        if: github.ref == 'refs/heads/claw-ps2'
+        if: github.ref == 'refs/heads/claw-ps2' && env.TEST_MOVIES != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: test-ps2
@@ -269,7 +280,9 @@ jobs:
 
   dreamcast:
     name: Dreamcast (.elf, experimental)
-    if: github.ref == 'refs/heads/claw-dreamcast'   # Temporarily excluded from the general release builds.
+    if: github.ref == 'refs/heads/claw-dreamcast' || inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')
+    env:
+      TEST_MOVIES: ${{ inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]') }}
     permissions:
       contents: write   # the "test-dreamcast" release (claw-dreamcast)
     runs-on: ubuntu-latest
@@ -328,10 +341,11 @@ jobs:
             make -C "$KOS_PORTS/libGL" install || true
           fi
           find "$KOS_PORTS" "$KOS_BASE/addons" -path "*GL/glkos.h" 2>/dev/null | head -3
-          # No FFmpeg here (.mpg movies only): its transform tables alone are
-          # ~16 MB of .bss (ff_tx_tab_* up to 2^21 points), which left the PS2
-          # 6 MB of heap - out of memory before the menu (2.12). Dreamcast has
-          # 16 MB in all.
+          # Preserve the MPG-only default on the dedicated test branch.
+          if [ "$TEST_MOVIES" = true ]; then
+            bash scripts/build_ffmpeg_min.sh dreamcast /tmp/ffmpeg-dreamcast
+            export RECLAW_FFMPEG=/tmp/ffmpeg-dreamcast
+          fi
           TC="$KOS_BASE/utils/cmake/kallistios.toolchain.cmake"
           cmake -S platform/dreamcast -B build-dc -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX=/tmp/dc-install -DRECLAW_DC_SDL=/tmp/sdl2-dc
@@ -361,18 +375,21 @@ jobs:
           ls -la dist/reclaw-dreamcast dist/reclaw-dreamcast/disc
           command -v mkdcdisc || ls /opt/toolchains/dc/bin 2>/dev/null || true
           (cd dist && zip -qr reclaw-dreamcast.zip reclaw-dreamcast)
+      - name: Mark experimental movie package
+        if: env.TEST_MOVIES == 'true'
+        run: mv dist/reclaw-dreamcast.zip dist/reclaw-dreamcast-ffmpeg.zip
       - uses: actions/upload-artifact@v7
         with:
           archive: false
-          path: dist/reclaw-dreamcast.zip
+          path: dist/reclaw-dreamcast${{ env.TEST_MOVIES == 'true' && '-ffmpeg' || '' }}.zip
 
       # Quick Dreamcast tests: every push to claw-dreamcast replaces the files
       # of the "test-dreamcast" pre-release (test_dreamcast.ps1 runs it)
       - name: Test release files
-        if: github.ref == 'refs/heads/claw-dreamcast'
+        if: github.ref == 'refs/heads/claw-dreamcast' && env.TEST_MOVIES != 'true'
         run: printf '%s\n' "${GITHUB_SHA}" > dist/commit.txt
       - name: Test release
-        if: github.ref == 'refs/heads/claw-dreamcast'
+        if: github.ref == 'refs/heads/claw-dreamcast' && env.TEST_MOVIES != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: test-dreamcast
@@ -389,7 +406,7 @@ jobs:
 
   windows:
     name: Windows x86_64
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: windows-latest
     defaults:
       run:
@@ -460,7 +477,7 @@ jobs:
 
   vita:
     name: PlayStation Vita (.vpk)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     container:
       image: vitasdk/vitasdk:latest
@@ -499,7 +516,7 @@ jobs:
 
   n3ds:
     name: Nintendo 3DS (.3dsx)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     container: devkitpro/devkitarm:latest
     steps:
@@ -570,7 +587,7 @@ jobs:
 
   wiiu:
     name: Wii U (.wuhb)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     container: devkitpro/devkitppc:latest
     steps:
@@ -609,7 +626,7 @@ jobs:
 
   psp:
     name: PSP (EBOOT.PBP, experimental)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -635,7 +652,7 @@ jobs:
 
   wii:
     name: Wii (boot.dol, experimental)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     container: devkitpro/devkitppc:latest
     steps:
@@ -665,7 +682,7 @@ jobs:
 
   psclassic:
     name: PlayStation Classic (Project Eris, experimental)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     env:
       ZIG_TARGET: arm-linux-gnueabihf.2.23
@@ -694,7 +711,7 @@ jobs:
 
   ps3:
     name: PlayStation 3 (.pkg)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     env:
       PS3DEV: /opt/ps3dev
@@ -771,7 +788,7 @@ jobs:
 
   ps4:
     name: PS4 (.pkg, OpenOrbis)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -820,7 +837,7 @@ jobs:
 
   android:
     name: Android (.apk)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
