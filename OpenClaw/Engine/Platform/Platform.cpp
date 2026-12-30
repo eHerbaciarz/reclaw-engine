@@ -39,6 +39,8 @@ extern "C" { extern u32 __ctru_heap, __ctru_heap_size, __ctru_linear_heap_size; 
 #include <coreinit/debug.h>
 #elif defined(RECLAW_PSP)
 #include <psppower.h>
+extern "C" void ReclawBootMark(const char* step);
+#define BOOT_MARK(s) ReclawBootMark(s)
 #elif defined(RECLAW_DREAMCAST)
 extern "C" int g_ReclawOutOfMemory;   // platform/dreamcast/dc_abort.c
 #elif defined(__PS3__) || defined(__PSL1GHT__)
@@ -569,6 +571,9 @@ namespace Platform
         }
 #endif
         g_DataDir = g_RootDir + "save/";
+#if defined(RECLAW_PSP)
+        BOOT_MARK(g_DataDir.c_str());
+#endif
 #if defined(__APPLE__)
         // SDL points at .app/Contents/Resources. Never write into the signed app.
         g_MacAdjacent.clear();

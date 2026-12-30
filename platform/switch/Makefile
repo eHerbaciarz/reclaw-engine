@@ -60,7 +60,10 @@ SOURCES := $(shell cd $(REPO) && find $(SOURCE_ROOTS) -name '*.cpp' | LC_ALL=C s
 UPDATE_DIR := $(BUILD)/updates
 C_SOURCES := ThirdParty/libsmacker/smacker.c
 OBJECTS := $(addprefix $(BUILD)/obj/,$(SOURCES:.cpp=.o)) $(addprefix $(BUILD)/obj/,$(C_SOURCES:.c=.o))
+STARTUP_UPDATES := $(strip $(shell cat ../startup-updates.txt))
+ifeq ($(STARTUP_UPDATES),1)
 OBJECTS += $(UPDATE_DIR)/cJSON.o
+endif
 DEPENDS := $(OBJECTS:.o=.d)
 
 #---------------------------------------------------------------------------------
@@ -75,10 +78,13 @@ INCLUDES := -I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 -I$(LIBNX)/include 
             -I$(REPO)/OpenClaw -I$(REPO)/Box2D -I$(REPO)/libwap \
             -I$(REPO)/ThirdParty/Tinyxml -idirafter $(REPO)/ThirdParty
 
-DEFINES  := -D__SWITCH__ -DOPENCLAW_NATIVE=1 -DRECLAW_CONSOLE_UPDATES -DCJSON_NESTING_LIMIT=32
+DEFINES  := -D__SWITCH__ -DOPENCLAW_NATIVE=1
+ifeq ($(STARTUP_UPDATES),1)
+DEFINES += -DRECLAW_CONSOLE_UPDATES -DCJSON_NESTING_LIMIT=32
 INCLUDES += -I$(UPDATE_DIR)
 BUILD_EPOCH := $(shell git -C $(REPO) log -1 --format=%ct 2>/dev/null || echo 0)
 DEFINES += -DRECLAW_BUILD_EPOCH=$(BUILD_EPOCH)
+endif
 ifeq ($(NO_BOX2D),1)
 INCLUDES := -I$(REPO)/OpenClaw/Engine/Physics/NoBox2D $(INCLUDES)
 DEFINES += -DRECLAW_NO_BOX2D=1
@@ -124,6 +130,8 @@ ASSETS_SRC := $(shell cd $(REPO)/Build_Release && find ASSETS -type f 2>/dev/nul
 .PHONY: all clean romfs
 all: $(TARGET).nro
 
+$(BUILD)/obj/OpenClaw/Engine/GameApp/MainLoop.o $(BUILD)/obj/OpenClaw/Engine/Race/ConsoleUpdates.o $(BUILD)/obj/OpenClaw/Engine/Race/RaceNet.o: ../startup-updates.txt
+ifeq ($(STARTUP_UPDATES),1)
 $(UPDATE_DIR)/.ready: ../cmake/ConsoleUpdates.cmake
 	@mkdir -p $(UPDATE_DIR)
 	cmake -Dupdir=$(abspath $(UPDATE_DIR)) -P $<
@@ -133,6 +141,7 @@ $(UPDATE_DIR)/cJSON.o: $(UPDATE_DIR)/.ready
 	$(CC) $(ARCH) -O2 -DCJSON_NESTING_LIMIT=32 -c $(UPDATE_DIR)/cJSON.c -o $@
 
 $(BUILD)/obj/OpenClaw/Engine/Race/ConsoleUpdates.o: $(UPDATE_DIR)/.ready
+endif
 
 $(BUILD)/obj/%.o: $(REPO)/%.cpp
 	@mkdir -p $(dir $@)

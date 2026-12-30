@@ -105,8 +105,9 @@ jobs:
         run: |
           set -e
           mkdir -p rel
-          cp tools/reclaw_update.py rel/
-          cp docs/AKTUALIZACJE.md rel/
+          if grep -qx 1 platform/startup-updates.txt; then
+            cp tools/reclaw_update.py docs/AKTUALIZACJE.md rel/
+          fi
           for a in reclaw-linux-x86_64.tar.gz reclaw-psp.zip reclaw-wii.zip reclaw-psclassic.zip; do
             ID=$(gh api "repos/$REPO/actions/runs/$PORTS/artifacts?per_page=100&name=$a" --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .id // empty')
             [ -n "$ID" ] || { echo "::error::$a missing"; exit 1; }

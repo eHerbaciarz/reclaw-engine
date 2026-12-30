@@ -30,11 +30,15 @@ target_compile_definitions(openclaw PRIVATE RECLAW_PSP=1 RECLAW_LOWMEM=1 OPENCLA
 target_sources(openclaw PRIVATE "${CMAKE_CURRENT_LIST_DIR}/psp_app.c")
 find_package(ZLIB REQUIRED)
 include("${CMAKE_CURRENT_LIST_DIR}/../cmake/ConsoleUpdates.cmake")
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(UPDATECURL REQUIRED libcurl)
-target_include_directories(openclaw PRIVATE ${UPDATECURL_INCLUDE_DIRS})
-target_link_directories(openclaw PRIVATE ${UPDATECURL_STATIC_LIBRARY_DIRS})
-target_link_libraries(openclaw PRIVATE ${UPDATECURL_STATIC_LIBRARIES} mbedcrypto ZLIB::ZLIB m psppower pspnet pspnet_inet pspnet_apctl psputility pspwlan)
+if(RECLAW_STARTUP_UPDATES)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(UPDATECURL REQUIRED libcurl)
+    target_include_directories(openclaw PRIVATE ${UPDATECURL_INCLUDE_DIRS})
+    target_link_directories(openclaw PRIVATE ${UPDATECURL_STATIC_LIBRARY_DIRS})
+    target_link_libraries(openclaw PRIVATE ${UPDATECURL_STATIC_LIBRARIES} mbedcrypto ZLIB::ZLIB m psppower pspnet pspnet_inet pspnet_apctl psputility pspwlan)
+else()
+    target_link_libraries(openclaw PRIVATE ZLIB::ZLIB m psppower)
+endif()
 
 # The Allegrex has only a single precision FPU: 1.0f, not 1.0 where C++ lets the
 # compiler choose, is worth more here than on any other port. -O2 with unused

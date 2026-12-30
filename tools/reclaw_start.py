@@ -118,6 +118,16 @@ def dialogs():
         raise
 
 
+def startup_updates_enabled():
+    base = Path(__file__).resolve().parent
+    if not getattr(sys, 'frozen', False):
+        base = base.parent / 'platform'
+    try:
+        return (base / 'startup-updates.txt').read_text('ascii').strip() == '1'
+    except OSError:
+        return False
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', type=Path)
@@ -145,20 +155,21 @@ def main():
         wait_parent(args.parent)
     target = 'Windows x64' if os.name == 'nt' else ('macOS ARM64' if platform.machine() == 'arm64' else 'macOS x64') if sys.platform == 'darwin' else 'Linux x64'
     executable = root / ('openclaw.exe' if os.name == 'nt' else 'Contents/MacOS/openclaw' if sys.platform == 'darwin' else 'openclaw')
-    try:
-        ask, failed, close = dialogs()
-        if args.approved_tag:
-            # Recheck the selected release and verify the exact approved asset.
-            def approved(tag, sha):
-                return tag == args.approved_tag and sha == args.approved_sha
-            deferred = check(root, target, approved, lambda msg: None, failed)
-        else:
-            deferred = check(root, target, ask, lambda msg: None, failed, handoff if getattr(sys, 'frozen', False) else None)
-        close()
-        if deferred:
-            return
-    except Exception:
-        pass
+    if startup_updates_enabled():
+        try:
+            ask, failed, close = dialogs()
+            if args.approved_tag:
+                # Recheck the selected release and verify the exact approved asset.
+                def approved(tag, sha):
+                    return tag == args.approved_tag and sha == args.approved_sha
+                deferred = check(root, target, approved, lambda msg: None, failed)
+            else:
+                deferred = check(root, target, ask, lambda msg: None, failed, handoff if getattr(sys, 'frozen', False) else None)
+            close()
+            if deferred:
+                return
+        except Exception:
+            pass
     env = os.environ.copy()
     env['PYINSTALLER_RESET_ENVIRONMENT'] = '1'
     if sys.platform.startswith('linux'):

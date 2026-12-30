@@ -38,8 +38,15 @@ namespace
 }
 #endif
 
+#if defined(RECLAW_PSP)
+extern "C" void ReclawBootMark(const char* step);
+#endif
+
 int main(int argc, char* argv[])
 {
+#if defined(RECLAW_PSP)
+    ReclawBootMark("2 main");
+#endif
 #if defined(__PS3__) || defined(__PSL1GHT__)
     ReclawBootMark("2 main");
     g_Argc = argc; g_Argv = argv;

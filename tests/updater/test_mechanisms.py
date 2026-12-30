@@ -29,6 +29,24 @@ class Response(io.BytesIO):
 
 
 class UpdateMechanisms(unittest.TestCase):
+    def test_disabled_startup_launches_game_without_network_or_dialogs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'startup-updates.txt').write_text('0', encoding='ascii')
+            with patch.object(launcher.sys, 'frozen', True, create=True), \
+                 patch.object(launcher, '__file__', str(root / 'reclaw_start.py')), \
+                 patch.object(launcher.sys, 'argv', ['launcher', '--root', tmp, '--', '--test']), \
+                 patch.object(launcher, 'dialogs') as dialogs, \
+                 patch.object(launcher, 'check') as check, \
+                 patch.object(launcher.subprocess, 'Popen') as launch:
+                launcher.main()
+                dialogs.assert_not_called()
+                check.assert_not_called()
+                launch.assert_called_once()
+                self.assertEqual(launch.call_args.args[0][-1], '--test')
+                (root / 'startup-updates.txt').write_text('1', encoding='ascii')
+                self.assertTrue(launcher.startup_updates_enabled())
+
     def test_only_public_prereleases_and_newer_build(self):
         releases = [release('v9', 90, False), release('v8', 80, draft=True), release('test-switch', 75), release('v2', 20), release('v3', 30), release('v1', 10)]
         with patch.object(u, 'request', return_value=Response(json.dumps(releases).encode())):

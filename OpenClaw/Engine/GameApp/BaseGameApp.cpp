@@ -855,7 +855,14 @@ void BaseGameApp::StepLoop() {
         // PROFILE_CPU("ONLY RENDER");
         pGameView->VOnRender(fixedDeltaMs);
       }
+#if defined(__3DS__) && defined(OPENCLAW_STARTUP_TRACE)
+      const Uint64 bottomStart = SDL_GetPerformanceCounter();
+#endif
       SecondScreen::Update();
+#if defined(__3DS__) && defined(OPENCLAW_STARTUP_TRACE)
+      extern Uint64 g_PerfRenderTicks[12];
+      g_PerfRenderTicks[9] += SDL_GetPerformanceCounter() - bottomStart;
+#endif
       WATCH_PHASE("between frames (input, sound)");
       WATCH_FRAME();
 #ifdef OPENCLAW_STARTUP_TRACE
@@ -901,6 +908,11 @@ void BaseGameApp::StepLoop() {
                      g_PerfRenderTicks[3] * perFrame, g_PerfRenderTicks[4] * perFrame, g_PerfRenderTicks[5] * perFrame,
                      g_PerfRenderTicks[6] * perFrame, g_PerfRenderTicks[7] * perFrame, g_PerfRenderTicks[8] * perFrame,
                      g_PerfTilesDrawn / std::max(1, s_perfFrames));
+#if defined(__3DS__)
+            snprintf(line, sizeof(line), "3DS render: top present %.2f ms, bottom update %.2f ms/frame",
+                     g_PerfRenderTicks[8] * perFrame, g_PerfRenderTicks[9] * perFrame);
+            STARTUP_TRACE(line);
+#endif
             for (int k = 0; k < 12; ++k) g_PerfRenderTicks[k] = 0;
             g_PerfTilesDrawn = 0;
             STARTUP_TRACE(parts);
@@ -2043,7 +2055,17 @@ void BaseGameApp::PresentFrame(bool present) {
 #if defined(RECLAW_GPU)
   // GPU drawing (3DS, PS3): the game's frame is the screen itself
   if (m_pRenderTarget && m_pRenderTarget == ReclawGpu_GameFrame()) {
-    if (present) { CrtEffect::BeforePresent(m_pRenderer); SDL_RenderPresent(m_pRenderer); }
+    if (present) {
+#if defined(__3DS__) && defined(OPENCLAW_STARTUP_TRACE)
+      const Uint64 topStart = SDL_GetPerformanceCounter();
+#endif
+      CrtEffect::BeforePresent(m_pRenderer);
+      SDL_RenderPresent(m_pRenderer);
+#if defined(__3DS__) && defined(OPENCLAW_STARTUP_TRACE)
+      extern Uint64 g_PerfRenderTicks[12];
+      g_PerfRenderTicks[8] += SDL_GetPerformanceCounter() - topStart;
+#endif
+    }
     return;
   }
 #endif

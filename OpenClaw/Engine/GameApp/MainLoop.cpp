@@ -178,7 +178,7 @@ static void ShowFatalErrorScreen(const std::vector<std::string>& lines,
 }
 #endif
 
-#if defined(__PS3__) || defined(__PSL1GHT__)
+#if defined(__PS3__) || defined(__PSL1GHT__) || defined(RECLAW_PSP)
 extern "C" void ReclawBootMark(const char* step);
 #endif
 
@@ -203,7 +203,7 @@ int RunGameEngine(int argc, char** argv)
         return ReclawRenderMusic(out, rez ? rez : "data/en/CLAW.REZ", sf ? sf : "music/soundfont.sf3", rate ? atoi(rate) : 22050);
     }
 #endif
-#if defined(__PS3__) || defined(__PSL1GHT__)
+#if defined(__PS3__) || defined(__PSL1GHT__) || defined(RECLAW_PSP)
     ReclawBootMark("3 RunGameEngine");
 #endif
     if (SDL_SetThreadPriority(SDL_THREAD_PRIORITY_HIGH) != 0)
