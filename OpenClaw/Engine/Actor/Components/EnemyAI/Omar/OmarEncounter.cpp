@@ -505,6 +505,9 @@ void OmarAIStateComponent::VOnBossFightStarted()
 {
     g_pApp->GetGameLogic()->VGetGamePhysics()->VActivate(m_pOwner->GetGUID());
 
+    // Each fight attempt must spawn the magic swords again (the flag is static).
+    OmarSwordSpawnerComponent::SetBossDefeated(false);
+
     m_bDead = false;
     m_bPendingHit = false;
     m_bPendingHeal = false;
