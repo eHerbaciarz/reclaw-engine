@@ -152,9 +152,9 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
                 position.x += 64;
             }
         }
-        else if (levelNumber == 12 &&
-            (logic == "AquatisCrack" || logic == "AquatisDynamite" ||
-             logic == "Tentacle" || logic == "AquatisStalactite"))
+        // (on any level: custom levels put Aquatis elsewhere too)
+        else if (logic == "AquatisCrack" || logic == "AquatisDynamite" ||
+             logic == "Tentacle" || logic == "AquatisStalactite")
         {
             // Aquatis encounter (AquatisEncounter.cpp)
             ActorPrototype aqProto = ActorPrototype_Level12_AquatisCrack;
@@ -180,10 +180,6 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
             {
                 root->LinkEndChild(pAqElem);
             }
-            continue;
-        }
-        else if (logic == "AquatisCrack")
-        {
             continue;
         }
         else if (logic == "Shake")   // (custom levels use it on any level)
@@ -465,7 +461,7 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
 
         uint32 tilesCount = wwdPlane.tilesCount;
         int32* pTiles = wwdPlane.tiles;
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
         // (small consoles: an element per tile took tens of MB - the PS2 ran
         // out of memory here; one text of numbers instead)
         {
@@ -511,16 +507,17 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
     std::vector<std::string> notLoadedActorList;
 
     // CLAW.EXE: a boss object's SpeedX/SpeedY is where its gem flies to.
-    EndLevelPickupComponent::SetBossGemTarget(Point(0, 0));
+    // (custom levels: every boss has his own; 0,0: it stays where he fell, 0x43e2e0)
+    EndLevelPickupComponent::ClearBossGemTargets();
     for (uint32 actorIdx = 0; actorIdx < actorsCount; actorIdx++)
     {
         const WwdObject& o = wwdActors[actorIdx];
         static const char* kBosses[] = { "Raux", "Katherine", "Wolvington", "Gabriel", "Marrow", "Aquatis", "RedTail", "Omar" };
         for (const char* boss : kBosses)
         {
-            if (o.logic && strcmp(o.logic, boss) == 0 && (o.speedX != 0 || o.speedY != 0))
+            if (o.logic && strcmp(o.logic, boss) == 0)
             {
-                EndLevelPickupComponent::SetBossGemTarget(Point(o.speedX, o.speedY));
+                EndLevelPickupComponent::AddBossGemTarget(Point(o.x, o.y), Point(o.speedX, o.speedY));
             }
         }
     }

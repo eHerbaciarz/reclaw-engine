@@ -599,7 +599,7 @@ void EnemyAIComponent::OnLifted(uint32 carrierId)
     m_ThrowTime = 0;
     shared_ptr<IGamePhysics> pPhysics = g_pApp->GetGameLogic()->VGetGamePhysics();
     const SDL_Rect body = pPhysics->VGetAABB(m_pOwner->GetGUID(), true);
-    if (body.h > 0) m_FeetOffset = std::max(10.0, std::min(100.0, body.y + body.h - m_pPositionComponent->GetY()));
+    if (body.h > 0) m_FeetOffset = std::max<double>(10.0, std::min<double>(100.0, body.y + body.h - m_pPositionComponent->GetY()));
     pPhysics->VDeactivate(m_pOwner->GetGUID());
     SetLiftAnimation({ "lifted", "hithigh" });
     UpdateLift(0);

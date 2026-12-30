@@ -330,7 +330,8 @@ void GabrielAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
                 m_Pirates.push_back(pPirate);
                 if (auto pMoves = MakeStrongPtr(pPirate->GetComponent<RauxMovesAIStateComponent>(RauxMovesAIStateComponent::g_Name)))
                 {
-                    pMoves->StartArrival(43207.0);
+                    // 0x4454e7: 10 px left of his place (43207 in level 8)
+                    pMoves->StartArrival(m_DefaultPosition.x - 10.0);
                 }
             }
             SetAct(Act_Idle);

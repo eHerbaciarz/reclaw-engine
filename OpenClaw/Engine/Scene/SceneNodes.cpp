@@ -152,7 +152,7 @@ void SceneNode::VSetPosition(const Point &position) {
     // Teleport guard: on respawn / level load / warp the actor jumps a large
     // distance in a single tick. Interpolating that would streak the sprite
     // across the screen for one frame, so snap instead (prev == current).
-    const double SNAP_THRESHOLD = 256.0;
+    const PointCoord SNAP_THRESHOLD = 256.0;
     if (std::abs(m_Properties.m_Position.x - m_Properties.m_PrevPosition.x) > SNAP_THRESHOLD ||
         std::abs(m_Properties.m_Position.y - m_Properties.m_PrevPosition.y) > SNAP_THRESHOLD)
     {

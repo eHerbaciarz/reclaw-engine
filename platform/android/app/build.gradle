@@ -8,7 +8,12 @@ plugins {
     id 'com.android.application'
 }
 
+def releaseVersionCode = (System.getenv('RECLAW_ANDROID_VERSION_CODE') ?: System.getenv('RECLAW_VERSION_CODE') ?: '7').toInteger()
+
+def buildEpoch = (System.getenv('RECLAW_BUILD_EPOCH') ?: '0').toLong()
+
 android {
+    buildFeatures { buildConfig true }
     namespace 'org.openclaw.claw'
     compileSdk 34
     ndkVersion '27.2.12479018'
@@ -17,8 +22,10 @@ android {
         applicationId 'org.reclaw.game'
         minSdk 21
         targetSdk 34
-        versionCode = (System.getenv('RECLAW_VERSION_CODE') ?: '7').toInteger()
-        versionName '0.4.1-alpha'
+        versionCode releaseVersionCode
+        versionName '0.5-alpha'
+        buildConfigField 'boolean', 'STARTUP_UPDATES', (rootProject.file('../startup-updates.txt').text.trim() == '1').toString()
+        buildConfigField 'long', 'RECLAW_BUILD_EPOCH', "${buildEpoch}L"
         externalNativeBuild {
             cmake {
                 arguments '-DANDROID_STL=c++_shared', '-DCMAKE_BUILD_TYPE=Release'

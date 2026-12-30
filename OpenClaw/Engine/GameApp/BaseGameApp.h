@@ -456,6 +456,7 @@ public:
   static void SetAspectClassic(bool classic);
   // Options > Graphics: pixel filter of the level's pictures (experimental;
   // from the next level loaded)
+  static bool FilterSupported();
   static int Filter();
   static void SetFilter(int kind);
   void SetSmooth(bool on);

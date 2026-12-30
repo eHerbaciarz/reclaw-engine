@@ -1,4 +1,5 @@
 #include <algorithm>
+#include "../GameApp/ReclawFeatureFlags.h"
 // Scripted test runs for the desktop build (never on consoles).
 //
 //   RECLAW_AUTOPLAY=script.txt ./openclaw
@@ -338,6 +339,11 @@ namespace
         }
         else if (!strcmp(cmd, "boss"))
         {
+            if (!ReclawFeatures::NewModes)
+            {
+                fprintf(stderr, "[autoplay] boss practice is disabled in this build\n");
+                return;
+            }
             // boss N: boss practice (Skrzyżuj szpady) against level N's boss
             int n = 2;
             sscanf(rest.c_str(), "%d", &n);

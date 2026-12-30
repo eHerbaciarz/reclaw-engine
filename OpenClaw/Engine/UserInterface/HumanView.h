@@ -71,6 +71,9 @@ public:
 
 // The level is opening (behind black, then the roll): it plays only after.
 bool IsLevelRevealPending() const { return m_bLevelRevealPending || m_LevelRevealStart != 0; }
+// Small consoles: the in-game menu made before the level's objects. Its letters
+// need ~1 MB while they are made, more than a big level leaves at its end.
+virtual void VPrepareLevelMenu() { }
 shared_ptr<ScreenElementMenu> GetActiveMenu() { return m_pMenu ? m_pMenu : (m_pGameOverMenu ? m_pGameOverMenu : m_pIngameMenu); }
     // Options > Graphics > aspect classic: the level's 4:3 area (renderer's
     // scaled units; empty: the whole screen). Also sizes the camera to it.
@@ -158,6 +161,7 @@ protected:
     void SetFrontPlaneDelegate(IEventDataPtr pEventData);
     void SetMenuFontDelegate(IEventDataPtr pEventData);
     void SetDifficultyDelegate(IEventDataPtr pEventData);
+    void SetRumbleDelegate(IEventDataPtr pEventData);
     void OnCheatKey(CheatCode::Key key);
     bool OnMenuCheatKey(CheatCode::Key key);
     void StartRaceDelegate(IEventDataPtr pEventData);
@@ -273,9 +277,6 @@ private:
 
     DeathFadeState m_DeathFadeState;
     int m_CurrentTime;
-
-    Point m_FadeInSpeed;
-    Point m_FadeOutSpeed;
 };
 
 class PrimeSearch;

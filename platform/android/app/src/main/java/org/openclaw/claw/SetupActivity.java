@@ -25,6 +25,7 @@ public class SetupActivity extends Activity {
     private TextView status;
     private Button retry;
     private LinearLayout layout;
+    private boolean mUpdateFlowStarted;
 
     private File dataDir() {
         File dir = getExternalFilesDir(null);
@@ -204,6 +205,16 @@ public class SetupActivity extends Activity {
     }
 
     private void startGame(boolean tree) {
+        if (mUpdateFlowStarted) return;
+        mUpdateFlowStarted = true;
+        if (BuildConfig.STARTUP_UPDATES) {
+            AndroidReleaseUpdater.checkAndPrompt(this, tree, () -> launchGame(tree));
+        } else {
+            launchGame(tree);
+        }
+    }
+
+    private void launchGame(boolean tree) {
         startActivity(new Intent(this, ClawActivity.class).putExtra("useTree", tree));
         finish();
     }

@@ -1,0 +1,41 @@
+diff --git a/kernel/arch/dreamcast/hardware/cdrom.c b/kernel/arch/dreamcast/hardware/cdrom.c
+index ef52401..89e7dcc 100644
+--- a/kernel/arch/dreamcast/hardware/cdrom.c
++++ b/kernel/arch/dreamcast/hardware/cdrom.c
+@@ -356,13 +356,20 @@ int cdrom_read_toc(cd_toc_t *toc_buffer, bool high_density) {
+ static int cdrom_read_sectors_dma_irq(cd_read_params_t *params) {
+ 
+     sem_wait_scoped(&_g1_ata_sem);
++
++    /* Set before the command is sent: a short read can end (and its DMA
++       interrupt come) before the next line runs, if another interrupt gets in
++       between. Set after it, dma_in_progress then stayed true for good and
++       every cdrom_stream_request() failed. */
++    dma_blocking = true;
++    dma_in_progress = true;
+     cmd_hnd = cdrom_req_cmd(CD_CMD_DMAREAD, params);
+ 
+     if(cmd_hnd <= 0) {
++        dma_in_progress = false;
++        dma_blocking = false;
+         return ERR_SYS;
+     }
+-    dma_in_progress = true;
+-    dma_blocking = true;
+ 
+     /* Start the process of executing the command. */
+     cdrom_poll(&cmd_hnd, 0, cdrom_check_ready);
+@@ -378,7 +385,13 @@ static int cdrom_read_sectors_dma_irq(cd_read_params_t *params) {
+     else {
+         /* The command can complete or fails immediately,
+            in this case we just countdown the semaphore if needed.
++           An interrupt still to come is not ours any more.
+         */
++        irq_mask_t old = irq_disable();
++        dma_in_progress = false;
++        dma_blocking = false;
++        irq_restore(old);
++
+         if(sem_count(&dma_done) > 0) {
+             sem_wait(&dma_done);
+         }

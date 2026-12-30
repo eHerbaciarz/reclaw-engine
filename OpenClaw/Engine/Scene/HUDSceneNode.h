@@ -23,8 +23,14 @@ public:
     static bool s_bHideAll;
     virtual void SetVisible(bool visible) { m_IsActive = visible; }
 
+    // Position as a part of the screen (0..1), worked out on every frame, so
+    // it follows the zoom and the window size (the boss bar's frame).
+    void SetScreenProportion(const Point& proportion) { m_ScreenProportion = proportion; m_IsProportional = true; }
+
 protected:
     bool m_IsActive;
+    bool m_IsProportional = false;
+    Point m_ScreenProportion;
 };
 
 #endif

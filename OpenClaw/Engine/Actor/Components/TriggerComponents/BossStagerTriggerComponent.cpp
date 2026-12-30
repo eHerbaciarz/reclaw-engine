@@ -1,4 +1,5 @@
 #include "BossStagerTriggerComponent.h"
+#include <algorithm>
 #include "../../../Scene/SceneNodes.h"
 #include "../ControllableComponent.h"
 #include "../FollowableComponent.h"
@@ -24,6 +25,20 @@ namespace BossTitle { void Start(int level); }
 //=====================================================================================================================
 
 const char* BossStagerTriggerComponent::g_Name = "BossStagerTriggerComponent";
+std::vector<BossStagerTriggerComponent*> BossStagerTriggerComponent::s_Stagers;
+
+std::vector<Point> BossStagerTriggerComponent::GetPositions()
+{
+    std::vector<Point> positions;
+    for (BossStagerTriggerComponent* pStager : s_Stagers)
+    {
+        if (pStager->m_pOwner && pStager->m_pOwner->GetPositionComponent())
+        {
+            positions.push_back(pStager->m_pOwner->GetPositionComponent()->GetPosition());
+        }
+    }
+    return positions;
+}
 
 BossStagerTriggerComponent::BossStagerTriggerComponent() 
 :
@@ -38,6 +53,7 @@ BossStagerTriggerComponent::BossStagerTriggerComponent()
     m_ActorWhoEnteredId(INVALID_ACTOR_ID),
     m_pOverlappingActor(NULL)
 { 
+    s_Stagers.push_back(this);
     IEventMgr::Get()->VAddListener(MakeDelegate(this, &BossStagerTriggerComponent::BossFightEndedDelegate), EventData_Boss_Fight_Ended::sk_EventType);
     IEventMgr::Get()->VAddListener(MakeDelegate(this, &BossStagerTriggerComponent::ClawRespawnedDelegate), EventData_Claw_Respawned::sk_EventType);
 
@@ -49,6 +65,7 @@ BossStagerTriggerComponent::BossStagerTriggerComponent()
 
 BossStagerTriggerComponent::~BossStagerTriggerComponent()
 {
+    s_Stagers.erase(std::remove(s_Stagers.begin(), s_Stagers.end(), this), s_Stagers.end());
     IEventMgr::Get()->VRemoveListener(MakeDelegate(this, &BossStagerTriggerComponent::BossFightEndedDelegate), EventData_Boss_Fight_Ended::sk_EventType);
     IEventMgr::Get()->VRemoveListener(MakeDelegate(this, &BossStagerTriggerComponent::ClawRespawnedDelegate), EventData_Claw_Respawned::sk_EventType);
 }

@@ -27,7 +27,7 @@ include("${VITASDK}/share/vita.cmake" REQUIRED)
 
 set(VITA_APP_NAME "ReClaw")
 set(VITA_TITLEID  "RCLW00001")
-set(VITA_VERSION  "00.30")
+set(VITA_VERSION  "00.50")
 # Memory for the game (newlib heap) is set in Engine/Platform/Platform.cpp.
 set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12")   # extended RAM mode
 
@@ -37,7 +37,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/../cmake/BundledSDL.cmake")
 openclaw_add_game(openclaw)
 openclaw_bundled_sdl(openclaw)
 find_package(ZLIB REQUIRED)
-target_link_libraries(openclaw PRIVATE ZLIB::ZLIB)
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/ConsoleUpdates.cmake")
+target_link_libraries(openclaw PRIVATE curl ssl crypto zstd ZLIB::ZLIB)
 # Startup trace in reclaw.log (first Vita builds: where a start hangs).
 target_compile_definitions(openclaw PRIVATE OPENCLAW_STARTUP_TRACE)
 target_compile_options(openclaw PRIVATE -march=armv7-a -mtune=cortex-a9 -mfpu=neon -mfloat-abi=hard)

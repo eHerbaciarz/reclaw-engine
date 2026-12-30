@@ -16,17 +16,25 @@ on:
       - 'scripts/make_reclaw_tree.sh'
       - 'scripts/stage_bundle.sh'
       - 'scripts/build_ffmpeg_min.sh'
+      - 'scripts/ffmpeg_small_tx.py'
       - '.github/workflows/ports.yml'
   workflow_dispatch:
+    inputs:
+      lowmem_movies:
+        description: "Test only PS2 and Dreamcast with compact FFmpeg (artifacts only)"
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ (inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')) && '-lowmem' || '' }}
   cancel-in-progress: true
 
+# Prefix [lowmem] to test just PS2/DC. A suffix includes the two
+# experimental movie artifacts in a full cross-platform verification.
 jobs:
   linux:
     name: Linux x86_64
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: &general_ports "!(inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')) && !contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
     runs-on: ubuntu-22.04          # older glibc: the package runs on more distributions
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +42,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev \
-            libsdl2-ttf-dev libsdl2-gfx-dev zlib1g-dev zip
+            libsdl2-ttf-dev libsdl2-gfx-dev zlib1g-dev zip python3-tk python3-pip
       - name: Build
         run: |
           # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
@@ -46,6 +54,10 @@ jobs:
           fi
           cmake -S platform/linux -B build-linux -DCMAKE_BUILD_TYPE=Release
           cmake --build build-linux -j"$(nproc)"
+      - name: Startup launcher
+        run: |
+          python3 -m pip install pyinstaller
+          python3 -m PyInstaller --add-data "platform/startup-updates.txt:." --onefile --name ReClaw-Start --distpath build-linux tools/reclaw_start.py
       - name: Package
         run: platform/linux/package.sh build-linux dist
       - uses: actions/upload-artifact@v7
@@ -65,7 +77,7 @@ jobs:
           - cpu: Intel
             arch: x86_64
             runner: macos-15-intel
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -98,11 +110,18 @@ jobs:
           fi
           cmake -S platform/linux -B build-macos -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
           cmake --build build-macos -j"$(sysctl -n hw.ncpu)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Startup launcher
+        run: |
+          python -m pip install pyinstaller
+          python -m PyInstaller --add-data "platform/startup-updates.txt:." --onefile --windowed --name ReClaw-Start --distpath build-macos tools/reclaw_start.py
       - name: Package
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
           platform/macos/package.sh build-macos dist
-          for bin in dist/ReClaw.app/Contents/MacOS/reclaw dist/ReClaw.app/Contents/Frameworks/*.dylib; do
+          for bin in dist/ReClaw.app/Contents/MacOS/reclaw dist/ReClaw.app/Contents/MacOS/openclaw dist/ReClaw.app/Contents/Frameworks/*.dylib; do
             lipo "$bin" -verify_arch "${{ matrix.arch }}"
           done
           file dist/ReClaw.app/Contents/MacOS/reclaw
@@ -145,7 +164,7 @@ jobs:
             arch: x86_64
             runner: macos-15-intel
             min: '10.15'
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ${{ matrix.runner }}
     env:
       MACOSX_DEPLOYMENT_TARGET: ${{ matrix.min }}   # (clang, CMake, FFmpeg and package.sh read it)
@@ -199,7 +218,9 @@ jobs:
 
   ps2:
     name: PlayStation 2 (.elf, experimental)
-    if: github.ref != 'refs/heads/claw-switch' && github.ref != 'refs/heads/claw-dreamcast'   # (other platform test branches: only their own build)
+    if: github.ref == 'refs/heads/claw-ps2' || inputs.lowmem_movies || contains(github.event.head_commit.message, '[lowmem]')
+    env:
+      TEST_MOVIES: ${{ inputs.lowmem_movies || contains(github.event.head_commit.message, '[lowmem]') }}
     permissions:
       contents: write   # the "test-ps2" release (claw-ps2)
     runs-on: ubuntu-latest
@@ -215,10 +236,11 @@ jobs:
           echo "PS2DEV=$PS2DEV PS2SDK=$PS2SDK"
           TC=$(find "$PS2SDK" "$PS2DEV" -name ps2dev.cmake 2>/dev/null | head -1)
           echo "toolchain: $TC"
-          # No FFmpeg here (.mpg movies only): its transform tables alone are
-          # ~16 MB of .bss (ff_tx_tab_* up to 2^21 points), which left the PS2
-          # 6 MB of heap - out of memory before the menu (2.12). Dreamcast has
-          # 16 MB in all.
+          # Preserve the MPG-only default on the dedicated test branch.
+          if [ "$TEST_MOVIES" = true ]; then
+            bash scripts/build_ffmpeg_min.sh ps2 /tmp/ffmpeg-ps2
+            export RECLAW_FFMPEG=/tmp/ffmpeg-ps2
+          fi
           cmake -S platform/ps2 -B build-ps2 -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           cmake --build build-ps2 -j"$(nproc)"
       - name: Package
@@ -230,18 +252,21 @@ jobs:
           scripts/make_reclaw_tree.sh build-ps2/reclaw
           cp platform/ps2/README.txt build-ps2/
           (cd build-ps2 && zip -qr ../dist/reclaw-ps2.zip reclaw README.txt)
+      - name: Mark experimental movie package
+        if: env.TEST_MOVIES == 'true'
+        run: mv dist/reclaw-ps2.zip dist/reclaw-ps2-ffmpeg.zip
       - uses: actions/upload-artifact@v7
         with:
           archive: false
-          path: dist/reclaw-ps2.zip
+          path: dist/reclaw-ps2${{ env.TEST_MOVIES == 'true' && '-ffmpeg' || '' }}.zip
 
       # Quick PS2 tests: every push to claw-ps2 replaces the files of the
       # "test-ps2" pre-release (scripts/windows/testing/test_ps2.ps1 runs it in PCSX2)
       - name: Test release files
-        if: github.ref == 'refs/heads/claw-ps2'
+        if: github.ref == 'refs/heads/claw-ps2' && env.TEST_MOVIES != 'true'
         run: printf '%s\n' "${GITHUB_SHA}" > dist/commit.txt
       - name: Test release
-        if: github.ref == 'refs/heads/claw-ps2'
+        if: github.ref == 'refs/heads/claw-ps2' && env.TEST_MOVIES != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: test-ps2
@@ -257,7 +282,9 @@ jobs:
 
   dreamcast:
     name: Dreamcast (.elf, experimental)
-    if: github.ref != 'refs/heads/claw-ps2' && github.ref != 'refs/heads/claw-switch'   # (other platform test branches: only their own build)
+    if: github.ref == 'refs/heads/claw-dreamcast' || inputs.lowmem_movies || contains(github.event.head_commit.message, '[lowmem]')
+    env:
+      TEST_MOVIES: ${{ inputs.lowmem_movies || contains(github.event.head_commit.message, '[lowmem]') }}
     permissions:
       contents: write   # the "test-dreamcast" release (claw-dreamcast)
     runs-on: ubuntu-latest
@@ -274,6 +301,8 @@ jobs:
         run: |
           bash platform/deps/fetch.sh
           git clone --depth 1 -b dreamcastSDL2 https://github.com/GPF/SDL2 /tmp/sdl2-dc
+          # (the patch stops the build if the branch has moved on: remake it then)
+          git -C /tmp/sdl2-dc apply "$PWD/platform/deps/patches/SDLdc-textures.patch"
       - name: Build
         shell: bash
         run: |
@@ -290,6 +319,9 @@ jobs:
           mkdir -p /tmp/kos-env && cp "$KOS_BASE"/environ*.sh /tmp/kos-env/ && ls /tmp/kos-env
           rm -rf /tmp/kos-new && git clone -q --depth 1 https://github.com/KallistiOS/KallistiOS /tmp/kos-new
           git -C /tmp/kos-new log -1 --format="KallistiOS %h %ad"
+          # (reading a file from the disc failed at random: "Previous DMA request is in progress";
+          # if this stops the build, KallistiOS has changed: remake or drop the patch)
+          git -C /tmp/kos-new apply "$PWD/platform/deps/patches/KOS-cdrom-dma.patch"
           ls /tmp/kos-new/environ* /tmp/kos-new/doc/environ* 2>/dev/null || true
           rm -rf "$KOS_BASE" && mv /tmp/kos-new "$KOS_BASE" && cp /tmp/kos-env/environ*.sh "$KOS_BASE/"
           source "$ENV"
@@ -311,10 +343,11 @@ jobs:
             make -C "$KOS_PORTS/libGL" install || true
           fi
           find "$KOS_PORTS" "$KOS_BASE/addons" -path "*GL/glkos.h" 2>/dev/null | head -3
-          # No FFmpeg here (.mpg movies only): its transform tables alone are
-          # ~16 MB of .bss (ff_tx_tab_* up to 2^21 points), which left the PS2
-          # 6 MB of heap - out of memory before the menu (2.12). Dreamcast has
-          # 16 MB in all.
+          # Preserve the MPG-only default on the dedicated test branch.
+          if [ "$TEST_MOVIES" = true ]; then
+            bash scripts/build_ffmpeg_min.sh dreamcast /tmp/ffmpeg-dreamcast
+            export RECLAW_FFMPEG=/tmp/ffmpeg-dreamcast
+          fi
           TC="$KOS_BASE/utils/cmake/kallistios.toolchain.cmake"
           cmake -S platform/dreamcast -B build-dc -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX=/tmp/dc-install -DRECLAW_DC_SDL=/tmp/sdl2-dc
@@ -329,7 +362,7 @@ jobs:
           # no 8 MB soundfont in 16 MB of RAM (music is off in config.xml)
           rm -rf dist/reclaw-dreamcast/disc/music
           scripts/make_reclaw_tree.sh dist/reclaw-dreamcast/disc
-          printf '%s\n' 'Temporary saves use /ram/save/ and are lost on shutdown.' 'Zapisy są w RAM i znikają po wyłączeniu konsoli.' > dist/reclaw-dreamcast/disc/save/README.txt
+          printf '%s\n' 'Temporary saves use the RAM disk (/ram/) and are lost on shutdown.' 'Zapisy są w RAM i znikają po wyłączeniu konsoli.' > dist/reclaw-dreamcast/disc/save/README.txt
           cp platform/dreamcast/README.txt dist/reclaw-dreamcast/
           # GD-ROM (.gdi made by reclaw_disc.py): the program unscrambled, and
           # the bootstrap (IP.BIN) made by KallistiOS's makeip
@@ -344,18 +377,21 @@ jobs:
           ls -la dist/reclaw-dreamcast dist/reclaw-dreamcast/disc
           command -v mkdcdisc || ls /opt/toolchains/dc/bin 2>/dev/null || true
           (cd dist && zip -qr reclaw-dreamcast.zip reclaw-dreamcast)
+      - name: Mark experimental movie package
+        if: env.TEST_MOVIES == 'true'
+        run: mv dist/reclaw-dreamcast.zip dist/reclaw-dreamcast-ffmpeg.zip
       - uses: actions/upload-artifact@v7
         with:
           archive: false
-          path: dist/reclaw-dreamcast.zip
+          path: dist/reclaw-dreamcast${{ env.TEST_MOVIES == 'true' && '-ffmpeg' || '' }}.zip
 
       # Quick Dreamcast tests: every push to claw-dreamcast replaces the files
       # of the "test-dreamcast" pre-release (test_dreamcast.ps1 runs it)
       - name: Test release files
-        if: github.ref == 'refs/heads/claw-dreamcast'
+        if: github.ref == 'refs/heads/claw-dreamcast' && env.TEST_MOVIES != 'true'
         run: printf '%s\n' "${GITHUB_SHA}" > dist/commit.txt
       - name: Test release
-        if: github.ref == 'refs/heads/claw-dreamcast'
+        if: github.ref == 'refs/heads/claw-dreamcast' && env.TEST_MOVIES != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: test-dreamcast
@@ -372,7 +408,7 @@ jobs:
 
   windows:
     name: Windows x86_64
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: windows-latest
     defaults:
       run:
@@ -402,24 +438,34 @@ jobs:
           # the same game without Box2D (tile physics tiles5 only, as on PS2) - for comparisons
           cmake -S platform/linux -B build-win-nobox -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINGW_PREFIX=/ucrt64 -DRECLAW_NO_BOX2D=ON
           cmake --build build-win-nobox
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Startup launcher
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller
+          python -m PyInstaller --add-data "platform/startup-updates.txt:." --onefile --windowed --version-file platform/windows/launcher-version.txt --name ReClaw --distpath build-start tools/reclaw_start.py
       - name: Package
         run: |
           PKG=dist/reclaw-windows-x86_64
           mkdir -p "$PKG"
           scripts/stage_bundle.sh "$PKG"
           scripts/make_reclaw_tree.sh "$PKG"
-          cp build-win/ReClaw.exe "$PKG/ReClaw.exe"
-          strip "$PKG/ReClaw.exe"
+          cp build-win/ReClaw.exe "$PKG/openclaw.exe"
+          cp build-start/ReClaw.exe "$PKG/ReClaw.exe"
+          git show -s --format=%ct HEAD > "$PKG/reclaw-build-epoch.txt"
+          strip "$PKG/openclaw.exe"
           # every DLL the game needs, except Windows' own
-          ntldd -R "$PKG/ReClaw.exe" | grep -i ucrt64 | awk '{print $3}' | tr '\\' '/' | \
+          ntldd -R "$PKG/openclaw.exe" | grep -i ucrt64 | awk '{print $3}' | tr '\\' '/' | \
             while read -r dll; do cp "$(cygpath -u "$dll")" "$PKG/"; done
           cp platform/windows/README.txt "$PKG/"
           cp platform/windows/ReClaw-mirror.bat "$PKG/"
           # without Box2D: the same package, its own ReClaw.exe, config.xml with tiles5
           NB=dist/reclaw-windows-nobox-x86_64
           cp -r "$PKG" "$NB"
-          cp build-win-nobox/ReClaw.exe "$NB/ReClaw.exe"
-          strip "$NB/ReClaw.exe"
+          cp build-win-nobox/ReClaw.exe "$NB/openclaw.exe"
+          strip "$NB/openclaw.exe"
           sed -i 's|<PhysicsEngine>[^<]*</PhysicsEngine>|<PhysicsEngine>tiles5</PhysicsEngine>|' "$NB/config.xml"
           grep -q '<PhysicsEngine>tiles5</PhysicsEngine>' "$NB/config.xml"
       - uses: actions/upload-artifact@v4
@@ -433,7 +479,7 @@ jobs:
 
   vita:
     name: PlayStation Vita (.vpk)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     container:
       image: vitasdk/vitasdk:latest
@@ -442,19 +488,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: Tools and libraries
         run: |
-          (apk add --no-cache bash git python3 zip cmake make 2>/dev/null || \
-           (apt-get update && apt-get install -y --no-install-recommends bash git python3 zip cmake make)) || true
+          (apk add --no-cache bash git python3 zip cmake make ca-certificates 2>/dev/null || \
+           (apt-get update && apt-get install -y --no-install-recommends bash git python3 zip cmake make ca-certificates)) || true
           vdpm zlib || true
+          vdpm curl || test -f "$VITASDK/arm-vita-eabi/lib/libcurl.a"
           platform/deps/fetch.sh
       - name: Build
         run: |
-          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
-          if bash scripts/build_ffmpeg_min.sh vita /tmp/ffmpeg-vita > /tmp/ffmpeg-vita.log 2>&1; then
-            export RECLAW_FFMPEG=/tmp/ffmpeg-vita; echo "FFmpeg (vita): built"
-          else
-            echo "::warning::FFmpeg (vita) not built - this build plays .mpg movies only"
-            tail -n 40 /tmp/ffmpeg-vita.log; tail -n 40 /tmp/ffmpeg-src/build-vita/ffbuild/config.log 2>/dev/null || true
+          # A failed memory check must not silently produce a movie-less build.
+          if ! bash scripts/build_ffmpeg_min.sh vita /tmp/ffmpeg-vita > /tmp/ffmpeg-vita.log 2>&1; then
+            tail -n 50 /tmp/ffmpeg-vita.log
+            tail -n 40 /tmp/ffmpeg-src/build-vita/ffbuild/config.log 2>/dev/null || true
+            exit 1
           fi
+          cat /tmp/ffmpeg-src/build-vita/tx-sizes.txt
+          export RECLAW_FFMPEG=/tmp/ffmpeg-vita
           cmake -S platform/vita -B build-vita -DCMAKE_TOOLCHAIN_FILE=$VITASDK/share/vita.toolchain.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-vita -j"$(nproc)"
           mkdir -p dist
@@ -470,7 +518,7 @@ jobs:
 
   n3ds:
     name: Nintendo 3DS (.3dsx)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     container: devkitpro/devkitarm:latest
     steps:
@@ -480,26 +528,26 @@ jobs:
           # (pkg.devkitpro.org sometimes answers 403: the image already has the
           # libraries most of the time, else three tries)
           have() { [ -f "$DEVKITPRO/libctru/lib/libctru.a" ] && [ -f "$DEVKITPRO/libctru/lib/libcitro3d.a" ] &&
-                   [ -f "$DEVKITPRO/portlibs/3ds/lib/libz.a" ] && [ -x "$DEVKITPRO/tools/bin/3dsxtool" ]; }
+                   [ -f "$DEVKITPRO/portlibs/3ds/lib/libz.a" ] && [ -f "$DEVKITPRO/portlibs/3ds/lib/libcurl.a" ] && [ -x "$DEVKITPRO/tools/bin/3dsxtool" ]; }
           if ! have; then
-            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed 3ds-dev 3ds-zlib && break; sleep 30; done
+            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed 3ds-dev 3ds-zlib 3ds-curl && break; sleep 30; done
           fi
           have || { echo "::error::no 3DS libraries (pkg.devkitpro.org not answering)"; exit 1; }
           (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
           platform/deps/fetch.sh
       - name: Build
         run: |
-          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
-          if bash scripts/build_ffmpeg_min.sh 3ds /tmp/ffmpeg-3ds > /tmp/ffmpeg-3ds.log 2>&1; then
-            export RECLAW_FFMPEG=/tmp/ffmpeg-3ds; echo "FFmpeg (3ds): built"
-          else
-            echo "::warning::FFmpeg (3ds) not built - this build plays .mpg movies only"
-            tail -n 40 /tmp/ffmpeg-3ds.log; tail -n 40 /tmp/ffmpeg-src/build-3ds/ffbuild/config.log 2>/dev/null || true
+          # A failed memory check must not silently produce a movie-less build.
+          if ! bash scripts/build_ffmpeg_min.sh 3ds /tmp/ffmpeg-3ds > /tmp/ffmpeg-3ds.log 2>&1; then
+            tail -n 50 /tmp/ffmpeg-3ds.log
+            tail -n 40 /tmp/ffmpeg-src/build-3ds/ffbuild/config.log 2>/dev/null || true
+            exit 1
           fi
+          cat /tmp/ffmpeg-src/build-3ds/tx-sizes.txt
+          export RECLAW_FFMPEG=/tmp/ffmpeg-3ds
           cmake -S platform/3ds -B build-3ds -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/3DS.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-3ds -j"$(nproc)"
       - name: CIA (makerom + bannertool from their GitHub releases)
-        continue-on-error: true   # the .3dsx is the main build; a missing .cia only warns
         run: |
           set -e
           (apt-get update && apt-get install -y --no-install-recommends curl unzip python3-pil git make g++ gcc) > /dev/null 2>&1 || true
@@ -525,7 +573,8 @@ jobs:
         run: |
           scripts/make_reclaw_tree.sh dist/3ds/reclaw
           cp build-3ds/reclaw.3dsx dist/3ds/reclaw/
-          if [ -f build-3ds/reclaw.cia ]; then cp build-3ds/reclaw.cia dist/; else echo "::warning::no reclaw.cia (see the CIA step)"; fi
+          test -s build-3ds/reclaw.cia
+          cp build-3ds/reclaw.cia dist/
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-3ds
@@ -540,7 +589,7 @@ jobs:
 
   wiiu:
     name: Wii U (.wuhb)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     container: devkitpro/devkitppc:latest
     steps:
@@ -549,21 +598,22 @@ jobs:
         run: |
           # (pkg.devkitpro.org sometimes answers 403: the image already has the
           # libraries most of the time, else three tries)
-          if [ ! -d "$DEVKITPRO/wut" ] || [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libz.a" ]; then
-            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed wiiu-dev ppc-zlib && break; sleep 30; done
+          if [ ! -d "$DEVKITPRO/wut" ] || [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libz.a" ] || [ ! -f "$DEVKITPRO/portlibs/wiiu/lib/libcurl.a" ] || [ ! -f "$DEVKITPRO/portlibs/wiiu/include/mbedtls/md.h" ]; then
+            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed wiiu-dev ppc-zlib wiiu-curl wiiu-mbedtls && break; sleep 30; done
           fi
-          ls -d "$DEVKITPRO/wut" "$DEVKITPRO/portlibs/ppc/lib/libz.a"
+          ls -d "$DEVKITPRO/wut" "$DEVKITPRO/portlibs/ppc/lib/libz.a" "$DEVKITPRO/portlibs/wiiu/lib/libcurl.a" "$DEVKITPRO/portlibs/wiiu/include/mbedtls/md.h"
           (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
           platform/deps/fetch.sh wiiu
       - name: Build
         run: |
-          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
-          if bash scripts/build_ffmpeg_min.sh wiiu /tmp/ffmpeg-wiiu > /tmp/ffmpeg-wiiu.log 2>&1; then
-            export RECLAW_FFMPEG=/tmp/ffmpeg-wiiu; echo "FFmpeg (wiiu): built"
-          else
-            echo "::warning::FFmpeg (wiiu) not built - this build plays .mpg movies only"
-            tail -n 40 /tmp/ffmpeg-wiiu.log; tail -n 40 /tmp/ffmpeg-src/build-wiiu/ffbuild/config.log 2>/dev/null || true
+          # A failed memory check must not silently produce a movie-less build.
+          if ! bash scripts/build_ffmpeg_min.sh wiiu /tmp/ffmpeg-wiiu > /tmp/ffmpeg-wiiu.log 2>&1; then
+            tail -n 50 /tmp/ffmpeg-wiiu.log
+            tail -n 40 /tmp/ffmpeg-src/build-wiiu/ffbuild/config.log 2>/dev/null || true
+            exit 1
           fi
+          cat /tmp/ffmpeg-src/build-wiiu/tx-sizes.txt
+          export RECLAW_FFMPEG=/tmp/ffmpeg-wiiu
           cmake -S platform/wiiu -B build-wiiu -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/WiiU.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-wiiu -j"$(nproc)"
       - name: Package
@@ -578,7 +628,7 @@ jobs:
 
   psp:
     name: PSP (EBOOT.PBP, experimental)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -590,6 +640,8 @@ jobs:
           bash platform/deps/fetch.sh
       - name: Build
         run: |
+          bash scripts/build_ffmpeg_min.sh psp /tmp/ffmpeg-psp
+          export RECLAW_FFMPEG=/tmp/ffmpeg-psp
           cmake -S platform/psp -B build-psp -DCMAKE_TOOLCHAIN_FILE="$PSPDEV/psp/share/pspdev.cmake" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           cmake --build build-psp -j"$(nproc)"
       - name: Package
@@ -602,7 +654,7 @@ jobs:
 
   wii:
     name: Wii (boot.dol, experimental)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     container: devkitpro/devkitppc:latest
     steps:
@@ -614,9 +666,12 @@ jobs:
           fi
           ls "$DEVKITPRO/cmake/Wii.cmake" "$DEVKITPRO/portlibs/ppc/lib/libz.a"
           (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
+          bash platform/wii/fetch-updater-deps.sh
           platform/deps/fetch.sh wii
       - name: Build
         run: |
+          bash scripts/build_ffmpeg_min.sh wii /tmp/ffmpeg-wii
+          export RECLAW_FFMPEG=/tmp/ffmpeg-wii
           cmake -S platform/wii -B build-wii -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Wii.cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           cmake --build build-wii -j"$(nproc)"
       - name: Package
@@ -629,7 +684,7 @@ jobs:
 
   psclassic:
     name: PlayStation Classic (Project Eris, experimental)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     env:
       ZIG_TARGET: arm-linux-gnueabihf.2.23
@@ -639,10 +694,13 @@ jobs:
       - name: Compiler and libraries
         run: |
           pip install --break-system-packages ziglang
+          sudo apt-get install -y --no-install-recommends llvm
           platform/deps/fetch.sh
           platform/handheld-linux/build-deps.sh "$ZIG_TARGET" "$RECLAW_DEPS"
       - name: Build
         run: |
+          bash scripts/build_ffmpeg_min.sh psclassic /tmp/ffmpeg-psclassic
+          export RECLAW_FFMPEG=/tmp/ffmpeg-psclassic
           cmake -S platform/handheld-linux -B build-psc -DRECLAW_TARGET=psclassic -DCMAKE_TOOLCHAIN_FILE="$PWD/platform/handheld-linux/zig.toolchain.cmake" -DCMAKE_BUILD_TYPE=Release
           cmake --build build-psc -j"$(nproc)"
       - name: Package
@@ -655,7 +713,7 @@ jobs:
 
   ps3:
     name: PlayStation 3 (.pkg)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     env:
       PS3DEV: /opt/ps3dev
@@ -704,13 +762,14 @@ jobs:
       - name: Build
         run: |
           export PATH="$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin:$PATH"
-          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
-          if bash scripts/build_ffmpeg_min.sh ps3 /tmp/ffmpeg-ps3 > /tmp/ffmpeg-ps3.log 2>&1; then
-            export RECLAW_FFMPEG=/tmp/ffmpeg-ps3; echo "FFmpeg (ps3): built"
-          else
-            echo "::warning::FFmpeg (ps3) not built - this build plays .mpg movies only"
-            tail -n 40 /tmp/ffmpeg-ps3.log; tail -n 40 /tmp/ffmpeg-src/build-ps3/ffbuild/config.log 2>/dev/null || true
+          # A failed memory check must not silently produce a movie-less build.
+          if ! bash scripts/build_ffmpeg_min.sh ps3 /tmp/ffmpeg-ps3 > /tmp/ffmpeg-ps3.log 2>&1; then
+            tail -n 50 /tmp/ffmpeg-ps3.log
+            tail -n 40 /tmp/ffmpeg-src/build-ps3/ffbuild/config.log 2>/dev/null || true
+            exit 1
           fi
+          cat /tmp/ffmpeg-src/build-ps3/tx-sizes.txt
+          export RECLAW_FFMPEG=/tmp/ffmpeg-ps3
           cmake -S platform/ps3 -B build-ps3 -DCMAKE_TOOLCHAIN_FILE=$GITHUB_WORKSPACE/platform/ps3/ps3.toolchain.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-ps3 -j"$(nproc)"
       - name: Package
@@ -731,7 +790,7 @@ jobs:
 
   ps4:
     name: PS4 (.pkg, OpenOrbis)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -754,13 +813,14 @@ jobs:
       - name: Build
         run: |
           source /opt/pacbrew/ps4/openorbis/ps4vars.sh
-          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
-          if bash scripts/build_ffmpeg_min.sh ps4 /tmp/ffmpeg-ps4 > /tmp/ffmpeg-ps4.log 2>&1; then
-            export RECLAW_FFMPEG=/tmp/ffmpeg-ps4; echo "FFmpeg (ps4): built"
-          else
-            echo "::warning::FFmpeg (ps4) not built - this build plays .mpg movies only"
-            tail -n 40 /tmp/ffmpeg-ps4.log; tail -n 40 /tmp/ffmpeg-src/build-ps4/ffbuild/config.log 2>/dev/null || true
+          # A failed memory check must not silently produce a movie-less build.
+          if ! bash scripts/build_ffmpeg_min.sh ps4 /tmp/ffmpeg-ps4 > /tmp/ffmpeg-ps4.log 2>&1; then
+            tail -n 50 /tmp/ffmpeg-ps4.log
+            tail -n 40 /tmp/ffmpeg-src/build-ps4/ffbuild/config.log 2>/dev/null || true
+            exit 1
           fi
+          cat /tmp/ffmpeg-src/build-ps4/tx-sizes.txt
+          export RECLAW_FFMPEG=/tmp/ffmpeg-ps4
           openorbis-cmake -S platform/ps4 -B build-ps4 -DCMAKE_BUILD_TYPE=Release
           cmake --build build-ps4 -j"$(nproc)"
       - name: Package
@@ -779,7 +839,7 @@ jobs:
 
   android:
     name: Android (.apk)
-    if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: *general_ports
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -800,7 +860,11 @@ jobs:
         working-directory: platform/android
         run: |
           chmod +x gradlew
-          RECLAW_VERSION_CODE=$((GITHUB_RUN_NUMBER + 6)) ./gradlew --no-daemon assembleRelease
+          epoch=$(git show -s --format=%ct HEAD)
+          code=$((epoch - 1577836800))
+          [ "$code" -gt 0 ] && [ "$code" -le 2100000000 ]
+          echo "RECLAW_ANDROID_VERSION_CODE=$code" >> "$GITHUB_ENV"
+          RECLAW_BUILD_EPOCH="$epoch" RECLAW_ANDROID_VERSION_CODE="$code" ./gradlew --no-daemon assembleRelease
       - name: Sign and verify Android release
         working-directory: platform/android/app/build/outputs/apk/release
         env:
@@ -823,7 +887,7 @@ jobs:
           expected=8f382bd71ffae0e7330bbff7060c5b7a80382ccf724f6d245a830df846b1f7c1
           grep -Fxi "Signer #1 certificate SHA-256 digest: $expected" "$RUNNER_TEMP/reclaw-cert.txt"
           "$tools/aapt" dump badging app-release.apk > "$RUNNER_TEMP/reclaw-badging.txt"
-          grep -F "package: name='org.reclaw.game' versionCode='$((GITHUB_RUN_NUMBER + 6))'" "$RUNNER_TEMP/reclaw-badging.txt"
+          grep -F "package: name='org.reclaw.game' versionCode='$RECLAW_ANDROID_VERSION_CODE'" "$RUNNER_TEMP/reclaw-badging.txt"
       - name: Package
         run: |
           mkdir -p dist

@@ -13,6 +13,7 @@
 #include "../GameApp/GameLanguages.h"
 #include "GameFont.h"
 #include "../GameApp/ReclawVersion.h"
+#include "../GameApp/ReclawFeatureFlags.h"
 #include <SDL2/SDL_ttf.h>
 #include "ControlsScreen.h"
 #include "CreditsScreen.h"
@@ -178,7 +179,7 @@ static shared_ptr<Image> LoadImageFromXmlElement(TiXmlElement* pElem, std::strin
 
     std::string imagePath = pElem->GetText();
 #if defined(RECLAW_LOWMEM)
-    STARTUP_TRACE("menu:       picture " + imagePath);
+    LOWMEM_TRACE("menu:       picture " + imagePath);
 #endif
     // Length has to be atleast 5: A.BCD - one char for name, dot and 3 chars extension
     if (imagePath.length() <= 5)
@@ -478,6 +479,20 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
         int difficulty = 2;
         ParseValueFromXmlElem(&difficulty, pElem->FirstChildElement("Difficulty"));
         pEventData.reset(new EventData_Menu_Set_Difficulty(difficulty));
+    }
+    else if (eventType == "SetRumble")
+    {
+        // Options > Controls > Vibration: <IsEnabled>true</IsEnabled>
+        bool enabled = true;
+        ParseValueFromXmlElem(&enabled, pElem->FirstChildElement("IsEnabled"));
+        pEventData.reset(new EventData_Menu_Set_Rumble(enabled ? 1 : 0));
+    }
+    else if (eventType == "ModifyRumble")
+    {
+        // Options > Controls > vibration slider: <Delta>10</Delta> (percent)
+        int delta = 0;
+        ParseValueFromXmlElem(&delta, pElem->FirstChildElement("Delta"));
+        pEventData.reset(new EventData_Menu_Set_Rumble(-1, -1, delta));
     }
     else if (eventType == "SetMenuFont")
     {
@@ -987,7 +1002,13 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
     // This is hack for now
     if (backgroundImagePath == "IngameMenuBackground")
     {
+#if defined(RECLAW_LOWMEM)
+        // (one colour, stretched over the screen when drawn: 1.2 MB for a moment
+        // and 0.6 MB of the picture memory for a whole screen of it)
+        Point windowSize(8, 8);
+#else
         Point windowSize = g_pApp->GetWindowSize();
+#endif
         m_pBackground = shared_ptr<Image>(new Image(Util::CreateSDLTextureRect(
             (int)windowSize.x, (int)windowSize.y, COLOR_BLACK, m_pRenderer, 127)));
     }
@@ -1683,7 +1704,7 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
             ParseValueFromXmlElem(&traceName, pMenuItemElem->FirstChildElement("Name"));
             char sp[32];
             snprintf(sp, sizeof(sp), ", sp %p", __builtin_frame_address(0));
-            STARTUP_TRACE("menu:   item " + traceName + ", " + MemStats::Report() + sp);
+            LOWMEM_TRACE("menu:   item " + traceName + ", " + MemStats::Report() + sp);
         }
 #endif
         bool itemOk = false;
@@ -1700,7 +1721,7 @@ bool ScreenElementMenuPage::Initialize(TiXmlElement* pElem)
             LOG_ERROR("Unknown exception while building a menu item");
         }
 #if defined(RECLAW_LOWMEM)
-        STARTUP_TRACE(std::string("menu:   item ") + (itemOk ? "ok" : "FAILED"));
+        LOWMEM_TRACE(std::string("menu:   item ") + (itemOk ? "ok" : "FAILED"));
 #endif
         if (!itemOk)
         {
@@ -2023,6 +2044,9 @@ void ScreenElementMenuPage::ApplyAutoLayout()
     if (rows.size() > 1 && top + step * (int)(rows.size() - 1) > bottom)
     {
         step = std::max(32, (bottom - top) / (int)(rows.size() - 1)); // letters ~30 px tall: never closer
+        // (too many rows even so: the first ones higher, so the last stays on the screen)
+        const int last = 440;
+        if (top + step * (int)(rows.size() - 1) > last) top = std::max(100, last - step * (int)(rows.size() - 1));
     }
     std::map<double, double> newY;
     for (size_t i = 0; i < rows.size(); ++i) newY[rows[i]] = top + step * (double)i;
@@ -2181,6 +2205,11 @@ void ScreenElementMenuItem::VOnUpdate(uint32 msDiff)
         // Now both sliders use DeltaVolume: 10, so they have the same step size
         m_Position.SetX(m_DefaultPosition.x + (musicVolume * 2));
     }
+    else if (m_Name == "RUMBLE_KNOB")
+    {
+        // Options > Controls: vibration strength 0-100 % -> 0-200 pixels
+        m_Position.SetX(m_DefaultPosition.x + (HapticFeedback::GetStrength() * 2));
+    }
 }
 
 // Volume 0-100 maps to knob X in [m_DefaultPosition.x, m_DefaultPosition.x + 200]
@@ -2226,6 +2255,23 @@ void ScreenElementMenuItem::SetVolumeFromPointerX(int menuX)
     {
         const int percent = (menuX - GetSliderTrackRect().x - TOUCH_KNOB / 2) * 100 / SLIDER_TRACK_PIXELS;
         TouchPad::SetOpacity((max(0, min(100, percent)) + 5) / 10 * 10);
+        return;
+    }
+
+    // Options > Controls: the vibration strength slider (10 % steps)
+    if (m_Name == "RUMBLE_KNOB")
+    {
+        if (!HapticFeedback::IsEnabled()) return;
+        int knobW, knobH;
+        SDL_QueryTexture(m_Images[m_State]->GetTexture(), NULL, NULL, &knobW, &knobH);
+        int strength = ((menuX - (int)m_DefaultPosition.x - knobW / 2) * 100) / SLIDER_TRACK_PIXELS;
+        strength = ((strength + 5) / 10) * 10;
+        strength = max((int)HapticFeedback::kMinStrength, min((int)HapticFeedback::kMaxStrength, strength));
+        // (dragging: a buzz only when the value really changes)
+        if (strength != HapticFeedback::GetStrength())
+        {
+            IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_Set_Rumble(-1, strength)));
+        }
         return;
     }
 
@@ -2291,8 +2337,54 @@ void ScreenElementMenuItem::RenderTouchOpacity()
         (float)(g_MenuOffset.y + cy * g_MenuScale.y), (float)(TOUCH_SAMPLE / 2.0 * g_MenuScale.y));
 }
 
+// Options > Controls: the vibration slider has no picture of its own (the
+// sound and music tracks are part of the game's pictures), so its track is
+// drawn here in the ReClaw style - a gold bar with - and + at its ends -
+// under the game's own knob. Dimmed while vibration is off.
+static void RenderRumbleTrack(SDL_Renderer* pRenderer, float x0, float x1, float cy, bool enabled)
+{
+    auto box = [&](float x, float y, float w, float h, SDL_Color c)
+    {
+        SDL_Rect rr = { (int)(g_MenuOffset.x + x * g_MenuScale.x), (int)(g_MenuOffset.y + y * g_MenuScale.y),
+                        std::max(1, (int)(w * g_MenuScale.x)), std::max(1, (int)(h * g_MenuScale.y)) };
+        SDL_SetRenderDrawColor(pRenderer, c.r, c.g, c.b, c.a);
+        SDL_RenderFillRect(pRenderer, &rr);
+    };
+    const Uint8 a = enabled ? 255 : 110;
+    const SDL_Color edge = { 40, 20, 5, (Uint8)(enabled ? 200 : 90) }, gold = { 226, 182, 92, a }, light = { 250, 224, 150, a };
+    SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_BLEND);
+    // - (left of the bar) and + (right of it)
+    box(x0 - 15, cy - 2.5f, 10, 5, edge);
+    box(x0 - 14, cy - 1.5f, 8, 3, gold);
+    box(x1 + 5, cy - 2.5f, 10, 5, edge);
+    box(x1 + 7.5f, cy - 5.5f, 5, 11, edge);
+    box(x1 + 6, cy - 1.5f, 8, 3, gold);
+    box(x1 + 8.5f, cy - 4.5f, 3, 9, gold);
+    // the bar
+    box(x0, cy - 3.5f, x1 - x0, 7, edge);
+    box(x0 + 1, cy - 2.5f, x1 - x0 - 2, 5, gold);
+    box(x0 + 1, cy - 2.5f, x1 - x0 - 2, 1.5f, light);
+}
+
 void ScreenElementMenuItem::RenderItem(uint32 msDiff)
 {
+    if (m_Name == "RUMBLE_KNOB" && m_Images[m_State])
+    {
+        int knobW, knobH;
+        SDL_QueryTexture(m_Images[m_State]->GetTexture(), NULL, NULL, &knobW, &knobH);
+        const bool enabled = HapticFeedback::IsEnabled();
+        RenderRumbleTrack(m_pRenderer, m_DefaultPosition.x, m_DefaultPosition.x + SLIDER_TRACK_PIXELS + knobW,
+                          m_DefaultPosition.y + m_DrawOffsetY + knobH / 2.0f, enabled);
+        SDL_Texture* pKnob = m_Images[m_State]->GetTexture();
+        SDL_SetTextureAlphaMod(pKnob, enabled ? 255 : 110);
+        SDL_Rect r = { (int)(g_MenuOffset.x + (m_Position.x + m_Images[m_State]->GetOffsetX()) * g_MenuScale.x),
+                       (int)(g_MenuOffset.y + (m_Position.y + m_DrawOffsetY) * g_MenuScale.y),
+                       (int)(knobW * g_MenuScale.x), (int)(knobH * g_MenuScale.y) };
+        SDL_RenderCopy(m_pRenderer, pKnob, NULL, &r);
+        SDL_SetTextureAlphaMod(pKnob, 255);
+        return;
+    }
+
     // Credits and controls: the whole screen written in the chosen font (the
     // picture from ASSETS when it cannot be)
     if (m_FontScreen != 0)
@@ -2476,7 +2568,7 @@ bool ScreenElementMenuItem::VOnEvent(SDL_Event& evt)
 
 #if defined(RECLAW_LOWMEM)
 // (PS2: building one menu item ends the menu without an error - where)
-#define ITEM_STEP(what) STARTUP_TRACE(std::string("menu:     ") + (what))
+#define ITEM_STEP(what) LOWMEM_TRACE(std::string("menu:     ") + (what))
 #else
 #define ITEM_STEP(what) do { } while (0)
 #endif
@@ -2546,7 +2638,10 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
         }
         else if (conditionTypeStr == "MoviesAvailable")
         {
-            // Original cutscenes found (CLAW.FEC from the CD); native builds only.
+            // Re-evaluate when returning from the language/settings page.
+            m_StateCondition.conditionType = conditionTypeStr;
+            m_StateCondition.conditionForState = conditionForStateStr;
+            m_StateCondition.defaultState = menuItemStateStr;
             if (MoviePlayer::IsAvailable())
             {
                 m_State = StringToMenuItemStateEnum(conditionForStateStr);
@@ -2704,12 +2799,14 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             m_bVisible = (bool)EM_ASM_INT({ return window.forceOriginalAspect ? 1 : 0; });
 #endif
         }
-        else if (conditionTypeStr.compare(0, 9, "ViewZoom:") == 0)
+        else if (conditionTypeStr.compare(0, 9, "ViewZoom:") == 0 ||
+                 conditionTypeStr == "RumbleOn" || conditionTypeStr == "RumbleOff")
         {
             ReEvaluateVisibilityCondition();
         }
         else if (conditionTypeStr.compare(0, 18, "LanguageAvailable:") == 0 ||
                  conditionTypeStr.compare(0, 5, "Cheat") == 0 || conditionTypeStr == "SpecialModeUnlocked" ||
+                 conditionTypeStr == "NewModesAvailable" ||
                  conditionTypeStr == "FrontOn" || conditionTypeStr == "FrontOff" ||
                  conditionTypeStr == "PcFullscreenOn" || conditionTypeStr == "PcFullscreenOff" ||
                  conditionTypeStr == "PcOnly")
@@ -3214,6 +3311,10 @@ void ScreenElementMenuItem::ReEvaluateStateCondition()
         conditionMet = MoviePlayer::IsAvailable() && level <= LEVELS_COUNT &&
             (level <= 0 || g_pApp->GetGameLogic()->GetGameSaveMgr()->HasCheckpointSave(level, 0));
     }
+    else if (m_StateCondition.conditionType == "MoviesAvailable")
+    {
+        conditionMet = MoviePlayer::IsAvailable();
+    }
     else if (m_StateCondition.conditionType == "SaveDataExists")
     {
         conditionMet = g_pApp->GetGameLogic()->GetGameSaveMgr()->HasProgress();
@@ -3317,7 +3418,7 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
     else if (m_VisibilityConditionType.compare(0, 7, "Filter:") == 0)
     {
 #ifndef __EMSCRIPTEN__
-        m_bVisible = atoi(m_VisibilityConditionType.c_str() + 7) == BaseGameApp::Filter();
+        m_bVisible = BaseGameApp::FilterSupported() && atoi(m_VisibilityConditionType.c_str() + 7) == BaseGameApp::Filter();
 #endif
     }
     else if (m_VisibilityConditionType == "AspectWide" || m_VisibilityConditionType == "AspectClassic")
@@ -3338,8 +3439,10 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         m_bVisible = CheatCode::IsUnlocked();
     else if (m_VisibilityConditionType == "Experimental")
         m_bVisible = PortSettings::GetBool("experimental", false);
+    else if (m_VisibilityConditionType == "NewModesAvailable")
+        m_bVisible = ReclawFeatures::NewModes;
     else if (m_VisibilityConditionType == "SpecialModeUnlocked")
-        m_bVisible = CheatCode::IsSpecialModeOn();
+        m_bVisible = ReclawFeatures::NewModes && CheatCode::IsSpecialModeOn();
     else if (m_VisibilityConditionType.compare(0, 8, "CheatOn:") == 0)
         m_bVisible = CheatCode::IsOn(m_VisibilityConditionType.substr(8));
     else if (m_VisibilityConditionType.compare(0, 9, "CheatOff:") == 0)
@@ -3359,6 +3462,8 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         for (const GameLanguages::Entry& e : GameLanguages::Available())
             if (e.code == code) m_bVisible = true;
     }
+    else if (m_VisibilityConditionType == "RumbleOn" || m_VisibilityConditionType == "RumbleOff")
+        m_bVisible = HapticFeedback::IsEnabled() == (m_VisibilityConditionType == "RumbleOn");
     else if (m_VisibilityConditionType.compare(0, 9, "ViewZoom:") == 0)
     {
         // 3DS, PS3 (GPU drawing), Switch, Vita, PC, Android: the item of the current zoom

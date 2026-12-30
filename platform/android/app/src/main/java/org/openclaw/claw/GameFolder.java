@@ -37,6 +37,11 @@ final class GameFolder {
 
     private static DocumentFile directory(DocumentFile parent, String name) throws IOException {
         DocumentFile d = parent.findFile(name);
+        if (d == null) {
+            for (DocumentFile child : parent.listFiles()) {
+                if (child.isDirectory() && name.equalsIgnoreCase(child.getName())) { d = child; break; }
+            }
+        }
         if (d == null) d = parent.createDirectory(name);
         if (d == null || !d.isDirectory()) throw new IOException(name);
         return d;

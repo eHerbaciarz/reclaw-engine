@@ -6,7 +6,7 @@
 #
 #   scripts/build_ffmpeg_min.sh <platform> <prefix> [FFmpeg source]
 #   platform: linux | macos | steamdeck | portmaster | windows | msys2 | switch |
-#             ps4 | ps3 | vita | 3ds | wiiu | ps2 | dreamcast | android-<ABI>
+#             ps4 | ps3 | vita | 3ds | wiiu | wii | psp | psclassic | ps2 | dreamcast | android-<ABI>
 # steamdeck / portmaster use platform/handheld-linux's zig cc (ZIG_TARGET is
 # set here), switch needs DEVKITPRO, ps4 the OpenOrbis toolchain (OPENORBIS).
 set -e
@@ -19,7 +19,7 @@ rm -rf "$BUILD"; mkdir -p "$BUILD"; cd "$BUILD"
 
 # PIC only where there are shared objects or PIE (the consoles' loaders
 # reject PIC relocations, e.g. Wii U RPX: "Unsupported relocation type 18")
-case "$PLATFORM" in vita|3ds|wiiu|ps2|dreamcast) PIC=--disable-pic ;; *) PIC=--enable-pic ;; esac
+case "$PLATFORM" in vita|3ds|wiiu|wii|psp|ps2|dreamcast) PIC=--disable-pic ;; *) PIC=--enable-pic ;; esac
 # newlib targets: uint32_t is unsigned long there, GCC 14 makes the
 # resulting pointer mismatches errors
 NEWLIB_CF="-Wno-incompatible-pointer-types -Wno-int-conversion"
@@ -62,6 +62,25 @@ case "$PLATFORM" in
     ../configure "${COMMON[@]}" "${EXTRA[@]}" --enable-cross-compile --target-os=linux --arch=$ARCH \
         --cc="$HL/zig-cc" --cxx="$HL/zig-c++" --ar="$HL/zig-ar" --ranlib="$HL/zig-ranlib" \
         --nm=llvm-nm-18 --strip=llvm-strip-18 --enable-pthreads ;;
+  psclassic)
+    export ZIG_TARGET=arm-linux-gnueabihf.2.23
+    ../configure "${COMMON[@]}" --enable-cross-compile --target-os=linux --arch=arm \
+        --cc="$HL/zig-cc" --cxx="$HL/zig-c++" --ar="$HL/zig-ar" --ranlib="$HL/zig-ranlib" \
+        --nm=llvm-nm --strip=llvm-strip --enable-pthreads --disable-asm ;;
+  wii)
+    : "${DEVKITPRO:?set DEVKITPRO}"
+    export PATH="$DEVKITPRO/devkitPPC/bin:$PATH"
+    ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=ppc --cpu=750 \
+        --cross-prefix=powerpc-eabi- --disable-pthreads --disable-asm --disable-altivec --disable-runtime-cpudetect --enable-small \
+        --extra-cflags="-DGEKKO -mrvl -mcpu=750 -meabi -mhard-float -I$DEVKITPRO/libogc/include $NEWLIB_CF" \
+        --extra-ldflags="-mrvl -L$DEVKITPRO/libogc/lib/wii" --extra-libs="-logc -lm" ;;
+  psp)
+    : "${PSPDEV:?set PSPDEV}"
+    sdk="$(psp-config --pspsdk-path)"
+    ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=mips --cpu=generic \
+        --cross-prefix=psp- --disable-pthreads --disable-asm --disable-runtime-cpudetect --enable-small \
+        --disable-mipsfpu --disable-mips32r2 --disable-mipsdsp --disable-mipsdspr2 --disable-msa --disable-mmi \
+        --extra-cflags="-G0 -I$sdk/include $NEWLIB_CF" --extra-ldflags="-L$sdk/lib" ;;
   windows)
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=mingw32 --arch=x86_64 \
         --cross-prefix=x86_64-w64-mingw32- --enable-w32threads ;;
@@ -116,18 +135,31 @@ case "$PLATFORM" in
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=mips --cpu=generic \
         --cross-prefix=mips64r5900el-ps2-elf- --disable-pthreads --disable-asm --disable-runtime-cpudetect \
         --disable-mipsfpu --disable-mips32r2 --disable-mipsdsp --disable-mipsdspr2 --disable-msa --disable-mmi \
-        --extra-cflags="-D_EE -G0 -I$PS2SDK/ee/include -I$PS2SDK/common/include $NEWLIB_CF" ;;
+        --enable-small --extra-cflags="-ffunction-sections -fdata-sections -D_EE -G0 -I$PS2SDK/ee/include -I$PS2SDK/common/include $NEWLIB_CF" ;;
   dreamcast)
     # KallistiOS (SH-4): its compiler wrappers carry the flags
     : "${KOS_BASE:?source environ.sh}"
     ../configure "${COMMON[@]}" --enable-cross-compile --target-os=none --arch=sh4 \
         --cc=kos-cc --ar=kos-ar --ranlib=kos-ranlib --nm=sh-elf-nm --strip=sh-elf-strip \
         --disable-pthreads --disable-asm --disable-runtime-cpudetect \
-        --extra-cflags="-D_arch_dreamcast $NEWLIB_CF" ;;
+        --enable-small --extra-cflags="-ffunction-sections -fdata-sections -D_arch_dreamcast $NEWLIB_CF" ;;
   *) echo "unknown platform $PLATFORM"; exit 1 ;;
 esac
 # zig's glibc and the OpenOrbis headers have no <sys/sysctl.h> although configure finds sysctl()
-case "$PLATFORM" in steamdeck|portmaster|ps4) sed -i 's/^#define HAVE_SYSCTL 1/#define HAVE_SYSCTL 0/' config.h ;; esac
+case "$PLATFORM" in steamdeck|portmaster|psclassic|ps4) sed -i 's/^#define HAVE_SYSCTL 1/#define HAVE_SYSCTL 0/' config.h ;; esac
+tx_power=0
+case "$PLATFORM" in
+  3ds|psp|wii|vita|ps3|wiiu|switch|psclassic|ps4)
+    tx_power=16 ;;
+  ps2|dreamcast) tx_power=13 ;;
+esac
+if [ "$tx_power" != 0 ]; then
+    python3 "$REPO/scripts/ffmpeg_small_tx.py" .. . "$tx_power" "$PLATFORM"
+fi
 make -j"$(nproc)"
+if [ "$tx_power" != 0 ]; then
+    python3 "$REPO/scripts/ffmpeg_small_tx.py" --verify . > tx-sizes.txt
+    cat tx-sizes.txt
+fi
 make install
 echo "FFmpeg (mp4: h264 + aac, avi: mpeg4 + mp3) installed to $PREFIX"

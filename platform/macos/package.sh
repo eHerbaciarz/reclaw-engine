@@ -20,12 +20,18 @@ APP="$OUT/ReClaw.app"
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 
 "$REPO/scripts/stage_bundle.sh" "$APP/Contents/Resources"
-cp "$BUILD/openclaw" "$APP/Contents/MacOS/reclaw"
-strip -x "$APP/Contents/MacOS/reclaw" || true
+ENGINE="$APP/Contents/MacOS/reclaw"
+if [ -x "$BUILD/ReClaw-Start" ]; then
+    ENGINE="$APP/Contents/MacOS/openclaw"
+    cp "$BUILD/ReClaw-Start" "$APP/Contents/MacOS/reclaw"
+    git -C "$REPO" show -s --format=%ct HEAD > "$APP/Contents/Resources/reclaw-build-epoch.txt"
+fi
+cp "$BUILD/openclaw" "$ENGINE"
+strip -x "$ENGINE" || true
 
-if otool -L "$APP/Contents/MacOS/reclaw" | tail -n +2 | grep -qE "^[[:space:]]*(/opt/|/usr/local/)"; then
+if otool -L "$ENGINE" | tail -n +2 | grep -qE "^[[:space:]]*(/opt/|/usr/local/)"; then
 # Homebrew's SDL2 libraries into the app, with paths relative to it
-dylibbundler -of -cd -b -x "$APP/Contents/MacOS/reclaw" \
+dylibbundler -of -cd -b -x "$ENGINE" \
     -d "$APP/Contents/Frameworks/" -p "@executable_path/../Frameworks/"
 # Homebrew's SDL2 is sdl2-compat: it loads SDL3 with dlopen() at run time,
 # which dylibbundler cannot see. It looks next to itself (@loader_path) first.
@@ -40,7 +46,7 @@ if [ -n "$SDL3" ] && [ -f "$SDL3" ]; then
     cp -L "$SDL3" "$APP/Contents/Frameworks/libSDL3.dylib"
     chmod u+w "$APP/Contents/Frameworks/libSDL3.dylib"
     install_name_tool -id "@loader_path/libSDL3.dylib" "$APP/Contents/Frameworks/libSDL3.dylib"
-    ln -sf libSDL3.dylib "$APP/Contents/Frameworks/libSDL3.0.dylib"
+    cp -L "$APP/Contents/Frameworks/libSDL3.dylib" "$APP/Contents/Frameworks/libSDL3.0.dylib"
     # SDL3's own non-system dependencies (normally none)
     otool -L "$APP/Contents/Frameworks/libSDL3.dylib" | tail -n +2 | awk '{print $1}' | grep -E "^/opt/local|^/opt/homebrew|^/usr/local" || true
 fi
@@ -83,7 +89,7 @@ PLIST
 # No Apple developer certificate: an ad-hoc signature (Apple Silicon does not
 # run unsigned code at all). The first start needs right click > Open.
 # Nothing may still point into Homebrew (the player's Mac has no Homebrew)
-LEFT=$(for f in "$APP/Contents/MacOS/reclaw" "$APP/Contents/Frameworks/"*.dylib; do [ -f "$f" ] || continue; otool -L "$f" | tail -n +2 | awk '{print $1}'; done | grep -E "^/opt/local|^/opt/homebrew|^/usr/local" | sort -u || true)
+LEFT=$(for f in "$ENGINE" "$APP/Contents/Frameworks/"*.dylib; do [ -f "$f" ] || continue; otool -L "$f" | tail -n +2 | awk '{print $1}'; done | grep -E "^/opt/local|^/opt/homebrew|^/usr/local" | sort -u || true)
 if [ -n "$LEFT" ]; then echo "still linked to external libraries:"; echo "$LEFT"; exit 1; fi
 ls "$APP/Contents/Frameworks"
 codesign --force --deep --sign - "$APP"

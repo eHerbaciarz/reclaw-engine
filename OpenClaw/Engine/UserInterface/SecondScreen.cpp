@@ -45,7 +45,6 @@ namespace
     // The menu shown on this screen (3DS): a copy of the top screen's picture
     SDL_Texture* g_pMirror = nullptr;
     int g_MirrorW = 0, g_MirrorH = 0;
-    std::vector<Uint32> g_MirrorPixels;
     SDL_Rect g_MirrorRect = { 0, 0, 0, 0 };   // where it is drawn here
     SDL_Rect g_MirrorSrc = { 0, 0, 0, 0 };    // the part of the top screen shown
     bool g_MirrorShown = false;
@@ -687,30 +686,30 @@ namespace SecondScreen
         if (SDL_Texture* target = SDL_GetRenderTarget(top)) SDL_QueryTexture(target, NULL, NULL, &w, &h);
         else SDL_GetRendererOutputSize(top, &w, &h);
         if (w <= 0 || h <= 0) return false;
-        if (!g_pMirror || w != g_MirrorW || h != g_MirrorH)
+        // Read only the central 4:3 crop straight into the bottom texture.
+        // Keep the full dimensions for touch-to-top coordinate conversion.
+        const int srcW = std::min(w, h * g_Width / g_Height);
+        if (!g_pMirror || w != g_MirrorW || h != g_MirrorH || srcW != g_MirrorSrc.w)
         {
             if (g_pMirror) SDL_DestroyTexture(g_pMirror);
-            g_pMirror = SDL_CreateTexture(g_pRenderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
+            g_pMirror = SDL_CreateTexture(g_pRenderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, srcW, h);
             g_MirrorW = w; g_MirrorH = h;
-            g_MirrorPixels.assign((size_t)w * h, 0);
+            g_MirrorSrc = { (w - srcW) / 2, 0, srcW, h };
         }
         if (!g_pMirror) return false;
+        void* pixels = nullptr;
+        int pitch = 0;
+        if (SDL_LockTexture(g_pMirror, nullptr, &pixels, &pitch) != 0) return false;
         float sx = 1.0f, sy = 1.0f;
         SDL_RenderGetScale(top, &sx, &sy);
         SDL_RenderSetScale(top, 1.0f, 1.0f);
-        int ok = SDL_RenderReadPixels(top, NULL, SDL_PIXELFORMAT_ARGB8888, g_MirrorPixels.data(), w * 4);
+        int ok = SDL_RenderReadPixels(top, &g_MirrorSrc, SDL_PIXELFORMAT_ARGB8888, pixels, pitch);
         SDL_RenderSetScale(top, sx, sy);
+        SDL_UnlockTexture(g_pMirror);
         if (ok != 0) return false;
-        SDL_UpdateTexture(g_pMirror, NULL, g_MirrorPixels.data(), w * 4);
-
-        LoadBackground();
-        DrawBackground();
-        // The menu is laid out in 4:3 (640x480) in the middle of the top
-        // screen: that part, filling this 4:3 screen (the 3DS: 1:1).
-        int srcW = std::min(w, h * g_Width / g_Height);
-        g_MirrorSrc = { (w - srcW) / 2, 0, srcW, h };
+        // The opaque mirror covers the whole screen. No background pass.
         g_MirrorRect = { 0, 0, g_Width, g_Height };
-        SDL_RenderCopy(g_pRenderer, g_pMirror, &g_MirrorSrc, &g_MirrorRect);
+        SDL_RenderCopy(g_pRenderer, g_pMirror, nullptr, &g_MirrorRect);
         SDL_RenderPresent(g_pRenderer);
         g_MirrorShown = true;
         return true;
@@ -826,7 +825,21 @@ namespace SecondScreen
             {
                 if (p->HasPowerup()) powerup = ToStr(std::max(0, (int)(p->GetRemainingPowerupTime() / 1000))) + " s";
             }
-            if (Race::IsActive()) race = Race::IsBattle() ? Lang::Tr("Bitwa", "Battle") : Race::IsDuel() ? Lang::Tr("Pojedynek", "Duel") : Lang::Tr("Wyścig", "Race");
+            if (Race::IsActive())
+            {
+                race = Race::IsBattle() ? Lang::Tr("Bitwa", "Battle") :
+                    Race::IsDuel() ? Lang::Tr("Pojedynek", "Duel") :
+                    Race::IsKingOfHill() ? Lang::Tr("Król wzgórza", "King of the hill") :
+                    Race::GetSetup().mode == Race::Mode::Coop ? Lang::Tr("Kampania we dwoje", "Co-op campaign") :
+                    Race::GetSetup().mode == Race::Mode::BossRush ? Lang::Tr("Boss Rush we dwoje", "Co-op Boss Rush") :
+                    Race::GetSetup().mode == Race::Mode::Tag ? Lang::Tr("Berek", "Tag") :
+                    Race::GetSetup().mode == Race::Mode::Crown ? Lang::Tr("Złota korona", "Golden crown") :
+                    Race::GetSetup().mode == Race::Mode::HotBomb ? Lang::Tr("Gorąca bomba", "Hot bomb") :
+                    Race::GetSetup().mode == Race::Mode::SharedLoot ? Lang::Tr("Wspólny łup", "Shared loot") :
+                    Race::IsSurvival() ? Lang::Tr("Przetrwanie", "Survival") :
+                    Race::IsTreasureHunt() ? Lang::Tr("Polowanie na skarby", "Treasure hunt") :
+                    Lang::Tr("Wyścig", "Race");
+            }
         }
         std::string state = level + "|" + health + "|" + lives + "|" + score + "|" + ammo[0] + ammo[1] + ammo[2] +
                             "|" + ToStr(activeAmmo) + "|" + powerup + "|" + race + (g_pBackground ? "b" : "");

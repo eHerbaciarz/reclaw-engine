@@ -14,6 +14,8 @@ on:
       - 'Build_Release/music/**'
       - 'platform/**'
       - 'scripts/make_reclaw_tree.sh'
+      - 'scripts/build_ffmpeg_min.sh'
+      - 'scripts/ffmpeg_small_tx.py'
       - '.github/workflows/switch.yml'
   pull_request:
   workflow_dispatch:
@@ -34,20 +36,21 @@ jobs:
           for i in 1 2 3; do
             dkp-pacman -Sy --noconfirm --needed \
               switch-sdl2 switch-sdl2_mixer switch-sdl2_image \
-              switch-sdl2_ttf switch-sdl2_gfx switch-zlib && break
+              switch-sdl2_ttf switch-sdl2_gfx switch-zlib switch-curl switch-mbedtls && break
             sleep 30
           done
-          (apt-get update && apt-get install -y --no-install-recommends zip) || true
+          (apt-get update && apt-get install -y --no-install-recommends zip cmake python3 ca-certificates) || true
 
       - name: Build
         run: |
-          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
-          if bash scripts/build_ffmpeg_min.sh switch /tmp/ffmpeg-switch > /tmp/ffmpeg-switch.log 2>&1; then
-            export RECLAW_FFMPEG=/tmp/ffmpeg-switch; echo "FFmpeg (switch): built"
-          else
-            echo "::warning::FFmpeg (switch) not built - this build plays .mpg movies only"
-            tail -n 40 /tmp/ffmpeg-switch.log; tail -n 40 /tmp/ffmpeg-src/build-switch/ffbuild/config.log 2>/dev/null || true
+          # A failed memory check must not silently produce a movie-less build.
+          if ! bash scripts/build_ffmpeg_min.sh switch /tmp/ffmpeg-switch > /tmp/ffmpeg-switch.log 2>&1; then
+            tail -n 50 /tmp/ffmpeg-switch.log
+            tail -n 40 /tmp/ffmpeg-src/build-switch/ffbuild/config.log 2>/dev/null || true
+            exit 1
           fi
+          cat /tmp/ffmpeg-src/build-switch/tx-sizes.txt
+          export RECLAW_FFMPEG=/tmp/ffmpeg-switch
           make -C platform/switch -j"$(nproc)"
 
       - name: Package

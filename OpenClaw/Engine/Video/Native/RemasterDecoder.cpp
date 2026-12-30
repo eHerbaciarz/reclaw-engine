@@ -97,8 +97,18 @@ namespace RemasterMovies
 
             bool Open(const std::string& path) override
             {
-                if (avformat_open_input(&m_Format, path.c_str(), nullptr, nullptr) < 0) return false;
-                if (avformat_find_stream_info(m_Format, nullptr) < 0) return false;
+                // FFmpeg otherwise treats console mount names like host:, mass:,
+                // ux0: or sdmc: as URL protocols. These are always local files.
+                const std::string url = "file:" + path;
+                int err = avformat_open_input(&m_Format, url.c_str(), nullptr, nullptr);
+                if (err >= 0) err = avformat_find_stream_info(m_Format, nullptr);
+                if (err < 0)
+                {
+                    char reason[AV_ERROR_MAX_STRING_SIZE] = {};
+                    av_strerror(err, reason, sizeof(reason));
+                    LOG_WARNING("FFmpeg input " + path + ": " + reason);
+                    return false;
+                }
                 m_VideoIndex = av_find_best_stream(m_Format, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
                 if (m_VideoIndex < 0 || !OpenCodec(m_VideoIndex, &m_Video)) return false;
                 if (m_Video->pix_fmt != AV_PIX_FMT_YUV420P && m_Video->pix_fmt != AV_PIX_FMT_YUVJ420P)
@@ -107,7 +117,11 @@ namespace RemasterMovies
                     return false;
                 }
                 m_AudioIndex = av_find_best_stream(m_Format, AVMEDIA_TYPE_AUDIO, -1, m_VideoIndex, nullptr, 0);
-                if (m_AudioIndex >= 0 && !OpenCodec(m_AudioIndex, &m_Audio)) m_AudioIndex = -1;
+                if (m_AudioIndex >= 0 && !OpenCodec(m_AudioIndex, &m_Audio))
+                {
+                    avcodec_free_context(&m_Audio);
+                    m_AudioIndex = -1;
+                }
                 m_Frame = av_frame_alloc();
                 m_AudioFrame = av_frame_alloc();
                 m_Packet = av_packet_alloc();

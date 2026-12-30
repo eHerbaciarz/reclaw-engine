@@ -37,8 +37,19 @@ jednym ciosem jak w starym OpenClaw (100). W ReClaw: obrażenia ×2.
 ## Śmierć (wdrożone)
 
 - `CLAW_SPIKEDEATH` – tylko w kafelku śmierci (kolce, woda, smoła, lawa); po animacji traci się życie.
-- `CLAW_FALLDEATH` – każda inna śmierć: animacja w pętli, spadek z miejsca, bez podskoku,
-  od prędkości 0, grawitacja 2250, życie traci się po 800 px spadku (0x41d670).
+- `CLAW_FALLDEATH` (stan 5004) obejmuje też opcję „Koniec życia”. CrazyHook 1.4.5.4
+  (`custom_player.lua`, `c_exe.lua`) wywołuje z `KillClaw()` funkcję gry `0x418bd0`.
+  Gra ustawia `ObjectV.TimeDelay` na 750 ms. Gdy licznik dojdzie do zera,
+  logika wykonuje cały bieżący krok (`0x4ca0f0`, `0x4c9746`).
+- Spadek zaczyna się od prędkości 0, przyspieszenie wynosi 2250 px/s², limit prędkości
+  to 1000 px/s. W każdym kroku `0x41d670` dwukrotnie przelicza przesunięcie na całe
+  piksele ze wspólną resztą. Pierwszy wynik przesuwa postać, drugi powiększony o 1
+  trafia do licznika. Dopiero gdy licznik przekroczy 800, gra odejmuje życie.
+- Kamera pozostaje w miejscu do zapisania klatki. W `0x46e0d0` przesłona zamyka się
+  przez 1250 ms wokół punktu 30 px przed postacią i 55 px niżej. Jeśli punkt wypada
+  poza ekranem, gra przesuwa go 32 px w głąb obrazu od przekroczonej krawędzi.
+  Otwarcie trwa 1000 ms, ze środkiem 32 px nad punktem odrodzenia.
+- Testy silnika są w `tests/physics/37_fall_death_l1.txt` i `tests/physics/08_death_tile_l2.txt`.
 
 ## Otwarcie poziomu (wdrożone)
 

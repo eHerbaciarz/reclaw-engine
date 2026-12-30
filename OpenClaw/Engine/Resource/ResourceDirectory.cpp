@@ -308,6 +308,12 @@ std::string ResourceWithLevelFolder::VGetResourceName(int32 num) const
     return num - base < (int32)s_LevelFiles.size() ? s_LevelFiles[num - base].name : std::string("NOT_FOUND");
 }
 
+bool ResourceWithLevelFolder::VGetFilesUnder(const std::string& directory, std::vector<std::string>& out)
+{
+    if (!s_LevelFiles.empty()) return false;   // (a custom level's own files: the long way)
+    return m_pBase->VGetFilesUnder(directory, out);
+}
+
 std::vector<std::string> ResourceWithLevelFolder::GetAllFilesInDirectory(const char* directoryPath)
 {
     std::vector<std::string> files = m_pBase->GetAllFilesInDirectory(directoryPath);

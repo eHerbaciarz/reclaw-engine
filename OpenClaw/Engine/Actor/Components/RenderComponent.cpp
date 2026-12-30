@@ -69,6 +69,9 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
 
         m_AllImageDirsEmpty = false;
 
+        // (custom levels: another level's boss or object keeps its own colours)
+        WapPal* dirPalette = PidResourceLoader::GetPaletteFor(imageDir, palette);
+
         // Remove all images which dont conform to the given pattern
         // This affects probably only object with "DoNothing" logic
         // Compute everything in lowercase to assure compatibility with everything in the engine
@@ -95,7 +98,7 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
                 continue;
             }
 
-            shared_ptr<Image> image = PidResourceLoader::LoadAndReturnImage(imagePath.c_str(), palette);
+            shared_ptr<Image> image = PidResourceLoader::LoadAndReturnImage(imagePath.c_str(), dirPalette);
             if (!image)
             {
                 // One bad picture (e.g. a damaged file in an unpacked Assets
@@ -158,7 +161,29 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
         LOG(it.first);
     }*/
 
-    return VDelegateInit(pXmlData);
+    const bool ok = VDelegateInit(pXmlData);
+    m_ImageMap.Share();
+    return ok;
+}
+
+void SharedImageMap::Share()
+{
+#if defined(RECLAW_LOWMEM)
+    if (!m_pMap || m_pMap->empty()) return;
+    // by the first picture: maps that start with it
+    static auto* s_Maps = new std::multimap<const Image*, std::weak_ptr<ImageMap>>;
+    const Image* key = m_pMap->begin()->second.get();
+    auto range = s_Maps->equal_range(key);
+    for (auto it = range.first; it != range.second; )
+    {
+        std::shared_ptr<ImageMap> map = it->second.lock();
+        if (!map) { it = s_Maps->erase(it); continue; }
+        if (map == m_pMap) return;
+        if (*map == *m_pMap) { m_pMap = map; return; }
+        ++it;
+    }
+    s_Maps->insert(std::make_pair(key, std::weak_ptr<ImageMap>(m_pMap)));
+#endif
 }
 
 TiXmlElement* BaseRenderComponent::VGenerateXml()
@@ -764,7 +789,7 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     }
 #if defined(RECLAW_LOWMEM)
     LOG_WARNING("Plane " + m_PlaneProperties.name + ": " + ToStr(m_PlaneProperties.tilesOnAxisX) + "x" +
-                ToStr(m_PlaneProperties.tilesOnAxisY) + " tiles (" + ToStr((int)(m_TileImageList.capacity() * sizeof(Image*) / 1024)) +
+                ToStr(m_PlaneProperties.tilesOnAxisY) + " tiles (" + ToStr((int)(m_TileImageList.Bytes() / 1024)) +
                 " KB list), collision " + ToStr((mallinfo().uordblks - heapBeforeCollision) / 1024) + " KB");
 #endif
 

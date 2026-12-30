@@ -746,7 +746,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     g_pApp->GetResourceMgr()->VFlush();
     TraceLevel("caches flushed");
 #endif
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
     // Memory: every actor kept the text of its XML for save states (a tile
     // plane hundreds of KB, an enemy ~8 KB - level 1 ran the PS2 out of
     // memory). Kept only when save states (experimental) or a race use it.
@@ -830,6 +830,10 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     // ============== LEVEL LOADING ==============
 
     WapWwd* pWwd = NULL;
+    // Holds the level file until its objects are made: the cache drops what was
+    // not asked for the longest when it is full, and that was this file in the
+    // middle of it (its memory was used on, and freed twice: a frozen Dreamcast)
+    shared_ptr<ResourceHandle> pWwdHandle;
     if (m_pCurrentLevel->IsCustomLevel())
     {
         // Custom level: the WWD comes from a file, the assets from the REZ.
@@ -856,17 +860,76 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     else
     {
         pWwd = WwdResourceLoader::LoadAndReturnWwd(xmlLevelResource);
+        Resource wwdResource(xmlLevelResource);
+        pWwdHandle = g_pApp->GetResourceCache()->GetHandle(&wwdResource);
     }
     assert(pWwd != NULL);
     TraceLevel(pWwd ? "WWD loaded" : "WWD FAILED");
 
-#if defined(RECLAW_LOWMEM)
-    // (small consoles: the objects are made a few at a time below)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+    // Keep only one chunk of object XML on the heap. On 3DS retain the
+    // original WWD arrays and leave the normal audio/cache policy intact.
     const bool streamObjects = true;
 #else
     const bool streamObjects = false;
 #endif
     TiXmlElement* pXmlLevelRoot = WwdToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), !streamObjects);
+#if defined(RECLAW_LOWMEM)
+    // Memory: the planes' tiles are in the XML now; what is left of the file is
+    // needed until its objects are made (0.7 MB less while they are)
+    if (streamObjects && !m_pCurrentLevel->IsCustomLevel())
+    {
+        for (uint32_t i = 0; i < pWwd->planesCount; ++i)
+        {
+            delete[] pWwd->planes[i].tiles;
+            pWwd->planes[i].tiles = NULL;
+            pWwd->planes[i].tilesCount = 0;
+        }
+    }
+    // The objects in pieces, each freed when its actors exist (one block of
+    // 0.9 MB in level 9 stayed until the last of them)
+    struct ObjectPieces
+    {
+        enum { kPiece = 64 };
+        std::vector<WwdObject*> pieces;
+        uint32 count = 0;
+        void Free(size_t piece)
+        {
+            if (piece >= pieces.size() || !pieces[piece]) return;
+            for (uint32 i = 0; i < kPiece && piece * kPiece + i < count; ++i)
+            {
+                WwdObject& o = pieces[piece][i];
+                delete[] o.name; delete[] o.logic; delete[] o.imageSet; delete[] o.sound;
+            }
+            delete[] pieces[piece];
+            pieces[piece] = NULL;
+        }
+        ~ObjectPieces() { for (size_t i = 0; i < pieces.size(); ++i) Free(i); }
+    } objectPieces;
+    WwdPlane* pObjectPlane = NULL;
+    if (streamObjects && !m_pCurrentLevel->IsCustomLevel())
+    {
+        for (uint32_t i = 0; i < pWwd->planesCount && !pObjectPlane; ++i)
+        {
+            if (pWwd->planes[i].properties.flags & WAP_PLANE_FLAG_MAIN_PLANE) pObjectPlane = &pWwd->planes[i];
+        }
+        if (pObjectPlane && pObjectPlane->objects)
+        {
+            objectPieces.count = pObjectPlane->objectsCount;
+            for (uint32 first = 0; first < objectPieces.count; first += ObjectPieces::kPiece)
+            {
+                const uint32 n = std::min<uint32>(ObjectPieces::kPiece, objectPieces.count - first);
+                WwdObject* piece = new WwdObject[ObjectPieces::kPiece];
+                std::copy(pObjectPlane->objects + first, pObjectPlane->objects + first + n, piece);
+                objectPieces.pieces.push_back(piece);
+            }
+            delete[] pObjectPlane->objects;
+            pObjectPlane->objects = NULL;   // (the names belong to the pieces now)
+            pObjectPlane->objectsCount = 0;
+        }
+        else pObjectPlane = NULL;
+    }
+#endif
     TraceLevel("WWD converted");
     if (pXmlLevelRoot == NULL)
     {
@@ -973,7 +1036,11 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         pActorElem = pActorElem->NextSiblingElement("Actor"), numActors++);
     if (streamObjects)
     {
+#if defined(RECLAW_LOWMEM)
+        numActors += pObjectPlane ? (int)objectPieces.count : (int)WwdObjectCount(pWwd);
+#else
         numActors += (int)WwdObjectCount(pWwd);
+#endif
     }
 
     // Leave 90% for actor's processing
@@ -982,6 +1049,14 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     std::string palettePath = pLevelProperties->FirstChildElement("Palette")->GetText();
     std::replace(palettePath.begin(), palettePath.end(), '\\', '/');
     g_pApp->SetCurrentPalette(PalResourceLoader::LoadAndReturnPal(palettePath.c_str()));
+
+#if defined(RECLAW_LOWMEM)
+    for (auto pGameView : m_GameViews)
+    {
+        if (pGameView->VGetType() == GameView_Human) static_pointer_cast<HumanView>(pGameView)->VPrepareLevelMenu();
+    }
+    TraceLevel("in-game menu made");
+#endif
 
     uint32 clawId = -1;
     // Creates one actor from its XML; false: the level cannot be loaded
@@ -1067,17 +1142,43 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         {
             // The objects a few at a time: their XML made, the actors created,
             // the XML freed
+#if defined(RECLAW_LOWMEM)
+            const uint32 count = pObjectPlane ? objectPieces.count : WwdObjectCount(pWwd);
+#else
             const uint32 count = WwdObjectCount(pWwd);
+#endif
             const uint32 kChunk = 16;
             for (uint32 first = 0; first < count; first += kChunk)
             {
+#if defined(RECLAW_LOWMEM)
+                ResourceCache::KeepFree(512 * 1024);
+#endif
                 TiXmlElement chunk("Chunk");
+#if defined(RECLAW_LOWMEM)
+                if (pObjectPlane)
+                {
+                    // (the plane shows this chunk's piece only, at its own numbers)
+                    static_assert(ObjectPieces::kPiece % 16 == 0, "a chunk lies in one piece");
+                    const uint32 piece = first / ObjectPieces::kPiece;
+                    if (piece > 0) objectPieces.Free(piece - 1);
+                    pObjectPlane->objects = objectPieces.pieces[piece] - piece * ObjectPieces::kPiece;
+                    pObjectPlane->objectsCount = count;
+                }
+#endif
                 WwdObjectsToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), &chunk, first, std::min(count, first + kChunk));
                 for (TiXmlElement* pObj = chunk.FirstChildElement("Actor"); pObj; pObj = pObj->NextSiblingElement("Actor"))
                 {
                     if (!createActor(pObj)) return false;
                 }
             }
+#if defined(RECLAW_LOWMEM)
+            if (pObjectPlane)
+            {
+                pObjectPlane->objects = NULL;
+                pObjectPlane->objectsCount = 0;
+                for (size_t i = 0; i < objectPieces.pieces.size(); ++i) objectPieces.Free(i);
+            }
+#endif
             TraceLevel("objects created");
 #if defined(RECLAW_LOWMEM)
             // Memory: the level file (all planes' tiles, ~0.8 MB in level 1)
@@ -1085,6 +1186,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             if (!m_pCurrentLevel->IsCustomLevel())
             {
                 pWwd = NULL;
+                pWwdHandle.reset();
                 g_pApp->GetResourceCache()->Drop(xmlLevelResource);
                 TraceLevel("level file freed");
             }
@@ -1131,6 +1233,9 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 
     loadingProgress = 95.0f;
     TraceLevel("actors created");
+#if defined(RECLAW_LOWMEM)
+    ResourceCache::KeepFree(512 * 1024);
+#endif
     LoadStep("actors");
 #if defined(OPENCLAW_STARTUP_TRACE) && defined(RECLAW_LOWMEM)
     ActorMemByType::Report("all actors");
@@ -1659,10 +1764,12 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
         case GameState_Initializing:
         {
 #if defined(ANDROID) || defined(__ANDROID__)
-            // A normal Android launch must not pick the debug level from config.xml.
-            VChangeState(GameState_Menu);
+            // Android is a player build, never jump straight to a debug level.
+            const bool skipMenu = false;
 #else
-            if (g_pApp->GetDebugOptions()->bSkipMenu)
+            const bool skipMenu = g_pApp->GetDebugOptions()->bSkipMenu;
+#endif
+            if (skipMenu)
             {
                 VChangeState(GameState_LoadingLevel);
             }
@@ -1688,7 +1795,6 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
                     VChangeState(GameState_Menu);
                 }
             }
-#endif
             break;
         }
 
@@ -1702,6 +1808,7 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
         {
             // Boss modes: next boss / back to the boss list.
             BossModes::OnMenu();
+            Race::OnMenu();
             break;
         }
 
@@ -1858,16 +1965,31 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
 #endif
         }
         auto isFar = [&](Actor* pActor) {
-            shared_ptr<PositionComponent> pPos = pActor->GetPositionComponent();
+            const shared_ptr<PositionComponent>& pPos = pActor->GetPositionComponent();
             if (!pPos) return false;
             const Point& p = pPos->GetPosition();
             return p.x < nearRect.x || p.y < nearRect.y || p.x > nearRect.x + nearRect.w || p.y > nearRect.y + nearRect.h;
         };
 #endif
+#if defined(RECLAW_PAUSE_FAR_MORE)
+        static uint32 s_FarStep = 0;
+        static int s_NearX = 0, s_NearY = 0;
+        ++s_FarStep;
+        // (the view jumped - back at a checkpoint, a warp: everything is looked
+        // at now, or what stands there would come to life some steps too late)
+        const bool lookAtAll = abs(nearRect.x - s_NearX) > 40 || abs(nearRect.y - s_NearY) > 40;
+        s_NearX = nearRect.x;
+        s_NearY = nearRect.y;
+#endif
         for (auto &actorIter : m_ActorMap)
         {
 #if defined(RECLAW_PAUSE_FAR_SCENERY)
             Actor* pActor = actorIter.second.get();
+#if defined(RECLAW_PAUSE_FAR_MORE)
+            // (one that waits: looked at every 4th step - half a screen of
+            // margin is much more than the view moves in the meantime)
+            if (pActor->m_bPausedFar && pCam && !lookAtAll && ((actorIter.first + s_FarStep) & 3)) continue;
+#endif
             bool pausable = pCam && pActor->IsPausableWhenFar();
 #if defined(RECLAW_PAUSE_FAR_ENEMIES)
             // (enemies: their bodies switched off too, or a walking one would
@@ -1938,17 +2060,17 @@ void BaseGameLogic::VChangeState(GameState newState)
         std::string levelName = "LEVEL" + ToStr(levelNumber);
         std::string wwdLevelPath = "/" + levelName + "/WORLDS/WORLD.WWD";
 
-        // Lazy loading: Preload level-specific assets on-demand
+#if defined(__3DS__)
+        // VLoadGame first releases the menu, then reads the WWD and keeps
+        // only a bounded set of raw sound files. Decoding the entire
+        // level here holds both sets of assets at once and exhausts the heap.
+        TraceLevel("before loading level on demand");
+#elif !defined(RECLAW_LOWMEM)
         LOG("Loading assets for " + levelName + "...");
         std::string levelAssetPath = "/" + levelName + "/*";
-#if defined(RECLAW_LOWMEM)
-        // (PS2, Dreamcast: the whole level does not fit in memory - it ran out
-        // in the level's sounds; files are read when used)
-        (void)levelAssetPath;
-#else
         g_pApp->GetResourceCache()->Preload(levelAssetPath, NULL);
-#endif
         LOG("Level assets loaded for " + levelName);
+#endif
 
         // Load saved level file, e.g. LEVEL1.xml
         if (!VLoadGame(wwdLevelPath.c_str()))

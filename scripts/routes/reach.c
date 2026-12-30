@@ -12,10 +12,17 @@ static double JH = 145;
 void boost(int on) { KJ = on ? 12 : 9; JH = on ? 195 : 145; }
 #define RING 4096
 typedef struct { int n, cap; int *v; } Bucket;
-static Bucket ring[RING];
+static __thread Bucket ring[RING];         // (two threads may ask at a time)
 static void put(int c, int s) { Bucket *b = &ring[c & (RING - 1)]; if (b->n == b->cap) { b->cap = b->cap ? b->cap * 2 : 256; b->v = realloc(b->v, sizeof(int) * b->cap); } b->v[b->n++] = s; }
+// How far to the side he gets in each 16 px of a fall and how long they take (tenths of a step): he falls
+// .62 px/step faster with each step, up to 17, and moves 4.5 px/step to the side; from the 16th on again and again.
+#define RISE 40              // levels of "height left to rise" (0: on the ground, or at the top of the jump)
+#define FALL 19              // levels of "cells fallen", after these
+static const int SF[FALL] = { 2, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0 };
+static const int TF[FALL] = { 72, 30, 23, 19, 17, 16, 15, 13, 12, 12, 11, 11, 10, 10, 10, 9, 9, 9, 9 };
+#define SR1(k) ((k) > 12 ? (k) % 3 == 1 : (k) % 3 != 0)       // rising 6.8 px/step (13 from a spring)
 // Costs in tenths of a step. dir 0: from each state TO the targets, 1: FROM the start states.
-// flags[W*H], K levels of "height left to rise", dist[W*H*K]. warps: x, y, x2, y2 cells, height left
+// flags[W*H], K = RISE + FALL levels, dist[W*H*K]. warps: x, y, x2, y2 cells, height left
 // there, cost (a warp - a jump from below will do - or a ride on a lift that waits for Claw); FROM / TO mark their cells.
 int reach(int W, int H, int K, const uint8_t *fl, const uint8_t *jump, int nt, const int *targets, int nw, const int *warps, int dir, int limit, int32_t *dist)
 {
@@ -24,6 +31,8 @@ int reach(int W, int H, int K, const uint8_t *fl, const uint8_t *jump, int nt, c
     for (int i = 0; i < RING; ++i) ring[i].n = 0;
     int left = 0, seen = 0;
 #define REL(c2, s2) do { int cc = (c2), ss = (s2); if (cc < dist[ss]) { dist[ss] = cc; put(cc, ss); ++left; } } while (0)
+#define ST(xx, yy, kk) (((yy) * W + (xx)) * K + (kk))
+#define OK(xx, yy) ((xx) >= 0 && (yy) >= 0 && (xx) < W && (yy) < H && !(fl[(yy) * W + (xx)] & SOLID))
     for (int i = 0; i < nt; ++i) REL(0, targets[i]);
     for (int c = 0; left > 0 && c <= limit; ++c)
     {
@@ -35,32 +44,57 @@ int reach(int W, int H, int K, const uint8_t *fl, const uint8_t *jump, int nt, c
             ++seen;
             const int k = s % K, cell = s / K, x = cell % W, y = cell / W;
             const int f = fl[cell];
-#define ST(xx, yy, kk) (((yy) * W + (xx)) * K + (kk))
-#define OK(xx, yy) ((xx) >= 0 && (yy) >= 0 && (xx) < W && (yy) < H && !(fl[(yy) * W + (xx)] & SOLID))
-            const int top = (f & SPRING) ? jump[cell] : KJ, supc = (f & SLOW) ? 700 : 20;
+            const int top = (f & SPRING) ? jump[cell] : KJ, supc = (f & SLOW) ? 700 : 20, falls = k >= RISE;
+            const int runup = (f & (SUP | SPRING)) == SUP && jump[cell];
             if (dir)
             {
-                if (k > 0) REL(c, s - 1);
-                if ((f & (SUP | LAD)) && k < top) { REL(c + supc, ST(x, y, top - 1)); REL(c + supc + 600, ST(x, y, top)); }
-                if (f & SUP) for (int d = -1; d <= 1; d += 2) if (OK(x + d, y)) REL(c + 36, ST(x + d, y, 0));
-                if (k > 0) for (int d = -1; d <= 1; ++d) if (OK(x + d, y - 1)) REL(c + (d ? 40 : 27), ST(x + d, y - 1, k - 1));
-                if (!(f & NODOWN)) for (int d = -1; d <= 1; ++d) if (OK(x + d, y + 1)) REL(c + (d ? 40 : 20), ST(x + d, y + 1, 0));
-                if (f & LAD) for (int d = -1; d <= 1; d += 2) if (OK(x, y + d) && (d > 0 || (fl[cell + d * W] & (LAD | SUP)))) REL(c + 50, ST(x, y + d, 0));
-if (k == 0 && (f & FROM)) for (int w = 0; w < nw; ++w) { const int *v = warps + w * 6; if (abs(v[0] - x) < 2 && y - v[1] >= (v[4] ? -2 : -3) && y - v[1] <= (v[4] ? 2 : 4) && OK(v[2], v[3])) REL(c + v[5], ST(v[2], v[3], v[4])); }
+                if (falls && (f & (SUP | LAD))) REL(c, ST(x, y, 0));                    // (lands)
+                if (!falls)
+                {
+                    if (k > 0) REL(c, s - 1);
+                    if ((f & (SUP | LAD)) && k < top) { REL(c + supc, ST(x, y, top - 1)); REL(c + supc + 600, ST(x, y, top)); }
+                    if (runup && k <= top) REL(c + supc + 1200, ST(x, y, top + 1));
+                    if ((f & SUP) && k == 0) for (int d = -1; d <= 1; d += 2) if (OK(x + d, y)) REL(c + 36, ST(x + d, y, 0));
+                    if (k > 0) for (int d = -SR1(k); d <= SR1(k); ++d) if (OK(x + d, y - 1)) REL(c + 27, ST(x + d, y - 1, k - 1));
+                    if ((f & LAD) && k == 0) for (int d = -1; d <= 1; d += 2) if (OK(x, y + d) && (d > 0 || (fl[cell + d * W] & (LAD | SUP)))) REL(c + 50, ST(x, y + d, 0));
+                }
+                if ((k == 0 || falls) && !(f & NODOWN))
+                {
+                    int n = falls ? k - RISE + 1 : 0; if (n == FALL) n = FALL - 4;      // (n: the cell that comes now)
+                    for (int d = -SF[n]; d <= SF[n]; ++d) if (OK(x + d, y + 1) && (abs(d) < 2 || OK(x + d / 2, y + 1))) REL(c + TF[n], ST(x + d, y + 1, RISE + n));
+                }
+                if ((k == 0 || falls) && (f & FROM)) for (int w = 0; w < nw; ++w) { const int *v = warps + w * 6; if (abs(v[0] - x) < 2 && y - v[1] >= (v[4] ? -2 : -3) && y - v[1] <= (v[4] ? 2 : 4) && OK(v[2], v[3])) REL(c + v[5], ST(v[2], v[3], v[4])); }
             }
             else
             {
-                if (k + 1 < K) REL(c, s + 1);
-                if ((f & (SUP | LAD)) && (k == top || k == top - 1)) REL(c + supc + (k == top ? 600 : 0), ST(x, y, 0));     // (the last 16 px only just)
-                if (k == 0) for (int d = -1; d <= 1; d += 2) if (OK(x + d, y) && (fl[cell + d] & SUP)) REL(c + 36, ST(x + d, y, 0));
-                if (k + 1 < K) for (int d = -1; d <= 1; ++d) if (OK(x + d, y + 1)) REL(c + (d ? 40 : 27), ST(x + d, y + 1, k + 1));
-                if (k == 0) for (int d = -1; d <= 1; ++d) if (OK(x + d, y - 1) && !(fl[cell - W + d] & NODOWN)) REL(c + (d ? 40 : 20), ST(x + d, y - 1, 0));
-                if (k == 0) for (int d = -1; d <= 1; d += 2) if (OK(x, y + d) && (fl[cell + d * W] & LAD) && (d < 0 || (f & (LAD | SUP)))) REL(c + 50, ST(x, y + d, 0));
+                if (k == 0 && (f & (SUP | LAD))) for (int j = RISE; j < K; ++j) REL(c, ST(x, y, j));
+                if (!falls)
+                {
+                    if (k + 1 < RISE) REL(c, s + 1);
+                    if ((f & (SUP | LAD)) && (k == top || k == top - 1)) REL(c + supc + (k == top ? 600 : 0), ST(x, y, 0));     // (the last 16 px only just)
+                    if (runup && k == top + 1) REL(c + supc + 1200, ST(x, y, 0));
+                    if (k == 0) for (int d = -1; d <= 1; d += 2) if (OK(x + d, y) && (fl[cell + d] & SUP)) REL(c + 36, ST(x + d, y, 0));
+                    if (k + 1 < RISE) for (int d = -SR1(k + 1); d <= SR1(k + 1); ++d) if (OK(x + d, y + 1)) REL(c + 27, ST(x + d, y + 1, k + 1));
+                    if (k == 0) for (int d = -1; d <= 1; d += 2) if (OK(x, y + d) && (fl[cell + d * W] & LAD) && (d < 0 || (f & (LAD | SUP)))) REL(c + 50, ST(x, y + d, 0));
+                }
+                else
+                {
+                    const int n = k - RISE;                                             // (the cell that he just fell)
+                    for (int d = -SF[n]; d <= SF[n]; ++d) if (OK(x + d, y - 1) && (abs(d) < 2 || OK(x + d / 2, y)) && !(fl[cell - W + d] & NODOWN))
+                    {
+                        REL(c + TF[n], ST(x + d, y - 1, n ? k - 1 : 0));
+                        if (n == FALL - 4) REL(c + TF[n], ST(x + d, y - 1, K - 1));
+                    }
+                }
                 if (f & TO) for (int w = 0; w < nw; ++w)
                 {
                     const int *v = warps + w * 6;
                     if (v[2] != x || v[3] != y || v[4] != k) continue;
-                    for (int dy = v[4] ? -2 : -3; dy <= (v[4] ? 2 : 4); ++dy) for (int dx = -1; dx <= 1; ++dx) if (OK(v[0] + dx, v[1] + dy)) REL(c + v[5], ST(v[0] + dx, v[1] + dy, 0));
+                    for (int dy = v[4] ? -2 : -3; dy <= (v[4] ? 2 : 4); ++dy) for (int dx = -1; dx <= 1; ++dx) if (OK(v[0] + dx, v[1] + dy))
+                    {
+                        REL(c + v[5], ST(v[0] + dx, v[1] + dy, 0));
+                        for (int j = RISE; j < K; ++j) REL(c + v[5], ST(v[0] + dx, v[1] + dy, j));
+                    }
                 }
             }
         }
@@ -124,7 +158,7 @@ int reach_run(int W, int H, const uint8_t *fl, int nt, const int *txy, int limit
 // field: reach() cost to the target. out: x, y, mode, steps, best (tenths: steps + w * cost left) on the way.
 // run: steps of run build-up (sign: direction). runf: a reach_run() field of the window x0, y0, w2, h2 instead of field.
 void predict(int W, int H, int K, const uint8_t *fl, const float *supy, const int32_t *field, const int32_t *runf, int x0, int yw, int w2, int h2, double x, double y, int mode, double vy, double run,
-             int d1, int t1, int d2, int jump, int up, int steps, int stopg, double w, double *out)
+             int d1, int t1, int d2, int t2, int jump, int up, int steps, int stopg, double w, double *out)
 {
 #define CX ((int)(x / 16))
 #define CY ((int)(y / 16))
@@ -135,7 +169,7 @@ void predict(int W, int H, int K, const uint8_t *fl, const float *supy, const in
     else if (mode == 2 && vy < 0) { rise = 1; y0 = y + 60; jump = 24; }
     for (t = 1; t <= steps; ++t)
     {
-        const int d = t <= t1 ? d1 : d2;
+        const int d = t <= t1 ? d1 : t <= t2 ? d2 : 0;
         if (d && run * d < 0) run = 0;
         if (mode == 0) { if (d) run += d; else run = 0; }
         if (mode == 1) run = 0;
@@ -186,7 +220,8 @@ void predict(int W, int H, int K, const uint8_t *fl, const float *supy, const in
         }
         const int cx = CX, cy = CY;
         if (cx < 0 || cy < 0 || cx >= W || cy >= H) { mode = 3; break; }
-        k = (mode == 2 && rise) ? (int)((y - (y0 - JH)) / 16) : 0; if (k > (up_speed > 7 && !runf ? K - 1 : KJ)) k = up_speed > 7 && !runf ? K - 1 : KJ; if (k < 0) k = 0;
+        k = (mode == 2 && rise) ? (int)((y - (y0 - JH)) / 16) : 0; if (k > (up_speed > 7 && !runf ? RISE - 1 : KJ)) k = up_speed > 7 && !runf ? RISE - 1 : KJ; if (k < 0) k = 0;
+        if (mode == 2 && !rise && !runf) { const int n = (int)(.31 * fall * fall / 16); k = n < 1 ? 0 : RISE + (n > 15 ? 15 : n - 1); }
         if (runf)
         {
             const int rx = cx - x0, ry = cy - yw; int r = (int)(run / 3.6); if (r > RM) r = RM; if (r < -RM) r = -RM;
@@ -201,4 +236,10 @@ void predict(int W, int H, int K, const uint8_t *fl, const float *supy, const in
     if (mode == 2 && best > 1e17) best = t * 10 + w * endcost + 100;
     if (mode == 3) best += 3000;
     out[0] = x; out[1] = y; out[2] = mode; out[3] = t; out[4] = best;
+}
+
+// the nearest of the K states of each cell
+void nearest(int n, int K, const int32_t *d, int32_t *out)
+{
+    for (int i = 0; i < n; ++i, d += K) { int32_t m = d[0]; for (int k = 1; k < K; ++k) m = d[k] < m ? d[k] : m; out[i] = m; }
 }

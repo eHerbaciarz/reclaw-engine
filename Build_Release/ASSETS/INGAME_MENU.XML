@@ -634,6 +634,21 @@
             </GeneratedEvent>
         </MenuItem>
         <MenuItem>
+            <!-- ReClaw: Options > Controls (button layout, vibration) -->
+            <Name>CONTROLS_BUTTON</Name>
+            <GameFontText en="CONTROLS">STEROWANIE</GameFontText>
+            <Type>Button</Type>
+            <Hotkey>C</Hotkey>
+            <State>Inactive</State>
+            <InactiveImage>/STATES/MENU/IMAGES/MAIN/OPTIONS/005_CONTROLS.PCX</InactiveImage>
+            <ActiveImage>/STATES/MENU/IMAGES/MAIN/OPTIONS/006_CONTROLS.PCX</ActiveImage>
+            <Position x="320" y="240" align="center" />
+            <GeneratedEvent>
+                <Type>SwitchPage</Type>
+                <PageName>MenuPage_Options_Controls</PageName>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
             <Name>DISPLAY_BUTTON</Name>
             <Type>Button</Type>
             <Hotkey>D</Hotkey>
@@ -643,7 +658,7 @@
             </VisibilityCondition>
             <InactiveImage>/STATES/MENU/IMAGES/MAIN/OPTIONS/010_DISPLAY.PCX</InactiveImage>
             <ActiveImage>/STATES/MENU/IMAGES/MAIN/OPTIONS/011_DISPLAY.PCX</ActiveImage>
-            <Position x="320" y="240" align="center" />
+            <Position x="320" y="275" align="center" />
             <GeneratedEvent>
                 <Type>SwitchPage</Type>
                 <PageName>MenuPage_Options_Display</PageName>
@@ -658,7 +673,7 @@
             <VisibilityCondition>
                 <ConditionType>GraphicsOptions</ConditionType>
             </VisibilityCondition>
-            <Position x="320" y="240" align="center" />
+            <Position x="320" y="275" align="center" />
             <GeneratedEvent>
                 <Type>SwitchPage</Type>
                 <PageName>MenuPage_Options_Graphics</PageName>
@@ -671,10 +686,156 @@
             <State>Inactive</State>
             <InactiveImage>/GAME/IMAGES/INGAMEMENU/MAIN/OPTIONS/007_PREVIOUSMENU.PID</InactiveImage>
             <ActiveImage>/GAME/IMAGES/INGAMEMENU/MAIN/OPTIONS/008_PREVIOUSMENU.PID</ActiveImage>
-            <Position x="320" y="275" align="center" />
+            <Position x="320" y="310" align="center" />
             <GeneratedEvent>
                 <Type>SwitchPage</Type>
                 <PageName>MenuPage_Main</PageName>
+            </GeneratedEvent>
+        </MenuItem>
+    </MenuPage>
+
+    <!-- CONTROLS PAGE (button layout, vibration) - like the main menu's Options > Controls -->
+    <MenuPage>
+        <PageName>MenuPage_Options_Controls</PageName>
+        <KeyboardEvent>
+            <KeyType>Escape</KeyType>
+            <GeneratedEvent>
+                <Type>SwitchPage</Type>
+                <PageName>MenuPage_Options</PageName>
+            </GeneratedEvent>
+        </KeyboardEvent>
+        <MenuItem>
+            <Name>CONTROLS_IMAGE</Name>
+            <Type>Text</Type>
+            <State>Disabled</State>
+            <DisabledImage>/CONTROLS/controls_{platform}_{lang}.png</DisabledImage>
+            <GameFontControls />
+            <Position x="20" y="145" />
+        </MenuItem>
+        <!-- ReClaw: controller vibration (HapticFeedback; port_settings.txt rumble=0/1, rumble_strength=10..100):
+             A switches it on / off, left / right set the strength like the volume sliders -->
+        <MenuItem>
+            <Name>RUMBLE_ON_BUTTON</Name>
+            <GameFontText en="VIBRATION: ON">WIBRACJE: TAK</GameFontText>
+            <GameFontScale>90</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>RumbleOn</ConditionType>
+            </VisibilityCondition>
+            <Position x="175" y="390" align="center" />
+            <GeneratedEvent>
+                <Type>SetRumble</Type>
+                <IsEnabled>false</IsEnabled>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>RUMBLE_ON_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>RUMBLE_ON_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>RUMBLE_OFF_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>RUMBLE_OFF_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+            <StateEnterEvents>
+                <Event>
+                    <ForState>Active</ForState>
+                    <Type>ModifyMenuItemState</Type>
+                    <MenuItemName>RUMBLE_KNOB</MenuItemName>
+                    <State>Active</State>
+                </Event>
+            </StateEnterEvents>
+            <StateLeaveEvents>
+                <Event>
+                    <ForState>Active</ForState>
+                    <Type>ModifyMenuItemState</Type>
+                    <MenuItemName>RUMBLE_KNOB</MenuItemName>
+                    <State>Inactive</State>
+                </Event>
+            </StateLeaveEvents>
+            <KeyEvents>
+                <KeyEvent>
+                    <Key>LeftArrow</Key>
+                    <Event>
+                        <Type>ModifyRumble</Type>
+                        <Delta>-10</Delta>
+                    </Event>
+                </KeyEvent>
+                <KeyEvent>
+                    <Key>RightArrow</Key>
+                    <Event>
+                        <Type>ModifyRumble</Type>
+                        <Delta>10</Delta>
+                    </Event>
+                </KeyEvent>
+            </KeyEvents>
+        </MenuItem>
+        <MenuItem>
+            <Name>RUMBLE_OFF_BUTTON</Name>
+            <GameFontText en="VIBRATION: OFF">WIBRACJE: NIE</GameFontText>
+            <GameFontScale>90</GameFontScale>
+            <Type>Button</Type>
+            <State>Inactive</State>
+            <VisibilityCondition>
+                <ConditionType>RumbleOff</ConditionType>
+            </VisibilityCondition>
+            <Position x="175" y="390" align="center" />
+            <GeneratedEvent>
+                <Type>SetRumble</Type>
+                <IsEnabled>true</IsEnabled>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>RUMBLE_OFF_BUTTON</MenuItemName>
+                <IsVisible>false</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>RUMBLE_OFF_BUTTON</MenuItemName>
+                <State>Inactive</State>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemVisibility</Type>
+                <MenuItemName>RUMBLE_ON_BUTTON</MenuItemName>
+                <IsVisible>true</IsVisible>
+            </GeneratedEvent>
+            <GeneratedEvent>
+                <Type>ModifyMenuItemState</Type>
+                <MenuItemName>RUMBLE_ON_BUTTON</MenuItemName>
+                <State>Active</State>
+            </GeneratedEvent>
+        </MenuItem>
+        <MenuItem>
+            <!-- the track is drawn by the game (RenderRumbleTrack), the knob is the music one -->
+            <Name>RUMBLE_KNOB</Name>
+            <Type>Slider</Type>
+            <State>Inactive</State>
+            <InactiveImage>/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/045_BLUEKNOB.PCX</InactiveImage>
+            <ActiveImage>/STATES/MENU/IMAGES/MAIN/OPTIONS/AUDIO/046_BLUEKNOB.PCX</ActiveImage>
+            <Position x="335" y="392" />
+        </MenuItem>
+        <MenuItem>
+            <Name>BACK_BUTTON</Name>
+            <Type>Button</Type>
+            <Hotkey>B</Hotkey>
+            <State>Active</State>
+            <InactiveImage>/GAME/IMAGES/INGAMEMENU/MAIN/OPTIONS/007_PREVIOUSMENU.PID</InactiveImage>
+            <ActiveImage>/GAME/IMAGES/INGAMEMENU/MAIN/OPTIONS/008_PREVIOUSMENU.PID</ActiveImage>
+            <Position x="320" y="425" align="center" />
+            <GeneratedEvent>
+                <Type>SwitchPage</Type>
+                <PageName>MenuPage_Options</PageName>
             </GeneratedEvent>
         </MenuItem>
     </MenuPage>

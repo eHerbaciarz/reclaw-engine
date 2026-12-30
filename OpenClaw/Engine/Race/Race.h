@@ -11,9 +11,13 @@
 //   Network      - two consoles (or emulators) on the same Wi-Fi / LAN. Each
 //                  runs its own copy of the level; the other player is shown
 //                  as a see-through "ghost" Captain.
+//   TreasureHunt - two local players collect shared treasures for 90 seconds
+//                  on a small test route around the start of Level 1.
+//   KingOfHill   - players contest a marked control zone on the Level 1 test board.
+//   Survival     - local players face the level hazards with limited lives and no PvP.
 //
 // Split-screen and network races use unlimited lives and separate checkpoints.
-// Battle starts with two extra lives. Save states are off and the level is not saved.
+// Battle and Survival start with two extra lives. Save states are off and the level is not saved.
 
 #include <cstdint>
 #include <string>
@@ -34,12 +38,24 @@ namespace Race
         Duel,
         Battle,
         Network,
+        TreasureHunt,
+        KingOfHill,
+        Survival,
+        Coop,
+        BossRush,
+        HotBomb,
+        SharedLoot,
+        Tag,
+        Crown,
     };
 
     struct Setup
     {
         Mode mode = Mode::None;
         int level = 1;
+        uint32_t previousMs = 0;
+        bool internet = false;
+        bool direct = false;
         bool host = true;              // network: this console created the race
     };
 
@@ -53,6 +69,15 @@ namespace Race
     bool IsDuel();
     bool IsBattle();
     bool IsNetwork();
+    bool IsTreasureHunt();
+    bool IsKingOfHill();
+    bool IsSurvival();
+    bool IsTeamMode();
+    void OnTreasureCollected(uint32_t actorId);
+    bool OnTeamDeath(uint32_t actorId);
+    int NextBossLevel(int afterLevel);
+    void OnMenu();
+    bool TakeNextStage(Setup& setup);
     const Setup& GetSetup();
 
     // Level loaded: creates player 2 / the ghost, starts the countdown.
@@ -66,6 +91,8 @@ namespace Race
 
     // Called after a battle player loses their final life.
     bool OnBattlePlayerDied(uint32_t actorId, int remainingLives);
+    // Called after a survival player loses their final life.
+    bool OnSurvivalPlayerDied(uint32_t actorId, int remainingLives);
 
     // Captains taking part (actor GUIDs; 0 when absent). Index 0 = player 1.
     uint32_t GetPlayerActor(int index);

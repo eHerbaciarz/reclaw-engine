@@ -233,7 +233,7 @@ void PowderKegComponent::VUpdate(uint32 msDiff)
     // CLAW.EXE bounces the keg off it (it flies on, downwards) - it blows up
     // on the floor (MK's recording 07.12).
     if (m_PrevVelocity.y < -0.05 * throwSpeed && velocity.y > m_PrevVelocity.y + kImpactFactor * throwSpeed * 0.5 &&
-        fabs(velocity.x - m_PrevVelocity.x) < 0.25 * std::max(0.05 * throwSpeed, fabs(m_PrevVelocity.x)) &&
+        fabs(velocity.x - m_PrevVelocity.x) < 0.25 * std::max<double>(0.05 * throwSpeed, fabs(m_PrevVelocity.x)) &&
         m_CeilingBounces < 3)
     {
         ++m_CeilingBounces;
