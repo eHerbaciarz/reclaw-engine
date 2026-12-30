@@ -73,7 +73,23 @@ Skarb można zebrać dopiero po 125 ms (0x40f550) – w ReClaw od razu.
 Uproszczenie w ReClaw: przy wrogach z kilkoma skarbami oryginał liczy miejsce w wachlarzu także dla
 pustych pól, więc skarb z pola `powerup` leci dalej w prawo; ReClaw rozkłada je równo.
 
-Pole skrzyni na ciosy: cała grafika, 56 × 56 px (0x473149); w ReClaw od e2167d87.
+Pojedyncze skrzynki (0x473149) przyjmują ciosy na całej grafice. Element stosu (0x434c30)
+ma własne granice od −20 do +20 w obu osiach. ReClaw sprawdza te prostokąty w klatce
+kontaktu z ANI (pole unk3), niezależnie od dźwięku zamachu. Spadająca skrzynka nie
+może później wejść w obszar obrażeń pozostawiony przez ten sam cios.
+
+Zasięg ciosów w prawo w pikselach względem gracza (0x41f270). W lewo odwraca się X.
+
+| Cios | X | Y |
+|---|---|---|
+| Stojąc i w skoku | 30…112 | −2…19 |
+| W kucki | 30…105 | 19…37 |
+| Kopnięcie i pięść | 0…56 | −2…19 |
+| Podbródkowy | 0…56 | −19…19 |
+
+Wybór ataku (0x41eb30 i 0x41ec30) uwzględnia odległość od celu. Dla przeciwników
+ReClaw przybliża oryginalne pole trafienia szerokością ciała. Próby 37–40 w tests/physics
+obejmują pojedynczą skrzynkę na poziomie 7 i stos 45 na poziomie 1.
 
 Stos (`FrontStackedCrates`, `BackStackedCrates`, 0x490b20): po jednej skrzynce na `powerup` i każde
 niezerowe pole `userRect1`, `userRect2` (left, top, right, bottom), od dołu. `height` nie jest używane.

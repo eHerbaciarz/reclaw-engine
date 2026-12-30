@@ -1,0 +1,16 @@
+# From x=994 a standing thrust should reach x=1118 and break only the upper
+# crate. From x=1028 the crouched follow-up should break the remaining crate.
+wait 1800
+level 1
+waitplay
+@10 cmd teleport 976 4790
+@40 down Right
+@44 up Right
+@46 watch * 50 165
+@46 log 30
+@60 tap Left Ctrl 100
+@114 cmd teleport 1028 4790
+@145 down Down
+@163 tap Left Ctrl 100
+@190 up Down
+@220 quit

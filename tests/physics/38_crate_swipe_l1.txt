@@ -1,0 +1,12 @@
+# L1 FrontStackedCrates 45. A standing thrust reaches the upper crate
+# (1118,4800), drops a cross, and leaves (1118,4840) at 5 HP.
+wait 1800
+level 1
+waitplay
+@10 cmd teleport 1010 4790
+@40 down Right
+@44 up Right
+@46 watch * 50 165
+@46 log 30
+@60 tap Left Ctrl 100
+@120 quit

@@ -1,0 +1,11 @@
+# Same stack as test 38, approached from the right. Only the upper crate breaks.
+wait 1800
+level 1
+waitplay
+@10 cmd teleport 1226 4790
+@40 down Left
+@44 up Left
+@46 watch * 50 165
+@46 log 30
+@60 tap Left Ctrl 100
+@120 quit

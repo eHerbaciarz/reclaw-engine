@@ -129,6 +129,7 @@ bool PhysicsComponent::VInit(TiXmlElement* data)
     if (TiXmlElement* pElem = data->FirstChildElement("FixtureType"))
     {
         m_pActorBodyDef->fixtureType = FixtureTypeStringToEnum(pElem->GetText());
+        m_IsCrate = m_pActorBodyDef->fixtureType == FixtureType_Crate;
     }
     if (TiXmlElement* pElem = data->FirstChildElement("PositionOffset"))
     {

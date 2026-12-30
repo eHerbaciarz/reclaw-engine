@@ -1592,7 +1592,8 @@ namespace ActorTemplates
             false,         // Has initial impulse ?
             Point(0, 0), // If it does, specify it here
             CollisionFlag_Crate,  // Collision flag - e.g. What is this actor ?
-            (CollisionFlag_Bullet | CollisionFlag_Magic | CollisionFlag_Explosion | CollisionFlag_ClawAttack | CollisionFlag_EnemyAIProjectile),  // Collision mask - e.g. With what does this actor collide with ?
+            // Melee uses the crate's hit rectangle once on the contact frame.
+            (CollisionFlag_Bullet | CollisionFlag_Magic | CollisionFlag_Explosion | CollisionFlag_EnemyAIProjectile),
             0.0f,  // Density - determines if this character bounces
             0.0f,  // Friction - with floor and so
             0.0f)); // Restitution - makes object bounce
