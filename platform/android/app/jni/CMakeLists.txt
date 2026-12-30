@@ -21,5 +21,9 @@ openclaw_add_game(main LIBRARY)
 openclaw_bundled_sdl(main SHARED)
 target_link_libraries(main PRIVATE z)
 if (ANDROID)
+    # FFmpeg's AArch64 assembly addresses internal tables directly. Keep
+    # static codec symbols local to libmain.so while exporting SDL's entry point.
+    target_link_options(main PRIVATE
+        "-Wl,--exclude-libs,libavformat.a:libavcodec.a:libavutil.a")
     target_link_libraries(main PRIVATE log android)
 endif()
