@@ -5,7 +5,7 @@
 
 #include "../SharedDefines.h"
 
-#if defined(RECLAW_PSP)
+#if defined(RECLAW_PSP) && defined(RECLAW_CONSOLE_UPDATES)
 #include <pspsdk.h>
 #include <pspkernel.h>
 #include <psputility.h>

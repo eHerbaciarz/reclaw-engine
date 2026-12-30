@@ -1,3 +1,15 @@
+# Shared build switch for consoles, Android and the desktop launchers.
+set(update_flag "${CMAKE_CURRENT_LIST_DIR}/../startup-updates.txt")
+if(NOT CMAKE_SCRIPT_MODE_FILE)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${update_flag}")
+endif()
+file(READ "${update_flag}" RECLAW_STARTUP_UPDATES)
+string(STRIP "${RECLAW_STARTUP_UPDATES}" RECLAW_STARTUP_UPDATES)
+if(NOT RECLAW_STARTUP_UPDATES STREQUAL "1")
+    set(updir "${CMAKE_CURRENT_BINARY_DIR}/updates")
+    return()
+endif()
+
 # Cross builds use the build host's CA bundle, never an unauthenticated TLS fallback.
 set(RECLAW_CA_BUNDLE "/etc/ssl/certs/ca-certificates.crt" CACHE FILEPATH "PEM root certificates")
 file(READ "${RECLAW_CA_BUNDLE}" roots)

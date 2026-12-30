@@ -207,7 +207,11 @@ public class SetupActivity extends Activity {
     private void startGame(boolean tree) {
         if (mUpdateFlowStarted) return;
         mUpdateFlowStarted = true;
-        AndroidReleaseUpdater.checkAndPrompt(this, tree, () -> launchGame(tree));
+        if (BuildConfig.STARTUP_UPDATES) {
+            AndroidReleaseUpdater.checkAndPrompt(this, tree, () -> launchGame(tree));
+        } else {
+            launchGame(tree);
+        }
     }
 
     private void launchGame(boolean tree) {

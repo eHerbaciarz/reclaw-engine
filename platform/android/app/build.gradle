@@ -29,6 +29,7 @@ android {
         targetSdk 34
         versionCode releaseVersionCode
         versionName '0.5-alpha'
+        buildConfigField 'boolean', 'STARTUP_UPDATES', (rootProject.file('../startup-updates.txt').text.trim() == '1').toString()
         buildConfigField 'long', 'RECLAW_BUILD_EPOCH', "${buildEpoch}L"
         externalNativeBuild {
             cmake {

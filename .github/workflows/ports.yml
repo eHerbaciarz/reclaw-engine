@@ -48,7 +48,7 @@ jobs:
       - name: Startup launcher
         run: |
           python3 -m pip install pyinstaller
-          python3 -m PyInstaller --onefile --name ReClaw-Start --distpath build-linux tools/reclaw_start.py
+          python3 -m PyInstaller --add-data "platform/startup-updates.txt:." --onefile --name ReClaw-Start --distpath build-linux tools/reclaw_start.py
       - name: Package
         run: platform/linux/package.sh build-linux dist
       - uses: actions/upload-artifact@v7
@@ -107,7 +107,7 @@ jobs:
       - name: Startup launcher
         run: |
           python -m pip install pyinstaller
-          python -m PyInstaller --onefile --windowed --name ReClaw-Start --distpath build-macos tools/reclaw_start.py
+          python -m PyInstaller --add-data "platform/startup-updates.txt:." --onefile --windowed --name ReClaw-Start --distpath build-macos tools/reclaw_start.py
       - name: Package
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
@@ -424,7 +424,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install pyinstaller
-          python -m PyInstaller --onefile --windowed --version-file platform/windows/launcher-version.txt --name ReClaw --distpath build-start tools/reclaw_start.py
+          python -m PyInstaller --add-data "platform/startup-updates.txt:." --onefile --windowed --version-file platform/windows/launcher-version.txt --name ReClaw --distpath build-start tools/reclaw_start.py
       - name: Package
         run: |
           PKG=dist/reclaw-windows-x86_64
