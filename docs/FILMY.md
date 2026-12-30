@@ -108,6 +108,7 @@ miksera lub przepełnienia kolejki dźwięku odtwarzanie trwa bez dźwięku.
 
 W workflow `ReClaw ports` wybierz `lowmem_movies` lub wypchnij commit
 z prefiksem `[lowmem]`, który zmienia plik obserwowany przez workflow.
+Znacznik `[lowmem]` na końcu opisu commitu dołącza te paczki do pełnej serii CI.
 Oba warianty testowe są dostępne jako artefakty CI. Ten tryb pomija publikację
 i pozostawia domyślne paczki MPG na gałęziach testowych.
 Tablice obejmują rozmiary do 8192 punktów na PS2 i Dreamcaście oraz do 65536

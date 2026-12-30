@@ -29,6 +29,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}${{ (inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')) && '-lowmem' || '' }}
   cancel-in-progress: true
 
+# Prefix [lowmem] to test just PS2/DC. A suffix includes the two
+# experimental movie artifacts in a full cross-platform verification.
 jobs:
   linux:
     name: Linux x86_64
@@ -216,9 +218,9 @@ jobs:
 
   ps2:
     name: PlayStation 2 (.elf, experimental)
-    if: github.ref == 'refs/heads/claw-ps2' || inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')
+    if: github.ref == 'refs/heads/claw-ps2' || inputs.lowmem_movies || contains(github.event.head_commit.message, '[lowmem]')
     env:
-      TEST_MOVIES: ${{ inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]') }}
+      TEST_MOVIES: ${{ inputs.lowmem_movies || contains(github.event.head_commit.message, '[lowmem]') }}
     permissions:
       contents: write   # the "test-ps2" release (claw-ps2)
     runs-on: ubuntu-latest
@@ -280,9 +282,9 @@ jobs:
 
   dreamcast:
     name: Dreamcast (.elf, experimental)
-    if: github.ref == 'refs/heads/claw-dreamcast' || inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')
+    if: github.ref == 'refs/heads/claw-dreamcast' || inputs.lowmem_movies || contains(github.event.head_commit.message, '[lowmem]')
     env:
-      TEST_MOVIES: ${{ inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]') }}
+      TEST_MOVIES: ${{ inputs.lowmem_movies || contains(github.event.head_commit.message, '[lowmem]') }}
     permissions:
       contents: write   # the "test-dreamcast" release (claw-dreamcast)
     runs-on: ubuntu-latest
