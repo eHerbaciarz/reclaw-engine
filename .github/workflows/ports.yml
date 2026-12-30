@@ -34,7 +34,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev \
-            libsdl2-ttf-dev libsdl2-gfx-dev zlib1g-dev zip
+            libsdl2-ttf-dev libsdl2-gfx-dev zlib1g-dev zip python3-tk python3-pip
       - name: Build
         run: |
           # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
@@ -46,6 +46,10 @@ jobs:
           fi
           cmake -S platform/linux -B build-linux -DCMAKE_BUILD_TYPE=Release
           cmake --build build-linux -j"$(nproc)"
+      - name: Startup launcher
+        run: |
+          python3 -m pip install pyinstaller
+          python3 -m PyInstaller --add-data "platform/startup-updates.txt:." --onefile --name ReClaw-Start --distpath build-linux tools/reclaw_start.py
       - name: Package
         run: platform/linux/package.sh build-linux dist
       - uses: actions/upload-artifact@v7
@@ -98,11 +102,18 @@ jobs:
           fi
           cmake -S platform/linux -B build-macos -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
           cmake --build build-macos -j"$(sysctl -n hw.ncpu)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Startup launcher
+        run: |
+          python -m pip install pyinstaller
+          python -m PyInstaller --add-data "platform/startup-updates.txt:." --onefile --windowed --name ReClaw-Start --distpath build-macos tools/reclaw_start.py
       - name: Package
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
           platform/macos/package.sh build-macos dist
-          for bin in dist/ReClaw.app/Contents/MacOS/reclaw dist/ReClaw.app/Contents/Frameworks/*.dylib; do
+          for bin in dist/ReClaw.app/Contents/MacOS/reclaw dist/ReClaw.app/Contents/MacOS/openclaw dist/ReClaw.app/Contents/Frameworks/*.dylib; do
             lipo "$bin" -verify_arch "${{ matrix.arch }}"
           done
           file dist/ReClaw.app/Contents/MacOS/reclaw
@@ -407,24 +418,34 @@ jobs:
           # the same game without Box2D (tile physics tiles5 only, as on PS2) - for comparisons
           cmake -S platform/linux -B build-win-nobox -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINGW_PREFIX=/ucrt64 -DRECLAW_NO_BOX2D=ON
           cmake --build build-win-nobox
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Startup launcher
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller
+          python -m PyInstaller --add-data "platform/startup-updates.txt:." --onefile --windowed --name ReClaw --distpath build-start tools/reclaw_start.py
       - name: Package
         run: |
           PKG=dist/reclaw-windows-x86_64
           mkdir -p "$PKG"
           scripts/stage_bundle.sh "$PKG"
           scripts/make_reclaw_tree.sh "$PKG"
-          cp build-win/ReClaw.exe "$PKG/ReClaw.exe"
-          strip "$PKG/ReClaw.exe"
+          cp build-win/ReClaw.exe "$PKG/openclaw.exe"
+          cp build-start/ReClaw.exe "$PKG/ReClaw.exe"
+          git show -s --format=%ct HEAD > "$PKG/reclaw-build-epoch.txt"
+          strip "$PKG/openclaw.exe"
           # every DLL the game needs, except Windows' own
-          ntldd -R "$PKG/ReClaw.exe" | grep -i ucrt64 | awk '{print $3}' | tr '\\' '/' | \
+          ntldd -R "$PKG/openclaw.exe" | grep -i ucrt64 | awk '{print $3}' | tr '\\' '/' | \
             while read -r dll; do cp "$(cygpath -u "$dll")" "$PKG/"; done
           cp platform/windows/README.txt "$PKG/"
           cp platform/windows/ReClaw-mirror.bat "$PKG/"
           # without Box2D: the same package, its own ReClaw.exe, config.xml with tiles5
           NB=dist/reclaw-windows-nobox-x86_64
           cp -r "$PKG" "$NB"
-          cp build-win-nobox/ReClaw.exe "$NB/ReClaw.exe"
-          strip "$NB/ReClaw.exe"
+          cp build-win-nobox/ReClaw.exe "$NB/openclaw.exe"
+          strip "$NB/openclaw.exe"
           sed -i 's|<PhysicsEngine>[^<]*</PhysicsEngine>|<PhysicsEngine>tiles5</PhysicsEngine>|' "$NB/config.xml"
           grep -q '<PhysicsEngine>tiles5</PhysicsEngine>' "$NB/config.xml"
       - uses: actions/upload-artifact@v4
@@ -447,9 +468,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Tools and libraries
         run: |
-          (apk add --no-cache bash git python3 zip cmake make 2>/dev/null || \
-           (apt-get update && apt-get install -y --no-install-recommends bash git python3 zip cmake make)) || true
+          (apk add --no-cache bash git python3 zip cmake make ca-certificates 2>/dev/null || \
+           (apt-get update && apt-get install -y --no-install-recommends bash git python3 zip cmake make ca-certificates)) || true
           vdpm zlib || true
+          vdpm curl || test -f "$VITASDK/arm-vita-eabi/lib/libcurl.a"
           platform/deps/fetch.sh
       - name: Build
         run: |
@@ -485,9 +507,9 @@ jobs:
           # (pkg.devkitpro.org sometimes answers 403: the image already has the
           # libraries most of the time, else three tries)
           have() { [ -f "$DEVKITPRO/libctru/lib/libctru.a" ] && [ -f "$DEVKITPRO/libctru/lib/libcitro3d.a" ] &&
-                   [ -f "$DEVKITPRO/portlibs/3ds/lib/libz.a" ] && [ -x "$DEVKITPRO/tools/bin/3dsxtool" ]; }
+                   [ -f "$DEVKITPRO/portlibs/3ds/lib/libz.a" ] && [ -f "$DEVKITPRO/portlibs/3ds/lib/libcurl.a" ] && [ -x "$DEVKITPRO/tools/bin/3dsxtool" ]; }
           if ! have; then
-            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed 3ds-dev 3ds-zlib && break; sleep 30; done
+            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed 3ds-dev 3ds-zlib 3ds-curl && break; sleep 30; done
           fi
           have || { echo "::error::no 3DS libraries (pkg.devkitpro.org not answering)"; exit 1; }
           (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
@@ -554,10 +576,10 @@ jobs:
         run: |
           # (pkg.devkitpro.org sometimes answers 403: the image already has the
           # libraries most of the time, else three tries)
-          if [ ! -d "$DEVKITPRO/wut" ] || [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libz.a" ]; then
-            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed wiiu-dev ppc-zlib && break; sleep 30; done
+          if [ ! -d "$DEVKITPRO/wut" ] || [ ! -f "$DEVKITPRO/portlibs/ppc/lib/libz.a" ] || [ ! -f "$DEVKITPRO/portlibs/wiiu/lib/libcurl.a" ]; then
+            for i in 1 2 3; do dkp-pacman -Sy --noconfirm --needed wiiu-dev ppc-zlib wiiu-curl wiiu-mbedtls && break; sleep 30; done
           fi
-          ls -d "$DEVKITPRO/wut" "$DEVKITPRO/portlibs/ppc/lib/libz.a"
+          ls -d "$DEVKITPRO/wut" "$DEVKITPRO/portlibs/ppc/lib/libz.a" "$DEVKITPRO/portlibs/wiiu/lib/libcurl.a"
           (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
           platform/deps/fetch.sh wiiu
       - name: Build
@@ -619,6 +641,7 @@ jobs:
           fi
           ls "$DEVKITPRO/cmake/Wii.cmake" "$DEVKITPRO/portlibs/ppc/lib/libz.a"
           (apt-get update && apt-get install -y --no-install-recommends zip python3 git ca-certificates) || true
+          bash platform/wii/fetch-updater-deps.sh
           platform/deps/fetch.sh wii
       - name: Build
         run: |
@@ -786,6 +809,11 @@ jobs:
     name: Android (.apk)
     if: "!contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
     runs-on: ubuntu-latest
+    env:
+      RECLAW_ANDROID_KEYSTORE_BASE64: ${{ secrets.RECLAW_ANDROID_KEYSTORE_BASE64 || secrets.RECLAW_ANDROID_JKS }}
+      RECLAW_ANDROID_STORE_PASSWORD: ${{ secrets.RECLAW_ANDROID_STORE_PASSWORD || secrets.RECLAW_ANDROID_PASSWORD }}
+      RECLAW_ANDROID_KEY_ALIAS: ${{ secrets.RECLAW_ANDROID_KEY_ALIAS || 'reclaw' }}
+      RECLAW_ANDROID_KEY_PASSWORD: ${{ secrets.RECLAW_ANDROID_KEY_PASSWORD || secrets.RECLAW_ANDROID_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -799,6 +827,21 @@ jobs:
           sudo apt-get install -y --no-install-recommends zip
       - name: Dependencies
         run: platform/android/fetch-deps.sh
+      - name: Prepare release signing key
+        run: |
+          set -euo pipefail
+          for name in RECLAW_ANDROID_KEYSTORE_BASE64 RECLAW_ANDROID_STORE_PASSWORD RECLAW_ANDROID_KEY_ALIAS RECLAW_ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Missing GitHub secret $name"; exit 1; fi
+          done
+          key="$RUNNER_TEMP/reclaw-release.jks"
+          printf '%s' "$RECLAW_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key"
+          echo "RECLAW_ANDROID_KEYSTORE_PATH=$key" >> "$GITHUB_ENV"
+          epoch=$(git show -s --format=%ct HEAD)
+          echo "RECLAW_BUILD_EPOCH=$epoch" >> "$GITHUB_ENV"
+          # Preserve monotonic upgrades from older APKs (which used run_number + 6).
+          code=$((epoch - 1577836800))
+          [ "$code" -gt 0 ] && [ "$code" -le 2100000000 ]
+          echo "RECLAW_ANDROID_VERSION_CODE=$code" >> "$GITHUB_ENV"
       - name: Android movie codecs (Xvid/MP3 and H.264/AAC)
         run: bash platform/android/build-movies.sh
       - name: Build
@@ -818,6 +861,7 @@ jobs:
             test -n "$(find "dist/Games/Reclaw/$dir" -maxdepth 1 -name "README*" -print -quit)"
           done
           test -s dist/ReClaw.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose dist/ReClaw.apk
       - uses: actions/upload-artifact@v4
         with:
           name: reclaw-android

@@ -41,6 +41,7 @@ swiftc -o "$DIR/windows" "$DIR/windows.swift" || bad "the window lister does not
 
 restore() {
     pkill -x reclaw 2>/dev/null
+    pkill -x openclaw 2>/dev/null
     for d in /opt/homebrew /opt/local; do [ -d "$d.hidden" ] && sudo mv "$d.hidden" "$d"; done
 }
 trap restore EXIT
@@ -48,8 +49,10 @@ for d in /opt/homebrew /opt/local; do [ -d "$d" ] && sudo mv "$d" "$d.hidden"; d
 
 touch "$DIR/started"
 open "$APP" || bad "macOS refused to open the app"
+ENGINE=reclaw
+[ ! -x "$APP/Contents/MacOS/openclaw" ] || ENGINE=openclaw
 PID=""
-for i in $(seq 1 30); do PID="$(pgrep -x reclaw | head -1)"; [ -n "$PID" ] && break; sleep 1; done
+for i in $(seq 1 30); do PID="$(pgrep -x "$ENGINE" | head -1)"; [ -n "$PID" ] && break; sleep 1; done
 sleep 10
 if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
     ok "running (pid $PID)"
