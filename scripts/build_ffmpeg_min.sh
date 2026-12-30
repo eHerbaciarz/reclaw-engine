@@ -147,17 +147,16 @@ case "$PLATFORM" in
 esac
 # zig's glibc and the OpenOrbis headers have no <sys/sysctl.h> although configure finds sysctl()
 case "$PLATFORM" in steamdeck|portmaster|psclassic|ps4) sed -i 's/^#define HAVE_SYSCTL 1/#define HAVE_SYSCTL 0/' config.h ;; esac
+small_tx=0
 case "$PLATFORM" in
-  3ds|psp) python3 "$REPO/scripts/ffmpeg_small_tx.py" .. . ;;
+  3ds|psp|wii|vita|ps3|wiiu|switch|psclassic|ps4)
+    small_tx=1
+    python3 "$REPO/scripts/ffmpeg_small_tx.py" .. . ;;
 esac
 make -j"$(nproc)"
-case "$PLATFORM" in
-  3ds|psp)
-    # Verify the linked objects, not just the generated sources.
-    if [ "$PLATFORM" = 3ds ]; then size_tool=arm-none-eabi-size; else size_tool=psp-size; fi
-    "$size_tool" libavutil/tx_{double,float,int32}.o > tx-sizes.txt
+if [ "$small_tx" = 1 ]; then
+    python3 "$REPO/scripts/ffmpeg_small_tx.py" --verify . > tx-sizes.txt
     cat tx-sizes.txt
-    awk 'NR > 1 { bss += $3 } END { exit !(NR == 4 && bss < 1048576) }' tx-sizes.txt ;;
-esac
+fi
 make install
 echo "FFmpeg (mp4: h264 + aac, avi: mpeg4 + mp3) installed to $PREFIX"

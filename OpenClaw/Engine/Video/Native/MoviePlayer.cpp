@@ -269,6 +269,7 @@ namespace
     {
         SDL_AudioStream* stream = nullptr;
         SDL_mutex* mutex = nullptr;
+        int queueLimit = 0; // bytes in the mixer's output format
     };
 
     void MovieAudioEffect(int, void* buffer, int len, void* udata)
@@ -282,6 +283,41 @@ namespace
         }
         if (got < 0) got = 0;
         if (got < len) memset((char*)buffer + got, 0, len - got);
+    }
+
+    // A movie can prebuffer audio before the first picture. If the mixer
+    // stalls, stop feeding it rather than queueing the whole movie in RAM.
+    bool QueueMovieAudio(AudioCtx& ctx, const void* data, int bytes)
+    {
+        if (SDL_LockMutex(ctx.mutex) != 0) return false;
+        const int queued = SDL_AudioStreamAvailable(ctx.stream);
+        const bool ok = queued >= 0 && queued < ctx.queueLimit &&
+                        SDL_AudioStreamPut(ctx.stream, data, bytes) == 0;
+        if (!ok) SDL_AudioStreamClear(ctx.stream);
+        SDL_UnlockMutex(ctx.mutex);
+        if (!ok) LOG_WARNING("Movie audio queue full or unavailable, continuing without sound");
+        return ok;
+    }
+
+    bool StartMovieAudio(AudioCtx& ctx, Mix_Chunk*& silence, int baseChannels, int& channel)
+    {
+        static Uint8 silentData[4096];
+        silence = Mix_QuickLoad_RAW(silentData, sizeof(silentData));
+        if (silence && baseChannels >= 0 && Mix_AllocateChannels(baseChannels + 1) == baseChannels + 1)
+        {
+            Mix_Volume(baseChannels, MIX_MAX_VOLUME);
+            if (Mix_PlayChannel(baseChannels, silence, -1) != -1 &&
+                Mix_RegisterEffect(baseChannels, MovieAudioEffect, NULL, &ctx))
+            {
+                channel = baseChannels;
+                return true;
+            }
+            Mix_HaltChannel(baseChannels);
+            Mix_AllocateChannels(baseChannels);
+        }
+        SDL_AudioStreamClear(ctx.stream);
+        LOG_WARNING("Movie audio unavailable: " + std::string(Mix_GetError()));
+        return false;
     }
 
     //---------------------------------------------------------------- input
@@ -440,7 +476,6 @@ namespace
         // mixer's format; an effect on a looping silent chunk feeds it out.
         AudioCtx ctx;
         Mix_Chunk* pSilence = nullptr;
-        static Uint8 s_Silence[4096];
         // A channel of its own, added past the engine's channels, so paused
         // game sounds and music can simply resume afterwards.
         int baseChannels = Mix_AllocateChannels(-1);
@@ -451,6 +486,7 @@ namespace
             Uint16 fmt = 0;
             if (Mix_QuerySpec(&freq, &fmt, &outCh))
             {
+                ctx.queueLimit = 2 * freq * outCh * (SDL_AUDIO_BITSIZE(fmt) / 8);
                 // (libsmacker gives 16-bit samples in the CPU's byte order:
                 // big-endian on the PS3 - read as little-endian they crackled)
                 ctx.stream = SDL_NewAudioStream(depth[0] == 16 ? AUDIO_S16SYS : AUDIO_U8, channels[0], (int)rate[0],
@@ -473,11 +509,7 @@ namespace
             skipBytes -= cut;
             size -= cut;
             if (data) data += cut;
-            if (size && data && SDL_LockMutex(ctx.mutex) == 0)
-            {
-                SDL_AudioStreamPut(ctx.stream, data, (int)size);
-                SDL_UnlockMutex(ctx.mutex);
-            }
+            if (size && data) hasAudio = QueueMovieAudio(ctx, data, (int)size);
         };
 
         // The picture and the subtitles, not presented (newPicture: from the decoder)
@@ -580,20 +612,7 @@ namespace
             ++firstFrame;
         }
 
-        if (hasAudio)
-        {
-            pSilence = Mix_QuickLoad_RAW(s_Silence, sizeof(s_Silence));
-            if (pSilence && Mix_AllocateChannels(baseChannels + 1) == baseChannels + 1)
-            {
-                movieChannel = baseChannels;
-                Mix_Volume(movieChannel, MIX_MAX_VOLUME);
-                if (Mix_PlayChannel(movieChannel, pSilence, -1) == -1 ||
-                    !Mix_RegisterEffect(movieChannel, MovieAudioEffect, NULL, &ctx))
-                {
-                    LOG_WARNING("Movie audio unavailable: " + std::string(Mix_GetError()));
-                }
-            }
-        }
+        if (hasAudio) hasAudio = StartMovieAudio(ctx, pSilence, baseChannels, movieChannel);
 
         char trackName[32];
         snprintf(trackName, sizeof(trackName), "movie_%02d", index);
@@ -804,7 +823,6 @@ namespace
         // out by an effect on a silent looping chunk on a channel of its own.
         AudioCtx ctx;
         Mix_Chunk* pSilence = nullptr;
-        static Uint8 s_Silence[4096];
         int baseChannels = Mix_AllocateChannels(-1);
         int movieChannel = -1;
         bool hasAudio = dec->AudioRate() > 0 && dec->AudioChannels() > 0;
@@ -814,6 +832,7 @@ namespace
             Uint16 fmt = 0;
             if (Mix_QuerySpec(&freq, &fmt, &outCh))
             {
+                ctx.queueLimit = 2 * freq * outCh * (SDL_AUDIO_BITSIZE(fmt) / 8);
                 ctx.stream = SDL_NewAudioStream(AUDIO_F32SYS, (Uint8)dec->AudioChannels(), dec->AudioRate(), fmt, outCh, freq);
                 ctx.mutex = SDL_CreateMutex();
             }
@@ -830,11 +849,7 @@ namespace
             samples += (size_t)cut * audioChannels;
             frames -= cut;
             if (frames <= 0) return;
-            if (SDL_LockMutex(ctx.mutex) == 0)
-            {
-                SDL_AudioStreamPut(ctx.stream, samples, frames * audioChannels * (int)sizeof(float));
-                SDL_UnlockMutex(ctx.mutex);
-            }
+            hasAudio = QueueMovieAudio(ctx, samples, frames * audioChannels * (int)sizeof(float));
         };
 
         InitSkipInput();
@@ -847,20 +862,7 @@ namespace
             have = dec->NextFrame(frame, sink);
         }
 
-        if (hasAudio)
-        {
-            pSilence = Mix_QuickLoad_RAW(s_Silence, sizeof(s_Silence));
-            if (pSilence && Mix_AllocateChannels(baseChannels + 1) == baseChannels + 1)
-            {
-                movieChannel = baseChannels;
-                Mix_Volume(movieChannel, MIX_MAX_VOLUME);
-                if (Mix_PlayChannel(movieChannel, pSilence, -1) == -1 ||
-                    !Mix_RegisterEffect(movieChannel, MovieAudioEffect, NULL, &ctx))
-                {
-                    LOG_WARNING("Movie audio unavailable: " + std::string(Mix_GetError()));
-                }
-            }
-        }
+        if (hasAudio) hasAudio = StartMovieAudio(ctx, pSilence, baseChannels, movieChannel);
 
         char trackName[32];
         snprintf(trackName, sizeof(trackName), "movie_%02d", index);

@@ -1,6 +1,7 @@
 """Reduce FFmpeg n6.1.2's static transform tables in the portable build only."""
 from pathlib import Path
 import re
+import struct
 import sys
 
 
@@ -36,5 +37,39 @@ def prepare(source, build):
         (out / name).write_text(unit.replace('"tx_priv.h"', '"libavutil/tx_priv.h"'), encoding='utf-8')
 
 
+def elf_bss(obj):
+    # The consoles use both endian orders and both ELF classes. Reading
+    # SHT_NOBITS also covers .sbss and per-symbol sections with -fdata-sections.
+    data = obj.read_bytes()
+    if data[:4] != b'\x7fELF' or data[4] not in (1, 2) or data[5] not in (1, 2):
+        raise ValueError(f'Expected an ELF object: {obj}')
+    order = '<' if data[5] == 1 else '>'
+    wide = data[4] == 2
+    table = struct.unpack_from(order + ('Q' if wide else 'I'), data, 40 if wide else 32)[0]
+    stride, count = struct.unpack_from(order + 'HH', data, 58 if wide else 46)
+    header = struct.Struct(order + ('IIQQQQIIQQ' if wide else '10I'))
+    if stride != header.size or not count or table + stride * count > len(data):
+        raise ValueError(f'Invalid section headers: {obj}')
+    sections = (header.unpack_from(data, table + i * stride) for i in range(count))
+    return sum(s[5] for s in sections if s[1] == 8 and s[2] & 2)
+
+
+def verify(build):
+    total = 0
+    for kind in ('double', 'float', 'int32'):
+        obj = Path(build) / 'libavutil' / f'tx_{kind}.o'
+        size = elf_bss(obj)
+        print(f'{obj}: {size} bytes of BSS')
+        if not size:
+            raise ValueError(f'Missing transform tables in {obj}')
+        total += size
+    print(f'FFmpeg transform BSS: {total} bytes')
+    if total >= 1024 * 1024:
+        raise ValueError('FFmpeg transform tables exceed the console budget')
+
+
 if __name__ == '__main__':
-    prepare(*sys.argv[1:])
+    if sys.argv[1] == '--verify':
+        verify(sys.argv[2])
+    else:
+        prepare(*sys.argv[1:])

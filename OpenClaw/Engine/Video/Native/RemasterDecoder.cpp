@@ -107,7 +107,11 @@ namespace RemasterMovies
                     return false;
                 }
                 m_AudioIndex = av_find_best_stream(m_Format, AVMEDIA_TYPE_AUDIO, -1, m_VideoIndex, nullptr, 0);
-                if (m_AudioIndex >= 0 && !OpenCodec(m_AudioIndex, &m_Audio)) m_AudioIndex = -1;
+                if (m_AudioIndex >= 0 && !OpenCodec(m_AudioIndex, &m_Audio))
+                {
+                    avcodec_free_context(&m_Audio);
+                    m_AudioIndex = -1;
+                }
                 m_Frame = av_frame_alloc();
                 m_AudioFrame = av_frame_alloc();
                 m_Packet = av_packet_alloc();
