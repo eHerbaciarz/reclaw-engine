@@ -746,7 +746,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     g_pApp->GetResourceMgr()->VFlush();
     TraceLevel("caches flushed");
 #endif
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
     // Memory: every actor kept the text of its XML for save states (a tile
     // plane hundreds of KB, an enemy ~8 KB - level 1 ran the PS2 out of
     // memory). Kept only when save states (experimental) or a race use it.
@@ -2060,17 +2060,17 @@ void BaseGameLogic::VChangeState(GameState newState)
         std::string levelName = "LEVEL" + ToStr(levelNumber);
         std::string wwdLevelPath = "/" + levelName + "/WORLDS/WORLD.WWD";
 
-        // Lazy loading: Preload level-specific assets on-demand
+#if defined(__3DS__)
+        // VLoadGame first releases the menu, then reads the WWD and keeps
+        // only a bounded set of raw sound files. Decoding the entire
+        // level here holds both sets of assets at once and exhausts the heap.
+        TraceLevel("before loading level on demand");
+#elif !defined(RECLAW_LOWMEM)
         LOG("Loading assets for " + levelName + "...");
         std::string levelAssetPath = "/" + levelName + "/*";
-#if defined(RECLAW_LOWMEM)
-        // (PS2, Dreamcast: the whole level does not fit in memory - it ran out
-        // in the level's sounds; files are read when used)
-        (void)levelAssetPath;
-#else
         g_pApp->GetResourceCache()->Preload(levelAssetPath, NULL);
-#endif
         LOG("Level assets loaded for " + levelName);
+#endif
 
         // Load saved level file, e.g. LEVEL1.xml
         if (!VLoadGame(wwdLevelPath.c_str()))

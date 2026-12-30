@@ -16,6 +16,7 @@ on:
       - 'scripts/make_reclaw_tree.sh'
       - 'scripts/stage_bundle.sh'
       - 'scripts/build_ffmpeg_min.sh'
+      - 'scripts/ffmpeg_small_tx.py'
       - '.github/workflows/ports.yml'
   workflow_dispatch:
 
@@ -516,12 +517,14 @@ jobs:
           platform/deps/fetch.sh
       - name: Build
         run: |
-          # FFmpeg for the remastered movies (.mp4 / .avi); optional: without it .mpg only
+          # Require the small FFmpeg build, so losing MP4/AVI support cannot pass CI.
           if bash scripts/build_ffmpeg_min.sh 3ds /tmp/ffmpeg-3ds > /tmp/ffmpeg-3ds.log 2>&1; then
+            cat /tmp/ffmpeg-src/build-3ds/tx-sizes.txt
             export RECLAW_FFMPEG=/tmp/ffmpeg-3ds; echo "FFmpeg (3ds): built"
           else
-            echo "::warning::FFmpeg (3ds) not built - this build plays .mpg movies only"
+            echo "::error::Failed to build memory-limited FFmpeg for 3DS"
             tail -n 40 /tmp/ffmpeg-3ds.log; tail -n 40 /tmp/ffmpeg-src/build-3ds/ffbuild/config.log 2>/dev/null || true
+            exit 1
           fi
           cmake -S platform/3ds -B build-3ds -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/3DS.cmake -DCMAKE_BUILD_TYPE=Release
           cmake --build build-3ds -j"$(nproc)"
