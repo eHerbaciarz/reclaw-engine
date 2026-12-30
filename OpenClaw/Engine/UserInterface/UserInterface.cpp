@@ -480,6 +480,20 @@ static IEventDataPtr XmlElemToGeneratedEvent(TiXmlElement* pElem)
         ParseValueFromXmlElem(&difficulty, pElem->FirstChildElement("Difficulty"));
         pEventData.reset(new EventData_Menu_Set_Difficulty(difficulty));
     }
+    else if (eventType == "SetRumble")
+    {
+        // Options > Controls > Vibration: <IsEnabled>true</IsEnabled>
+        bool enabled = true;
+        ParseValueFromXmlElem(&enabled, pElem->FirstChildElement("IsEnabled"));
+        pEventData.reset(new EventData_Menu_Set_Rumble(enabled ? 1 : 0));
+    }
+    else if (eventType == "ModifyRumble")
+    {
+        // Options > Controls > vibration slider: <Delta>10</Delta> (percent)
+        int delta = 0;
+        ParseValueFromXmlElem(&delta, pElem->FirstChildElement("Delta"));
+        pEventData.reset(new EventData_Menu_Set_Rumble(-1, -1, delta));
+    }
     else if (eventType == "SetMenuFont")
     {
         // <IsReclaw>true</IsReclaw>: set at once (drawing reads it every frame)
@@ -2191,6 +2205,11 @@ void ScreenElementMenuItem::VOnUpdate(uint32 msDiff)
         // Now both sliders use DeltaVolume: 10, so they have the same step size
         m_Position.SetX(m_DefaultPosition.x + (musicVolume * 2));
     }
+    else if (m_Name == "RUMBLE_KNOB")
+    {
+        // Options > Controls: vibration strength 0-100 % -> 0-200 pixels
+        m_Position.SetX(m_DefaultPosition.x + (HapticFeedback::GetStrength() * 2));
+    }
 }
 
 // Volume 0-100 maps to knob X in [m_DefaultPosition.x, m_DefaultPosition.x + 200]
@@ -2236,6 +2255,23 @@ void ScreenElementMenuItem::SetVolumeFromPointerX(int menuX)
     {
         const int percent = (menuX - GetSliderTrackRect().x - TOUCH_KNOB / 2) * 100 / SLIDER_TRACK_PIXELS;
         TouchPad::SetOpacity((max(0, min(100, percent)) + 5) / 10 * 10);
+        return;
+    }
+
+    // Options > Controls: the vibration strength slider (10 % steps)
+    if (m_Name == "RUMBLE_KNOB")
+    {
+        if (!HapticFeedback::IsEnabled()) return;
+        int knobW, knobH;
+        SDL_QueryTexture(m_Images[m_State]->GetTexture(), NULL, NULL, &knobW, &knobH);
+        int strength = ((menuX - (int)m_DefaultPosition.x - knobW / 2) * 100) / SLIDER_TRACK_PIXELS;
+        strength = ((strength + 5) / 10) * 10;
+        strength = max((int)HapticFeedback::kMinStrength, min((int)HapticFeedback::kMaxStrength, strength));
+        // (dragging: a buzz only when the value really changes)
+        if (strength != HapticFeedback::GetStrength())
+        {
+            IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_Menu_Set_Rumble(-1, strength)));
+        }
         return;
     }
 
@@ -2301,8 +2337,54 @@ void ScreenElementMenuItem::RenderTouchOpacity()
         (float)(g_MenuOffset.y + cy * g_MenuScale.y), (float)(TOUCH_SAMPLE / 2.0 * g_MenuScale.y));
 }
 
+// Options > Controls: the vibration slider has no picture of its own (the
+// sound and music tracks are part of the game's pictures), so its track is
+// drawn here in the ReClaw style - a gold bar with - and + at its ends -
+// under the game's own knob. Dimmed while vibration is off.
+static void RenderRumbleTrack(SDL_Renderer* pRenderer, float x0, float x1, float cy, bool enabled)
+{
+    auto box = [&](float x, float y, float w, float h, SDL_Color c)
+    {
+        SDL_Rect rr = { (int)(g_MenuOffset.x + x * g_MenuScale.x), (int)(g_MenuOffset.y + y * g_MenuScale.y),
+                        std::max(1, (int)(w * g_MenuScale.x)), std::max(1, (int)(h * g_MenuScale.y)) };
+        SDL_SetRenderDrawColor(pRenderer, c.r, c.g, c.b, c.a);
+        SDL_RenderFillRect(pRenderer, &rr);
+    };
+    const Uint8 a = enabled ? 255 : 110;
+    const SDL_Color edge = { 40, 20, 5, (Uint8)(enabled ? 200 : 90) }, gold = { 226, 182, 92, a }, light = { 250, 224, 150, a };
+    SDL_SetRenderDrawBlendMode(pRenderer, SDL_BLENDMODE_BLEND);
+    // - (left of the bar) and + (right of it)
+    box(x0 - 15, cy - 2.5f, 10, 5, edge);
+    box(x0 - 14, cy - 1.5f, 8, 3, gold);
+    box(x1 + 5, cy - 2.5f, 10, 5, edge);
+    box(x1 + 7.5f, cy - 5.5f, 5, 11, edge);
+    box(x1 + 6, cy - 1.5f, 8, 3, gold);
+    box(x1 + 8.5f, cy - 4.5f, 3, 9, gold);
+    // the bar
+    box(x0, cy - 3.5f, x1 - x0, 7, edge);
+    box(x0 + 1, cy - 2.5f, x1 - x0 - 2, 5, gold);
+    box(x0 + 1, cy - 2.5f, x1 - x0 - 2, 1.5f, light);
+}
+
 void ScreenElementMenuItem::RenderItem(uint32 msDiff)
 {
+    if (m_Name == "RUMBLE_KNOB" && m_Images[m_State])
+    {
+        int knobW, knobH;
+        SDL_QueryTexture(m_Images[m_State]->GetTexture(), NULL, NULL, &knobW, &knobH);
+        const bool enabled = HapticFeedback::IsEnabled();
+        RenderRumbleTrack(m_pRenderer, m_DefaultPosition.x, m_DefaultPosition.x + SLIDER_TRACK_PIXELS + knobW,
+                          m_DefaultPosition.y + m_DrawOffsetY + knobH / 2.0f, enabled);
+        SDL_Texture* pKnob = m_Images[m_State]->GetTexture();
+        SDL_SetTextureAlphaMod(pKnob, enabled ? 255 : 110);
+        SDL_Rect r = { (int)(g_MenuOffset.x + (m_Position.x + m_Images[m_State]->GetOffsetX()) * g_MenuScale.x),
+                       (int)(g_MenuOffset.y + (m_Position.y + m_DrawOffsetY) * g_MenuScale.y),
+                       (int)(knobW * g_MenuScale.x), (int)(knobH * g_MenuScale.y) };
+        SDL_RenderCopy(m_pRenderer, pKnob, NULL, &r);
+        SDL_SetTextureAlphaMod(pKnob, 255);
+        return;
+    }
+
     // Credits and controls: the whole screen written in the chosen font (the
     // picture from ASSETS when it cannot be)
     if (m_FontScreen != 0)
@@ -2717,7 +2799,8 @@ bool ScreenElementMenuItem::Initialize(TiXmlElement* pElem)
             m_bVisible = (bool)EM_ASM_INT({ return window.forceOriginalAspect ? 1 : 0; });
 #endif
         }
-        else if (conditionTypeStr.compare(0, 9, "ViewZoom:") == 0)
+        else if (conditionTypeStr.compare(0, 9, "ViewZoom:") == 0 ||
+                 conditionTypeStr == "RumbleOn" || conditionTypeStr == "RumbleOff")
         {
             ReEvaluateVisibilityCondition();
         }
@@ -3379,6 +3462,8 @@ void ScreenElementMenuItem::ReEvaluateVisibilityCondition()
         for (const GameLanguages::Entry& e : GameLanguages::Available())
             if (e.code == code) m_bVisible = true;
     }
+    else if (m_VisibilityConditionType == "RumbleOn" || m_VisibilityConditionType == "RumbleOff")
+        m_bVisible = HapticFeedback::IsEnabled() == (m_VisibilityConditionType == "RumbleOn");
     else if (m_VisibilityConditionType.compare(0, 9, "ViewZoom:") == 0)
     {
         // 3DS, PS3 (GPU drawing), Switch, Vita, PC, Android: the item of the current zoom
