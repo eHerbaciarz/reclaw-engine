@@ -25,5 +25,6 @@ No release tags or active development branches were modified.
 | Former branch | Exact commit SHA | Note |
 | --- | --- | --- |
 | `codex/draft-v0.5.0-alpha-android-hotfix` | `57e11a1e49c691a0230bf757e7ac216e3e1dab81` | Draft packaging workflow retained here; release draft untouched |
-| `fix/community-patch-gamepad-omar-scorescreen` | `ecce2612453fe1fdd32a714676e1f556eb39e3a6` | Ported to Codex, Experimental and PR #5; full CI pending |
-| `fix/death-camera` | `7d164ee3e48650216d8a9c5173645c0f1d064d65` | Ported to Codex, Experimental and PR #5; full CI pending |
+| `fix/community-patch-gamepad-omar-scorescreen` | `ecce2612453fe1fdd32a714676e1f556eb39e3a6` | Ported to Codex and Experimental, merged into claw-main via PR #5 |
+| `fix/death-camera` | `7d164ee3e48650216d8a9c5173645c0f1d064d65` | Ported to Codex and Experimental, merged into claw-main via PR #5 |
+| `codex/integrate-main-0.5-alpha` | `a99ea204f2fefd46dce7a15f78f979794631a872` | Merged into `claw-main` via PR #5 at `5229872563a0780530c3d2715b4474fad745752e` after platform checks passed |
