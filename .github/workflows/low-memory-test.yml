@@ -1,0 +1,55 @@
+name: ReClaw 32 MB memory comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [perf/low-memory-05]
+    paths: ['.github/workflows/low-memory-test.yml']
+
+# Use the same source and staging steps as the regular ports, except for
+# the optional MP4/AVI decoder. These diagnostic packages are never released.
+permissions:
+  contents: read
+
+jobs:
+  psp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build PSP with MPG only
+        run: |
+          set -eo pipefail
+          curl -fsSL https://github.com/pspdev/pspdev/releases/latest/download/pspdev-ubuntu-latest-x86_64.tar.gz | tar xz -C "$HOME"
+          export PSPDEV="$HOME/pspdev"
+          export PATH="$PSPDEV/bin:$PATH"
+          bash platform/deps/fetch.sh
+          cmake -S platform/psp -B build-psp -DCMAKE_TOOLCHAIN_FILE="$PSPDEV/psp/share/pspdev.cmake" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DRECLAW_FFMPEG:PATH=
+          cmake --build build-psp -j"$(nproc)"
+          platform/psp/package.sh build-psp dist
+          mv dist/reclaw-psp.zip dist/reclaw-psp-mpg.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/reclaw-psp-mpg.zip
+          if-no-files-found: error
+
+  ps2:
+    runs-on: ubuntu-latest
+    container: ps2dev/ps2dev:latest
+    steps:
+      - run: apk add --no-cache bash git cmake make zip python3 curl tar patch
+      - uses: actions/checkout@v4
+      - name: Build PS2 with MPG only
+        run: |
+          bash platform/deps/fetch.sh
+          TC=$(find "$PS2SDK" "$PS2DEV" -name ps2dev.cmake 2>/dev/null | head -1)
+          cmake -S platform/ps2 -B build-ps2 -DCMAKE_TOOLCHAIN_FILE="$TC" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DRECLAW_FFMPEG:PATH=
+          cmake --build build-ps2 -j"$(nproc)"
+          cp build-ps2/reclaw.elf build-ps2/reclaw/
+          scripts/make_reclaw_tree.sh build-ps2/reclaw
+          cp platform/ps2/README.txt build-ps2/
+          (cd build-ps2 && zip -qr ../reclaw-ps2-mpg.zip reclaw README.txt -x 'reclaw/music/*')
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: reclaw-ps2-mpg.zip
+          if-no-files-found: error
