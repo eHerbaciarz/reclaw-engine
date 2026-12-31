@@ -18,8 +18,11 @@ Punktem wyjścia jest `claw-main` (`52298725`). Poniższe zmiany czekają na wyb
 - [ ] **[PSP/PS2]** `6833769d` — klatki lin mają przycięte pasy z marginesami, z zachowaniem rozmiaru logicznego i pozycji. Test `tests/low_memory.cpp` sprawdza odtworzenie obrazu, odbicie i granice aktywacji monet.
 - [ ] **[skrypty]** `407fc514` — osobne paczki porównawcze `-mpg` dla PSP i PS2. Zawierają dekoder MPG bez obsługi MP4 i AVI. Standardowe kompilacje nadal korzystają z FFmpeg.
 - [ ] **[wspólne]** `ee69b0c3` — po błędzie odczytu wymaganego szablonu obiektu na portach z ograniczoną pamięcią silnik zapisuje log i kończy proces przed użyciem nieprawidłowego iteratora. Test klatek sprawdza wyniki także w trybie Release.
+- [ ] **[3DS]** `c7e50ca4` — przy ograniczonym budżecie pamięci profil Old 3DS przeznacza 53 MiB na pulę liniową, zwalniając 3 MiB dla zwykłej sterty. Pozwala to odczytać obraz sterowania w pomocy na poziomie 13. New 3DS zachowuje 56 MiB w puli liniowej.
 
 **Próby uruchomienia** na emulatorach, po 14 plansz z pominięciem menu głównego. Dla `6833769d` Old 3DS i New 3DS (3DSX z DSP) oraz domyślny PSP osiągnęły 14/14. PS2 osiągnęło 12/14 (brak pamięci na 9 i 13), a Dreamcast 13/14 (na 13 świat ruszył z błędem pamięci przy ładowaniu dźwięku). Dla `407fc514` PS2 z MPG osiągnęło 14/14. PSP-1000 osiągnęło 0/14 w obu wariantach. Do sprawdzenia na sprzęcie pozostają czasy klatek, przechodzenie między planszami, pauza, śmierć, punkty kontrolne, komplet skarbów i wygląd animacji lin.
+
+**Dodatkowe próby.** W Azaharze na Old 3DS po zmianie `c7e50ca4` na 14/14 plansz zadziałały start, pomoc i powrót do gry. Sprawdzono także ekran grafiki na poziomie 13 na obu modelach. Po zmianie powiększenia ze 100% na 90% na Old 3DS minimum wolnej pamięci liniowej wyniosło 4595 KiB. W PPSSPP po poprawce `ee69b0c3` na PSP-1000 poziom 10 zatrzymał się po błędzie szablonu obiektu bez zgłoszenia błędnego dostępu do pamięci. Na domyślnym PSP poziomy 10 i 13 wystartowały.
 
 ---
 
