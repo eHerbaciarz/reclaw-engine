@@ -23,7 +23,14 @@ void __wrap___system_allocateHeaps(void)
         svcCloseHandle(limit);
         if (R_SUCCEEDED(maxResult) && R_SUCCEEDED(usedResult) &&
             maximum >= committed && maximum - committed >= (s64)preferredLinear + minimumNormal) {
-            __ctru_linear_heap_size = preferredLinear;
+            // On Old 3DS, level 13 leaves ~12 MiB linear free but cannot
+            // decode the pause menu's 600x240 controls image on the ordinary
+            // heap. Give it 3 MiB more only in the constrained profile.
+            const s64 remaining = maximum - committed;
+            const u32 reserve = 3u * 1024 * 1024;
+            const u32 profileThreshold = 40u * 1024 * 1024;
+            __ctru_linear_heap_size = remaining < (s64)preferredLinear + profileThreshold
+                ? preferredLinear - reserve : preferredLinear;
         }
     }
     __real___system_allocateHeaps();
