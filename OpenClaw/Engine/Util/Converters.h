@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <libwap.h>
+#include "../GameApp/LevelCoin.h"
 #include "../SharedDefines.h"
 #include "../Actor/ActorTemplates.h"
 #include "../GameApp/BaseGameApp.h"
@@ -21,7 +22,8 @@ ActorPrototype ActorLogicToActorPrototype(const std::string& logic, int levelNum
 // (all of them as XML at once did not fit in the PS2's memory).
 TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects = true);
 uint32 WwdObjectCount(WapWwd* wapWwd);
-void WwdObjectsToXml(WapWwd* wapWwd, int levelNumber, TiXmlElement* root, uint32 begin, uint32 end);
+void WwdObjectsToXml(WapWwd* wapWwd, int levelNumber, TiXmlElement* root, uint32 begin, uint32 end,
+                     std::vector<LevelCoin>* coins = nullptr);
 
 #define INSERT_POSITION_COMPONENT(x, y, rootElem) \
 { \

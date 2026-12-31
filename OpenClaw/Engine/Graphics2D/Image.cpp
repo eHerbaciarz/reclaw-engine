@@ -820,9 +820,52 @@ Image* Image::CreateImageFromPidData(const char* data, uint32_t size, const WapP
 }
 #endif
 
+#if defined(RECLAW_PS2) || defined(RECLAW_PSP)
+bool Image::DrawRope(SDL_Renderer* renderer, const SDL_Rect& dst, bool mirrored) const
+{
+    if (!m_RopeStrips) return false;
+    for (const auto& s : *m_RopeStrips)
+    {
+        SDL_Rect src = { s.u, s.v, s.w, s.h };
+        SDL_Rect dest = { dst.x + (mirrored ? m_Width - s.x - s.w : s.x), dst.y + s.y, s.w, s.h };
+        if (mirrored) SDL_RenderCopyEx(renderer, m_pTexture, &src, &dest, 0, nullptr, SDL_FLIP_HORIZONTAL);
+        else SDL_RenderCopy(renderer, m_pTexture, &src, &dest);
+    }
+    return true;
+}
+#endif
+
 Image* Image::CreateImage(WapPid* pid, SDL_Renderer* renderer, bool filterable,
                           const char* sourcePath, WapPal* sourcePalette)
 {
+#if defined(RECLAW_PS2) || defined(RECLAW_PSP)
+    // Pack only rope animation frames. The logical size and offsets still
+    // describe the original frame, including the swinging trigger position.
+    if (pid && pid->colors && pid->width <= 512 && pid->height <= 512 &&
+        pid->colorsCount == pid->width * pid->height && sourcePath && g_Filter == 0 &&
+        (strstr(sourcePath, "/images/rope/frame") || strstr(sourcePath, "/IMAGES/ROPE/FRAME")))
+    {
+        std::vector<RopeAtlas::Strip> strips;
+        std::vector<WAP_ColorRGBA> pixels;
+        int w = 0, h = 0;
+        if (RopeAtlas::Pack(pid->colors, pid->width, pid->height, strips, pixels, w, h))
+        {
+            WapPid packed = *pid;
+            packed.width = w;
+            packed.height = h;
+            packed.colors = pixels.data();
+            packed.colorsCount = w * h;
+            std::unique_ptr<Image> compact(new Image());
+            if (compact->Initialize(&packed, renderer, false))
+            {
+                compact->SetLogicalSize(pid->width, pid->height);
+                compact->m_RopeStrips.reset(new std::vector<RopeAtlas::Strip>());
+                compact->m_RopeStrips->swap(strips);
+                return compact.release();
+            }
+        }
+    }
+#endif
     Image* image = new Image();
     if (!image->Initialize(pid, renderer, filterable))
     {

@@ -894,8 +894,10 @@ namespace Platform
     bool Limited3DSMemory()
     {
 #if defined(__3DS__)
+        // Old 3DS can get the full linear pool but only ~31 MiB of
+        // ordinary heap. Leave the linear pool intact for GPU textures.
         return __ctru_linear_heap_size < 56u * 1024 * 1024 ||
-               __ctru_heap_size < 24u * 1024 * 1024;
+               __ctru_heap_size < 40u * 1024 * 1024;
 #else
         return false;
 #endif

@@ -11,7 +11,8 @@ void FixupWwdObject(WwdObject* pObj, int levelNumber);
 
 // The level's objects [begin, end) as actor XML, appended to root.
 static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* root, uint32 begin, uint32 end,
-                                 std::string imagesRootPath, std::vector<std::string>& notLoadedActorList)
+                                 std::string imagesRootPath, std::vector<std::string>& notLoadedActorList,
+                                 std::vector<LevelCoin>* coins = nullptr)
 {
     int mainPlaneIdx = -1;
     for (uint16 planeIdx = 0; planeIdx < wapWwd->properties.numPlanes; ++planeIdx)
@@ -33,6 +34,15 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
         std::string logic = actorProperties.logic;
         std::string imageSet = actorProperties.imageSet;
         std::string sound = actorProperties.sound;
+
+        // Recreate these ordinary static pickups from the same template on approach.
+        if (coins && imageSet == "GAME_TREASURE_COINS" &&
+            (logic == "TreasurePowerup" || logic == "GlitterlessPowerup"))
+        {
+            coins->push_back(LevelCoin{ (int)wwdObject->x, (int)wwdObject->y, (int)wwdObject->z,
+                                        (unsigned)wwdObject->drawFlags, 0 });
+            continue;
+        }
 
         // An object of a script (CrazyHook levels)
         if (logic == "CustomLogic")
@@ -272,10 +282,11 @@ uint32 WwdObjectCount(WapWwd* wapWwd)
     return 0;
 }
 
-void WwdObjectsToXml(WapWwd* wapWwd, int levelNumber, TiXmlElement* root, uint32 begin, uint32 end)
+void WwdObjectsToXml(WapWwd* wapWwd, int levelNumber, TiXmlElement* root, uint32 begin, uint32 end,
+                     std::vector<LevelCoin>* coins)
 {
     std::vector<std::string> notLoaded;
-    WwdObjectsToXmlRange(wapWwd, levelNumber, root, begin, end, WwdImagesRootPath(wapWwd), notLoaded);
+    WwdObjectsToXmlRange(wapWwd, levelNumber, root, begin, end, WwdImagesRootPath(wapWwd), notLoaded, coins);
     for (const std::string& logic : notLoaded)
     {
         LOG_ERROR("NOT LOADED: " + logic);

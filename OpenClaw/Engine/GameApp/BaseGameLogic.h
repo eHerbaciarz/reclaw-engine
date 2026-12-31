@@ -5,6 +5,7 @@
 #include "../Process/ProcessMgr.h"
 #include "../Actor/Actor.h"
 #include "CommandHandler.h"
+#include "LevelCoin.h"
 
 typedef std::map<uint32, StrongActorPtr> ActorMap;
 
@@ -123,6 +124,12 @@ protected:
     uint32 m_Lifetime;
     ProcessMgr* m_pProcessMgr;
     ActorMap m_ActorMap;
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+    std::vector<LevelCoin> m_LevelCoins;
+    int m_CoinX = 0, m_CoinY = 0;
+    bool m_CoinWindowValid = false;
+    void UpdateLevelCoins();
+#endif
     uint32 m_LastActorId;
     GameState m_GameState;
 

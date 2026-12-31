@@ -708,6 +708,14 @@ namespace ActorMemByType
 
 bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 {
+    std::vector<LevelCoin>* deferredCoins = nullptr;
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+    m_LevelCoins.clear();
+    m_CoinWindowValid = false;
+    if (!m_pCurrentLevel->IsCustomLevel() && !Race::IsActive() &&
+        !Platform::SupportsSaveStates() && !BossModes::IsActive())
+        deferredCoins = &m_LevelCoins;
+#endif
     // Save states belong to one level session.
     SaveStateManager::Get()->Reset();
     // The level map is rebuilt from the new level's collision tiles.
@@ -867,14 +875,13 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     TraceLevel(pWwd ? "WWD loaded" : "WWD FAILED");
 
 #if defined(RECLAW_LOWMEM) || defined(__3DS__)
-    // Keep only one chunk of object XML on the heap. On 3DS retain the
-    // original WWD arrays and leave the normal audio/cache policy intact.
+    // Keep only one chunk of object XML on the heap.
     const bool streamObjects = true;
 #else
     const bool streamObjects = false;
 #endif
     TiXmlElement* pXmlLevelRoot = WwdToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), !streamObjects);
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
     // Memory: the planes' tiles are in the XML now; what is left of the file is
     // needed until its objects are made (0.7 MB less while they are)
     if (streamObjects && !m_pCurrentLevel->IsCustomLevel())
@@ -886,6 +893,8 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             pWwd->planes[i].tilesCount = 0;
         }
     }
+#endif
+#if defined(RECLAW_LOWMEM)
     // The objects in pieces, each freed when its actors exist (one block of
     // 0.9 MB in level 9 stayed until the last of them)
     struct ObjectPieces
@@ -1083,6 +1092,14 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         {
             pActor = VCreateActor(pActorElem, NULL);
         }
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+        catch (const std::bad_alloc&)
+        {
+            LOG_ERROR("Out of memory while creating a level actor");
+            Platform::FlushLog();
+            return false;
+        }
+#endif
         catch (const std::exception& e)
         {
             // One broken actor must not end the game: say which and go on
@@ -1147,25 +1164,32 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 #else
             const uint32 count = WwdObjectCount(pWwd);
 #endif
-            const uint32 kChunk = 16;
+            const uint32 kChunk = 4;
             for (uint32 first = 0; first < count; first += kChunk)
             {
 #if defined(RECLAW_LOWMEM)
                 ResourceCache::KeepFree(512 * 1024);
 #endif
                 TiXmlElement chunk("Chunk");
+                uint32 offset = first;
+                const uint32 chunkSize = std::min(kChunk, count - first);
 #if defined(RECLAW_LOWMEM)
                 if (pObjectPlane)
                 {
                     // (the plane shows this chunk's piece only, at its own numbers)
-                    static_assert(ObjectPieces::kPiece % 16 == 0, "a chunk lies in one piece");
+                    static_assert(ObjectPieces::kPiece % kChunk == 0, "a chunk lies in one piece");
                     const uint32 piece = first / ObjectPieces::kPiece;
                     if (piece > 0) objectPieces.Free(piece - 1);
-                    pObjectPlane->objects = objectPieces.pieces[piece] - piece * ObjectPieces::kPiece;
-                    pObjectPlane->objectsCount = count;
+                    offset = first % ObjectPieces::kPiece;
+                    pObjectPlane->objects = objectPieces.pieces[piece];
+                    pObjectPlane->objectsCount = std::min<uint32>(ObjectPieces::kPiece, count - first + offset);
                 }
 #endif
-                WwdObjectsToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), &chunk, first, std::min(count, first + kChunk));
+                WwdObjectsToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), &chunk, offset, offset + chunkSize, deferredCoins);
+#if defined(RECLAW_LOWMEM)
+                // Never let WAP_WwdDestroy own a borrowed piece on an early return.
+                if (pObjectPlane) { pObjectPlane->objects = nullptr; pObjectPlane->objectsCount = 0; }
+#endif
                 for (TiXmlElement* pObj = chunk.FirstChildElement("Actor"); pObj; pObj = pObj->NextSiblingElement("Actor"))
                 {
                     if (!createActor(pObj)) return false;
@@ -1180,7 +1204,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
             }
 #endif
             TraceLevel("objects created");
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
             // Memory: the level file (all planes' tiles, ~0.8 MB in level 1)
             // is not needed once its objects exist (read again next time)
             if (!m_pCurrentLevel->IsCustomLevel())
@@ -1251,7 +1275,10 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     // used for the first time (an enemy dying, a shot) was read from the SD
     // card then: a stutter each time. They stay loaded for the level
     // (PidResourceLoader / WavResourceLoader keep them).
-    if (!Platform::Limited3DSMemory())
+    // Even on New 3DS reserve room for the HUD, pause menu and decoded PCM.
+    const long freeKB = Platform::FreeMemoryKB();
+    const size_t preloadKB = freeKB > 12288 ? std::min<long>(6144, freeKB - 12288) : 0;
+    if (!Platform::Limited3DSMemory() && preloadKB)
     {
         const std::string level = "/LEVEL" + ToStr(m_pCurrentLevel->GetLevelNumber());
         // (pictures are not preloaded: keeping them all ran the GPU memory out,
@@ -1279,7 +1306,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         // Sounds: their files' bytes kept in memory (a few MB); decoded when
         // first played, from memory: 2-5 ms instead of 15-80 ms from the card.
         // (Decoding them all now needs 4-8 times as much: out of memory.)
-        const size_t soundBytes = g_pApp->GetResourceCache()->KeepFiles(sounds, 6u * 1024 * 1024);
+        const size_t soundBytes = g_pApp->GetResourceCache()->KeepFiles(sounds, preloadKB * 1024);
         soundsLoaded = soundBytes / 1024;
         RenderLoadingScreen(pBackgroundImage, backgroundRect, scale, 99.0f);
     LoadStep("pictures+sounds");
@@ -1335,6 +1362,13 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     // Boss modes: the Captain starts right at the boss.
     BossModes::OnLevelLoaded(this, clawId, m_CurrentSpawnPosition);
 
+    // Deferred coins count once even if they are never approached.
+    if (deferredCoins && !deferredCoins->empty())
+    {
+        const auto type = ActorTemplates::StringToEnum_ImageSetToPickupType("GAME_TREASURE_COINS");
+        m_pCurrentLevel->m_TotalPickupsMap[type] += (int)deferredCoins->size();
+        STARTUP_TRACE("level: streamed coins " + ToStr((int)deferredCoins->size()));
+    }
     // Save possible pickup items
     for (auto &actorIter : m_ActorMap)
     {
@@ -1744,6 +1778,65 @@ void BaseGameLogic::VModifyActor(const uint32 actorId, TiXmlElement* overrides)
     }
 }
 
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+void BaseGameLogic::UpdateLevelCoins()
+{
+    if (m_LevelCoins.empty()) return;
+    StrongActorPtr player = GetClawActor();
+    if (!player || !player->GetPositionComponent()) return;
+    const Point pos = player->GetPositionComponent()->GetPosition();
+    const int x = (int)pos.x, y = (int)pos.y;
+    if (m_CoinWindowValid && abs(x - m_CoinX) < 64 && abs(y - m_CoinY) < 64) return;
+    m_CoinX = x;
+    m_CoinY = y;
+    m_CoinWindowValid = true;
+    // Retire distant instances before allocating new ones, especially after warps.
+    // Once collected, the normal fly-away effect owns the actor until destruction.
+    for (auto it = m_LevelCoins.begin(); it != m_LevelCoins.end(); )
+    {
+        LevelCoin& coin = *it;
+        if (coin.actor && !coin.InRange(x, y, 1152, 896))
+        {
+            auto found = m_ActorMap.find(coin.actor);
+            auto pickup = found == m_ActorMap.end() ? shared_ptr<TreasurePickupComponent>() :
+                MakeStrongPtr(found->second->GetComponent<TreasurePickupComponent>());
+            if (!pickup || pickup->IsPickedUp())
+            {
+                it = m_LevelCoins.erase(it);
+                continue;
+            }
+            pickup.reset();
+            IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Destroy_Actor(coin.actor)));
+            coin.actor = 0;
+        }
+        ++it;
+    }
+    for (auto& coin : m_LevelCoins)
+    {
+        if (coin.actor || !coin.InRange(x, y, 896, 640)) continue;
+        ParamMap params;
+        params["IsMirrored"] = ToStr((coin.flags & WAP_OBJECT_DRAW_FLAG_MIRROR) != 0);
+        params["IsInverted"] = ToStr((coin.flags & WAP_OBJECT_DRAW_FLAG_INVERT) != 0);
+        params["IsGlitter"] = "false";
+        std::unique_ptr<TiXmlElement> xml(ActorTemplates::CreateXmlData_LevelPickupActor(
+            "TreasurePowerup", "GAME_TREASURE_COINS", m_pCurrentLevel->GetLevelNumber(),
+            Point(coin.x, coin.y), params));
+        if (!xml) { m_CoinWindowValid = false; return; }
+        if (coin.z)
+        {
+            auto* render = xml->FirstChildElement("ActorRenderComponent");
+            auto* z = render ? render->FirstChildElement("ZCoord") : nullptr;
+            if (z) { z->Clear(); z->LinkEndChild(new TiXmlText(ToStr(coin.z).c_str())); }
+        }
+        StrongActorPtr actor = VCreateActor(xml.get(), nullptr);
+        if (!actor) { m_CoinWindowValid = false; return; }
+        coin.actor = actor->GetGUID();
+        IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_New_Actor(coin.actor)));
+        actor->OnWorldFinishedLoading();
+    }
+}
+#endif
+
 void BaseGameLogic::VOnUpdate(uint32 msDiff)
 {
     m_Lifetime += msDiff;
@@ -1851,6 +1944,9 @@ void BaseGameLogic::VOnUpdate(uint32 msDiff)
             {
                 m_pProcessMgr->UpdateProcesses(msDiff);
             }
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+            UpdateLevelCoins();
+#endif
             WATCH_PHASE("physics");
 #ifdef OPENCLAW_STARTUP_TRACE
             Uint64 perfB = SDL_GetPerformanceCounter();
@@ -2447,6 +2543,10 @@ ActorList BaseGameLogic::FindActorByName(const std::string& name)
 
 void BaseGameLogic::UnloadLevel()
 {
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+    std::vector<LevelCoin>().swap(m_LevelCoins);
+    m_CoinWindowValid = false;
+#endif
 #ifndef __EMSCRIPTEN__
     Subtitles::ShowGameMessage("");   // (not into the next level)
 #endif

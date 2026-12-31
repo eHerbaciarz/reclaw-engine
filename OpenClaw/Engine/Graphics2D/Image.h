@@ -6,6 +6,10 @@
 #include <stdint.h>
 #include <string>
 #include <vector>
+#if defined(RECLAW_PS2) || defined(RECLAW_PSP)
+#include "RopeAtlas.h"
+#include <memory>
+#endif
 
 class Image
 {
@@ -60,6 +64,9 @@ public:
 #endif
     static Image* CreateImageFromColor(SDL_Color color, int w, int h, SDL_Renderer* pRenderer);
 
+#if defined(RECLAW_PS2) || defined(RECLAW_PSP)
+    bool DrawRope(SDL_Renderer* renderer, const SDL_Rect& dst, bool mirrored) const;
+#endif
     inline SDL_Texture* GetTexture() { return m_pTexture; }
     inline int GetWidth() { return m_Width; }
     inline int GetHeight() { return m_Height; }
@@ -84,6 +91,9 @@ private:
     int m_TexScale = 1;
     bool Initialize(SDL_Texture* pTexture);
 
+#if defined(RECLAW_PS2) || defined(RECLAW_PSP)
+    std::unique_ptr<std::vector<RopeAtlas::Strip>> m_RopeStrips;
+#endif
     SDL_Texture* m_pTexture;
     SDL_Texture* m_pMirrored = nullptr;
     int m_Width;

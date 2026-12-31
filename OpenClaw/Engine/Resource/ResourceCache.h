@@ -145,7 +145,7 @@ public:
     const std::string GetName() { return _resource.GetName(); }
     const std::string& GetNameRef() const { return _resource.GetNameRef(); }
     uint32 GetSize() const { return _size; }
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
     // The file's bytes given back once what was made from them (a picture)
     // exists; the handle stays (no longer counted in the cache's size)
     void FreeData();
@@ -198,10 +198,12 @@ public:
     void Flush();
     // Files under known names are other ones now: nothing loaded so far stays
     void FilesChanged();
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
     // One resource out of the cache now (with what was made from it); read
     // again when next asked for
     void Drop(const std::string& name);
+#endif
+#if defined(RECLAW_LOWMEM)
     // Memory ran out: a sound nobody has asked for the longest leaves the
     // caches (read again from the disc when next played). false: none left, or
     // not now (a cache is being changed, another thread).

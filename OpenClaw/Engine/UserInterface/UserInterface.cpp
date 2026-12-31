@@ -1002,7 +1002,7 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
     // This is hack for now
     if (backgroundImagePath == "IngameMenuBackground")
     {
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
         // (one colour, stretched over the screen when drawn: 1.2 MB for a moment
         // and 0.6 MB of the picture memory for a whole screen of it)
         Point windowSize(8, 8);
@@ -1045,8 +1045,12 @@ bool ScreenElementMenu::Initialize(TiXmlElement* pElem)
         ParseValueFromXmlElem(&pageName, pMenuPageElem->FirstChildElement("PageName"));
         assert(!pageName.empty());
         MenuPage pageType = StringToMenuPageEnum(pageName);
-#if defined(RECLAW_LOWMEM)
-        if (pageType != m_DefaultMenuPage)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+        if (pageType != m_DefaultMenuPage
+#if defined(__3DS__)
+            && m_MenuType == MenuType_IngameMenu
+#endif
+        )
         {
             m_LazyPages[pageType] = shared_ptr<TiXmlNode>(pMenuPageElem->Clone());
             continue;

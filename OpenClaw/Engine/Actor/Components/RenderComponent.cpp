@@ -168,10 +168,19 @@ bool BaseRenderComponent::VInit(TiXmlElement* pXmlData)
 
 void SharedImageMap::Share()
 {
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
     if (!m_pMap || m_pMap->empty()) return;
     // by the first picture: maps that start with it
     static auto* s_Maps = new std::multimap<const Image*, std::weak_ptr<ImageMap>>;
+    // Purge stale keys even if the allocator never reuses their addresses.
+    static unsigned sinceSweep = 0;
+    if (++sinceSweep == 256)
+    {
+        sinceSweep = 0;
+        for (auto it = s_Maps->begin(); it != s_Maps->end(); )
+            if (it->second.expired()) it = s_Maps->erase(it);
+            else ++it;
+    }
     const Image* key = m_pMap->begin()->second.get();
     auto range = s_Maps->equal_range(key);
     for (auto it = range.first; it != range.second; )

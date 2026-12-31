@@ -82,6 +82,9 @@ void SDL2ActorSceneNode::VRender(Scene* pScene)
     SDL_SetTextureColorMod(actorImage->GetTexture(), colorMod.r, colorMod.g, colorMod.b);
 
     SDL_Renderer* renderer = pScene->GetRenderer();
+#if defined(RECLAW_PS2) || defined(RECLAW_PSP)
+    if (actorImage->DrawRope(renderer, renderRect, arc->IsMirrored())) return;
+#endif
 #if (defined(__PSL1GHT__) && !defined(RECLAW_PS3_GPU)) || (defined(__3DS__) && !defined(RECLAW_3DS_GPU))
     // SDL's software renderer: SDL_RenderCopyEx makes and rotates a temporary
     // copy of the picture on every call, even unflipped. A plain copy, of the

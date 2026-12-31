@@ -298,7 +298,7 @@ ResourceHandle::ResourceHandle(Resource& resource, char* buffer, uint32 size, Re
     _resourceCache = resCache;
 }
 
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
 void ResourceHandle::FreeData()
 {
     if (!_buffer) return;
@@ -500,12 +500,13 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
     else // Or store meaningful arbitrary file format
     {
         size = loader->VGetLoadedResourceSize(rawBuffer, rawSize);
-#if defined(RECLAW_LOWMEM)
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
         // Memory: no loader writes into this buffer (sounds, XML, levels,
         // animations keep what they make in their extra data) - it doubled
         // every sound. Counted for the cache's size, not allocated.
         if (!MakeRoom(size))
         {
+            delete[] rawBuffer;
             LOG_ERROR("Could not make room for resource: " + r->GetName() +
                 " in resource file: " + _resourceFile->VGetName());
             return shared_ptr<ResourceHandle>();
@@ -685,6 +686,9 @@ bool ResourceCache::GiveBackMemory()
     return false;
 }
 
+#endif
+
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
 void ResourceCache::Drop(const std::string& name)
 {
     Resource r(name);
