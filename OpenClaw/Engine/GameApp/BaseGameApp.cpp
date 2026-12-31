@@ -3392,6 +3392,12 @@ TiXmlElement *BaseGameApp::GetActorPrototypeElem(ActorPrototype proto) {
   }
   if (findIt == m_ActorXmlPrototypeMap.end()) {
     LOG_ERROR("Failed to find ActorPrototype: " + ToStr((int)proto));
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+    // Prototype callers require a valid tree. Follow the fatal level-load
+    // path before a release build can dereference the end iterator.
+    Platform::FlushLog();
+    exit(1);
+#endif
   }
   assert(findIt != m_ActorXmlPrototypeMap.end());
 

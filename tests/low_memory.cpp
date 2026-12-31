@@ -1,4 +1,8 @@
 // Standalone: c++ -std=c++14 tests/low_memory.cpp -o low_memory
+// This standalone program always validates the decoded pixels, including in release mode.
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include "../OpenClaw/Engine/Graphics2D/RopeAtlas.h"
 #include "../OpenClaw/Engine/GameApp/LevelCoin.h"
 #include <cassert>
@@ -64,8 +68,8 @@ int main(int argc, char** argv)
         {
             assert(wh[0]>0 && wh[0]<=512 && wh[1]>0 && wh[1]<=512);
             std::vector<Pixel> f(wh[0]*wh[1]);
-            assert(std::fread(f.data(),sizeof(Pixel),f.size(),file)==f.size());
-            std::printf("%d\\n",check(wh[0],wh[1],f));
+            if (std::fread(f.data(),sizeof(Pixel),f.size(),file) != f.size()) return 2;
+            std::printf("%d\n",check(wh[0],wh[1],f));
         }
         std::fclose(file);
     }
