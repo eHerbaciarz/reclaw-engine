@@ -162,6 +162,13 @@ bool SDL2MixerSystem::Initialize()
     // PS3: exactly the asked format (the system's own is 8 channels: every
     // decoded sound would take 4x the memory); SDL converts at the end.
     if (Mix_OpenAudioDevice(m_Config.frequency, AUDIO_S16SYS, m_Config.outputChannels, m_Config.chunkSize, NULL, 0) != 0)
+#elif defined(RECLAW_PSP) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // Keep clips mono for the low-rate asset pack, even on stereo hardware.
+    const bool monoPack = m_Config.frequency == 11025 && m_Config.outputChannels == 1;
+    const int opened = monoPack
+        ? Mix_OpenAudioDevice(11025, AUDIO_S16SYS, 1, m_Config.chunkSize, NULL, 0)
+        : Mix_OpenAudio(m_Config.frequency, AUDIO_S16SYS, m_Config.outputChannels, m_Config.chunkSize);
+    if (opened != 0)
 #else
     if (Mix_OpenAudio(m_Config.frequency, AUDIO_S16SYS, m_Config.outputChannels, m_Config.chunkSize) != 0)
 #endif

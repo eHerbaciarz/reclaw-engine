@@ -3,6 +3,8 @@
 #include <vector>
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
+#include <cstring>
 
 #include "Audio.h"
 #include "../Platform/Platform.h"
@@ -72,6 +74,22 @@ bool Audio::Initialize(const GameOptions& config)
     mixerConfig.outputChannels = (int)config.soundChannels;
     mixerConfig.chunkSize = (int)config.chunkSize;
     mixerConfig.mixingChannels = (int)config.mixingChannels;
+#if defined(RECLAW_PSP) || defined(RECLAW_PS2) || defined(RECLAW_DREAMCAST)
+    // Low-rate WAV files would otherwise expand to full-size PCM in the mixer.
+    // Read only the optional converter tag in the REZ description.
+    const std::string path = config.assetsFolder + config.rezArchive;
+    if (FILE* f = fopen(path.c_str(), "rb")) {
+      char header[76];
+      const bool low = fread(header, 1, sizeof(header), f) == sizeof(header) &&
+                       memcmp(header + 64, "RCLW1:11025:", 12) == 0;
+      fclose(f);
+      if (low) {
+        mixerConfig.frequency = 11025;
+        mixerConfig.outputChannels = 1;
+        mixerConfig.chunkSize = 512;
+      }
+    }
+#endif
     mixerConfig.soundFontPaths = {
         config.assetsFolder + "music/soundfont.sf3",
         "music/soundfont.sf3",

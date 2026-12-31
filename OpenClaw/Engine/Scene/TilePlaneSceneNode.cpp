@@ -127,14 +127,14 @@ void SDL2TilePlaneSceneNode::VRender(Scene* pScene)
                 // cell-sized (e.g. one pixel wider with a stray edge column);
                 // stretching them into the cell made that column visible as
                 // thin vertical lines (level 13 vines).
-                // (a filtered picture's texture is twice its size: GetTexScale)
-                const int ts = image->GetTexScale();
-                int texW = tilePixelWidth, texH = tilePixelHeight;
-                SDL_QueryTexture(image->GetTexture(), NULL, NULL, &texW, &texH);
-                texW /= ts;
-                texH /= ts;
-                const int cellW = std::min<int32_t>(texW, tilePixelWidth), cellH = std::min<int32_t>(texH, tilePixelHeight);
-                SDL_Rect srcRect = { 0, 0, cellW * ts, cellH * ts };
+                // Source pixels can be smaller (converter) or larger (filters)
+                // than the logical grid. Clip in level coordinates first.
+                const int w = image->GetWidth(), h = image->GetHeight();
+                int texW, texH;
+                if (w <= 0 || h <= 0 || SDL_QueryTexture(image->GetTexture(), NULL, NULL, &texW, &texH) != 0)
+                    continue;
+                const int cellW = std::min<int32_t>(w, tilePixelWidth), cellH = std::min<int32_t>(h, tilePixelHeight);
+                SDL_Rect srcRect = { 0, 0, std::max(1, cellW * texW / w), std::max(1, cellH * texH / h) };
                 SDL_Rect tileRect = { x, y, cellW, cellH };
 
                 SDL_RenderCopy(renderer, image->GetTexture(), &srcRect, &tileRect);

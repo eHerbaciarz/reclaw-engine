@@ -92,7 +92,12 @@ private:
     bool Initialize(SDL_Texture* pTexture);
 
 #if defined(RECLAW_PS2) || defined(RECLAW_PSP)
-    std::unique_ptr<std::vector<RopeAtlas::Strip>> m_RopeStrips;
+    struct RopeLayout
+    {
+        int width, height; // pixel grid before packing
+        std::vector<RopeAtlas::Strip> strips;
+    };
+    std::unique_ptr<RopeLayout> m_RopeStrips;
 #endif
     SDL_Texture* m_pTexture;
     SDL_Texture* m_pMirrored = nullptr;

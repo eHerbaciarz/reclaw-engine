@@ -23,6 +23,17 @@
 #endif
 int g_ReclawDeDithered = 0;
 
+// ReClaw Asset Converter stores the original grid in the two spare PID
+// words. Palette indices and offsets are still in the normal PID format.
+static void RestorePidSize(Image* image, uint32_t tag, uint32_t dimensions,
+                           uint32_t width, uint32_t height)
+{
+    if (tag != 0x31534352u) return; // RCS1, little endian
+    const uint32_t w = dimensions & 65535u, h = dimensions >> 16;
+    if (width && height && w >= width && h >= height && w <= 4096 && h <= 4096)
+        image->SetLogicalSize((int)w, (int)h);
+}
+
 namespace
 {
     // The pictures made from the game's images (their sampling follows
@@ -811,6 +822,7 @@ Image* Image::CreateImageFromPidData(const char* data, uint32_t size, const WapP
     Image* image = new Image();
     image->m_Width = (int)width;
     image->m_Height = (int)height;
+    RestorePidSize(image, head[6], head[7], width, height);
     image->m_OffsetX = offsets.offsetX;
     image->m_OffsetY = offsets.offsetY;
     image->m_pTexture = texture;
@@ -824,10 +836,14 @@ Image* Image::CreateImageFromPidData(const char* data, uint32_t size, const WapP
 bool Image::DrawRope(SDL_Renderer* renderer, const SDL_Rect& dst, bool mirrored) const
 {
     if (!m_RopeStrips) return false;
-    for (const auto& s : *m_RopeStrips)
+    // Scale shared edges rather than strip lengths to avoid seams.
+    const int w = m_RopeStrips->width, h = m_RopeStrips->height;
+    for (const auto& s : m_RopeStrips->strips)
     {
         SDL_Rect src = { s.u, s.v, s.w, s.h };
-        SDL_Rect dest = { dst.x + (mirrored ? m_Width - s.x - s.w : s.x), dst.y + s.y, s.w, s.h };
+        const int x0 = s.x * dst.w / w, x1 = (s.x + s.w) * dst.w / w;
+        const int y0 = s.y * dst.h / h, y1 = (s.y + s.h) * dst.h / h;
+        SDL_Rect dest = { dst.x + (mirrored ? dst.w - x1 : x0), dst.y + y0, x1 - x0, y1 - y0 };
         if (mirrored) SDL_RenderCopyEx(renderer, m_pTexture, &src, &dest, 0, nullptr, SDL_FLIP_HORIZONTAL);
         else SDL_RenderCopy(renderer, m_pTexture, &src, &dest);
     }
@@ -859,8 +875,11 @@ Image* Image::CreateImage(WapPid* pid, SDL_Renderer* renderer, bool filterable,
             if (compact->Initialize(&packed, renderer, false))
             {
                 compact->SetLogicalSize(pid->width, pid->height);
-                compact->m_RopeStrips.reset(new std::vector<RopeAtlas::Strip>());
-                compact->m_RopeStrips->swap(strips);
+                RestorePidSize(compact.get(), pid->unk0, pid->unk1, pid->width, pid->height);
+                compact->m_RopeStrips.reset(new RopeLayout());
+                compact->m_RopeStrips->width = pid->width;
+                compact->m_RopeStrips->height = pid->height;
+                compact->m_RopeStrips->strips.swap(strips);
                 return compact.release();
             }
         }
@@ -1125,6 +1144,7 @@ bool Image::Initialize(WapPid* pid, SDL_Renderer* renderer, bool filterable)
 
     m_Width = pid->width;
     m_Height = pid->height;
+    RestorePidSize(this, pid->unk0, pid->unk1, pid->width, pid->height);
     m_OffsetX = pid->offsetX;
     m_OffsetY = pid->offsetY;
 

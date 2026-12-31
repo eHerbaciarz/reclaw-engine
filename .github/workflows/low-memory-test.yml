@@ -3,7 +3,10 @@ on:
   workflow_dispatch:
   push:
     branches: [perf/low-memory-05]
-    paths: ['.github/workflows/low-memory-test.yml']
+    paths:
+      - '.github/workflows/low-memory-test.yml'
+      - 'OpenClaw/Engine/Graphics2D/Image.cpp'
+      - 'OpenClaw/Engine/Scene/TilePlaneSceneNode.cpp'
 
 # Use the same source and staging steps as the regular ports, except for
 # the optional MP4/AVI decoder. These diagnostic packages are never released.
