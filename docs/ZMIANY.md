@@ -9,6 +9,20 @@ Oznaczenia: **[wspólne]** – zmienia grę na wszystkich platformach;
 **[PC]** – Windows / macOS; **[PS2/DC]** – tylko PS2 i Dreamcast (reszta platform
 bez zmian); **[Android]** – tylko Android; **[skrypty]** – tylko skrypty testowe, gra bez zmian.
 
+### Osobna gałąź testowa `perf/low-memory-05` • 31.12.2026
+
+Punktem wyjścia jest `claw-main` (`52298725`). Poniższe zmiany czekają na wybór i test na konsolach.
+
+- [ ] **[wspólne]** `6833769d` — na portach z ograniczoną pamięcią silnik tworzy zwykłe monety w pobliżu gracza i wlicza wszystkie do sumy skarbów. Pozostawia dotychczasową obsługę łupów, plansz własnych, wyścigów, trybów bossów i portów z zapisem stanu. Mniejsze partie XML ograniczają chwilowe alokacje. Brak pamięci przy tworzeniu aktora przerywa ładowanie.
+- [ ] **[3DS]** `6833769d` — Old 3DS włącza profil oszczędny. Oba modele wcześniej zwalniają dane planszy i surowe obrazy, współdzielą zestawy klatek, ograniczają wczytywanie dźwięków na zapas i tworzą podstrony pauzy po wejściu.
+- [ ] **[PSP/PS2]** `6833769d` — klatki lin mają przycięte pasy z marginesami, z zachowaniem rozmiaru logicznego i pozycji. Test `tests/low_memory.cpp` sprawdza odtworzenie obrazu, odbicie i granice aktywacji monet.
+- [ ] **[skrypty]** `407fc514` — osobne paczki porównawcze `-mpg` dla PSP i PS2. Zawierają dekoder MPG bez obsługi MP4 i AVI. Standardowe kompilacje nadal korzystają z FFmpeg.
+- [ ] **[wspólne]** `ee69b0c3` — po błędzie odczytu wymaganego szablonu obiektu na portach z ograniczoną pamięcią silnik zapisuje log i kończy proces przed użyciem nieprawidłowego iteratora. Test klatek sprawdza wyniki także w trybie Release.
+
+**Próby uruchomienia** na emulatorach, po 14 plansz z pominięciem menu głównego. Dla `6833769d` Old 3DS i New 3DS (3DSX z DSP) oraz domyślny PSP osiągnęły 14/14. PS2 osiągnęło 12/14 (brak pamięci na 9 i 13), a Dreamcast 13/14 (na 13 świat ruszył z błędem pamięci przy ładowaniu dźwięku). Dla `407fc514` PS2 z MPG osiągnęło 14/14. PSP-1000 osiągnęło 0/14 w obu wariantach. Do sprawdzenia na sprzęcie pozostają czasy klatek, przechodzenie między planszami, pauza, śmierć, punkty kontrolne, komplet skarbów i wygląd animacji lin.
+
+---
+
 **24.12: całe `claw-experimental` (do 8d2e67b6) przeszło na polecenie MK do `claw-main`**, razem z fizyką bez Box2D
 (tiles5) jako domyślną. Na `claw-main` są ukryte: Opcje → Poziom trudności (zostaje zapisany w `port_settings.txt`),
 Multiplayer, tryby eksperymentalne i Rozdzielczość. Wiersze `[ ]` niżej dalej czekają na test.
