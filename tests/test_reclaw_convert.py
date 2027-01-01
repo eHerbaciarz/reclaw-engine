@@ -97,6 +97,48 @@ class Converter(unittest.TestCase):
         self.assertEqual((output / 'Test.wwd').read_bytes(), b'WWD')
         self.assertEqual((output / 'Test/LEVEL/start.lua').read_bytes(), b'-- script')
 
+    def test_detail_profile(self):
+        profile = c.PROFILES['psp1000detail']
+        self.assertEqual(c.image_scale('/claw/images/frame.pid', profile), 42)
+        for level, scene, actors in ((1, 50, 50), (6, 33, 50), (13, 33, 33), (123, 33, 33)):
+            self.assertEqual(c.image_scale(f'/level{level}/tiles/001.pid', profile), scene)
+            self.assertEqual(c.image_scale(f'/level{level}/images/frame.pid', profile), actors)
+        self.assertEqual(c.image_scale('/game/images/interface/hud.pid', profile), 100)
+        self.assertEqual(c.image_scale('/level/images/frame.pid', profile), 33)
+        self.assertEqual(c.image_scale('/claw/images/frame.pid', c.PROFILES['psp1000']), 33)
+        self.assertEqual(set(c.LABELS), set(c.PROFILES))
+        self.assertEqual(set(c.ROOTS), set(c.PROFILES))
+        self.assertEqual(set(c.PROGRAMS), set(c.PROFILES) - {'original'})
+        self.assertEqual(set(c.ZIP_NAMES), set(c.PROGRAMS))
+        info = c.run(self.src, self.out, 'psp1000detail')
+        self.assertEqual(info['level_scales']['level13']['actor_percent'], 33)
+        self.assertEqual(info['player_percent'], 42)
+        self.assertTrue((self.out / 'PSP/GAME/RECLAW/data/CLAW.REZ').is_file())
+
+    def test_experimental_menu(self):
+        source = self.root / 'level.wwd'
+        data = bytearray(1524)
+        struct.pack_into('<I', data, 0, 1524)
+        struct.pack_into('<I', data, 744, 4650600)
+        source.write_bytes(data)
+        settings = Path('PSP/GAME/RECLAW/save/port_settings.txt')
+        with self.assertRaises(ValueError):
+            c.run(self.src, self.out, 'psp1000', experimental_menu=True)
+        default = self.root / 'default'
+        c.run(self.src, default, 'psp1000', source)
+        self.assertFalse((default / settings).exists())
+        info = c.run(self.src, self.out, 'psp1000', source, experimental_menu=True)
+        self.assertEqual((self.out / settings).read_bytes(), b'experimental=1\n')
+        self.assertEqual(info['custom']['largest_wwd_block_bytes'], 4650600)
+        self.assertEqual((self.out / 'PSP/GAME/RECLAW/custom/level.wwd').read_bytes(), data)
+        package = self.root / 'port.zip'
+        with zipfile.ZipFile(package, 'w') as z:
+            z.writestr(c.PROGRAMS['psp1000'], b'')
+            z.writestr(settings.as_posix(), b'other=1')
+        with self.assertRaises(ValueError):
+            c.run(self.src, self.root / 'conflict', 'psp1000', source, package, experimental_menu=True)
+        self.assertFalse((self.root / 'conflict').exists())
+
     def test_invalid_archive(self):
         self.src.write_bytes(self.src.read_bytes()[:-1])
         with self.assertRaises(ValueError):

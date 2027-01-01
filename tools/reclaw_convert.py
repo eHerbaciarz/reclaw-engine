@@ -16,6 +16,7 @@ import zipfile
 # Scene, actors, mix rate. Only marked REZ files request low-rate PCM.
 PROFILES = {
     'psp1000': (33, 33, 11025),
+    'psp1000detail': (33, 42, 11025),
     'psp': (75, 100, 22050),
     'ps2': (50, 75, 11025),
     'dreamcast': (50, 75, 11025),
@@ -150,6 +151,23 @@ def scale_for(path, scene, actors):
     return scene
 
 
+# Percentages for scene and actors, measured on the campaign with the MPG port.
+# Unknown directories (including loose custom assets) retain the 33% budget.
+DETAIL_LEVELS = {
+    f'level{i}': (33, 33) if i in (8, 9, 13) else (33, 50) if i in (6, 7, 14) else (50, 50)
+    for i in range(1, 15)
+}
+
+
+def image_scale(path, profile):
+    scene, actors = profile[:2]
+    if profile == PROFILES['psp1000detail']:
+        root = path.strip('/').split('/', 1)[0].lower()
+        if root != 'claw':
+            scene, actors = DETAIL_LEVELS.get(root, (33, 33))
+    return scale_for(path, scene, actors)
+
+
 def shrink(src, w, h, dw, dh, thin=False):
     # Centre samples never blend palette entries. Keep very thin rope segments.
     xs = [(2*x+1)*w // (2*dw) for x in range(dw)]
@@ -174,7 +192,7 @@ def pid_convert(raw, path, profile, stats):
     check(len(raw) >= 32, 'Zbyt krótki PID')
     flags, w, h = struct.unpack_from('<III', raw, 4)
     check(raw[24:28] != PID_TAG, 'Ten PID jest już pomniejszony')
-    percent = scale_for(path, *profile[:2])
+    percent = image_scale(path, profile)
     if percent == 100 or min(w, h) < 12 or max(w, h) > 4096 or flags & 128 or raw[24:32] != bytes(8):
         stats['pid_kept'] += 1
         return raw
@@ -309,6 +327,10 @@ PROGRAMS = {'psp1000': 'PSP/GAME/RECLAW/EBOOT.PBP', 'psp': 'PSP/GAME/RECLAW/EBOO
             'wii': 'apps/reclaw/boot.dol'}
 
 
+for mapping in (ROOTS, PROGRAMS):
+    mapping['psp1000detail'] = mapping['psp1000']
+
+
 def unpack_package(path, destination, profile):
     """Only add files from an explicitly selected port package to an empty staging directory."""
     with zipfile.ZipFile(path) as z:
@@ -354,7 +376,8 @@ def custom_files(custom):
     return todo
 
 
-def run(rez, out, name, custom=None, package=None, notify=lambda n, s: None):
+def run(rez, out, name, custom=None, package=None, notify=lambda n, s: None, *, experimental_menu=False):
+    check(not experimental_menu or custom, 'Aby włączyć menu eksperymentalne, wybierz planszę WWD.')
     profile = PROFILES[name]
     rez = Path(rez).expanduser().resolve(strict=True)
     out = Path(out).expanduser().resolve()
@@ -377,8 +400,16 @@ def run(rez, out, name, custom=None, package=None, notify=lambda n, s: None):
         data.mkdir(parents=True, exist_ok=True)
         for folder in ('movies', 'save', 'custom'):
             (game / folder).mkdir(exist_ok=True)
+        if experimental_menu:
+            check(not (game / 'save/port_settings.txt').exists(),
+                  'Paczka zawiera ustawienia. Wyłącz opcję menu, aby zachować plik port_settings.txt.')
+            # Only inside a new staging directory. Never replace settings supplied by a port.
+            with (game / 'save/port_settings.txt').open('x', encoding='ascii', newline='\n') as settings:
+                settings.write('experimental=1\n')
         stats = make_rez(rez, data / 'CLAW.REZ', profile, notify)
         extra = collections.Counter()
+        custom_profile = PROFILES['psp1000'] if name == 'psp1000detail' else profile
+        largest_block = 0
         for i, (src, rel) in enumerate(todo):
             if i % 16 == 0:
                 notify(82 + i*16//len(todo), f'Plansze własne  {i} / {len(todo)}')
@@ -389,17 +420,30 @@ def run(rez, out, name, custom=None, package=None, notify=lambda n, s: None):
                     path = '/' + '/'.join(rel.parts[1:]).lower()
                     if path.startswith('/level/') and '/images/' not in path:
                         path = '/level/images/' + path[7:]
-                    dest.write(convert(src.read_bytes(), path, profile, extra))
+                    dest.write(convert(src.read_bytes(), path, custom_profile, extra))
                 else:
                     with src.open('rb') as f:
+                        if src.suffix.lower() == '.wwd':
+                            # The inflated payload and decoded structures coexist during loading.
+                            head = f.read(748)
+                            dest.write(head)
+                            if len(head) == 748 and struct.unpack_from('<I', head)[0] == 1524:
+                                largest_block = max(largest_block, struct.unpack_from('<I', head, 744)[0])
+                            extra['wwd_retained'] += 1
                         shutil.copyfileobj(f, dest)
-                    if src.suffix.lower() == '.wwd':
-                        extra['wwd_retained'] += 1
         report = {'version': 1, 'profile': name, 'scene_percent': profile[0], 'actor_percent': profile[1],
                   'wav_target_hz': profile[2] if profile[2] == 11025 else None,
                   'package': Path(package).name if package else None,
                   'package_sha256': sha(Path(package)) if package else None,
                   'archive': stats, 'custom': dict(extra, files=len(todo))}
+        if custom:
+            report['custom']['experimental_menu_requested'] = experimental_menu
+            report['custom']['largest_wwd_block_bytes'] = largest_block
+        if name == 'psp1000detail':
+            report['player_percent'] = profile[1]
+            report['level_scales'] = {key: {'scene_percent': scene, 'actor_percent': actors}
+                                      for key, (scene, actors) in DETAIL_LEVELS.items()}
+            report['other_percent'] = 33
         notify(99, 'Weryfikacja plików źródłowych')
         check(sha(rez) == stats['source_sha256'], 'Plik wejściowy zmieniono podczas konwersji')
         with (stage / 'conversion.json').open('x', encoding='utf-8') as f:
@@ -419,10 +463,12 @@ def summary(report):
             f"{c.get('wwd_retained',0)} własnych plansz")
 
 
-LABELS = {'psp1000': 'PSP-1000  ·  32 MB', 'psp': 'PSP  ·  64 MB', 'ps2': 'PlayStation 2',
+LABELS = {'psp1000': 'PSP-1000  ·  32 MB',
+          'psp1000detail': 'PSP-1000  ·  więcej szczegółów (test)',
+          'psp': 'PSP  ·  64 MB', 'ps2': 'PlayStation 2',
           'old3ds': 'Old Nintendo 3DS', 'new3ds': 'New Nintendo 3DS', 'dreamcast': 'Dreamcast',
           'wii': 'Nintendo Wii', 'original': 'Kopia bez konwersji'}
-ZIP_NAMES = {'psp1000': 'psp-mpg', 'psp': 'psp', 'ps2': 'ps2-ffmpeg', 'old3ds': '3ds',
+ZIP_NAMES = {'psp1000': 'psp-mpg', 'psp1000detail': 'psp-mpg', 'psp': 'psp', 'ps2': 'ps2-ffmpeg', 'old3ds': '3ds',
              'new3ds': '3ds', 'dreamcast': 'dreamcast-ffmpeg', 'wii': 'wii'}
 
 
@@ -478,10 +524,15 @@ def gui(check_only=False):
     picker(6, 'Paczka silnika ZIP z obsługą konwersji  ·  opcjonalna', package, '*.zip')
     picker(8, 'Plansza WWD  ·  opcjonalnie wpisz ścieżkę do folderu wielu plansz', custom, '*.wwd')
     picker(10, 'Nowy folder wynikowy', out, '', True)
+    experimental = tk.BooleanVar(value=False)
+    menu_option = ttk.Checkbutton(frame, variable=experimental,
+                                  text='Włącz menu eksperymentalne dla własnych plansz (experimental=1, także inne opcje testowe)')
+    menu_option.grid(row=12, columnspan=2, sticky='w', pady=(10, 0))
+    fields.append(menu_option)
     bar = ttk.Progressbar(frame, maximum=100)
-    bar.grid(row=12, columnspan=2, sticky='ew', pady=(20, 6))
+    bar.grid(row=13, columnspan=2, sticky='ew', pady=(12, 6))
     status = tk.StringVar(value='Pliki źródłowe pozostaną bez zmian.')
-    ttk.Label(frame, textvariable=status, wraplength=520).grid(row=13, sticky='w')
+    ttk.Label(frame, textvariable=status, wraplength=520).grid(row=14, sticky='w')
     events = queue.Queue()
     busy = False
 
@@ -503,6 +554,8 @@ def gui(check_only=False):
         audio = '11 025 Hz mono' if rate == 11025 else 'oryginalne WAV'
         note = '  •  Wybierz wersję MPG bez FFmpeg.' if p == 'psp1000' else ''
         hint.set(f'Otoczenie {s}%  •  Animacje {a}%  •  Interfejs 100%  •  {audio}{note}')
+        if p == 'psp1000detail':
+            hint.set('Gracz 42%  ·  Plansze 33–50%  ·  Interfejs 100%  ·  11 025 Hz mono  ·  Wersja MPG')
         filename = 'reclaw-' + ZIP_NAMES.get(p, '') + '.zip'
         found = next((base/filename for base in (home, home/'packages') if (base/filename).is_file()), None)
         package.set(str(found) if found and p != 'original' else '')
@@ -546,12 +599,16 @@ def gui(check_only=False):
             return
         out.set(clean(out))
         args = clean(rez), clean(out), profile(), clean(custom), clean(package)
+        enable_menu = experimental.get()
+        if enable_menu and not clean(custom):
+            messagebox.showwarning('Brak planszy', 'Wybierz WWD lub wyłącz menu eksperymentalne.')
+            return
         toggle(True)
         bar['value'] = 0
 
         def worker():
             try:
-                result = run(*args, notify=lambda n, msg: events.put((n, msg)))
+                result = run(*args, experimental_menu=enable_menu, notify=lambda n, msg: events.put((n, msg)))
                 events.put((101, result))
             except Exception as exc:
                 events.put((-1, str(exc)))
@@ -559,7 +616,7 @@ def gui(check_only=False):
         app.after(100, poll)
 
     start = ttk.Button(frame, text='Utwórz paczkę', command=begin, padding=(12, 8))
-    start.grid(row=13, column=1, sticky='ew', pady=(6, 0))
+    start.grid(row=14, column=1, sticky='ew', pady=(6, 0))
     combo.bind('<<ComboboxSelected>>', selected)
     app.protocol('WM_DELETE_WINDOW', lambda: status.set('Poczekaj na zakończenie konwersji.') if busy else app.destroy())
     for parent in (home, *list(home.parents)[:3]):
@@ -588,9 +645,12 @@ def main():
     parser.add_argument('--profile', required=True, choices=PROFILES)
     parser.add_argument('--custom', type=Path, help='WWD or a directory of WWD files')
     parser.add_argument('--package', type=Path, help='Compatible ReClaw port ZIP')
+    parser.add_argument('--experimental-menu', action='store_true',
+                        help='Enable experimental=1 in new bundles with --custom. May expose other test options.')
     args = parser.parse_args()
     try:
-        result = run(args.rez, args.output, args.profile, args.custom, args.package)
+        result = run(args.rez, args.output, args.profile, args.custom, args.package,
+                     experimental_menu=args.experimental_menu)
         if sys.stdout:
             if hasattr(sys.stdout, 'reconfigure'):
                 sys.stdout.reconfigure(errors='replace')
