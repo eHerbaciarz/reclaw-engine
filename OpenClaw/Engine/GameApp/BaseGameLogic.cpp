@@ -717,7 +717,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     if (!Race::IsActive() && !Platform::SupportsSaveStates() && !BossModes::IsActive())
     {
         if (!m_pCurrentLevel->IsCustomLevel()) deferredCoins = &m_LevelCoins;
-#if defined(RECLAW_LOWMEM) && !defined(RECLAW_LUA)
+#if defined(RECLAW_LOWMEM)
         else
         {
             deferredCoins = &m_LevelCoins;

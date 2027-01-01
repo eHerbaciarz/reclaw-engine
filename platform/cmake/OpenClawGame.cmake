@@ -76,7 +76,7 @@ function(openclaw_add_game target)
 endfunction()
 
 # openclaw_add_lua(<target>): scripts of custom levels (OpenClaw/Engine/Lua/LuaLevel.h),
-# Lua 5.1 from ThirdParty/lua51. Desktop only for now; needs std::filesystem.
+# Lua 5.1 from ThirdParty/lua51. Requires C++17 filesystem support.
 function(openclaw_add_lua target)
     file(GLOB lua_sources CONFIGURE_DEPENDS "${OPENCLAW_REPO}/ThirdParty/lua51/*.c")
     target_sources(${target} PRIVATE ${lua_sources})

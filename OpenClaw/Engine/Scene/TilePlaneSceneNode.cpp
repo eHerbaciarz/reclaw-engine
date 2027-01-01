@@ -29,7 +29,7 @@ void SDL2TilePlaneSceneNode::VRender(Scene* pScene)
     const TileImageList* pImageList = pRenderComponent->GetTileImageList();
 
     // Options > Graphics > "No front plane" (as in CLAW.EXE)
-    if (!pProperties->isMainPlane && pProperties->name == "Front" && !BaseGameApp::FrontPlane())
+    if (!pProperties->isDrawable || (VGetProperties()->GetRenderPass() == RenderPass_Foreground && !BaseGameApp::FrontPlane()))
     {
         return;
     }

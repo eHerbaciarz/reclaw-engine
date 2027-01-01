@@ -609,7 +609,7 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     //-------------------------------------------------------------------------
     if (TiXmlElement* node = pPlaneProperties->FirstChildElement("PlaneName"))
     {
-        m_PlaneProperties.name = node->GetText();
+        m_PlaneProperties.name = node->GetText() ? node->GetText() : "";
     }
     if (TiXmlElement* node = pPlaneProperties->FirstChildElement("MainPlane"))
     {
@@ -617,7 +617,7 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     }
     if (TiXmlElement* node = pPlaneProperties->FirstChildElement("NoDraw"))
     {
-        m_PlaneProperties.isDrawable = std::string(node->GetText()) == "true";
+        m_PlaneProperties.isDrawable = std::string(node->GetText()) != "true";
     }
     if (TiXmlElement* node = pPlaneProperties->FirstChildElement("WrappedX"))
     {
@@ -655,6 +655,9 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         m_PlaneProperties.zCoord = std::stoi(node->GetText());
     }
     
+    int behindAction = m_PlaneProperties.zCoord < 0;
+    pPlaneProperties->Attribute("behindAction", &behindAction);
+    m_PlaneProperties.behindAction = behindAction != 0;
     m_PlaneProperties.tilesOnAxisX = m_PlaneProperties.planePixelWidth / m_PlaneProperties.tilePixelWidth;
     m_PlaneProperties.tilesOnAxisY = m_PlaneProperties.planePixelHeight / m_PlaneProperties.tilePixelHeight;
 
@@ -885,8 +888,10 @@ shared_ptr<SceneNode> TilePlaneRenderComponent::VCreateSceneNode()
     }
     else
     {
-        LOG_ERROR("Unknown plane name: " + m_PlaneProperties.name + " - cannot assign corrent render pass");
-        return shared_ptr<SceneNode>();
+        renderPass = m_PlaneProperties.isMainPlane ? RenderPass_Action :
+            (m_PlaneProperties.behindAction ? RenderPass_Background : RenderPass_Foreground);
+        LOG_WARNING("Plane " + m_PlaneProperties.name + " assigned to " +
+                    (renderPass == RenderPass_Action ? "action" : renderPass == RenderPass_Background ? "background" : "foreground"));
     }
 
     Point pos(pPositionComponent->GetX(), pPositionComponent->GetY());

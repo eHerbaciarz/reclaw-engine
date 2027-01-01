@@ -66,7 +66,7 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
         if (logic == "CustomLogic")
         {
             if (TiXmlElement* pElem = LuaLevel::ObjectToXml(&actorProperties)) root->LinkEndChild(pElem);
-            else notLoadedActorList.push_back(logic);
+            else notLoadedActorList.push_back(logic + " (" + name + ")");
             continue;
         }
 
@@ -399,8 +399,16 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
         }
     }
 
-    // Defalt
     int mainPlaneIdx = -1;
+    int actionZ = 0;
+    for (uint32 i = 0; i < wapWwd->properties.numPlanes; ++i)
+    {
+        if (wapWwd->planes[i].properties.flags & WAP_PLANE_FLAG_MAIN_PLANE)
+        {
+            actionZ = wapWwd->planes[i].properties.coordZ;
+            break;
+        }
+    }
 
     std::string tileRootDirPath = wapWwd->properties.imageDirectoryPath;
     std::replace(tileRootDirPath.begin(), tileRootDirPath.end(), '\\', '/');
@@ -455,6 +463,10 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
         planeRenderComponentElem->LinkEndChild(planeProperties);
 
         XML_ADD_TEXT_ELEMENT("PlaneName", wwdPlane.properties.name, planeProperties);
+        // Edited WWDs can have multiple named layers on either side of Action.
+        // Keep their names and use file order to break ties in Z.
+        const int z = wwdPlane.properties.coordZ;
+        planeProperties->SetAttribute("behindAction", z < actionZ || (z == actionZ && mainPlaneIdx < 0) ? 1 : 0);
 
         XML_ADD_TEXT_ELEMENT("MainPlane", ToStr((wwdPlane.properties.flags & WAP_PLANE_FLAG_MAIN_PLANE) != 0).c_str(), planeProperties);
         XML_ADD_TEXT_ELEMENT("NoDraw", ToStr((wwdPlane.properties.flags & WAP_PLANE_FLAG_NO_DRAW) != 0).c_str(), planeProperties);

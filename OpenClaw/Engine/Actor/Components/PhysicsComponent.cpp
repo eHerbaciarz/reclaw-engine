@@ -1,4 +1,5 @@
 #include "../../Physics/FixtureAABB.h"
+#include "../../Util/ClawLevelUtil.h"
 #include "PhysicsComponent.h"
 #include "AnimationComponent.h"
 #include "../../Physics/ClawPhysics.h"
@@ -292,11 +293,22 @@ void PhysicsComponent::VPostPostInit()
         Point fromPoint = pPositionComponent->GetPosition();
         Point toPoint = pPositionComponent->GetPosition() + Point(0, 100);
         RaycastResult raycastDown = m_pPhysics->VRayCast(fromPoint, toPoint, (CollisionFlag_Solid | CollisionFlag_Ground | CollisionFlag_All));
+        if (!raycastDown.foundIntersection && ClawLevelUtil::IsCustomLevel())
+        {
+            // Some editors place grounded enemies several tiles above the floor.
+            // Limit the retry to four standard tiles and never snap through a hazard.
+            const Point end = fromPoint + Point(0, 256);
+            const auto floor = m_pPhysics->VRayCast(fromPoint, end, CollisionFlag_Solid | CollisionFlag_Ground);
+            if (floor.foundIntersection)
+            {
+                const auto hazard = m_pPhysics->VRayCast(fromPoint, end, CollisionFlag_Death);
+                if (!hazard.foundIntersection || hazard.deltaY > floor.deltaY) raycastDown = floor;
+            }
+        }
         if (!raycastDown.foundIntersection)
         {
-            LOG_ERROR("Failed to get raycast result down from position: " + pPositionComponent->GetPosition().ToString());
+            LOG_ERROR("Failed to get raycast result down from position: " + fromPoint.ToString() + " (" + m_pOwner->GetName() + ")");
             return;
-            //assert(raycastDown.foundIntersection && "Did not find intersection. Enemy is too far in the air with no ground below him");
         }
 
         double deltaY = raycastDown.deltaY - m_pPhysics->VGetAABB(m_pOwner->GetGUID(), true).h / 2;

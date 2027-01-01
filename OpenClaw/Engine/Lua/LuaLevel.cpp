@@ -777,8 +777,8 @@ namespace LuaLevel
         {
             const std::vector<char> code = ReadFile(script.second);
             // (compiled chunks are not checked by Lua 5.1: a broken one could do anything)
-            if (code.empty() || code[0] == LUA_SIGNATURE[0]) { ReportOnce("not a text script: " + script.first); continue; }
             size_t begin = code.size() >= 3 && std::memcmp(code.data(), "\xEF\xBB\xBF", 3) == 0 ? 3 : 0;
+            if (begin == code.size() || code[begin] == LUA_SIGNATURE[0]) { ReportOnce("not a text script: " + script.first); continue; }
             if (!PushEntry("script")) return;
             lua_pushstring(s_L, script.first.c_str());
             if (luaL_loadbuffer(s_L, code.data() + begin, code.size() - begin, ("=" + script.first + ".lua").c_str()) != 0)
@@ -831,7 +831,15 @@ namespace LuaLevel
 
     void OnLevelLoaded()
     {
-        if (PushEntry("loaded")) Call(0, 0);
+        if (PushEntry("loaded"))
+        {
+            Call(0, 0);
+#if defined(RECLAW_LOWMEM)
+            lua_gc(s_L, LUA_GCCOLLECT, 0);
+            LOG_WARNING("Lua: " + ToStr((int)s_Objects.size()) + " scripted actors, " +
+                        ToStr(lua_gc(s_L, LUA_GCCOUNT, 0)) + " KiB");
+#endif
+        }
     }
 }
 

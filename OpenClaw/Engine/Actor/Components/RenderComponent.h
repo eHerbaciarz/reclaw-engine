@@ -207,7 +207,8 @@ struct TilePlaneProperties
     int zCoord;
 
     bool isMainPlane;
-    bool isDrawable;
+    bool isDrawable = true;
+    bool behindAction = false;
     bool isWrappedX;
     bool isWrappedY;
     bool isTileAutosized;
