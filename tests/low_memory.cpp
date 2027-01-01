@@ -5,6 +5,7 @@
 #endif
 #include "../OpenClaw/Engine/Graphics2D/RopeAtlas.h"
 #include "../OpenClaw/Engine/GameApp/LevelCoin.h"
+#include "../OpenClaw/Engine/Actor/Components/CompactTileList.h"
 #include <cassert>
 #include <cstdio>
 
@@ -43,6 +44,31 @@ static int check(int w, int h, std::vector<Pixel>& frame)
 }
 int main(int argc, char** argv)
 {
+    for (int size : {0, 3, 8191, 8192, 8193, 225000})
+    {
+        int palette[3] = {};
+        CompactTileList<int> flat, mixed;
+        flat.reserve(size);
+        mixed.reserve(size);
+        auto pixel = [&](int i) -> int* {
+            return (i / 91) % 4 ? nullptr : &palette[i % 3];
+        };
+        for (int i = 0; i < size; ++i)
+        {
+            flat.push_back(nullptr);
+            mixed.push_back(pixel(i));
+        }
+        flat.shrink_to_fit();
+        mixed.shrink_to_fit();
+        assert(flat.empty() == (size == 0));
+        if (size >= 8192) assert(flat.Bytes() < (size_t)size / 4);
+        for (int i = 0; i < size; ++i)
+        {
+            assert(flat[i] == nullptr);
+            assert(mixed[i] == pixel(i));
+        }
+    }
+
     LevelCoin c{100, 120, 0, 0, 0};
     assert(c.InRange(996, 760, 896, 640));
     assert(!c.InRange(997, 760, 896, 640));

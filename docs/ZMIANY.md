@@ -9,10 +9,12 @@ Oznaczenia: **[wspólne]** – zmienia grę na wszystkich platformach;
 **[PC]** – Windows / macOS; **[PS2/DC]** – tylko PS2 i Dreamcast (reszta platform
 bez zmian); **[Android]** – tylko Android; **[skrypty]** – tylko skrypty testowe, gra bez zmian.
 
-### Osobna gałąź testowa `perf/low-memory-05` • 31.12.2026
+### Osobna gałąź testowa `perf/low-memory-05` • 1.01.2027
 
 Punktem wyjścia jest `claw-main` (`52298725`). Poniższe zmiany czekają na wybór i test na konsolach.
 
+- [ ] **[skrypty]** `70add129` - pakowanie CIA wybiera bannertool dla architektury maszyny budującej. Prefiks `[3ds]` pozwala sprawdzić osobno port 3DS.
+- [ ] **[wspólne]** `acd313ed` - silnik zwalnia dane WWD własnej planszy podczas wczytywania. Słabsze konsole czytają WWD porcjami i oszczędzają pamięć na powtarzalnych kafelkach. Na portach z małą pamięcią bez Lua wybrane dekoracje i monety pojawiają się w pobliżu gracza. [CAFTA Part 13](KONWERTER.md) wystartowała na emulowanej PSP-1000. Pozostały błędy CustomLogic, podłoża i tła.
 - [ ] **[skrypty]** `d6ecd4f7` - [konwerter](KONWERTER.md) ma osobny profil PSP-1000 z większą szczegółowością oraz opcjonalne menu eksperymentalne dla WWD. Skrypt pakowania dzieli obrazy pomocy w pauzie na mniejsze części. Oba profile PSP-1000, PS2 i Old 3DS przeszły test startu 14/14. CAFTA Part 13 wystartowała z błędami na emulowanej PSP z 64 MB, a PSP-1000 odrzuciła plik.
 - [ ] **[wspólne]** `e010bad1` - silnik odczytuje rozmiary logiczne pomniejszonych grafik PID, uwzględnia je przy rysowaniu kafelków i lin oraz wybiera miks mono 11 025 Hz na PSP, PS2 i Dreamcast dla oznaczonych archiwów.
 - [ ] **[skrypty]** `ebf289f7` - [konwerter danych](KONWERTER.md) z oknem i wierszem poleceń, profilami konsol, obsługą plansz własnych i kontrolą wpisów REZ. Na emulowanej PSP-1000 z MPG wystartowało 14/14 poziomów. Z FFmpeg na 9 i 13 zabrakło pamięci.

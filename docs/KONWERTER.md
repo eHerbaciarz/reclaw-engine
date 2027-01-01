@@ -59,13 +59,35 @@ Każdy poziom uruchamiano oddzielnie z pominięciem menu. Po rozpoczęciu rozgry
 
 Dodatkowo w PPSSPP wczytano poziomy 9 i 13 z menu zapisu w profilu z większą liczbą szczegółów. Pomoc w pauzie otworzyła się i gra działała po powrocie. W podstawowym profilu sprawdzono w ten sposób poziom 13. Testy opierają się na logach. Nie sprawdzono wizualnie jakości obrazu, przejścia całych plansz ani działania na fizycznych konsolach.
 
-### Własne plansze
+### Własne plansze przed zmianami w silniku
 
 Przetworzono 640 plansz i potwierdzono zachowanie WWD oraz 968 skryptów Lua. Raport podaje rozmiar największego bloku danych WWD według nagłówka w polu `custom.largest_wwd_block_bytes`. Silnik podczas rozpakowywania potrzebuje miejsca także na warstwy, obiekty i tekstury.
 
 - Na PSP-1000 w profilu z większą liczbą szczegółów z menu wystartowała Dark Prison.
 - PSP-1000 odrzuciła CAFTA Part 13 jako nieprawidłowy plik podczas próby z profilem podstawowym i pierwotną paczką MPG. Ten sam WWD został przyjęty na PSP z 64 MB. Sam blok po rozpakowaniu ma 4 650 600 bajtów. Przyczyny błędu walidacji nie ustalono jednoznacznie.
 - Na emulowanej PSP z 64 MB CAFTA Part 13 wystartowała w dwóch wersjach. Ostatnie odczyty sterty wyniosły 24 657 KiB przy 33% i MPG oraz 39 497 KiB w profilu PSP z FFmpeg. Obie wersje zgłosiły 9 niewczytanych obiektów CustomLogic, 36 błędów wykrywania podłoża i nierozpoznaną warstwę Cave Background. Nie potwierdzono możliwości ukończenia planszy.
+
+### CAFTA Part 13 po zmianach w silniku z 1.01.2027
+
+Wersja `acd313ed` odczytuje skompresowane WWD na urządzeniach z małą pamięcią i na 3DS w porcjach po 16 KiB. Silnik zwalnia dane wykorzystane przy budowaniu świata i zapisuje powtarzające się kafelki w krótszej postaci. Konwerter pozostawia oryginalny plik WWD bez zmian. Do uzyskania tego efektu trzeba zaktualizować silnik w paczce.
+
+W wersjach `RECLAW_LOWMEM` bez Lua silnik na własnych planszach tworzy wybrane dekoracje i zwykłe monety w pobliżu gracza. Mechanizm pomija m.in. obiekty nazwane, ukryte i powiązane z dźwiękiem. Nie działa w trybach wyścigu, walk z bossami ani na platformach z obsługą stanów zapisu. Na CAFTA Part 13 obejmuje 4217 dekoracji i 294 monety. Po powrocie gracza animacja dekoracji może zacząć się od początku.
+
+W PPSSPP porównano wskazania sterty przy wpisie `level: world started`. Każdy wiersz dotyczy tej samej wersji danych i dekodera przed i po zmianie silnika.
+
+| Profil PSP | Wcześniej | Po zmianie |
+| --- | ---: | ---: |
+| 32 MB, 33%, MPG | odrzucony WWD | 14 424 KiB |
+| 64 MB, 33%, MPG | 24 831 KiB | 14 424 KiB |
+| 64 MB, profil PSP z FFmpeg | 39 207 KiB | 27 950 KiB |
+
+W osobnej próbie gotowej paczki PSP-1000 z podzieloną grafiką pomocy start wymagał 14 446 KiB. Największy z 12 odczytów po starcie wyniósł 14 805 KiB. W dłuższej próbie z ruchem i skokami w ciągu 110 sekund od startu zebrano 23 odczyty. Najwyższy wyniósł 14 834 KiB. Log nie zawierał błędu braku pamięci. Przy pierwszym pomiarze liczba aktywnych obiektów na profilu 64 MB z MPG spadła z 6501 do 1990. Pozostały wcześniejsze problemy z 9 obiektami CustomLogic, 36 błędami wykrywania podłoża i warstwą Cave Background. Test nie potwierdza przejścia całej planszy ani stabilności na fizycznej konsoli.
+
+W kampanii na profilu PSP-1000 uruchomiono 14 z 14 poziomów, po trzy pomiary po starcie. Użycie sterty przy starcie spadło o 35–507 KiB w zależności od poziomu. Wcześniejsze zgłoszenia błędów wykrywania podłoża na poziomach 3, 5 i 8 pozostały.
+
+W PCSX2 na PS2 z paczkami MPG i FFmpeg uruchomiono poziomy 1, 9 i 13. Wariant z FFmpeg przy starcie zużywał odpowiednio o 40, 224 i 424 KiB mniej. W Azaharze na profilu Old 3DS te same trzy poziomy wystartowały w wersji 3DSX. Zmiana zużycia sterty przy starcie wyniosła odpowiednio −3, −1 i +16 KiB. Na tym etapie nie potwierdzono istotnej oszczędności na 3DS. Paczka zawiera także CIA, którego instalacji nie sprawdzano.
+
+Na Windows x64 porównano dane po odczycie 640 własnych plansz i 14 poziomów kampanii. Warianty standardowy i oszczędny zwróciły zgodne wyniki z poprzednią wersją. W wariancie oszczędnym dla CAFTA Part 13 szczyt alokacji przez `new` spadł z 9 553 848 do 4 918 108 bajtów. Pomiar obejmuje sam odczyt WWD, pomija bufor pliku wejściowego i alokacje C w miniz. Po zwolnieniu każdego WWD licznik alokacji wracał do poziomu wyjściowego.
 
 ### Przygotowanie paczki MPG dla Windows
 
