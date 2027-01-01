@@ -97,6 +97,16 @@ class Converter(unittest.TestCase):
         self.assertEqual((output / 'Test.wwd').read_bytes(), b'WWD')
         self.assertEqual((output / 'Test/LEVEL/start.lua').read_bytes(), b'-- script')
 
+    def test_large_level_profile(self):
+        profile = c.PROFILES['psp1000large']
+        self.assertEqual(c.image_scale('/level13/tiles/001.pid', profile), 25)
+        self.assertEqual(c.image_scale('/claw/images/frame.pid', profile), 25)
+        self.assertEqual(c.image_scale('/game/images/interface/hud.pid', profile), 100)
+        self.assertEqual(c.ZIP_NAMES['psp1000large'], 'psp-mpg')
+        info = c.run(self.src, self.out, 'psp1000large')
+        self.assertEqual(info['wav_target_hz'], 11025)
+        self.assertTrue((self.out / 'PSP/GAME/RECLAW/data/CLAW.REZ').is_file())
+
     def test_detail_profile(self):
         profile = c.PROFILES['psp1000detail']
         self.assertEqual(c.image_scale('/claw/images/frame.pid', profile), 42)

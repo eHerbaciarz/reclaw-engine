@@ -13,6 +13,9 @@ bez zmian); **[Android]** – tylko Android; **[skrypty]** – tylko skrypty tes
 
 Punktem wyjścia jest `claw-main` (`52298725`). Poniższe zmiany czekają na wybór i test na konsolach.
 
+- [ ] **[skrypty]** - profil `psp1000large` (25%) dla dużych plansz z Lua. Kampania nadal korzysta domyślnie z 33%. Test `tests/check_cafta13.py` sprawdza logi startu i prób przy zdarzeniach planszy.
+- [ ] **[PSP]** `f908c27b` - komunikaty w grze korzystają z załadowanej czcionki konsoli. Wyświetlenie tekstu z Lua przy pierwszej zasadzce i klątwie w CAFTA Part 13 już nie powoduje braku pamięci w próbach na PPSSPP. Czytnik obrazów Lua akceptuje dodatkowe zera w numerach klatek.
+- [ ] **[wspólne/PSP]** `35f1f41e` - obsługa niestandardowych warstw WWD i dodatkowa próba znalezienia podłoża do 256 pikseli poniżej przeciwnika na własnych planszach. Port PSP włącza Lua przy zachowaniu dynamicznego tworzenia dekoracji i monet. [Wyniki testów](KONWERTER.md).
 - [ ] **[skrypty]** `70add129` - pakowanie CIA wybiera bannertool dla architektury maszyny budującej. Prefiks `[3ds]` pozwala sprawdzić osobno port 3DS.
 - [ ] **[wspólne]** `acd313ed` - silnik zwalnia dane WWD własnej planszy podczas wczytywania. Słabsze konsole czytają WWD porcjami i oszczędzają pamięć na powtarzalnych kafelkach. Na portach z małą pamięcią bez Lua wybrane dekoracje i monety pojawiają się w pobliżu gracza. [CAFTA Part 13](KONWERTER.md) wystartowała na emulowanej PSP-1000. Pozostały błędy CustomLogic, podłoża i tła.
 - [ ] **[skrypty]** `d6ecd4f7` - [konwerter](KONWERTER.md) ma osobny profil PSP-1000 z większą szczegółowością oraz opcjonalne menu eksperymentalne dla WWD. Skrypt pakowania dzieli obrazy pomocy w pauzie na mniejsze części. Oba profile PSP-1000, PS2 i Old 3DS przeszły test startu 14/14. CAFTA Part 13 wystartowała z błędami na emulowanej PSP z 64 MB, a PSP-1000 odrzuciła plik.

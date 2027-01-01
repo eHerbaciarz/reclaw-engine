@@ -16,6 +16,7 @@ import zipfile
 # Scene, actors, mix rate. Only marked REZ files request low-rate PCM.
 PROFILES = {
     'psp1000': (33, 33, 11025),
+    'psp1000large': (25, 25, 11025),
     'psp1000detail': (33, 42, 11025),
     'psp': (75, 100, 22050),
     'ps2': (50, 75, 11025),
@@ -329,6 +330,7 @@ PROGRAMS = {'psp1000': 'PSP/GAME/RECLAW/EBOOT.PBP', 'psp': 'PSP/GAME/RECLAW/EBOO
 
 for mapping in (ROOTS, PROGRAMS):
     mapping['psp1000detail'] = mapping['psp1000']
+    mapping['psp1000large'] = mapping['psp1000']
 
 
 def unpack_package(path, destination, profile):
@@ -464,11 +466,12 @@ def summary(report):
 
 
 LABELS = {'psp1000': 'PSP-1000  ·  32 MB',
+          'psp1000large': 'PSP-1000  •  duże plansze (25%)',
           'psp1000detail': 'PSP-1000  ·  więcej szczegółów (test)',
           'psp': 'PSP  ·  64 MB', 'ps2': 'PlayStation 2',
           'old3ds': 'Old Nintendo 3DS', 'new3ds': 'New Nintendo 3DS', 'dreamcast': 'Dreamcast',
           'wii': 'Nintendo Wii', 'original': 'Kopia bez konwersji'}
-ZIP_NAMES = {'psp1000': 'psp-mpg', 'psp1000detail': 'psp-mpg', 'psp': 'psp', 'ps2': 'ps2-ffmpeg', 'old3ds': '3ds',
+ZIP_NAMES = {'psp1000': 'psp-mpg', 'psp1000large': 'psp-mpg', 'psp1000detail': 'psp-mpg', 'psp': 'psp', 'ps2': 'ps2-ffmpeg', 'old3ds': '3ds',
              'new3ds': '3ds', 'dreamcast': 'dreamcast-ffmpeg', 'wii': 'wii'}
 
 
@@ -552,7 +555,7 @@ def gui(check_only=False):
         p = profile()
         s, a, rate = PROFILES[p]
         audio = '11 025 Hz mono' if rate == 11025 else 'oryginalne WAV'
-        note = '  •  Wybierz wersję MPG bez FFmpeg.' if p == 'psp1000' else ''
+        note = '  •  Wybierz wersję MPG bez FFmpeg.' if p in ('psp1000', 'psp1000large') else ''
         hint.set(f'Otoczenie {s}%  •  Animacje {a}%  •  Interfejs 100%  •  {audio}{note}')
         if p == 'psp1000detail':
             hint.set('Gracz 42%  ·  Plansze 33–50%  ·  Interfejs 100%  ·  11 025 Hz mono  ·  Wersja MPG')

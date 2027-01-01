@@ -19,6 +19,7 @@ Wartości określają procent szerokości i wysokości wybranych obrazów PID. I
 | Profil | Otoczenie | Animacje | Dźwięki WAV | Katalog gry |
 | --- | ---: | ---: | --- | --- |
 | psp1000 | 33% | 33% | 11 025 Hz mono | PSP/GAME/RECLAW |
+| psp1000large | 25% | 25% | 11 025 Hz mono | PSP/GAME/RECLAW |
 | psp1000detail | 33–50% | gracz 42%, reszta 33–50% | 11 025 Hz mono | PSP/GAME/RECLAW |
 | psp | 75% | 100% | bez zmian | PSP/GAME/RECLAW |
 | ps2 | 50% | 75% | 11 025 Hz mono | reclaw |
@@ -46,6 +47,25 @@ Dwa ostatnie polecenia uruchamiają testy i budują EXE. Tylko budowanie wymaga 
 
 ## Wyniki kontroli
 
+### PSP i skrypty plansz własnych • silnik f908c27b
+
+Obie wersje PSP mają włączoną obsługę skryptów Lua z folderu `LOGICS`. Korzystaj z zaufanych plansz. Obsługa API CrazyHook jest częściowa. Wczytanie skryptów nie oznacza, że wszystkie ich funkcje zadziałają. Ta zmiana dotyczy portu PSP, a pozostałe paczki w zestawie zachowują poprzednie wersje silnika.
+
+Na PSP-1000 do CAFTA Part 13 użyj profilu **duże plansze (25%)** (`psp1000large`) i paczki MPG. Do kampanii pozostał domyślny profil 33%. Zostaw zaznaczoną opcję menu eksperymentalnego do testowania własnych plansz. W działającej już instalacji zachowaj kopię zapisów i ustawień. Przy zmianie profilu ponownie przetwórz oryginalny CLAW.REZ i zasoby własnej planszy. Podmiana samego EBOOT.PBP nie zmienia rozmiaru grafiki.
+
+Przy włączonym Lua dłuższa próba CAFTA na 32 MB z grafiką 33% zakończyła się błędem pamięci po wejściu w śmiertelny obszar. W profilu 25% test z tą samą sekwencją sterowania trwał 110 sekund od startu świata bez tego błędu. Sterta przy starcie spadła z 14 658 do 13 798 KiB. Największy z 23 odczytów po starcie wyniósł 14 472 KiB. Cena za ten zapas to mniej szczegółowa grafika. Na profilu 64 MB z FFmpeg sprawdzono zwykły start planszy.
+
+W PPSSPP na profilu 32 MB sprawdzono CAFTA Part 13. Silnik wczytał 11 plików Lua i utworzył 9 obiektów skryptowych opisanych w WWD. Warstwa `Cave Background` jest przypisana do tła. Silnik rozpoznaje też nazwy klatek flagi z dodatkowymi zerami. Przy starcie liczba nieudanych prób ustawienia przeciwników na podłożu spadła z 36 do 1. Pozostał pirat nad drabiną przy X = 864, Y = 12897.
+
+Na profilu PSP-1000 sprawdzono również start 14 z 14 poziomów kampanii oraz planszy Dark Prison bez skryptów. W kampanii pozostały wcześniejsze zgłoszenia błędów wykrywania podłoża na poziomach 3, 5 i 8.
+
+W kopiach testowych CAFTA zmieniono wyłącznie punkt startowy w nagłówku WWD. Po zmianie sposobu wyświetlania komunikatów testy klątwy i pierwszej zasadzki przeszły bez wcześniejszego błędu pamięci. Skrypt zasadzki tworzy 14 przeciwników nad ziemią. Silnik nie znalazł podłoża w promieniu 256 pikseli pod nimi, więc zachował ich pozycje startowe. Dalsze zachowanie tych przeciwników wymaga kontroli. Start w pobliżu łodzi również przebiegł bez awarii. Nie potwierdzono przepłynięcia łodzią. Nie sprawdzono przejścia całej planszy.
+
+Aby sprawdzić log po zwykłym starcie i co najmniej trzech pomiarach pamięci, uruchom w katalogu źródeł `python tests/check_cafta13.py ścieżka/do/reclaw.log`. Dla osobnych prób przy klątwie lub zasadzce użyj odpowiednio opcji `--scenario curse` lub `--scenario ambush`.
+
+### Wcześniejsze testy konwertera
+
+
 Silnik `e010bad1`, konwerter `d6ecd4f7`. W sprawdzonym CLAW.REZ zachowano 13 228 wpisów. Profil podstawowy PSP-1000 zmniejszył 9004 grafiki i 510 WAV. Rozmiar pliku spadł ze 118,2 do 82,4 MiB. Wariant z większą liczbą szczegółów zajmuje 84,7 MiB. Program sprawdza wpisy po przebudowie i zapisuje sumy SHA-256 w raporcie.
 
 | Emulator i wariant | Start kampanii | Najwyższy odczyt sterty przy starcie |
@@ -67,7 +87,7 @@ Przetworzono 640 plansz i potwierdzono zachowanie WWD oraz 968 skryptów Lua. Ra
 - PSP-1000 odrzuciła CAFTA Part 13 jako nieprawidłowy plik podczas próby z profilem podstawowym i pierwotną paczką MPG. Ten sam WWD został przyjęty na PSP z 64 MB. Sam blok po rozpakowaniu ma 4 650 600 bajtów. Przyczyny błędu walidacji nie ustalono jednoznacznie.
 - Na emulowanej PSP z 64 MB CAFTA Part 13 wystartowała w dwóch wersjach. Ostatnie odczyty sterty wyniosły 24 657 KiB przy 33% i MPG oraz 39 497 KiB w profilu PSP z FFmpeg. Obie wersje zgłosiły 9 niewczytanych obiektów CustomLogic, 36 błędów wykrywania podłoża i nierozpoznaną warstwę Cave Background. Nie potwierdzono możliwości ukończenia planszy.
 
-### CAFTA Part 13 po zmianach w silniku z 1.01.2027
+### Wcześniejszy test CAFTA Part 13 • wersja acd313ed
 
 Wersja `acd313ed` odczytuje skompresowane WWD na urządzeniach z małą pamięcią i na 3DS w porcjach po 16 KiB. Silnik zwalnia dane wykorzystane przy budowaniu świata i zapisuje powtarzające się kafelki w krótszej postaci. Konwerter pozostawia oryginalny plik WWD bez zmian. Do uzyskania tego efektu trzeba zaktualizować silnik w paczce.
 
