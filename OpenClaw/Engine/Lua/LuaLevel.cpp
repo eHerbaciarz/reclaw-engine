@@ -1,4 +1,7 @@
 #include "LuaLevel.h"
+#if defined(RECLAW_PSP) && defined(RECLAW_LOWMEM)
+#include <malloc.h>
+#endif
 
 #include "../SharedDefines.h"
 #include "../GameApp/BaseGameApp.h"
@@ -419,6 +422,16 @@ namespace
     // spawn(logic, fields, x, y) -> actor id: an object with a logic of the game
     int N_spawn(lua_State* L)
     {
+#if defined(RECLAW_PSP) && defined(RECLAW_LOWMEM)
+        // A wave builds XML and physics bodies before its first update.
+        // Leave space for these small allocations on a crowded PSP heap.
+        for (;;)
+        {
+            const auto heap = mallinfo();
+            if (heap.uordblks < 14 * 1024 * 1024 || heap.fordblks >= 384 * 1024 ||
+                !ResourceCache::GiveBackMemory()) break;
+        }
+#endif
         int actorId = 0;
         {
             std::string logic = Str(L, 1), image, name, sound;

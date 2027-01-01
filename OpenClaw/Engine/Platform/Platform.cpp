@@ -10,7 +10,7 @@
 #include "Platform.h"
 #include "../GameApp/ReclawVersion.h"
 #include "../Util/PortSettings.h"
-#if defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_DREAMCAST) || (defined(RECLAW_PSP) && defined(RECLAW_LOWMEM))
 #include "../Resource/ResourceCache.h"
 #endif
 
@@ -407,7 +407,14 @@ namespace Platform
         // An uncaught exception (e.g. out of memory) ends the program without
         // a word, and on the 3DS the sound thread then crashes on the freed
         // memory. Write what happened to the log and stop the sound first.
-#if defined(RECLAW_DREAMCAST)
+#if defined(RECLAW_PSP) && defined(RECLAW_LOWMEM)
+        // Retry ordinary C++ allocations too. GiveBackMemory refuses unsafe
+        // or reentrant eviction and returns false once the WAV cache is empty.
+        std::set_new_handler([]()
+        {
+            if (!ResourceCache::GiveBackMemory()) throw std::bad_alloc();
+        });
+#elif defined(RECLAW_DREAMCAST)
         // Out of memory is written down at once (the exception that follows
         // has not always reached a handler on the PS2)
         std::set_new_handler([]()
