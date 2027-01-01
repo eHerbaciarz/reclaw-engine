@@ -13,6 +13,8 @@ bez zmian); **[Android]** – tylko Android; **[skrypty]** – tylko skrypty tes
 
 Punktem wyjścia jest `claw-main` (`52298725`). Poniższe zmiany czekają na wybór i test na konsolach.
 
+- [ ] **[wspólne]** `e010bad1` - silnik odczytuje rozmiary logiczne pomniejszonych grafik PID, uwzględnia je przy rysowaniu kafelków i lin oraz wybiera miks mono 11 025 Hz na PSP, PS2 i Dreamcast dla oznaczonych archiwów.
+- [ ] **[skrypty]** `ebf289f7` - [konwerter danych](KONWERTER.md) z oknem i wierszem poleceń, profilami konsol, obsługą plansz własnych i kontrolą wpisów REZ. Na emulowanej PSP-1000 z MPG wystartowało 14/14 poziomów. Z FFmpeg na 9 i 13 zabrakło pamięci.
 - [ ] **[wspólne]** `6833769d` — na portach z ograniczoną pamięcią silnik tworzy zwykłe monety w pobliżu gracza i wlicza wszystkie do sumy skarbów. Pozostawia dotychczasową obsługę łupów, plansz własnych, wyścigów, trybów bossów i portów z zapisem stanu. Mniejsze partie XML ograniczają chwilowe alokacje. Brak pamięci przy tworzeniu aktora przerywa ładowanie.
 - [ ] **[3DS]** `6833769d` — Old 3DS włącza profil oszczędny. Oba modele wcześniej zwalniają dane planszy i surowe obrazy, współdzielą zestawy klatek, ograniczają wczytywanie dźwięków na zapas i tworzą podstrony pauzy po wejściu.
 - [ ] **[PSP/PS2]** `6833769d` — klatki lin mają przycięte pasy z marginesami, z zachowaniem rozmiaru logicznego i pozycji. Test `tests/low_memory.cpp` sprawdza odtworzenie obrazu, odbicie i granice aktywacji monet.
