@@ -467,7 +467,16 @@ std::shared_ptr<ResourceHandle> ResourceCache::Load(Resource* r)
     }
 
     int32 allocSize = rawSize + ((loader->VAddNullZero()) ? (1) : (0));
-    char* rawBuffer = loader->VUseRawFile() ? Allocate(allocSize) : new (std::nothrow) char[allocSize];
+    const bool useRaw = loader->VUseRawFile();
+    char* rawBuffer = useRaw ? Allocate(allocSize) : new (std::nothrow) char[allocSize];
+#if defined(RECLAW_LOWMEM)
+    // The compressed or downsampled source must fit before the decoder
+    // can run its own memory retry. Evict one cached WAV per attempt.
+    while (!rawBuffer && !useRaw && GiveBackMemory())
+    {
+        rawBuffer = new (std::nothrow) char[allocSize];
+    }
+#endif
     if (rawBuffer == NULL)
     {
         LOG_ERROR("Could not allocate enough memory for resource: " + r->GetName() + 

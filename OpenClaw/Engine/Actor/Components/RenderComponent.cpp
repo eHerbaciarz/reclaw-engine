@@ -514,8 +514,7 @@ void TilePlaneRenderComponent::ProcessMainPlaneTiles(const TileList& tileList)
     const int columns = m_PlaneProperties.tilesOnAxisX;
     auto* logic = g_pApp->GetGameLogic();
     const auto level = logic->GetCurrentLevelData();
-    const bool inferLadderTops = level && level->IsCustomLevel() && columns > 0 &&
-        g_pApp->GetLevelMetadata(level->GetLevelNumber())->tileIdToTopLadderEndMap.empty();
+    const bool inferLadderTops = level && level->IsCustomLevel() && columns > 0;
 
     while (currentTileIdx < tilesCount)
     {

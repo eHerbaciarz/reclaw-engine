@@ -2338,6 +2338,9 @@ void BaseGameLogic::AddExposedLadderTop(int tileId, int x, int y)
     if (tile.type != WAP_TILE_TYPE_SINGLE || tile.insideAttrib != WAP_TILE_ATTRIBUTE_CLIMB ||
         tile.width != 64 || tile.height != 64) return;
 
+    // Only consult the tileset metadata for ladder candidates.
+    const auto metadata = g_pApp->GetLevelMetadata(m_pCurrentLevel->GetLevelNumber());
+    if (!metadata || !metadata->tileIdToTopLadderEndMap.empty()) return;
     m_pPhysics->VAddStaticGeometry(Point(x, y), Point(64, 10), CollisionType_Ground, FixtureType_TopLadderGround);
 }
 
