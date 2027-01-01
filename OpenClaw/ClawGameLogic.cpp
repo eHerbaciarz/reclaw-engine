@@ -429,6 +429,10 @@ void ClawGameLogic::CheckpointReachedDelegate(IEventDataPtr pEventData)
 
     m_CurrentSpawnPosition = pCastEventData->GetSpawnPoint();
 
+    // This listener also runs alongside BaseGameLogic's checkpoint handler.
+    // Custom maps share a campaign tileset number, never its save slots.
+    if (!m_pCurrentLevel || m_pCurrentLevel->IsCustomLevel()) return;
+
     if (pCastEventData->IsSaveCheckpoint())
     {
         CheckpointSave checkpointSave;

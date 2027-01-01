@@ -59,7 +59,7 @@ public:
     bool IsZero() { return (std::fabs(x) < (PointCoord)DBL_EPSILON || std::fabs(y) < (PointCoord)DBL_EPSILON); }
     bool IsZeroXY() const { return (std::fabs(x) < (PointCoord)DBL_EPSILON && std::fabs(y) < (PointCoord)DBL_EPSILON); }
 
-    std::string ToString() { return ("[X: " + ToStr(x) + ", Y: " + ToStr(y) + "]"); }
+    std::string ToString() const { return ("[X: " + ToStr(x) + ", Y: " + ToStr(y) + "]"); }
 };
 
 inline Point operator-(const Point& left, const Point& right) { Point temp(left); temp -= right; return temp; }

@@ -2691,14 +2691,12 @@ void BaseGameLogic::CheckpointReachedDelegate(IEventDataPtr pEventData)
         return;
     }
 
-    if (m_pCurrentLevel && m_pCurrentLevel->IsCustomLevel()) {
-        return;   // custom levels keep their checkpoints in memory only
-    }
-
     if (!m_pCurrentLevel) {
         LOG_WARNING("CheckpointReachedDelegate: No current level");
         return;
     }
+    // The respawn position above is the only checkpoint state for custom maps.
+    if (m_pCurrentLevel->IsCustomLevel()) return;
 
 #ifndef __EMSCRIPTEN__
     // CLAW.EXE 0x4247de: no save for a cheat (Claw still comes back here)
