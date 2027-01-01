@@ -26,15 +26,16 @@ on:
         default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ (inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')) && '-lowmem' || '' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ startsWith(github.event.head_commit.message, '[3ds]') && '-3ds' || '' }}${{ (inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')) && '-lowmem' || '' }}
   cancel-in-progress: true
 
+# Prefix [3ds] for a standalone 3DS build and CIA packaging check.
 # Prefix [lowmem] to test just PS2/DC. A suffix includes the two
 # experimental movie artifacts in a full cross-platform verification.
 jobs:
   linux:
     name: Linux x86_64
-    if: &general_ports "!(inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')) && !contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
+    if: &general_ports "!startsWith(github.event.head_commit.message, '[3ds]') && !(inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')) && !contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"   # (platform test branches: only their own build)
     runs-on: ubuntu-22.04          # older glibc: the package runs on more distributions
     steps:
       - uses: actions/checkout@v4
@@ -518,7 +519,7 @@ jobs:
 
   n3ds:
     name: Nintendo 3DS (.3dsx)
-    if: *general_ports
+    if: "!(inputs.lowmem_movies || startsWith(github.event.head_commit.message, '[lowmem]')) && !contains(fromJSON('[\"refs/heads/claw-ps2\",\"refs/heads/claw-switch\",\"refs/heads/claw-dreamcast\"]'), github.ref)"
     runs-on: ubuntu-latest
     container: devkitpro/devkitarm:latest
     steps:
@@ -564,8 +565,9 @@ jobs:
           curl -fsSL -o bannertool.zip "$B" && unzip -oq bannertool.zip -d bannertool
           export MAKEROM=$(find /tmp/ctrtools/pctr/makerom -type f -name makerom -perm -u+x | head -1)
           echo "makerom: $MAKEROM"; "$MAKEROM" 2>&1 | head -2 || true
-          export BANNERTOOL=$(find /tmp/ctrtools/bannertool -type f -path '*linux*' -name bannertool | head -1)
-          [ -n "$BANNERTOOL" ] || export BANNERTOOL=$(find /tmp/ctrtools/bannertool -type f -name bannertool | head -1)
+          # The archive also contains i686, which lacks a loader in this container.
+          export BANNERTOOL="/tmp/ctrtools/bannertool/linux-$(uname -m)/bannertool"
+          test -s "$BANNERTOOL" || { echo "::error::Missing $BANNERTOOL in $B"; exit 1; }
           chmod +x "$MAKEROM" "$BANNERTOOL"
           cd "$GITHUB_WORKSPACE"
           scripts/make_3ds_cia.sh build-3ds
