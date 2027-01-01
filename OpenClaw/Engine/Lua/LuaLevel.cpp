@@ -23,6 +23,9 @@
 #include "../Resource/ResourceCache.h"
 #include "../Resource/Loaders/AniLoader.h"
 #include "../Resource/Loaders/PidLoader.h"
+#if defined(RECLAW_PSP)
+#include "../Resource/Loaders/WavLoader.h"
+#endif
 #include "../Scene/SceneNodes.h"
 #include "../UserInterface/HumanView.h"
 #include "../Util/Converters.h"
@@ -746,6 +749,9 @@ namespace LuaLevel
         s_Images.clear();
         s_Reported.clear();
         s_CameraBefore.reset();
+#if defined(RECLAW_PSP)
+        WavResourceLoader::ReserveScriptAudio(false);
+#endif
     }
 
     void Load(const std::string& wwdPath, const WapWwd* pWwd)
@@ -763,6 +769,9 @@ namespace LuaLevel
         s_Time = 0;
         s_L = luaL_newstate();
         if (!s_L) return;
+#if defined(RECLAW_PSP)
+        WavResourceLoader::ReserveScriptAudio(true);
+#endif
         const luaL_Reg libs[] = { { "", luaopen_base }, { LUA_TABLIBNAME, luaopen_table }, { LUA_STRLIBNAME, luaopen_string },
                                   { LUA_MATHLIBNAME, luaopen_math }, { LUA_DBLIBNAME, luaopen_debug } };
         for (const luaL_Reg& lib : libs)

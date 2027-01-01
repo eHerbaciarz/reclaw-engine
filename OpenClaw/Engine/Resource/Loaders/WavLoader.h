@@ -32,6 +32,9 @@ public:
     // 3DS: sounds stay loaded for the whole level (like PidResourceLoader's
     // pictures). Cleared when a level is loaded (no sound plays then).
     static void ClearKept();
+#if defined(RECLAW_PSP)
+    static void ReserveScriptAudio(bool enable);
+#endif
     static std::shared_ptr<WavResourceLoader> Create();
 };
 

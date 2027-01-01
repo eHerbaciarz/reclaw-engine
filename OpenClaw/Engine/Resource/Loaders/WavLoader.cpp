@@ -6,6 +6,25 @@
 #include <cstdint>
 #include "../../Util/StartupTrace.h"
 #include "WavLoader.h"
+#if defined(RECLAW_PSP)
+#include <memory>
+#include <new>
+namespace
+{
+    // One long mono clip can require a contiguous block even when the
+    // remaining free space on the PSP heap is split into tiny gaps.
+    constexpr size_t kClipBytes = 208 * 1024;
+    std::shared_ptr<Sint16> s_Clip;
+}
+
+void WavResourceLoader::ReserveScriptAudio(bool enable)
+{
+    s_Clip.reset();
+    if (!enable) return;
+    auto* buffer = new (std::nothrow) Sint16[kClipBytes / sizeof(Sint16)];
+    if (buffer) s_Clip.reset(buffer, std::default_delete<Sint16[]>());
+}
+#endif
 
 #include "../../GameApp/BaseGameApp.h"
 
@@ -76,8 +95,19 @@ static Mix_Chunk* FastDecodeWav(const unsigned char* b, uint32 size)
     const uint32 outFrames = (uint32)((uint64_t)inFrames * (uint32)outRate / rate);
     if (outFrames == 0) return nullptr;
     Mix_Chunk* chunk = (Mix_Chunk*)SDL_malloc(sizeof(Mix_Chunk));
-    Sint16* out = (Sint16*)SDL_malloc((size_t)outFrames * outCh * sizeof(Sint16));
-    if (!chunk || !out) { SDL_free(chunk); SDL_free(out); return nullptr; }
+    if (!chunk) return nullptr;
+    const size_t bytes = (size_t)outFrames * outCh * sizeof(Sint16);
+    Sint16* out = nullptr;
+    chunk->allocated = 1;
+#if defined(RECLAW_PSP)
+    if (bytes >= 160 * 1024 && bytes <= kClipBytes && s_Clip.use_count() == 1)
+    {
+        out = s_Clip.get();
+        chunk->allocated = 0;
+    }
+#endif
+    if (!out) out = (Sint16*)SDL_malloc(bytes);
+    if (!out) { SDL_free(chunk); return nullptr; }
     auto sample = [&](uint32 frame, unsigned c) -> int {
         const unsigned char* p = data + (size_t)frame * bytesPerFrame + c * (bits / 8);
         return bits == 8 ? ((int)p[0] - 128) << 8 : (int)(Sint16)(p[0] | (p[1] << 8));
@@ -93,7 +123,6 @@ static Mix_Chunk* FastDecodeWav(const unsigned char* b, uint32 size)
         if (outCh == 1) out[f] = (Sint16)((l + r) / 2);
         else { out[2 * f] = (Sint16)l; out[2 * f + 1] = (Sint16)r; }
     }
-    chunk->allocated = 1;
     chunk->abuf = (Uint8*)out;
     chunk->alen = outFrames * outCh * sizeof(Sint16);
     chunk->volume = MIX_MAX_VOLUME;
@@ -159,6 +188,16 @@ void WavResourceExtraData::LoadWavSound(char* rawBuffer, uint32 size)
         return;
     }
     MemStats::g_SoundBytes += pChunk->alen; MemStats::g_SoundCount++;
+#if defined(RECLAW_PSP)
+    if (s_Clip && pChunk->abuf == reinterpret_cast<Uint8*>(s_Clip.get()))
+    {
+        // An active sound can outlive the level. Mix_FreeChunk frees only
+        // the descriptor for this borrowed buffer, then releases the lease.
+        const auto clip = s_Clip;
+        _sound = shared_ptr<Mix_Chunk>(pChunk, [clip](Mix_Chunk* c) { DeleteMixChunk(c); });
+        return;
+    }
+#endif
     _sound = shared_ptr<Mix_Chunk>(pChunk, DeleteMixChunk);
     return;
 #endif
