@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <exception>
+#include <memory>
 
 #include "libwap.h"
 #include "WapIO.h"
@@ -24,11 +25,9 @@ static void ReadPlaneTiles(WwdPlane* plane, InputStream& inputStream)
 
     if (plane->tilesCount > 0)
     {
-        // Allocate space for plane's tiles
-        plane->tiles = new int32_t[plane->tilesCount];
-
-        // Move cursor to plane's tiles beginning
         inputStream.seek(plane->properties.tilesOffset);
+        if (plane->tilesCount > inputStream.remaining() / 4) throw std::runtime_error("Invalid WWD tiles count");
+        plane->tiles = new int32_t[plane->tilesCount];
 
         // Read plane's tiles
         for (i = 0; i < plane->tilesCount; i++)
@@ -45,10 +44,9 @@ static void ReadPlaneImageSets(WwdPlane* plane, InputStream& inputStream)
     if (plane->imageSetsCount > 0)
     {
         // Allocate space for plane's image sets
-        plane->imageSets = new char*[plane->imageSetsCount];
-
-        // Move cursor to plane's image sets beginning
         inputStream.seek(plane->properties.imageSetsOffset);
+        if (plane->imageSetsCount > inputStream.remaining()) throw std::runtime_error("Invalid WWD imageSets count");
+        plane->imageSets = new char*[plane->imageSetsCount]();
 
         for (i = 0; i < plane->imageSetsCount; i++)
         {
@@ -65,10 +63,9 @@ static void ReadPlaneObjects(WwdPlane* plane, InputStream& inputStream)
     if (plane->objectsCount > 0)
     {
         // Allocate space for plane's objects
-        plane->objects = new WwdObject[plane->objectsCount];
-
-        // move cursor to plane's objects beginning
         inputStream.seek(plane->properties.objectsOffset);
+        if (plane->objectsCount > inputStream.remaining() / 284) throw std::runtime_error("Invalid WWD objects count");
+        plane->objects = new WwdObject[plane->objectsCount]();
 
         for (i = 0; i < plane->objectsCount; i++)
         {
@@ -128,6 +125,9 @@ static void ReadPlaneObjects(WwdPlane* plane, InputStream& inputStream)
                 plane->objects[i].moveResX,
                 plane->objects[i].moveResY);
 
+            const WwdObject& object = plane->objects[i];
+            if (uint64_t(object.nameLength) + object.imageSetLength + object.soundLength + object.logicLength > inputStream.remaining())
+                throw std::runtime_error("Invalid WWD object strings");
             plane->objects[i].name = ReadAndAllocateString(inputStream, plane->objects[i].nameLength);
             plane->objects[i].logic = ReadAndAllocateString(inputStream, plane->objects[i].logicLength);
             plane->objects[i].imageSet = ReadAndAllocateString(inputStream, plane->objects[i].imageSetLength);
@@ -142,10 +142,9 @@ static void ReadPlanes(WapWwd* wapWwd, InputStream& inputStream)
     uint32_t i;
 
     // Allocate space for WWD planes
-    wapWwd->planes = new WwdPlane[wapWwd->planesCount];
-
-    // Move cursor to WWD planes beginning
     inputStream.seek(wapWwd->properties.planesOffset);
+    if (wapWwd->planesCount > inputStream.remaining() / 160) throw std::runtime_error("Invalid WWD plane count");
+    wapWwd->planes = new WwdPlane[wapWwd->planesCount]();
 
     // Read WWD planes
     for (i = 0; i < wapWwd->planesCount; i++)
@@ -183,26 +182,27 @@ static void ReadPlanes(WapWwd* wapWwd, InputStream& inputStream)
             wapWwd->planes[i].properties.null6);
 
         // Data duplication for sanity reasons
-        wapWwd->planes[i].tilesCount = wapWwd->planes[i].properties.tilesOnAxisX * wapWwd->planes[i].properties.tilesOnAxisY;
+        const auto& props = wapWwd->planes[i].properties;
+        const uint64_t count = uint64_t(props.tilesOnAxisX) * props.tilesOnAxisY;
+        if (count > UINT32_MAX) throw std::runtime_error("Invalid WWD dimensions");
+        wapWwd->planes[i].tilesCount = (uint32_t)count;
         wapWwd->planes[i].imageSetsCount = wapWwd->planes[i].properties.imageSetsCount;
         wapWwd->planes[i].objectsCount = wapWwd->planes[i].properties.objectsCount;
     }
 
-    // Read plane tiles, image sets and objects
-    for (i = 0; i < wapWwd->planesCount; i++)
+    // WWD stores tile grids together, then image sets, then objects. Visit
+    // sections in file order so a streaming inflater rarely has to rewind.
+    struct Section { uint32_t offset; WwdPlane* plane; void (*read)(WwdPlane*, InputStream&); };
+    std::vector<Section> sections;
+    for (i = 0; i < wapWwd->planesCount; ++i)
     {
-        /********************** PLANE'S TILES **********************/
-
-        ReadPlaneTiles(&(wapWwd->planes[i]), inputStream);
-
-        /********************** PLANE'S IMAGE SETS **********************/
-
-        ReadPlaneImageSets(&(wapWwd->planes[i]), inputStream);
-
-        /********************** PLANE'S OBJECTS **********************/
-
-        ReadPlaneObjects(&(wapWwd->planes[i]), inputStream);
+        WwdPlane* p = &wapWwd->planes[i];
+        if (p->tilesCount) sections.push_back({p->properties.tilesOffset, p, ReadPlaneTiles});
+        if (p->imageSetsCount) sections.push_back({p->properties.imageSetsOffset, p, ReadPlaneImageSets});
+        if (p->objectsCount) sections.push_back({p->properties.objectsOffset, p, ReadPlaneObjects});
     }
+    std::sort(sections.begin(), sections.end(), [](const Section& a, const Section& b) { return a.offset < b.offset; });
+    for (const Section& section : sections) section.read(section.plane, inputStream);
 }
 
 // Tile description with an attribute for every pixel, only in custom levels (Arcana, CAFTA
@@ -271,6 +271,7 @@ void ReadTileDescriptions(WapWwd* wapWwd, InputStream& inputStream)
     inputStream.read(32, 0, wapWwd->tileDescriptionsCount, 0, 0, 0, 0, 0);
 
     // Allocate space for WWD tile descriptions
+    if (wapWwd->tileDescriptionsCount > inputStream.remaining() / 16) throw std::runtime_error("Invalid tile descriptions");
     wapWwd->tileDescriptions = new WwdTileDescription[wapWwd->tileDescriptionsCount];
 
     for (i = 0; i < wapWwd->tileDescriptionsCount; i++)
@@ -298,6 +299,70 @@ void ReadTileDescriptions(WapWwd* wapWwd, InputStream& inputStream)
     }
 }
 
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+// Keep a small output window in addition to miniz's own deflate dictionary.
+// WWD offsets are absolute and a field may straddle a window boundary.
+class WwdInflater final : public WapInputSource
+{
+    const char* source;
+    uint32_t length, base, limit;
+    std::vector<unsigned char> window;
+    mz_stream stream{};
+    size_t begin = 0, end = 0;
+    bool done = false;
+
+    void Start()
+    {
+        stream = mz_stream{};
+        if (mz_inflateInit(&stream) != MZ_OK) throw std::bad_alloc();
+        stream.next_in = reinterpret_cast<const unsigned char*>(source);
+        stream.avail_in = length;
+        begin = end = base;
+        done = false;
+    }
+
+    void Next()
+    {
+        if (done) throw std::runtime_error("Truncated WWD block");
+        stream.next_out = window.data();
+        stream.avail_out = (unsigned)window.size();
+        const int status = mz_inflate(&stream, MZ_NO_FLUSH);
+        done = status == MZ_STREAM_END;
+        const size_t produced = window.size() - stream.avail_out;
+        if ((!done && (status != MZ_OK || !produced)) || produced > limit - end)
+            throw std::runtime_error("Invalid compressed WWD block");
+        begin = end;
+        end += produced;
+    }
+
+public:
+    WwdInflater(const char* data, uint32_t n, uint32_t offset, uint32_t size)
+        : source(data), length(n), base(offset), limit(offset + size), window(16384) { Start(); }
+    ~WwdInflater() { mz_inflateEnd(&stream); }
+
+    void ReadAt(size_t offset, char* dest, size_t count) override
+    {
+        if (offset < base) throw std::runtime_error("Invalid WWD section offset");
+        if (offset < begin) { mz_inflateEnd(&stream); Start(); }
+        while (count)
+        {
+            while (offset >= end) Next();
+            const size_t n = std::min(count, end - offset);
+            memcpy(dest, window.data() + (offset - begin), n);
+            dest += n;
+            offset += n;
+            count -= n;
+        }
+    }
+
+    uint32_t Finish()
+    {
+        while (!done) Next(); // Also verify the zlib trailer after the last requested field.
+        return (uint32_t)(end - base);
+    }
+};
+#endif
+
 WapWwd* WAP_TryWwdLoadFromImpl(char* data, uint32_t length)
 {
     WapWwd* wapWwd = NULL;
@@ -309,7 +374,8 @@ WapWwd* WAP_TryWwdLoadFromImpl(char* data, uint32_t length)
 
     /********************** WWD HEADER/PROPERTIES **********************/
 
-    wapWwd = new WapWwd;
+    std::unique_ptr<WapWwd, decltype(&WAP_WwdDestroy)> owner(new WapWwd(), WAP_WwdDestroy);
+    wapWwd = owner.get();
 
     // Set default values
     (*wapWwd) = { 0 };
@@ -320,7 +386,6 @@ WapWwd* WAP_TryWwdLoadFromImpl(char* data, uint32_t length)
     // supported WWD file
     if (wapWwd->properties.wwdSignature != EXPECTED_HEADER_SIZE)
     {
-        delete wapWwd;
         return NULL;
     }
 
@@ -355,17 +420,28 @@ WapWwd* WAP_TryWwdLoadFromImpl(char* data, uint32_t length)
     // Data duplication for sanity reasons
     wapWwd->planesCount = wapWwd->properties.numPlanes;
 
-    // Compressed WWD file payload info
-    const char* compressedMainBlock = data + wapWwd->properties.planesOffset;
-    size_t compressedMainBlockSize = length - wapWwd->properties.planesOffset;
-
-    // A cut or foreign file: not a level
-    if (wapWwd->properties.planesOffset > length || wapWwd->properties.mainBlockLength > 256u * 1024u * 1024u)
+    const uint32_t base = wapWwd->properties.planesOffset;
+    const uint32_t size = wapWwd->properties.mainBlockLength;
+    if (base < EXPECTED_HEADER_SIZE || base > length || size > 256u * 1024u * 1024u ||
+        base > UINT32_MAX - size) return NULL;
+    const char* compressedMainBlock = data + base;
+#if defined(RECLAW_LOWMEM) || defined(__3DS__)
+    if (wapWwd->properties.flags & 2)
     {
-        delete wapWwd;
-        return NULL;
+        WwdInflater inflater(compressedMainBlock, length - base, base, size);
+        InputStream input(inflater, base + size);
+        ReadPlanes(wapWwd, input);
+        ReadTileDescriptions(wapWwd, input);
+        wapWwd->properties.mainBlockLength = inflater.Finish();
     }
-
+    else
+    {
+        InputStream input(data, length);
+        ReadPlanes(wapWwd, input);
+        ReadTileDescriptions(wapWwd, input);
+    }
+#else
+    size_t compressedMainBlockSize = length - base;
     // Uncompressed WWD file payload info
     std::vector<char> decompressedMainBlockVector(wapWwd->properties.planesOffset + wapWwd->properties.mainBlockLength);
     memcpy(decompressedMainBlockVector.data(), data, wapWwd->properties.planesOffset);
@@ -391,7 +467,6 @@ WapWwd* WAP_TryWwdLoadFromImpl(char* data, uint32_t length)
     // Check if inflation succeeded, if not, free allocated resources and return NULL
     if (ret != Z_OK)
     {
-        delete wapWwd;
         return NULL;
     }
 
@@ -409,10 +484,11 @@ WapWwd* WAP_TryWwdLoadFromImpl(char* data, uint32_t length)
     /********************** WWD TILE DESCRIPTIONS **********************/
 
     ReadTileDescriptions(wapWwd, wwdFileStreamInflated);
+#endif
 
     /*******************************************************************/
 
-    return wapWwd;
+    return owner.release();
 }
 
 WapWwd* WAP_WwdLoadFromData(char* data, uint32_t length)
@@ -536,13 +612,13 @@ void WAP_WwdDestroy(WapWwd* wapWwd)
         return;
     }
 
-    // Delete planes
-    for (i = 0; i < wapWwd->planesCount; i++)
+    // Partially read files also reach this path.
+    for (i = 0; wapWwd->planes && i < wapWwd->planesCount; i++)
     {
         uint32_t j;
 
         // Delete plane's image sets
-        for (j = 0; j < wapWwd->planes[i].imageSetsCount; j++)
+        for (j = 0; wapWwd->planes[i].imageSets && j < wapWwd->planes[i].imageSetsCount; j++)
         {
             delete[] wapWwd->planes[i].imageSets[j];
         }
@@ -552,7 +628,7 @@ void WAP_WwdDestroy(WapWwd* wapWwd)
         delete[] wapWwd->planes[i].tiles;
 
         // Delete plane's object names
-        for (j = 0; j < wapWwd->planes[i].objectsCount; j++)
+        for (j = 0; wapWwd->planes[i].objects && j < wapWwd->planes[i].objectsCount; j++)
         {
             delete[] wapWwd->planes[i].objects[j].name;
             delete[] wapWwd->planes[i].objects[j].logic;

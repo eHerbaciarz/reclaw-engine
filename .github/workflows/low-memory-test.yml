@@ -5,6 +5,8 @@ on:
     branches: [perf/low-memory-05]
     paths:
       - '.github/workflows/low-memory-test.yml'
+      - 'libwap/WwdFile.cpp'
+      - 'OpenClaw/Engine/GameApp/BaseGameLogic.cpp'
       - 'OpenClaw/Engine/Graphics2D/Image.cpp'
       - 'OpenClaw/Engine/Scene/TilePlaneSceneNode.cpp'
 

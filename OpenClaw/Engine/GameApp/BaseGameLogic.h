@@ -126,6 +126,7 @@ protected:
     ActorMap m_ActorMap;
 #if defined(RECLAW_LOWMEM) || defined(__3DS__)
     std::vector<LevelCoin> m_LevelCoins;
+    LevelScenery m_Scenery;
     int m_CoinX = 0, m_CoinY = 0;
     bool m_CoinWindowValid = false;
     void UpdateLevelCoins();

@@ -31,6 +31,12 @@ struct BasicStreamHelper<true>
     }
 };
 
+// A source that can supply individual fields from a compressed file.
+struct WapInputSource
+{
+    virtual void ReadAt(size_t offset, char* dest, size_t count) = 0;
+};
+
 template <bool Output>
 class BasicStream
 {
@@ -54,7 +60,10 @@ protected:
             read_write_impl(buffer[i]);
     }
 
+    WapInputSource* m_source = nullptr;
+
 public:
+    inline size_t remaining() const { return m_offset <= m_buffer_size ? m_buffer_size - m_offset : 0; }
     inline void seek(unsigned offset) { m_offset = offset; }
     inline unsigned tell() { return m_offset; }
 
@@ -73,12 +82,15 @@ private:
     template <typename T>
     void read_write_impl(T &val)
     {
-        if (m_offset > m_buffer_size - sizeof(T))
+        if (remaining() < sizeof(T))
         {
             throw std::runtime_error("Error: Invalid data\n");
         }
         char *val_ptr = reinterpret_cast<char *>(&val);
-        BasicStreamHelper<Output>::memcpy(val_ptr, m_buffer + m_offset, sizeof(T));
+        if (m_source)
+            m_source->ReadAt(m_offset, val_ptr, sizeof(T));
+        else
+            BasicStreamHelper<Output>::memcpy(val_ptr, m_buffer + m_offset, sizeof(T));
         if (system_is_big_endian())
             std::reverse(val_ptr, val_ptr + sizeof(T));
 
@@ -99,6 +111,7 @@ private:
 class InputStream : public BasicStream<false>
 {
 public:
+    InputStream(WapInputSource& source, size_t size) : BasicStream(nullptr, size) { m_source = &source; }
     inline InputStream(const char *buffer, size_t buffer_size,
         unsigned offset = 0) : BasicStream(buffer, buffer_size, offset) {}
 

@@ -709,12 +709,22 @@ namespace ActorMemByType
 bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 {
     std::vector<LevelCoin>* deferredCoins = nullptr;
+    LevelScenery* deferredScenery = nullptr;
 #if defined(RECLAW_LOWMEM) || defined(__3DS__)
     m_LevelCoins.clear();
+    m_Scenery = LevelScenery();
     m_CoinWindowValid = false;
-    if (!m_pCurrentLevel->IsCustomLevel() && !Race::IsActive() &&
-        !Platform::SupportsSaveStates() && !BossModes::IsActive())
-        deferredCoins = &m_LevelCoins;
+    if (!Race::IsActive() && !Platform::SupportsSaveStates() && !BossModes::IsActive())
+    {
+        if (!m_pCurrentLevel->IsCustomLevel()) deferredCoins = &m_LevelCoins;
+#if defined(RECLAW_LOWMEM) && !defined(RECLAW_LUA)
+        else
+        {
+            deferredCoins = &m_LevelCoins;
+            deferredScenery = &m_Scenery;
+        }
+#endif
+    }
 #endif
     // Save states belong to one level session.
     SaveStateManager::Get()->Reset();
@@ -838,6 +848,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     // ============== LEVEL LOADING ==============
 
     WapWwd* pWwd = NULL;
+    std::unique_ptr<WapWwd, decltype(&WAP_WwdDestroy)> customWorld(nullptr, WAP_WwdDestroy);
     // Holds the level file until its objects are made: the cache drops what was
     // not asked for the longest when it is full, and that was this file in the
     // middle of it (its memory was used on, and freed twice: a frozen Dreamcast)
@@ -845,19 +856,10 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     if (m_pCurrentLevel->IsCustomLevel())
     {
         // Custom level: the WWD comes from a file, the assets from the REZ.
-        static WapWwd* s_pCustomWwd = NULL;
-        if (s_pCustomWwd)
-        {
-            WAP_WwdDestroy(s_pCustomWwd);
-            s_pCustomWwd = NULL;
-        }
         std::ifstream file(m_pCurrentLevel->GetCustomWwdPath(), std::ios::binary);
         std::vector<char> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-        if (!data.empty())
-        {
-            s_pCustomWwd = WAP_WwdLoadFromData(data.data(), (uint32_t)data.size());
-        }
-        pWwd = s_pCustomWwd;
+        if (!data.empty()) customWorld.reset(WAP_WwdLoadFromData(data.data(), (uint32_t)data.size()));
+        pWwd = customWorld.get();
         if (pWwd == NULL)
         {
             LOG_ERROR("Could not load custom level: " + m_pCurrentLevel->GetCustomWwdPath());
@@ -884,7 +886,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 #if defined(RECLAW_LOWMEM) || defined(__3DS__)
     // Memory: the planes' tiles are in the XML now; what is left of the file is
     // needed until its objects are made (0.7 MB less while they are)
-    if (streamObjects && !m_pCurrentLevel->IsCustomLevel())
+    if (streamObjects)
     {
         for (uint32_t i = 0; i < pWwd->planesCount; ++i)
         {
@@ -916,7 +918,7 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         ~ObjectPieces() { for (size_t i = 0; i < pieces.size(); ++i) Free(i); }
     } objectPieces;
     WwdPlane* pObjectPlane = NULL;
-    if (streamObjects && !m_pCurrentLevel->IsCustomLevel())
+    if (streamObjects)
     {
         for (uint32_t i = 0; i < pWwd->planesCount && !pObjectPlane; ++i)
         {
@@ -925,12 +927,15 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
         if (pObjectPlane && pObjectPlane->objects)
         {
             objectPieces.count = pObjectPlane->objectsCount;
+            objectPieces.pieces.reserve((objectPieces.count + ObjectPieces::kPiece - 1) / ObjectPieces::kPiece);
             for (uint32 first = 0; first < objectPieces.count; first += ObjectPieces::kPiece)
             {
                 const uint32 n = std::min<uint32>(ObjectPieces::kPiece, objectPieces.count - first);
                 WwdObject* piece = new WwdObject[ObjectPieces::kPiece];
                 std::copy(pObjectPlane->objects + first, pObjectPlane->objects + first + n, piece);
                 objectPieces.pieces.push_back(piece);
+                // Transfer string ownership even if a later piece cannot be allocated.
+                std::fill_n(pObjectPlane->objects + first, n, WwdObject{});
             }
             delete[] pObjectPlane->objects;
             pObjectPlane->objects = NULL;   // (the names belong to the pieces now)
@@ -1185,11 +1190,17 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
                     pObjectPlane->objectsCount = std::min<uint32>(ObjectPieces::kPiece, count - first + offset);
                 }
 #endif
-                WwdObjectsToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), &chunk, offset, offset + chunkSize, deferredCoins);
+                {
 #if defined(RECLAW_LOWMEM)
-                // Never let WAP_WwdDestroy own a borrowed piece on an early return.
-                if (pObjectPlane) { pObjectPlane->objects = nullptr; pObjectPlane->objectsCount = 0; }
+                    struct DetachPiece
+                    {
+                        WwdPlane* plane;
+                        ~DetachPiece() { if (plane) { plane->objects = nullptr; plane->objectsCount = 0; } }
+                    } detach{pObjectPlane};
 #endif
+                    WwdObjectsToXml(pWwd, m_pCurrentLevel->GetLevelNumber(), &chunk, offset, offset + chunkSize,
+                                    deferredCoins, deferredScenery);
+                }
                 for (TiXmlElement* pObj = chunk.FirstChildElement("Actor"); pObj; pObj = pObj->NextSiblingElement("Actor"))
                 {
                     if (!createActor(pObj)) return false;
@@ -1207,13 +1218,14 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
 #if defined(RECLAW_LOWMEM) || defined(__3DS__)
             // Memory: the level file (all planes' tiles, ~0.8 MB in level 1)
             // is not needed once its objects exist (read again next time)
-            if (!m_pCurrentLevel->IsCustomLevel())
+            pWwd = NULL;
+            if (customWorld) customWorld.reset();
+            else
             {
-                pWwd = NULL;
                 pWwdHandle.reset();
                 g_pApp->GetResourceCache()->Drop(xmlLevelResource);
-                TraceLevel("level file freed");
             }
+            TraceLevel("level file freed");
 #endif
             continue;
         }
@@ -1361,6 +1373,9 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     pEventMgr->VTriggerEvent(IEventDataPtr(new EventData_Teleport_Actor(clawId, m_CurrentSpawnPosition)));
     // Boss modes: the Captain starts right at the boss.
     BossModes::OnLevelLoaded(this, clawId, m_CurrentSpawnPosition);
+
+    if (deferredScenery)
+        STARTUP_TRACE("level: streamed scenery " + ToStr((int)deferredScenery->items.size()));
 
     // Deferred coins count once even if they are never approached.
     if (deferredCoins && !deferredCoins->empty())
@@ -1781,7 +1796,7 @@ void BaseGameLogic::VModifyActor(const uint32 actorId, TiXmlElement* overrides)
 #if defined(RECLAW_LOWMEM) || defined(__3DS__)
 void BaseGameLogic::UpdateLevelCoins()
 {
-    if (m_LevelCoins.empty()) return;
+    if (m_LevelCoins.empty() && m_Scenery.items.empty()) return;
     StrongActorPtr player = GetClawActor();
     if (!player || !player->GetPositionComponent()) return;
     const Point pos = player->GetPositionComponent()->GetPosition();
@@ -1811,6 +1826,14 @@ void BaseGameLogic::UpdateLevelCoins()
         }
         ++it;
     }
+    for (auto& item : m_Scenery.items)
+    {
+        if (item.actor && (std::abs(int64_t(item.x) - x) > 1152 || std::abs(int64_t(item.y) - y) > 896))
+        {
+            IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Destroy_Actor(item.actor)));
+            item.actor = 0;
+        }
+    }
     for (auto& coin : m_LevelCoins)
     {
         if (coin.actor || !coin.InRange(x, y, 896, 640)) continue;
@@ -1832,6 +1855,29 @@ void BaseGameLogic::UpdateLevelCoins()
         if (!actor) { m_CoinWindowValid = false; return; }
         coin.actor = actor->GetGUID();
         IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_New_Actor(coin.actor)));
+        actor->OnWorldFinishedLoading();
+    }
+    for (auto& item : m_Scenery.items)
+    {
+        if (item.actor || std::abs(int64_t(item.x) - x) > 896 || std::abs(int64_t(item.y) - y) > 640) continue;
+        auto& kind = m_Scenery.kinds[item.kind];
+        WwdObject object{};
+        char empty[] = "";
+        object.name = object.sound = empty;
+        object.logic = &kind.logic[0];
+        object.imageSet = &kind.image[0];
+        object.x = item.x;
+        object.y = item.y;
+        object.z = item.z;
+        object.i = item.frame;
+        object.drawFlags = item.flags;
+        std::string root; // GAME_ and LEVEL_ select their own roots.
+        std::unique_ptr<TiXmlElement> xml(WwdObjectToXml(&object, root, m_pCurrentLevel->GetLevelNumber()));
+        if (!xml) continue;
+        StrongActorPtr actor = VCreateActor(xml.get(), nullptr);
+        if (!actor) continue;
+        item.actor = actor->GetGUID();
+        IEventMgr::Get()->VQueueEvent(IEventDataPtr(new EventData_New_Actor(item.actor)));
         actor->OnWorldFinishedLoading();
     }
 }
@@ -2545,6 +2591,7 @@ void BaseGameLogic::UnloadLevel()
 {
 #if defined(RECLAW_LOWMEM) || defined(__3DS__)
     std::vector<LevelCoin>().swap(m_LevelCoins);
+    m_Scenery = LevelScenery();
     m_CoinWindowValid = false;
 #endif
 #ifndef __EMSCRIPTEN__

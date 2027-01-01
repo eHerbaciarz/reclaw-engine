@@ -12,7 +12,7 @@ void FixupWwdObject(WwdObject* pObj, int levelNumber);
 // The level's objects [begin, end) as actor XML, appended to root.
 static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* root, uint32 begin, uint32 end,
                                  std::string imagesRootPath, std::vector<std::string>& notLoadedActorList,
-                                 std::vector<LevelCoin>* coins = nullptr)
+                                 std::vector<LevelCoin>* coins = nullptr, LevelScenery* scenery = nullptr)
 {
     int mainPlaneIdx = -1;
     for (uint16 planeIdx = 0; planeIdx < wapWwd->properties.numPlanes; ++planeIdx)
@@ -37,10 +37,28 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
 
         // Recreate these ordinary static pickups from the same template on approach.
         if (coins && imageSet == "GAME_TREASURE_COINS" &&
+            (!scenery || (name.empty() && sound.empty() && !(wwdObject->drawFlags & WAP_OBJECT_DRAW_FLAG_NO_DRAW))) &&
             (logic == "TreasurePowerup" || logic == "GlitterlessPowerup"))
         {
             coins->push_back(LevelCoin{ (int)wwdObject->x, (int)wwdObject->y, (int)wwdObject->z,
                                         (unsigned)wwdObject->drawFlags, 0 });
+            continue;
+        }
+
+        // Only the plain visual logics in WwdObjectToXml. Leave named, hidden,
+        // scripted and interactive objects in their original creation order.
+        if (scenery && name.empty() && sound.empty() && !(wwdObject->drawFlags & WAP_OBJECT_DRAW_FLAG_NO_DRAW) &&
+            (imageSet.find("GAME_") == 0 || imageSet.find("LEVEL_") == 0) &&
+            (logic == "DoNothing" || logic == "DoNothingNormal" || logic == "GooCoverup" ||
+             logic == "AniCycle" || logic == "AniCycleNormal" || logic == "BehindAniCandy" ||
+             logic == "FrontAniCandy" || logic == "BehindCandy" || logic == "FrontCandy"))
+        {
+            unsigned kind = 0;
+            while (kind < scenery->kinds.size() &&
+                   (scenery->kinds[kind].logic != logic || scenery->kinds[kind].image != imageSet)) ++kind;
+            if (kind == scenery->kinds.size()) scenery->kinds.push_back({logic, imageSet});
+            scenery->items.push_back({wwdObject->x, wwdObject->y, wwdObject->z, wwdObject->i,
+                                      wwdObject->drawFlags, kind, 0});
             continue;
         }
 
@@ -283,10 +301,10 @@ uint32 WwdObjectCount(WapWwd* wapWwd)
 }
 
 void WwdObjectsToXml(WapWwd* wapWwd, int levelNumber, TiXmlElement* root, uint32 begin, uint32 end,
-                     std::vector<LevelCoin>* coins)
+                     std::vector<LevelCoin>* coins, LevelScenery* scenery)
 {
     std::vector<std::string> notLoaded;
-    WwdObjectsToXmlRange(wapWwd, levelNumber, root, begin, end, WwdImagesRootPath(wapWwd), notLoaded, coins);
+    WwdObjectsToXmlRange(wapWwd, levelNumber, root, begin, end, WwdImagesRootPath(wapWwd), notLoaded, coins, scenery);
     for (const std::string& logic : notLoaded)
     {
         LOG_ERROR("NOT LOADED: " + logic);
@@ -477,13 +495,18 @@ TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects)
         // out of memory here; one text of numbers instead)
         {
             std::string text;
-            text.reserve((size_t)tilesCount * 4);
-            char num[16];
-            for (uint32 tileIdx = 0; tileIdx < tilesCount; ++tileIdx)
+            text.reserve(std::min<size_t>((size_t)tilesCount * 4, 65536));
+            char num[32];
+            for (uint32 first = 0, end; first < tilesCount; first = end)
             {
-                snprintf(num, sizeof(num), tileIdx ? " %d" : "%d", (int)pTiles[tileIdx]);
+                end = first + 1;
+                while (end < tilesCount && pTiles[end] == pTiles[first]) ++end;
+                if (first) text += ' ';
+                if (end > first + 1) snprintf(num, sizeof(num), "%d*%u", (int)pTiles[first], (unsigned)(end - first));
+                else snprintf(num, sizeof(num), "%d", (int)pTiles[first]);
                 text += num;
             }
+            tiles->SetAttribute("runs", 1);
             tiles->SetAttribute("compact", 1);
             tiles->LinkEndChild(new TiXmlText(text.c_str()));
         }

@@ -23,7 +23,7 @@ ActorPrototype ActorLogicToActorPrototype(const std::string& logic, int levelNum
 TiXmlElement* WwdToXml(WapWwd* wapWwd, int levelNumber, bool includeObjects = true);
 uint32 WwdObjectCount(WapWwd* wapWwd);
 void WwdObjectsToXml(WapWwd* wapWwd, int levelNumber, TiXmlElement* root, uint32 begin, uint32 end,
-                     std::vector<LevelCoin>* coins = nullptr);
+                     std::vector<LevelCoin>* coins = nullptr, LevelScenery* scenery = nullptr);
 
 #define INSERT_POSITION_COMPONENT(x, y, rootElem) \
 { \

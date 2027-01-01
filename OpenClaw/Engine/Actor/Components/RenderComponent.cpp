@@ -3,6 +3,8 @@
 #endif
 #include <set>
 #include "RenderComponent.h"
+#include <algorithm>
+#include <cstdlib>
 #include "../../GameApp/BaseGameApp.h"
 #include "../../GameApp/BaseGameLogic.h"
 #include "../../Graphics2D/Image.h"
@@ -690,7 +692,7 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
         const int64_t tiles = (int64_t)m_PlaneProperties.tilesOnAxisX * m_PlaneProperties.tilesOnAxisY;
         if (tiles > 0 && tiles < (1 << 22))
         {
-            tileList.reserve((size_t)tiles);
+            if (m_PlaneProperties.isMainPlane) tileList.reserve((size_t)tiles);
             m_TileImageList.reserve((size_t)tiles);
         }
     }
@@ -699,17 +701,36 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
     // tile took tens of MB) as one text of numbers: <Tiles compact="1">.
     const char* pCompact = pTileElements->Attribute("compact") ? pTileElements->GetText() : nullptr;
     if (pTileElements->Attribute("compact") && !pCompact) pCompact = "";
+    size_t repeat = 0;
+    int32 lastId = 0;
+    const bool runs = pTileElements->Attribute("runs") != nullptr;
     TiXmlElement* pTileNode = pCompact ? nullptr : pTileElements->FirstChildElement();
     for (;;)
     {
         std::string tileFileName;
+        if (repeat)
+        {
+            --repeat;
+            if (m_PlaneProperties.isMainPlane) tileList.push_back(lastId);
+            m_TileImageList.push_back(m_TileImageList[tileIdx - 1]);
+            ++tileIdx;
+            continue;
+        }
         if (pCompact)
         {
             while (*pCompact == ' ') ++pCompact;
             if (!*pCompact) break;
             const char* end = pCompact;
             while (*end && *end != ' ') ++end;
-            tileFileName.assign(pCompact, end);
+            const char* star = runs ? std::find(pCompact, end, '*') : end;
+            if (star != end)
+            {
+                const unsigned long count = std::strtoul(star + 1, nullptr, 10);
+                const int64_t total = int64_t(m_PlaneProperties.tilesOnAxisX) * m_PlaneProperties.tilesOnAxisY;
+                if (!count || int64_t(count) + tileIdx > total) return false;
+                repeat = count - 1;
+            }
+            tileFileName.assign(pCompact, star);
             pCompact = end;
         }
         else
@@ -721,7 +742,8 @@ bool TilePlaneRenderComponent::VDelegateInit(TiXmlElement* pXmlData)
 
         // Temporarily keep track of the tiles stored
         int32 tileId = std::stoi(tileFileName);
-        tileList.push_back(tileId);
+        lastId = tileId;
+        if (m_PlaneProperties.isMainPlane) tileList.push_back(tileId);
 
         // Convert to three digits, e.g. "2" -> "002" or "15" -> "015"
         if (tileFileName.length() == 1) 
