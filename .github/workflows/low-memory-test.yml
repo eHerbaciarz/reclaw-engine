@@ -7,6 +7,8 @@ on:
       - '.github/workflows/low-memory-test.yml'
       - 'libwap/WwdFile.cpp'
       - 'OpenClaw/Engine/GameApp/BaseGameLogic.cpp'
+      - 'OpenClaw/Engine/Lua/**'
+      - 'OpenClaw/Engine/UserInterface/HumanView.cpp'
       - 'OpenClaw/Engine/Graphics2D/Image.cpp'
       - 'OpenClaw/Engine/Scene/TilePlaneSceneNode.cpp'
 

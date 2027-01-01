@@ -2500,6 +2500,29 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
         return;
     }
 
+#if defined(RECLAW_PSP)
+    // A script can display text after the menu atlas was freed. Rebuilding
+    // that atlas mid-level exhausts a PSP-1000. Reuse the loaded console font.
+    if (!m_pToastTexture)
+    {
+        TTF_Font* font = g_pApp->GetConsoleFont();
+        SDL_Surface* text = font ? TTF_RenderUTF8_Solid_Wrapped(font, m_ToastText.c_str(),
+                                                               SDL_Color{236, 196, 98, 255}, 440) : nullptr;
+        if (text)
+        {
+            m_pToastTexture = SDL_CreateTextureFromSurface(pRenderer, text);
+            m_ToastW = text->w;
+            m_ToastH = text->h;
+            SDL_FreeSurface(text);
+        }
+        if (!m_pToastTexture)
+        {
+            LOG_WARNING("PSP: unable to render message");
+            m_ToastText.clear();
+            return;
+        }
+    }
+#else
     // In the menus' font (Options > Graphics > Font); below: for texts the
     // game's letters do not have
     if (!m_pToastTexture && !m_pToastImage) m_pToastImage = MenuFont::InFont(m_ToastText, 0, 75);
@@ -2529,6 +2552,7 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
         if (front) SDL_FreeSurface(front);
         if (!m_pToastTexture) { m_ToastText.clear(); return; }
     }
+#endif
 
     int w = 0, h = 0;
     if (SDL_Texture* pTarget = SDL_GetRenderTarget(pRenderer)) SDL_QueryTexture(pTarget, NULL, NULL, &w, &h);
@@ -2549,6 +2573,12 @@ void HumanView::RenderToast(SDL_Renderer* pRenderer)
     }
     SDL_SetTextureAlphaMod(pToast, alpha);
     SDL_Rect dst = { (w - tw) / 2, h / 8, tw, th };
+#if defined(RECLAW_PSP)
+    SDL_Rect shadow = { dst.x + 1, dst.y + 1, tw, th };
+    SDL_SetTextureColorMod(pToast, 32, 16, 8);
+    SDL_RenderCopy(pRenderer, pToast, NULL, &shadow);
+    SDL_SetTextureColorMod(pToast, 255, 255, 255);
+#endif
     SDL_RenderCopy(pRenderer, pToast, NULL, &dst);
     SDL_RenderSetScale(pRenderer, sx, sy);
 }

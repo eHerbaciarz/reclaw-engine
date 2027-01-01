@@ -161,6 +161,8 @@ namespace
     {
         size_t begin = stem.size();
         while (begin > 0 && std::isdigit((unsigned char)stem[begin - 1])) --begin;
+        // CHECKEDFLAG uses FRAME0001. FrameKey accepts 0..999, regardless of padding.
+        while (begin + 1 < stem.size() && stem[begin] == '0') ++begin;
         if (begin == stem.size() || stem.size() - begin > 3) return -1;
         return std::stoi(stem.substr(begin));
     }
