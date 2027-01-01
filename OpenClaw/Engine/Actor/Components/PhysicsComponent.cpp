@@ -296,8 +296,10 @@ void PhysicsComponent::VPostPostInit()
         if (!raycastDown.foundIntersection && ClawLevelUtil::IsCustomLevel())
         {
             // Some editors place grounded enemies several tiles above the floor.
-            // Limit the retry to four standard tiles and never snap through a hazard.
-            const Point end = fromPoint + Point(0, 256);
+            // Ambushes spawn during play up to eight tiles above a moving
+            // platform or the floor. Keep the four-tile limit for map loading.
+            const bool spawned = g_pApp->GetGameLogic()->GetGameState() == GameState_IngameRunning;
+            const Point end = fromPoint + Point(0, spawned ? 513 : 256);
             const auto floor = m_pPhysics->VRayCast(fromPoint, end, CollisionFlag_Solid | CollisionFlag_Ground);
             if (floor.foundIntersection)
             {
@@ -315,6 +317,8 @@ void PhysicsComponent::VPostPostInit()
 
         pPositionComponent->SetY(pPositionComponent->GetY() + deltaY - 1);
         const Point newPos = pPositionComponent->GetPosition();
+        if (raycastDown.deltaY > 256)
+            LOG_WARNING("Custom spawn: " + m_pOwner->GetName() + " grounded at " + newPos.ToString());
         m_pPhysics->VSetPosition(m_pOwner->GetGUID(), newPos);
         IEventMgr::Get()->VTriggerEvent(IEventDataPtr(
                 new EventData_Move_Actor(m_pOwner->GetGUID(), newPos)));

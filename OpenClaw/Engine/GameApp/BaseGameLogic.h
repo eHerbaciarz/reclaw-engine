@@ -91,6 +91,7 @@ public:
     shared_ptr<LevelData> GetCurrentLevelData() { return m_pCurrentLevel; }
     shared_ptr<GameSaveMgr> GetGameSaveMgr() { return m_pGameSaveMgr; }
 
+    void AddExposedLadderTop(int tileId, int x, int y);
     void UnloadLevel();
     void SetLevelData(shared_ptr<LevelData> pLevelData) { m_pCurrentLevel = pLevelData; }
 

@@ -511,7 +511,12 @@ void TilePlaneRenderComponent::ProcessMainPlaneTiles(const TileList& tileList)
 {
     const int tilesCount = tileList.size();
     int currentTileIdx = 0;
-    
+    const int columns = m_PlaneProperties.tilesOnAxisX;
+    auto* logic = g_pApp->GetGameLogic();
+    const auto level = logic->GetCurrentLevelData();
+    const bool inferLadderTops = level && level->IsCustomLevel() && columns > 0 &&
+        g_pApp->GetLevelMetadata(level->GetLevelNumber())->tileIdToTopLadderEndMap.empty();
+
     while (currentTileIdx < tilesCount)
     {
         TileList continuousTiles = GetAllContinuousTiles(tileList, currentTileIdx);
@@ -528,6 +533,15 @@ void TilePlaneRenderComponent::ProcessMainPlaneTiles(const TileList& tileList)
             shared_ptr<EventData_Collideable_Tile_Created> pEvent(
                 new EventData_Collideable_Tile_Created(firstTileInfo.tileId, currentX, currentY, continuousTiles.size()));
             IEventMgr::Get()->VTriggerEvent(pEvent);
+
+            // A custom tileset may reuse one rung for the entire ladder.
+            // Only cap a single column with clear space above and another rung below.
+            if (inferLadderTops && continuousTiles.size() == 1 && currentTileIdx >= columns &&
+                currentTileIdx < tilesCount - columns && tileList[currentTileIdx - columns] < 0 &&
+                tileList[currentTileIdx + columns] == firstTileInfo.tileId)
+            {
+                logic->AddExposedLadderTop(firstTileInfo.tileId, currentX, currentY);
+            }
 
             /*for (int tileId : continuousTiles)
             {

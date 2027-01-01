@@ -1,4 +1,5 @@
 #include "ControllableComponent.h"
+#include "../../Lua/LuaLevel.h"
 #include "../../Events/Events.h"
 #include "../../Events/EventMgr.h"
 #include "AnimationComponent.h"
@@ -1145,6 +1146,8 @@ namespace
             crateTarget = crate;
         }
         if (crateTarget || (nearest >= 32 && nearest < 150)) return "swipe";
+        if (nearest == 150 && LuaLogicComponent::MeleeTargets(MeleeBounds(origin, direction, "swipe"), false))
+            return "swipe";
         static const char* attacks[] = { "swipe", "uppercut", "punch", "kick" };
         if (nearest < 32) return attacks[1 + rand() % 3];
         int choice = rand() % 4;
@@ -1696,6 +1699,7 @@ void ClawControllableComponent::VOnAnimationFrameChanged(Animation* pAnimation, 
 
                 const SDL_Rect attack = MeleeBounds(m_pPositionComponent->GetPosition(), m_Direction, animName);
                 StrikeCrates(attack, damage, m_pOwner->GetGUID());
+                LuaLogicComponent::MeleeTargets(attack, true);
                 ActorTemplates::CreateAreaDamage(
                     Point(attack.x + attack.w / 2, attack.y + attack.h / 2),
                     Point(attack.w, attack.h),

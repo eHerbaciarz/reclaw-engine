@@ -13,7 +13,6 @@
 #include <libwap.h>
 #include "../Actor/ActorComponent.h"
 #include "../Actor/Components/RenderComponent.h"
-#include "../Actor/Components/TriggerComponents/TriggerComponent.h"
 
 class TiXmlElement;
 
@@ -35,7 +34,7 @@ namespace LuaLevel
 class PositionComponent;
 class KinematicComponent;
 // One object of a script: calls it every step, then draws and moves what it asks for
-class LuaLogicComponent : public ActorComponent, public TriggerObserver
+class LuaLogicComponent : public ActorComponent
 {
 public:
     static const char* g_Name;
@@ -45,22 +44,22 @@ public:
     virtual bool VInit(TiXmlElement* pData) override;
     virtual void VPostInit() override;
     virtual void VUpdate(uint32 msDiff) override;
-    virtual void VOnActorEnteredTrigger(Actor* pActor, FixtureType triggerType) override;
+    // Query before choosing the standing attack, then queue hits on its active frame.
+    static bool MeleeTargets(const SDL_Rect& attack, bool strike);
 
     void SetImages(const ImageMap& images);
     bool IsClawOn() const;
     StrongActorPtr GetOwnerActor() const { return m_pOwner; }
 
 private:
-    void MakeBody(bool ground, bool hittable, const SDL_Rect& rect);
+    void MakeGround(const SDL_Rect& rect);
 
     int m_Id = 0;
     bool m_Gone = false;
     bool m_Struck = false;
     bool m_HasGround = false;
-    bool m_HasHit = false;
+    SDL_Rect m_HitRect = {};
     PositionComponent* m_pPosition = nullptr;
     ActorRenderComponent* m_pRender = nullptr;
     KinematicComponent* m_pKinematic = nullptr;
-    TriggerComponent* m_pTrigger = nullptr;
 };

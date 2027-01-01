@@ -2329,6 +2329,18 @@ static FixtureType CollisonToFixtureType(CollisionType collisionType)
 }
 
 // Helper function
+void BaseGameLogic::AddExposedLadderTop(int tileId, int x, int y)
+{
+    const auto& tiles = m_pCurrentLevel->m_TileDescriptionMap;
+    const auto it = tiles.find(tileId);
+    if (it == tiles.end()) return;
+    const auto& tile = it->second;
+    if (tile.type != WAP_TILE_TYPE_SINGLE || tile.insideAttrib != WAP_TILE_ATTRIBUTE_CLIMB ||
+        tile.width != 64 || tile.height != 64) return;
+
+    m_pPhysics->VAddStaticGeometry(Point(x, y), Point(64, 10), CollisionType_Ground, FixtureType_TopLadderGround);
+}
+
 void BaseGameLogic::CreateSinglePhysicsTile(int x, int y, const TileCollisionPrototype& proto)
 {
     for (const auto &tileCollisionRect : proto.collisionRectangles)

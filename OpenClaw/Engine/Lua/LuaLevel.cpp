@@ -13,7 +13,6 @@
 #include "../Actor/Components/ControllerComponents/HealthComponent.h"
 #include "../Actor/Components/ControllerComponents/LifeComponent.h"
 #include "../Actor/Components/ControllerComponents/ScoreComponent.h"
-#include "../Actor/Components/TriggerComponents/TriggerComponent.h"
 #include "../Events/EventMgr.h"
 #include "../Events/Events.h"
 #include "../Graphics2D/Image.h"
@@ -43,7 +42,7 @@ LuaLogicComponent::~LuaLogicComponent() { }
 bool LuaLogicComponent::VInit(TiXmlElement*) { return true; }
 void LuaLogicComponent::VPostInit() { }
 void LuaLogicComponent::VUpdate(uint32) { }
-void LuaLogicComponent::VOnActorEnteredTrigger(Actor*, FixtureType) { }
+bool LuaLogicComponent::MeleeTargets(const SDL_Rect&, bool) { return false; }
 
 #else
 
@@ -296,7 +295,6 @@ namespace
             XML_ADD_2_PARAM_ELEMENT(param, "x", 0, "y", 0, pKinematic);
         }
         pActor->LinkEndChild(pKinematic);
-        pActor->LinkEndChild(new TiXmlElement("TriggerComponent"));
 
         TiXmlElement* pLogic = new TiXmlElement("LuaLogicComponent");
         AddText(pLogic, "ObjectId", ToStr(id));
@@ -866,9 +864,7 @@ void LuaLogicComponent::VPostInit()
     m_pPosition = m_pOwner->GetPositionComponent().get();
     m_pRender = MakeStrongPtr(m_pOwner->GetComponent<ActorRenderComponent>()).get();
     m_pKinematic = MakeStrongPtr(m_pOwner->GetComponent<KinematicComponent>()).get();
-    m_pTrigger = MakeStrongPtr(m_pOwner->GetComponent<TriggerComponent>()).get();
     m_pKinematic->SetScripted();
-    m_pTrigger->AddObserver(this);
     s_Objects[m_Id] = this;
     if (PushEntry("ready"))
     {
@@ -880,17 +876,31 @@ void LuaLogicComponent::VPostInit()
 void LuaLogicComponent::SetImages(const ImageMap& images) { m_pRender->SetImages(images); }
 bool LuaLogicComponent::IsClawOn() const { return m_pKinematic->IsCarryingClaw(); }
 
-void LuaLogicComponent::VOnActorEnteredTrigger(Actor* pActor, FixtureType triggerType)
+bool LuaLogicComponent::MeleeTargets(const SDL_Rect& attack, bool strike)
 {
-    if (triggerType == FixtureType_Trigger_GabrielButton) m_Struck = true;
+    bool found = false;
+    for (const auto& entry : s_Objects)
+    {
+        auto* object = entry.second;
+        SDL_Rect box = object->m_HitRect;
+        if (object->m_Gone || box.w <= 0 || box.h <= 0) continue;
+        const Point pos = object->m_pPosition->GetPosition();
+        box.x += (int)pos.x;
+        box.y += (int)pos.y;
+        if (!SDL_HasIntersection(&box, &attack)) continue;
+        if (!strike) return true;
+        // Deliver hit() from the next script step, outside the actor traversal.
+        object->m_Struck = true;
+        found = true;
+    }
+    return found;
 }
 
-// The body: ground Claw stands on (ObjectTypeFlags 128) and / or what his sword hits
-void LuaLogicComponent::MakeBody(bool ground, bool hittable, const SDL_Rect& rect)
+void LuaLogicComponent::MakeGround(const SDL_Rect& rect)
 {
     ActorBodyDef body;
     body.pActor = m_pOwner;
-    body.bodyType = ground ? b2_kinematicBody : b2_staticBody;
+    body.bodyType = b2_kinematicBody;
     body.position = m_pPosition->GetPosition();
     body.size = Point(rect.w, rect.h);
     body.collisionFlag = CollisionFlag_None;
@@ -898,25 +908,12 @@ void LuaLogicComponent::MakeBody(bool ground, bool hittable, const SDL_Rect& rec
     ActorFixtureDef part;
     part.size = Point(rect.w, rect.h);
     part.offset = Point(rect.x + rect.w / 2.0, rect.y + rect.h / 2.0);
-    if (ground)
-    {
-        part.fixtureType = FixtureType_Ground;
-        // as the lifts of the levels (Claw, treasure), and enemies stand on it too
-        part.collisionFlag = CollisionFlag(CollisionFlag_All | CollisionFlag_Ground);
-        part.collisionMask = CollisionFlag_Controller | CollisionFlag_Pickup | CollisionFlag_DynamicActor;
-        body.fixtureList.push_back(part);
-    }
-    if (hittable)
-    {
-        part.fixtureType = FixtureType_Trigger_GabrielButton;
-        part.isSensor = true;
-        part.collisionFlag = CollisionFlag_DynamicActor;
-        part.collisionMask = CollisionFlag_ClawAttack;
-        body.fixtureList.push_back(part);
-    }
+    part.fixtureType = FixtureType_Ground;
+    part.collisionFlag = CollisionFlag(CollisionFlag_All | CollisionFlag_Ground);
+    part.collisionMask = CollisionFlag_Controller | CollisionFlag_Pickup | CollisionFlag_DynamicActor;
+    body.fixtureList.push_back(part);
     Logic()->VGetGamePhysics()->VAddActorBody(&body);
-    m_HasGround = ground;
-    m_HasHit = hittable;
+    m_HasGround = true;
 }
 
 void LuaLogicComponent::VUpdate(uint32 msDiff)
@@ -956,15 +953,8 @@ void LuaLogicComponent::VUpdate(uint32 msDiff)
     m_pRender->SetMirrored(mirror);
     m_pRender->SetInverted(invert);
 
-    const bool hasBody = m_HasGround || m_HasHit;
-    if (!hasBody && (ground || hittable) && rect.w > 0 && rect.h > 0) MakeBody(ground, hittable, rect);
-    else if (hasBody && ((ground && !m_HasGround) || (hittable && !m_HasHit)))
-        ReportOnce("not supported yet: an object that becomes ground or a target later (" + m_pOwner->GetName() + ")");
-    if (m_HasHit)
-    {
-        if (hittable) m_pTrigger->Activate(FixtureType_Trigger_GabrielButton);
-        else m_pTrigger->Deactivate(FixtureType_Trigger_GabrielButton);
-    }
+    m_HitRect = hittable ? rect : SDL_Rect{};
+    if (!m_HasGround && ground && rect.w > 0 && rect.h > 0) MakeGround(rect);
 
     const Point now = m_pPosition->GetPosition();
     const Point way(target.x - now.x, target.y - now.y);
@@ -979,7 +969,7 @@ void LuaLogicComponent::VUpdate(uint32 msDiff)
     {
         if (m_HasGround) m_pKinematic->SetScriptedSpeed(Point(0, 0));
         m_pPosition->SetPosition(target);
-        if (m_HasGround || m_HasHit) Logic()->VGetGamePhysics()->VSetPosition(m_pOwner->GetGUID(), target);
+        if (m_HasGround) Logic()->VGetGamePhysics()->VSetPosition(m_pOwner->GetGUID(), target);
         IEventMgr::Get()->VTriggerEvent(IEventDataPtr(new EventData_Move_Actor(m_pOwner->GetGUID(), target)));
     }
 }
