@@ -47,9 +47,9 @@ Dwa ostatnie polecenia uruchamiają testy i budują EXE. Tylko budowanie wymaga 
 
 ## Wyniki kontroli
 
-### PSP i skrypty plansz własnych • silnik b514c212
+### PSP i skrypty plansz własnych • silnik 36988d72
 
-Obie wersje PSP mają włączoną obsługę skryptów Lua z folderu `LOGICS`. Korzystaj z zaufanych plansz. Obsługa API CrazyHook jest częściowa. Wczytanie skryptów nie oznacza, że wszystkie ich funkcje zadziałają. Ta zmiana dotyczy portu PSP, a pozostałe paczki w zestawie zachowują poprzednie wersje silnika.
+Obie wersje PSP mają włączoną obsługę skryptów Lua z folderu `LOGICS`. Korzystaj z zaufanych plansz. Obsługa API CrazyHook jest częściowa. Wczytanie skryptów nie oznacza, że wszystkie ich funkcje zadziałają. W tym zestawie silnik `36988d72` jest w obu paczkach PSP i w paczce 3DS. Pozostałe paczki zachowują wcześniejsze wersje.
 
 Na PSP-1000 do CAFTA Part 13 użyj profilu **duże plansze (25%)** (`psp1000large`) i paczki MPG. Do kampanii pozostał domyślny profil 33%. Zostaw zaznaczoną opcję menu eksperymentalnego do testowania własnych plansz. W działającej już instalacji zachowaj kopię zapisów i ustawień. Przy zmianie profilu ponownie przetwórz oryginalny CLAW.REZ i zasoby własnej planszy. Podmiana samego EBOOT.PBP nie zmienia rozmiaru grafiki.
 
@@ -69,7 +69,19 @@ Na profilu 32 MB wszystkie cztery próby przeprawy przez trzy zasadzki zakończy
 
 W wersji `ac7ad59c` przy brzegu zdarzał się ponad 10-sekundowy przestój przy odczycie dźwięku jaskini i błąd pamięci przy dekodowaniu głosu syreny. W pośredniej wersji `cc219bec` wczytanie testowego głosu zajęło w jednej próbie 15 067 ms. Próby sprawdzają wczytywanie danych i postęp rozgrywki. Wyjście audio było wyciszone, a część przeprawy przyspieszono. Nie oceniano jakości dźwięku ani płynności gry na konsoli.
 
-W kampanii z profilem 33% wszystkie 14 poziomów uruchomiło się w PPSSPP na 32 MB. Poziomy 3, 5 i 8 mają odpowiednio 1, 17 i 1 wpis o niewykryciu podłoża, tak samo jak wcześniej na tym samym archiwum. To próby startu poziomów. Nie sprawdzono przejścia całej kampanii ani całej CAFTA Part 13.
+### Kampania • poprawki poziomów 3, 5 i 8
+
+W wersji `36988d72` złodziej przy drabinie na poziomie 3 sprawdza oparcie pod stopami, gdy środek postaci wypada nad otworem. Na poziomie 5 silnik tworzy łamliwe deski przed strażnikami i uwzględnia je przy ustalaniu granic patrolu. Po rozpadzie desek nie zostaje pod nimi stałe podłoże. Na poziomie 8 czujnik przycisku armaty Gabriela zachowuje pozycję z WWD.
+
+W wyciszonym PPSSPP na profilu PSP-1000 (33%, MPG) wystartowało 14/14 poziomów. Na PSP z 64 MB (75%, FFmpeg) sprawdzono poziomy 3, 5 i 8. W Azaharze na profilu Old 3DS uruchomiono te same trzy poziomy z pliku 3DSX. Paczka zawiera też CIA, którego instalacji nie sprawdzano. Na wszystkich trzech profilach test pozycji potwierdził ustawienie złodzieja, 17 strażników oraz czujnika. Poprzednie logi z PSP-1000 zawierały 19 błędów ustawiania na podłożu. W nowych logach nie ma tych błędów. To testy startu, bez przejścia całej kampanii i walki z Gabrielem. W osobnej próbie na PSP-1000 z profilem 25% ponownie sprawdzono przeprawę po trzech zasadzkach i aktywację flagi w CAFTA Part 13.
+
+Na Windows w wersji noBox sprawdzono też zachowanie postaci z bliska i podniesienie armaty po trafieniu w przycisk. Te próby używają teleportacji. W zwykłej paczce noBox trasa `l8_win.txt` kończy się bez zaliczenia poziomu zarówno przed zmianą, jak i po niej. Pierwsza śmierć na kolcach wypada w kroku 935. Powtórka wymaga osobnego wariantu testowego opisanego w `tests/windows/campaign/README.md`.
+
+Do weryfikacji użyj trzech oddzielnych logów z tej samej wersji i profilu, po co najmniej trzech pomiarach pamięci od startu gry. Kolejność argumentów odpowiada poziomom 3, 5 i 8.
+
+```sh
+python tests/check_campaign_floor.py level03.log level05.log level08.log
+```
 
 ### Sprawdzanie CAFTA Part 13
 
