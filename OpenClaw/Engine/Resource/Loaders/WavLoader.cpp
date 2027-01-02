@@ -20,14 +20,15 @@ namespace
     std::string s_AmbientName;
 }
 
-void WavResourceLoader::ReserveCustomAmbience(bool enable)
+bool WavResourceLoader::ReserveCustomAmbience(bool enable)
 {
     s_Ambient.reset();
     s_AmbientName.clear();
     s_Clip.reset();
-    if (!enable) return;
+    if (!enable) return true;
     auto* buffer = new (std::nothrow) Sint16[kClipBytes / sizeof(Sint16)];
     if (buffer) s_Clip.reset(buffer, std::default_delete<Sint16[]>());
+    return buffer != nullptr;
 }
 #endif
 

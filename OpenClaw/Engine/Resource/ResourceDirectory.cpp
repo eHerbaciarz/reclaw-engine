@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#if defined(RECLAW_PSP)
+#include <pspiofilemgr.h>
+#endif
 #include <cstring>
 #include <dirent.h>
 #include <sys/stat.h>
@@ -285,7 +288,28 @@ int32 ResourceWithLevelFolder::VGetRawResource(Resource* r, char* outBuffer)
 {
     const LevelFile* pFile = FindLevelFile(r->GetName());
     if (!pFile) return m_pBase->VGetRawResource(r, outBuffer);
-    FILE* f = outBuffer ? fopen(pFile->filePath.c_str(), "rb") : NULL;
+    if (!outBuffer || pFile->size < 0) return -1;
+#if defined(RECLAW_PSP)
+    // A fragmented heap can leave stdio without a read buffer. Read straight
+    // into the resource allocation for native paths, including large WAVs.
+    if (pFile->filePath.find(":/") != std::string::npos)
+    {
+        const SceUID fd = sceIoOpen(pFile->filePath.c_str(), PSP_O_RDONLY, 0);
+        if (fd >= 0)
+        {
+            int32 total = 0;
+            while (total < pFile->size)
+            {
+                const int got = sceIoRead(fd, outBuffer + total, pFile->size - total);
+                if (got <= 0) break;
+                total += got;
+            }
+            sceIoClose(fd);
+            return total == pFile->size ? total : -1;
+        }
+    }
+#endif
+    FILE* f = fopen(pFile->filePath.c_str(), "rb");
     if (!f)
     {
         LOG_ERROR("Could not open: " + pFile->filePath);

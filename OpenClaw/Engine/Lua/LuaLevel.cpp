@@ -770,7 +770,8 @@ namespace LuaLevel
         s_L = luaL_newstate();
         if (!s_L) return;
 #if defined(RECLAW_PSP)
-        WavResourceLoader::ReserveCustomAmbience(true);
+        if (!WavResourceLoader::ReserveCustomAmbience(true))
+            LOG_WARNING("PSP audio: could not reserve custom ambience buffer");
 #endif
         const luaL_Reg libs[] = { { "", luaopen_base }, { LUA_TABLIBNAME, luaopen_table }, { LUA_STRLIBNAME, luaopen_string },
                                   { LUA_MATHLIBNAME, luaopen_math }, { LUA_DBLIBNAME, luaopen_debug } };

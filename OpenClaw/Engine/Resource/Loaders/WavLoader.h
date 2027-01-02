@@ -44,7 +44,7 @@ public:
     static void ClearKept();
 #if defined(RECLAW_PSP)
     // Own the long-clip slot and its cached ambience only for this level.
-    static void ReserveCustomAmbience(bool enable);
+    static bool ReserveCustomAmbience(bool enable);
 #endif
     static std::shared_ptr<WavResourceLoader> Create();
 };
