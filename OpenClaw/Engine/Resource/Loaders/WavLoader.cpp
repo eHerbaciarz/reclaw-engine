@@ -15,10 +15,15 @@ namespace
     // remaining free space on the PSP heap is split into tiny gaps.
     constexpr size_t kClipBytes = 208 * 1024;
     std::shared_ptr<Sint16> s_Clip;
+    // Keep the decoded ambience in the existing slot across LRU eviction.
+    std::shared_ptr<Mix_Chunk> s_Ambient;
+    std::string s_AmbientName;
 }
 
-void WavResourceLoader::ReserveScriptAudio(bool enable)
+void WavResourceLoader::SetScriptAudioActive(bool enable)
 {
+    s_Ambient.reset();
+    s_AmbientName.clear();
     s_Clip.reset();
     if (!enable) return;
     auto* buffer = new (std::nothrow) Sint16[kClipBytes / sizeof(Sint16)];
@@ -58,7 +63,7 @@ WavResourceExtraData::~WavResourceExtraData()
 // sound on the 3DS, a stutter every time a sound was played for the first
 // time; this takes a millisecond or two. Null: not a WAV this handles (SDL
 // decodes it).
-static Mix_Chunk* FastDecodeWav(const unsigned char* b, uint32 size)
+static Mix_Chunk* FastDecodeWav(unsigned char* b, uint32 size)
 {
 #if defined(RECLAW_FAST_WAV)
     int outRate = 0, outCh = 0;
@@ -100,7 +105,16 @@ static Mix_Chunk* FastDecodeWav(const unsigned char* b, uint32 size)
     Sint16* out = nullptr;
     chunk->allocated = 1;
 #if defined(RECLAW_PSP)
-    if (bytes >= 160 * 1024 && bytes <= kClipBytes && s_Clip.use_count() == 1)
+    // 22050 Hz U8 mono -> 11025 Hz S16 mono. Each output consumes two
+    // input bytes and writes two behind the WAV header. The next unread
+    // sample is always ahead of the write. Keep other formats out of place.
+    if (bits == 8 && ch == 1 && rate == 22050 && outCh == 1 && outRate == 11025 &&
+        bytes >= 32 * 1024 && bytes <= dataLen)
+    {
+        out = reinterpret_cast<Sint16*>(b);
+        chunk->allocated = 0;
+    }
+    else if (bytes >= 160 * 1024 && bytes <= kClipBytes && s_Clip.use_count() == 1)
     {
         out = s_Clip.get();
         chunk->allocated = 0;
@@ -110,7 +124,7 @@ static Mix_Chunk* FastDecodeWav(const unsigned char* b, uint32 size)
     if (!out) { SDL_free(chunk); return nullptr; }
     auto sample = [&](uint32 frame, unsigned c) -> int {
         const unsigned char* p = data + (size_t)frame * bytesPerFrame + c * (bits / 8);
-        return bits == 8 ? ((int)p[0] - 128) << 8 : (int)(Sint16)(p[0] | (p[1] << 8));
+        return bits == 8 ? ((int)p[0] - 128) * 256 : (int)(Sint16)(p[0] | (p[1] << 8));
     };
     const uint64_t step = ((uint64_t)rate << 16) / (uint32)outRate;   // 16.16 fixed point
     uint64_t pos = 0;
@@ -133,8 +147,15 @@ static Mix_Chunk* FastDecodeWav(const unsigned char* b, uint32 size)
 #endif
 }
 
+#if defined(RECLAW_PSP)
+void WavResourceExtraData::LoadWavSound(std::unique_ptr<char[]> source, uint32 size)
+#else
 void WavResourceExtraData::LoadWavSound(char* rawBuffer, uint32 size)
+#endif
 {
+#if defined(RECLAW_PSP)
+    char* rawBuffer = source.get();
+#endif
 #ifndef __EMSCRIPTEN__
     // Native: decode to PCM in the mixer's output format, as upstream OpenClaw
     // does. Mix_PlayChannel, Mix_SetPosition and Util::GetSoundDurationMs all
@@ -142,12 +163,12 @@ void WavResourceExtraData::LoadWavSound(char* rawBuffer, uint32 size)
 #if defined(RECLAW_LOWMEM)
     ResourceCache::KeepFree(320 * 1024);
 #endif
-    Mix_Chunk* pChunk = FastDecodeWav((const unsigned char*)rawBuffer, size);
+    Mix_Chunk* pChunk = FastDecodeWav(reinterpret_cast<unsigned char*>(rawBuffer), size);
 #if defined(RECLAW_LOWMEM)
     // (no memory for it: other sounds, not played for the longest, make room)
     while (!pChunk && ResourceCache::GiveBackMemory())
     {
-        pChunk = FastDecodeWav((const unsigned char*)rawBuffer, size);
+        pChunk = FastDecodeWav(reinterpret_cast<unsigned char*>(rawBuffer), size);
     }
 #endif
     if (!pChunk)
@@ -189,6 +210,16 @@ void WavResourceExtraData::LoadWavSound(char* rawBuffer, uint32 size)
     }
     MemStats::g_SoundBytes += pChunk->alen; MemStats::g_SoundCount++;
 #if defined(RECLAW_PSP)
+    if (pChunk->abuf == reinterpret_cast<Uint8*>(rawBuffer))
+    {
+        STARTUP_TRACE("PSP audio: decoded in place");
+        char* pcm = source.release();
+        _sound = shared_ptr<Mix_Chunk>(pChunk, [pcm](Mix_Chunk* c) {
+            DeleteMixChunk(c);
+            delete[] pcm;
+        });
+        return;
+    }
     if (s_Clip && pChunk->abuf == reinterpret_cast<Uint8*>(s_Clip.get()))
     {
         // An active sound can outlive the level. Mix_FreeChunk frees only
@@ -225,6 +256,9 @@ void WavResourceExtraData::LoadWavSound(char* rawBuffer, uint32 size)
 
 bool WavResourceLoader::VLoadResource(char* rawBuffer, uint32 rawSize, std::shared_ptr<ResourceHandle> handle)
 {
+#if defined(RECLAW_PSP)
+    std::unique_ptr<char[]> source(rawBuffer);
+#endif
     if (rawSize <= 0 || rawBuffer == NULL)
     {
         LOG_ERROR("Received invalid rawBuffer or its size");
@@ -232,7 +266,19 @@ bool WavResourceLoader::VLoadResource(char* rawBuffer, uint32 rawSize, std::shar
     }
 
     shared_ptr<WavResourceExtraData> extraData = shared_ptr<WavResourceExtraData>(new WavResourceExtraData());
+#if defined(RECLAW_PSP)
+    extraData->LoadWavSound(std::move(source), rawSize);
+    const auto sound = extraData->GetSound();
+    if (sound && s_Clip && sound->abuf == reinterpret_cast<Uint8*>(s_Clip.get()) &&
+        handle->GetNameRef().find("/ambient/") != std::string::npos)
+    {
+        s_AmbientName = handle->GetNameRef();
+        s_Ambient = sound;
+        STARTUP_TRACE("PSP audio: retained " + s_AmbientName);
+    }
+#else
     extraData->LoadWavSound(rawBuffer, rawSize);
+#endif
 
     if (extraData->GetSound() == NULL)
     {
@@ -337,6 +383,9 @@ shared_ptr<Mix_Chunk> WavResourceLoader::LoadAndReturnSound(const char* resource
     }
 #endif
     Resource resource(resourceString);
+#if defined(RECLAW_PSP)
+    if (s_Ambient && resource.GetNameRef() == s_AmbientName) return s_Ambient;
+#endif
 
     shared_ptr<ResourceHandle> handle = g_pApp->GetResourceCache()->GetHandle(&resource);
     if (!handle)
