@@ -1,5 +1,6 @@
 #include "../../Physics/FixtureAABB.h"
 #include "../../Util/ClawLevelUtil.h"
+#include "../../Util/StartupTrace.h"
 #include "PhysicsComponent.h"
 #include "AnimationComponent.h"
 #include "../../Physics/ClawPhysics.h"
@@ -267,6 +268,11 @@ void PhysicsComponent::VPostInit()
         m_pActorBodyDef->pActor = m_pOwner;
 
         const bool made = m_pPhysics->VAddActorBody(m_pActorBodyDef.get());
+#ifdef OPENCLAW_STARTUP_TRACE
+        if (made && m_pActorBodyDef->fixtureType == FixtureType_Trigger_GabrielButton &&
+            m_pActorBodyDef->makeSensor && !m_bClampToGround)
+            STARTUP_TRACE("Gabriel switch: sensor at " + m_pActorBodyDef->position.ToString());
+#endif
         (void)made;
 #if defined(RECLAW_LOWMEM)
         // Memory: 0.2 KB an actor, a thousand coins in level 9. (A body asked for
@@ -284,6 +290,27 @@ void PhysicsComponent::VPostInit()
     }
 }
 
+bool PhysicsComponent::UsesFootProbes(const std::string& actorName)
+{
+    return (actorName == "Level5_TownGuard1" || actorName == "Level5_TownGuard2" ||
+            actorName == "Level3_RobberThief") && !ClawLevelUtil::IsCustomLevel();
+}
+
+RaycastResult PhysicsComponent::ProbeFeet(IGamePhysics& physics, const Point& from, const Point& to)
+{
+    // Each body is 50 px wide. The centre can be over a 16 px seam
+    // between planks or just past the edge of a ladder landing.
+    RaycastResult best;
+    for (int dx : { -16, 16 })
+    {
+        const Point offset(dx, 0);
+        const auto floor = physics.VRayCast(from + offset, to + offset, CollisionFlag_Solid | CollisionFlag_Ground);
+        if (floor.foundIntersection && (!best.foundIntersection || floor.deltaY < best.deltaY))
+            best = floor;
+    }
+    return best;
+}
+
 void PhysicsComponent::VPostPostInit()
 {
     if (m_bClampToGround)
@@ -293,6 +320,10 @@ void PhysicsComponent::VPostPostInit()
         Point fromPoint = pPositionComponent->GetPosition();
         Point toPoint = pPositionComponent->GetPosition() + Point(0, 100);
         RaycastResult raycastDown = m_pPhysics->VRayCast(fromPoint, toPoint, (CollisionFlag_Solid | CollisionFlag_Ground | CollisionFlag_All));
+        if (!raycastDown.foundIntersection && UsesFootProbes(m_pOwner->GetName()))
+        {
+            raycastDown = ProbeFeet(*m_pPhysics, fromPoint, toPoint);
+        }
         if (!raycastDown.foundIntersection && ClawLevelUtil::IsCustomLevel())
         {
             // Some editors place grounded enemies several tiles above the floor.
@@ -317,6 +348,10 @@ void PhysicsComponent::VPostPostInit()
 
         pPositionComponent->SetY(pPositionComponent->GetY() + deltaY - 1);
         const Point newPos = pPositionComponent->GetPosition();
+#ifdef OPENCLAW_STARTUP_TRACE
+        if (UsesFootProbes(m_pOwner->GetName()))
+            STARTUP_TRACE("Campaign floor: " + m_pOwner->GetName() + " from " + fromPoint.ToString() + " to " + newPos.ToString());
+#endif
         if (raycastDown.deltaY > 256)
             LOG_WARNING("Custom spawn: " + m_pOwner->GetName() + " grounded at " + newPos.ToString());
         m_pPhysics->VSetPosition(m_pOwner->GetGUID(), newPos);

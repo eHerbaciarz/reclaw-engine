@@ -610,6 +610,7 @@ void PatrolEnemyAIStateComponent::VOnAnimationLooped(Animation* pAnimation)
 
 double PatrolEnemyAIStateComponent::FindClosestHole(const Point &center, int height, float maxSearchDistance)
 {
+    const bool checkFeet = PhysicsComponent::UsesFootProbes(m_pOwner->GetName());
     double leftDelta = 0.0;
     for (leftDelta = 0.0; leftDelta < fabs(maxSearchDistance); leftDelta += 1.0)
     {
@@ -622,6 +623,8 @@ double PatrolEnemyAIStateComponent::FindClosestHole(const Point &center, int hei
         Point toPoint = Point(fromPoint.x, fromPoint.y + height / 2 + height / 2);
 
         RaycastResult raycastResultDown = m_pPhysics->VRayCast(fromPoint, toPoint, (CollisionFlag_Solid | CollisionFlag_Ground));
+        if (!raycastResultDown.foundIntersection && checkFeet)
+            raycastResultDown = PhysicsComponent::ProbeFeet(*m_pPhysics, fromPoint, toPoint);
         if (!raycastResultDown.foundIntersection)
         {
             return leftDelta;

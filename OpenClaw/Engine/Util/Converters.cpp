@@ -174,8 +174,14 @@ static void WwdObjectsToXmlRange(WapWwd* wapWwd, int levelNumber, TiXmlElement* 
 
             for (int pegIdx = 0; pegIdx < width; pegIdx++)
             {
-                root->LinkEndChild(
-                    ActorTemplates::CreateXmlData_CrumblingPeg(proto, position, tmpImageSet, crumbleDelay));
+                TiXmlElement* peg = ActorTemplates::CreateXmlData_CrumblingPeg(proto, position, tmpImageSet, crumbleDelay);
+                // Patrol rays look for Ground. Keep the original All bit for
+                // contacts and let the floor disappear with the plank.
+                if (levelNumber == 5 && !ClawLevelUtil::IsCustomLevel())
+                {
+                    SetTiXmlNodeValue(peg, "Actor.PhysicsComponent.CollisionFlag", int(CollisionFlag_All | CollisionFlag_Ground));
+                }
+                root->LinkEndChild(peg);
 
                 position.x += 64;
             }

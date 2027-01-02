@@ -25,6 +25,9 @@ public:
     virtual void VPostInit() override;
     virtual void VPostPostInit() override;
 
+    static bool UsesFootProbes(const std::string& actorName);
+    static RaycastResult ProbeFeet(IGamePhysics& physics, const Point& from, const Point& to);
+
     virtual void VUpdate(uint32 msDiff) override;
 
     void Destroy() { m_pPhysics->VRemoveActor(m_pOwner->GetGUID()); }

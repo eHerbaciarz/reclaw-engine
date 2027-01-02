@@ -876,6 +876,32 @@ bool BaseGameLogic::VLoadGame(const char* xmlLevelResource)
     assert(pWwd != NULL);
     TraceLevel(pWwd ? "WWD loaded" : "WWD FAILED");
 
+    // Level 5 stores the guards before their breakable bridges. Both the
+    // initial floor ray and the patrol bounds need the live plank fixtures.
+    // Move whole runs before the first guard, preserving order within each
+    // group. Do this before the low-memory loader splits the object array.
+    if (!m_pCurrentLevel->IsCustomLevel() && m_pCurrentLevel->GetLevelNumber() == 5)
+    {
+        for (uint32 i = 0; i < pWwd->planesCount; ++i)
+        {
+            WwdPlane& plane = pWwd->planes[i];
+            if (!(plane.properties.flags & WAP_PLANE_FLAG_MAIN_PLANE) || !plane.objectsCount) continue;
+            WwdObject* end = plane.objects + plane.objectsCount;
+            auto guard = std::find_if(plane.objects, end, [](const WwdObject& o) {
+                return !strcmp(o.logic, "TownGuard1") || !strcmp(o.logic, "TownGuard2");
+            });
+            auto plank = [](const WwdObject& o) { return !strcmp(o.logic, "BreakPlank"); };
+            for (auto next = guard; next != end; )
+            {
+                auto first = std::find_if(next, end, plank);
+                if (first == end) break;
+                next = std::find_if_not(first, end, plank);
+                std::rotate(guard, first, next);
+                guard += next - first;
+            }
+        }
+    }
+
 #if defined(RECLAW_LOWMEM) || defined(__3DS__)
     // Keep only one chunk of object XML on the heap.
     const bool streamObjects = true;

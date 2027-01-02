@@ -990,7 +990,14 @@ inline TiXmlElement* WwdObjectToXml(WwdObject* wwdObject, std::string& imagesRoo
     else if (logic.find("CannonButton") != std::string::npos)
     {
         SAFE_DELETE(pActorElem);
-        return ActorTemplates::CreateXmlData_Actor(ActorPrototype_Level8_GabrielButton, actorPosition);
+        TiXmlElement* button = ActorTemplates::CreateXmlData_Actor(ActorPrototype_Level8_GabrielButton, actorPosition);
+        // The cannon switch is a static attack sensor embedded in the wall.
+        // Its WWD origin already matches the graphic and the hit target.
+        if (!isCustomLevel)
+        {
+            SetTiXmlNodeValue(button, "Actor.PhysicsComponent.ClampToGround", false);
+        }
+        return button;
     }
     else if (logic == "Stalactite" && (levelNumber == 12 || isCustomLevel))
     {
