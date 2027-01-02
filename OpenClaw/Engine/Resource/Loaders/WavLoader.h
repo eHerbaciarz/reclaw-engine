@@ -14,7 +14,7 @@ public:
 
     virtual std::string VToString() { return "WavResourceExtraData"; }
 #if defined(RECLAW_PSP)
-    void LoadWavSound(std::unique_ptr<char[]> source, uint32 size);
+    void LoadWavSound(std::unique_ptr<char[]> source, uint32 size, bool customAmbient);
 #else
     void LoadWavSound(char* rawBuffer, uint32 size);
 #endif
@@ -44,7 +44,7 @@ public:
     static void ClearKept();
 #if defined(RECLAW_PSP)
     // Own the long-clip slot and its cached ambience only for this level.
-    static void SetScriptAudioActive(bool enable);
+    static void ReserveCustomAmbience(bool enable);
 #endif
     static std::shared_ptr<WavResourceLoader> Create();
 };

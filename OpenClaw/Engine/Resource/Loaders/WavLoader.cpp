@@ -20,7 +20,7 @@ namespace
     std::string s_AmbientName;
 }
 
-void WavResourceLoader::SetScriptAudioActive(bool enable)
+void WavResourceLoader::ReserveCustomAmbience(bool enable)
 {
     s_Ambient.reset();
     s_AmbientName.clear();
@@ -63,7 +63,7 @@ WavResourceExtraData::~WavResourceExtraData()
 // sound on the 3DS, a stutter every time a sound was played for the first
 // time; this takes a millisecond or two. Null: not a WAV this handles (SDL
 // decodes it).
-static Mix_Chunk* FastDecodeWav(unsigned char* b, uint32 size)
+static Mix_Chunk* FastDecodeWav(unsigned char* b, uint32 size, bool customAmbient)
 {
 #if defined(RECLAW_FAST_WAV)
     int outRate = 0, outCh = 0;
@@ -114,7 +114,7 @@ static Mix_Chunk* FastDecodeWav(unsigned char* b, uint32 size)
         out = reinterpret_cast<Sint16*>(b);
         chunk->allocated = 0;
     }
-    else if (bytes >= 160 * 1024 && bytes <= kClipBytes && s_Clip.use_count() == 1)
+    else if (customAmbient && bytes >= 160 * 1024 && bytes <= kClipBytes && s_Clip.use_count() == 1)
     {
         out = s_Clip.get();
         chunk->allocated = 0;
@@ -148,13 +148,15 @@ static Mix_Chunk* FastDecodeWav(unsigned char* b, uint32 size)
 }
 
 #if defined(RECLAW_PSP)
-void WavResourceExtraData::LoadWavSound(std::unique_ptr<char[]> source, uint32 size)
+void WavResourceExtraData::LoadWavSound(std::unique_ptr<char[]> source, uint32 size, bool customAmbient)
 #else
 void WavResourceExtraData::LoadWavSound(char* rawBuffer, uint32 size)
 #endif
 {
 #if defined(RECLAW_PSP)
     char* rawBuffer = source.get();
+#else
+    const bool customAmbient = false;
 #endif
 #ifndef __EMSCRIPTEN__
     // Native: decode to PCM in the mixer's output format, as upstream OpenClaw
@@ -163,12 +165,12 @@ void WavResourceExtraData::LoadWavSound(char* rawBuffer, uint32 size)
 #if defined(RECLAW_LOWMEM)
     ResourceCache::KeepFree(320 * 1024);
 #endif
-    Mix_Chunk* pChunk = FastDecodeWav(reinterpret_cast<unsigned char*>(rawBuffer), size);
+    Mix_Chunk* pChunk = FastDecodeWav(reinterpret_cast<unsigned char*>(rawBuffer), size, customAmbient);
 #if defined(RECLAW_LOWMEM)
     // (no memory for it: other sounds, not played for the longest, make room)
     while (!pChunk && ResourceCache::GiveBackMemory())
     {
-        pChunk = FastDecodeWav(reinterpret_cast<unsigned char*>(rawBuffer), size);
+        pChunk = FastDecodeWav(reinterpret_cast<unsigned char*>(rawBuffer), size, customAmbient);
     }
 #endif
     if (!pChunk)
@@ -267,10 +269,12 @@ bool WavResourceLoader::VLoadResource(char* rawBuffer, uint32 rawSize, std::shar
 
     shared_ptr<WavResourceExtraData> extraData = shared_ptr<WavResourceExtraData>(new WavResourceExtraData());
 #if defined(RECLAW_PSP)
-    extraData->LoadWavSound(std::move(source), rawSize);
+    // Base-level sounds can load first. Leave the slot for the map's
+    // own ambience, which would otherwise be reread on entering a trigger.
+    const bool customAmbient = handle->GetNameRef().find("/custom/sounds/ambient/") == 0;
+    extraData->LoadWavSound(std::move(source), rawSize, customAmbient);
     const auto sound = extraData->GetSound();
-    if (sound && s_Clip && sound->abuf == reinterpret_cast<Uint8*>(s_Clip.get()) &&
-        handle->GetNameRef().find("/ambient/") != std::string::npos)
+    if (sound && s_Clip && sound->abuf == reinterpret_cast<Uint8*>(s_Clip.get()))
     {
         s_AmbientName = handle->GetNameRef();
         s_Ambient = sound;

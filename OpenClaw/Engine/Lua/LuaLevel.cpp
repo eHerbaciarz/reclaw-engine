@@ -750,7 +750,7 @@ namespace LuaLevel
         s_Reported.clear();
         s_CameraBefore.reset();
 #if defined(RECLAW_PSP)
-        WavResourceLoader::SetScriptAudioActive(false);
+        WavResourceLoader::ReserveCustomAmbience(false);
 #endif
     }
 
@@ -770,7 +770,7 @@ namespace LuaLevel
         s_L = luaL_newstate();
         if (!s_L) return;
 #if defined(RECLAW_PSP)
-        WavResourceLoader::SetScriptAudioActive(true);
+        WavResourceLoader::ReserveCustomAmbience(true);
 #endif
         const luaL_Reg libs[] = { { "", luaopen_base }, { LUA_TABLIBNAME, luaopen_table }, { LUA_STRLIBNAME, luaopen_string },
                                   { LUA_MATHLIBNAME, luaopen_math }, { LUA_DBLIBNAME, luaopen_debug } };
