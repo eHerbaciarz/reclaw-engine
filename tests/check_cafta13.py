@@ -11,7 +11,28 @@ import re
 import sys
 
 
-def check(text, scenario):
+def check_audio(run, play, voice):
+    errors = []
+    cave = '/custom/sounds/ambient/cavemedium2.wav'
+    if run.count('load: read ' + cave + ' (') != 1 or 'PSP audio: retained ' + cave not in run:
+        errors.append('Expected one read of the retained cave ambience')
+    if 'WATCHDOG:' in play:
+        errors.append('Frame watchdog fired during gameplay')
+    for path, ms in re.findall(r'slow load: (\S+\.wav) (\d+) ms', play, re.I):
+        if int(ms) >= 1000:
+            errors.append(f'Slow audio load {path} ({ms} ms)')
+    if voice:
+        reads = play.split('load: read /level13/sounds/qavoice.wav (')[1:]
+        if not reads:
+            errors.append('Missing test voice')
+        for read in reads:
+            clip, done, _ = read.partition('load: done')
+            if not done or 'load: read ' in clip or 'PSP audio: decoded in place' not in clip:
+                errors.append('Test voice did not decode in place')
+    return errors
+
+
+def check(text, scenario, audio=None):
     errors = []
     marker = 'Loading custom level '
     _, found, run = text.rpartition(marker)
@@ -71,6 +92,8 @@ def check(text, scenario):
                          for x, y, hp, boat, on, rope in trace)
             if not landed or '/game/sounds/flagrise.wav' not in play.lower():
                 errors.append('Missing shore landing or checkpoint activation')
+    if audio:
+        errors.extend(check_audio(run, play, audio == 'voice'))
     samples = [int(s) for s in re.findall(r'perf memory: heap (\d+) KB', play)]
     if len(samples) < 3:
         errors.append('Expected at least three post-start memory samples')
@@ -83,8 +106,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('log', type=Path)
     parser.add_argument('--scenario', choices=['original', 'curse', 'ambush', 'boat', 'pirate', 'checkpoint', 'crossing', 'landing'], default='original')
+    parser.add_argument('--audio', choices=['ambient', 'voice'],
+                        help='Check PSP cave ambience and stalls, optionally with a local QAVOICE.WAV fixture')
     args = parser.parse_args()
-    issues = check(args.log.read_text(encoding='utf-8', errors='replace'), args.scenario)
+    if args.audio and args.scenario != 'landing':
+        parser.error('--audio requires --scenario landing')
+    issues = check(args.log.read_text(encoding='utf-8', errors='replace'), args.scenario, args.audio)
     for issue in issues:
         print(issue, file=sys.stderr)
     sys.exit(1 if issues else 0)

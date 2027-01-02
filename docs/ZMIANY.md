@@ -13,6 +13,7 @@ bez zmian); **[Android]** – tylko Android; **[skrypty]** – tylko skrypty tes
 
 Punktem wyjścia jest `claw-main` (`52298725`). Poniższe zmiany czekają na wybór i test na konsolach.
 
+- [ ] **[PSP]** `b514c212`, `9eb2af2a`, `cc219bec` - bezpośredni odczyt plików własnych plansz, dekodowanie części głosów w buforze wejściowym i zachowanie dźwięku tła mapy w rezerwie 208 KiB. [Test przeprawy w CAFTA Part 13](KONWERTER.md) sprawdza czas odczytu WAV i przestoje.
 - [ ] **[PSP]** `ac7ad59c`, `5f5fabfc`, `756491c4` - przy braku pamięci silnik usuwa starsze dźwięki z pamięci podręcznej i ponawia alokację. Przed tworzeniem przeciwników przez Lua sprawdza zapas na stercie. Przy wczytywaniu map ze skryptami rezerwuje 208 KiB na długie dźwięki.
 - [ ] **[wspólne]** `c072db6e`, `5f049780` - poprawione ustawianie przeciwników nad drabiną i w zasadzkach na własnych mapach. Miecz trafia obiekty Lua według zasięgu ciosu. Punkty kontrolne własnej mapy nie nadpisują kampanii.
 - [ ] **[skrypty]** - profil `psp1000large` (25%) dla dużych plansz z Lua. Kampania nadal korzysta domyślnie z 33%. Test `tests/check_cafta13.py` sprawdza logi startu i prób przy zdarzeniach planszy.

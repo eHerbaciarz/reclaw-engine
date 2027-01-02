@@ -47,13 +47,13 @@ Dwa ostatnie polecenia uruchamiają testy i budują EXE. Tylko budowanie wymaga 
 
 ## Wyniki kontroli
 
-### PSP i skrypty plansz własnych • silnik f908c27b
+### PSP i skrypty plansz własnych • silnik b514c212
 
 Obie wersje PSP mają włączoną obsługę skryptów Lua z folderu `LOGICS`. Korzystaj z zaufanych plansz. Obsługa API CrazyHook jest częściowa. Wczytanie skryptów nie oznacza, że wszystkie ich funkcje zadziałają. Ta zmiana dotyczy portu PSP, a pozostałe paczki w zestawie zachowują poprzednie wersje silnika.
 
 Na PSP-1000 do CAFTA Part 13 użyj profilu **duże plansze (25%)** (`psp1000large`) i paczki MPG. Do kampanii pozostał domyślny profil 33%. Zostaw zaznaczoną opcję menu eksperymentalnego do testowania własnych plansz. W działającej już instalacji zachowaj kopię zapisów i ustawień. Przy zmianie profilu ponownie przetwórz oryginalny CLAW.REZ i zasoby własnej planszy. Podmiana samego EBOOT.PBP nie zmienia rozmiaru grafiki.
 
-Przy włączonym Lua dłuższa próba CAFTA na 32 MB z grafiką 33% zakończyła się błędem pamięci po wejściu w śmiertelny obszar. W profilu 25% test z tą samą sekwencją sterowania trwał 110 sekund od startu świata bez tego błędu. Sterta przy starcie spadła z 14 658 do 13 798 KiB. Największy z 23 odczytów po starcie wyniósł 14 472 KiB. Cena za ten zapas to mniej szczegółowa grafika. Na profilu 64 MB z FFmpeg sprawdzono zwykły start planszy.
+W starszej wersji `f908c27b` przy włączonym Lua dłuższa próba CAFTA na 32 MB z grafiką 33% zakończyła się błędem pamięci po wejściu w śmiertelny obszar. W profilu 25% test z tą samą sekwencją sterowania trwał 110 sekund od startu świata bez tego błędu. Sterta przy starcie spadła z 14 658 do 13 798 KiB. Największy z 23 odczytów po starcie wyniósł 14 472 KiB. Cena za ten zapas to mniej szczegółowa grafika. Na profilu 64 MB z FFmpeg sprawdzono zwykły start planszy.
 
 W CAFTA Part 13 na profilu 32 MB silnik wczytuje 11 skryptów Lua i 9 obiektów skryptowych z WWD. Warstwa `Cave Background` jest tłem. Silnik rozpoznaje nazwy klatek flagi z dodatkowymi zerami. Pirat przy X = 864 stoi na szczycie drabiny. Przy starcie liczba nieudanych prób ustawienia przeciwników na podłożu spadła z 36 do zera.
 
@@ -61,9 +61,13 @@ W pierwszej zasadzce skrypt tworzy 5 marynarzy i 9 piratów. Silnik szuka podło
 
 Aby ruszyć łodzią, stań przy lewej krawędzi pokładu, obróć się w lewo i uderz mieczem w linę. Następnie przejdź na środek pokładu. Przeciwnicy mogą zepchnąć gracza za burtę. Przy brzegu wskocz na kamień w wodzie. Poczekaj na wybicie, a gdy postać zacznie lecieć w górę, skieruj ją w prawo do flagi.
 
-`ac7ad59c` przetestowano w PPSSPP. Na profilu 32 MB przy zwykłym starcie odczytano 13 830 KiB sterty, na profilu 64 MB z FFmpeg 28 209 KiB. W osobnej próbie na 32 MB po zepchnięciu gracza za burtę gra wczytała cztery kwestie głosowe, dla których wcześniej brakowało pamięci. Wyniki dotyczą wczytywania danych. Wyjście audio emulatora było wyciszone.
+W wersji `b514c212` PSP odczytuje pliki własnej mapy bezpośrednio do bufora zasobu. Dla większych plików PCM mono 8 bitów 22 050 Hz przy wyjściu mono 16 bitów 11 025 Hz dekoder korzysta z tego samego bufora. Jeden długi dźwięk tła z folderu mapy może pozostać w rezerwie 208 KiB do końca działania skryptów planszy.
 
-W PPSSPP na profilu 32 MB gracz minął trzy zasadzki i aktywował flagę po prawej stronie przy X = 32501, Y = 7899 z 70 punktami zdrowia. W 49 pomiarach podczas tej próby odczytano do 14 957 KiB zajętej sterty. Część przeprawy wykonano przyspieszając emulację. Test nie mierzy płynności gry. Przy brzegu log odnotował ponad 10 sekund bez nowej klatki podczas wczytywania dźwięku jaskini. W innej próbie zabrakło pamięci do dekodowania jednego głosu syreny (`00460010.wav`). Gra działała dalej. Próby nie zastępują testów na fizycznym PSP-1000.
+Przy zwykłym starcie CAFTA Part 13 w PPSSPP zajętość sterty wyniosła 14 013 KiB na profilu 32 MB i 28 237 KiB na profilu 64 MB z FFmpeg. Na 32 MB to o 183 KiB więcej niż w `ac7ad59c` przy starcie. Podczas przeprawy największa z próbek zajętości sterty wyniosła 14 993 KiB.
+
+Na profilu 32 MB wszystkie cztery próby przeprawy przez trzy zasadzki zakończyły się aktywacją flagi na brzegu przy 70–80 punktach zdrowia. W każdej próbie odczytano tło jaskini raz w 27 ms. W trzech próbach z dodatkowym głosem syreny (`00460010.wav` jako `LEVEL/QAVOICE.WAV`) odczyty trwały 23–24 ms, w tym 24 ms przy pierwszym odczycie tuż przed brzegiem. W logach nie było błędów pamięci ani ostrzeżeń o braku nowej klatki.
+
+W wersji `ac7ad59c` przy brzegu zdarzał się ponad 10-sekundowy przestój przy odczycie dźwięku jaskini i błąd pamięci przy dekodowaniu głosu syreny. W pośredniej wersji `cc219bec` wczytanie testowego głosu zajęło w jednej próbie 15 067 ms. Próby sprawdzają wczytywanie danych i postęp rozgrywki. Wyjście audio było wyciszone, a część przeprawy przyspieszono. Nie oceniano jakości dźwięku ani płynności gry na konsoli.
 
 W kampanii z profilem 33% wszystkie 14 poziomów uruchomiło się w PPSSPP na 32 MB. Poziomy 3, 5 i 8 mają odpowiednio 1, 17 i 1 wpis o niewykryciu podłoża, tak samo jak wcześniej na tym samym archiwum. To próby startu poziomów. Nie sprawdzono przejścia całej kampanii ani całej CAFTA Part 13.
 
@@ -72,6 +76,10 @@ W kampanii z profilem 33% wszystkie 14 poziomów uruchomiło się w PPSSPP na 32
 Po co najmniej trzech pomiarach pamięci od startu świata uruchom w katalogu źródeł `python tests/check_cafta13.py ścieżka/do/reclaw.log`. Dla osobnych prób na kopiach WWD z przesuniętym punktem startowym użyj opcji `--scenario`. Współrzędne startu są w `tests/check_cafta13.py`. Dostępne próby obejmują klątwę (`curse`), pierwszą zasadzkę (`ambush`), drabinę (`pirate`), flagę (`checkpoint`) i start obok łodzi (`boat`).
 
 Do pełnego testu łodzi na osobnej kopii mapy ustaw start na 19260,8090 i dopisz zawartość `tests/cafta13_boat_trace.lua` na końcu kopii `LOGICS/Boat.lua`. Włącz grę, odczekaj kilka sekund na pokładzie, przetnij linę i dopłyń do końca. Uruchom kontrolę z opcją `--scenario crossing`. Po udanym skoku na brzeg użyj `--scenario landing`, aby sprawdzić także pozycję gracza przy fladze i jej aktywację. Komunikaty `Lua: no sound: QA` w tej próbie przenoszą współrzędne do logu. Nie dodawaj tego kodu do kopii używanej do zwykłej gry.
+
+Na PSP-1000 dodaj do `--scenario landing` opcję `--audio ambient`. Test wymaga jednego odczytu i zachowania dźwięku jaskini. Zgłasza przerwę wykrytą przez watchdog oraz wczytanie WAV trwające co najmniej sekundę po rozpoczęciu rozgrywki.
+
+Do próby `--scenario landing --audio voice` na kopii mapy użyj pliku `/level11/sounds/siren/00460010.wav` z własnego archiwum po konwersji w profilu 25%. Umieść jego kopię w folderze mapy jako `LEVEL/QAVOICE.WAV`. W dopisanym kodzie za `tick = tick + 1` dodaj `if tick == 6320 then PlaySound("LEVEL_QAVOICE") end`. Test kontroluje też dekodowanie próbki w buforze wejściowym. Wariant z powtórzeniami wywołuje ten sam dźwięk w krokach 375, 2450, 5180 i 6320.
 
 ### Wcześniejsze testy konwertera
 
