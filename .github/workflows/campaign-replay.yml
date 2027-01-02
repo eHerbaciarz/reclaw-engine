@@ -1,0 +1,48 @@
+name: Windows campaign replay build
+on:
+  push:
+    branches: [perf/low-memory-05]
+    paths:
+      - '.github/workflows/campaign-replay.yml'
+      - 'platform/windows/RouteRandom.cpp'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only the test engine and its runtime dependencies. Replays use a local REZ.
+jobs:
+  replay:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-SDL2_image mingw-w64-ucrt-x86_64-SDL2_mixer
+            mingw-w64-ucrt-x86_64-SDL2_ttf mingw-w64-ucrt-x86_64-SDL2_gfx mingw-w64-ucrt-x86_64-zlib
+      - name: Build noBox with replay RNG
+        run: |
+          cmake -S platform/linux -B build-campaign -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINGW_PREFIX=/ucrt64 -DRECLAW_NO_BOX2D=ON -DRECLAW_ROUTE_RNG=ON
+          cmake --build build-campaign
+          mkdir replay
+          cp build-campaign/ReClaw.exe replay/openclaw.exe
+          strip replay/openclaw.exe
+          ntldd -R replay/openclaw.exe | grep -i ucrt64 | awk '{print $3}' | tr '\\' '/' | \
+            while read -r dll; do cp "$(cygpath -u "$dll")" replay/; done
+          test -f replay/SDL2.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-campaign-replay
+          path: replay/
+          retention-days: 7
+          if-no-files-found: error
