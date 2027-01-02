@@ -55,13 +55,23 @@ Na PSP-1000 do CAFTA Part 13 użyj profilu **duże plansze (25%)** (`psp1000larg
 
 Przy włączonym Lua dłuższa próba CAFTA na 32 MB z grafiką 33% zakończyła się błędem pamięci po wejściu w śmiertelny obszar. W profilu 25% test z tą samą sekwencją sterowania trwał 110 sekund od startu świata bez tego błędu. Sterta przy starcie spadła z 14 658 do 13 798 KiB. Największy z 23 odczytów po starcie wyniósł 14 472 KiB. Cena za ten zapas to mniej szczegółowa grafika. Na profilu 64 MB z FFmpeg sprawdzono zwykły start planszy.
 
-W PPSSPP na profilu 32 MB sprawdzono CAFTA Part 13. Silnik wczytał 11 plików Lua i utworzył 9 obiektów skryptowych opisanych w WWD. Warstwa `Cave Background` jest przypisana do tła. Silnik rozpoznaje też nazwy klatek flagi z dodatkowymi zerami. Przy starcie liczba nieudanych prób ustawienia przeciwników na podłożu spadła z 36 do 1. Pozostał pirat nad drabiną przy X = 864, Y = 12897.
+W CAFTA Part 13 na profilu 32 MB silnik wczytuje 11 skryptów Lua i 9 obiektów skryptowych z WWD. Warstwa `Cave Background` jest tłem. Silnik rozpoznaje nazwy klatek flagi z dodatkowymi zerami. Pirat przy X = 864 stoi na szczycie drabiny. Przy starcie liczba nieudanych prób ustawienia przeciwników na podłożu spadła z 36 do zera.
 
-Na profilu PSP-1000 sprawdzono również start 14 z 14 poziomów kampanii oraz planszy Dark Prison bez skryptów. W kampanii pozostały wcześniejsze zgłoszenia błędów wykrywania podłoża na poziomach 3, 5 i 8.
+W pierwszej zasadzce skrypt tworzy 5 marynarzy i 9 piratów. Silnik szuka podłoża do ośmiu kafelków w dół dla postaci tworzonych podczas gry na własnych planszach. Wykrywa też pokład łodzi. Flagi własnej planszy zmieniają punkt odrodzenia w pamięci, bez zapisu do kampanii.
 
-W kopiach testowych CAFTA zmieniono wyłącznie punkt startowy w nagłówku WWD. Po zmianie sposobu wyświetlania komunikatów testy klątwy i pierwszej zasadzki przeszły bez wcześniejszego błędu pamięci. Skrypt zasadzki tworzy 14 przeciwników nad ziemią. Silnik nie znalazł podłoża w promieniu 256 pikseli pod nimi, więc zachował ich pozycje startowe. Dalsze zachowanie tych przeciwników wymaga kontroli. Start w pobliżu łodzi również przebiegł bez awarii. Nie potwierdzono przepłynięcia łodzią. Nie sprawdzono przejścia całej planszy.
+Aby ruszyć łodzią, stań przy lewej krawędzi pokładu, obróć się w lewo i uderz mieczem w linę. Następnie przejdź na środek pokładu. Przeciwnicy mogą zepchnąć gracza za burtę. Przy brzegu wskocz na kamień w wodzie. Poczekaj na wybicie, a gdy postać zacznie lecieć w górę, skieruj ją w prawo do flagi.
 
-Aby sprawdzić log po zwykłym starcie i co najmniej trzech pomiarach pamięci, uruchom w katalogu źródeł `python tests/check_cafta13.py ścieżka/do/reclaw.log`. Dla osobnych prób przy klątwie lub zasadzce użyj odpowiednio opcji `--scenario curse` lub `--scenario ambush`.
+`ac7ad59c` przetestowano w PPSSPP. Na profilu 32 MB przy zwykłym starcie odczytano 13 830 KiB sterty, na profilu 64 MB z FFmpeg 28 209 KiB. W osobnej próbie na 32 MB po zepchnięciu gracza za burtę gra wczytała cztery kwestie głosowe, dla których wcześniej brakowało pamięci. Wyniki dotyczą wczytywania danych. Wyjście audio emulatora było wyciszone.
+
+W PPSSPP na profilu 32 MB gracz minął trzy zasadzki i aktywował flagę po prawej stronie przy X = 32501, Y = 7899 z 70 punktami zdrowia. W 49 pomiarach podczas tej próby odczytano do 14 957 KiB zajętej sterty. Część przeprawy wykonano przyspieszając emulację. Test nie mierzy płynności gry. Przy brzegu log odnotował ponad 10 sekund bez nowej klatki podczas wczytywania dźwięku jaskini. W innej próbie zabrakło pamięci do dekodowania jednego głosu syreny (`00460010.wav`). Gra działała dalej. Próby nie zastępują testów na fizycznym PSP-1000.
+
+W kampanii z profilem 33% wszystkie 14 poziomów uruchomiło się w PPSSPP na 32 MB. Poziomy 3, 5 i 8 mają odpowiednio 1, 17 i 1 wpis o niewykryciu podłoża, tak samo jak wcześniej na tym samym archiwum. To próby startu poziomów. Nie sprawdzono przejścia całej kampanii ani całej CAFTA Part 13.
+
+### Sprawdzanie CAFTA Part 13
+
+Po co najmniej trzech pomiarach pamięci od startu świata uruchom w katalogu źródeł `python tests/check_cafta13.py ścieżka/do/reclaw.log`. Dla osobnych prób na kopiach WWD z przesuniętym punktem startowym użyj opcji `--scenario`. Współrzędne startu są w `tests/check_cafta13.py`. Dostępne próby obejmują klątwę (`curse`), pierwszą zasadzkę (`ambush`), drabinę (`pirate`), flagę (`checkpoint`) i start obok łodzi (`boat`).
+
+Do pełnego testu łodzi na osobnej kopii mapy ustaw start na 19260,8090 i dopisz zawartość `tests/cafta13_boat_trace.lua` na końcu kopii `LOGICS/Boat.lua`. Włącz grę, odczekaj kilka sekund na pokładzie, przetnij linę i dopłyń do końca. Uruchom kontrolę z opcją `--scenario crossing`. Po udanym skoku na brzeg użyj `--scenario landing`, aby sprawdzić także pozycję gracza przy fladze i jej aktywację. Komunikaty `Lua: no sound: QA` w tej próbie przenoszą współrzędne do logu. Nie dodawaj tego kodu do kopii używanej do zwykłej gry.
 
 ### Wcześniejsze testy konwertera
 
